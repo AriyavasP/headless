@@ -1,14 +1,43 @@
-feature: storefront-shell-catalogue/p02-product-detail
-phase: SHIP
-gate: open
-outline: docs/features/storefront-shell-catalogue/00-outline.md
-part: P-02
-base: 8cc6a365c2401d18971959fc18df51ccc260a019
+feature: apply-live-design
+phase: PLAN
+gate: awaiting-pm
+outline: -
+part: -
+base: -
 current_task: -
 checkpoint: pnpm typecheck && pnpm build
-note: P-02 shipped 2026-12-01 (GATE 3 approved: UX-008 amended per option ก, retro R1-R5 written to project.md, F-03/F-07/security-review recorded in project.md + outline s5, artifacts committed). P-02 is the last part of the outline — storefront-shell-catalogue is complete on branch feat/storefront-shell-catalogue. Next: owner decides whether to merge into main; then a new feature starts with sa SPEC.
+branch: feat/match-live-site
+note: GATE 1 awaiting owner (2026-12-01). 01 (30 ACs, over word budget), 02, 02b (10 UX), 03 (21 tasks, T-001..T-021 sequential; 1 mechanical T-012, 1 high T-020, rest low). Defaults to confirm: req s6 OQ 1-6; ux's inert buttons at full opacity; results line wording. On approval: write rulings to project.md Decisions, record base, BUILD from T-001 then VERIFY. T-001 reads live public HTML + downloads photos; T-004 needs Google Fonts at build. Uncommitted: docs/design/, docs/features/apply-live-design/, .agent/*.
 
 ## Task board
+| id | status | note |
+|----|--------|------|
+| T-001 | todo | |
+| T-002 | todo | |
+| T-003 | todo | |
+| T-004 | todo | |
+| T-005 | todo | |
+| T-006 | todo | |
+| T-007 | todo | |
+| T-008 | todo | |
+| T-009 | todo | |
+| T-010 | todo | |
+| T-011 | todo | |
+| T-012 | todo | |
+| T-013 | todo | |
+| T-014 | todo | |
+| T-015 | todo | |
+| T-016 | todo | |
+| T-017 | todo | |
+| T-018 | todo | |
+| T-019 | todo | |
+| T-020 | todo | |
+| T-021 | todo | |
+
+## Previous feature (done)
+storefront-shell-catalogue P-01 + P-02 shipped 2026-12-01 and merged into main (5991bac). Boards below are its history.
+
+## P-02 task board (history)
 | id | status | note |
 |----|--------|------|
 | T-001 | implemented | f22637b; checkpoint green; richtext.ts uses relative import (vitest has no @ alias) — later src/lib tests must too; listing e2e run before the import fix only |
@@ -22,7 +51,7 @@ note: P-02 shipped 2026-12-01 (GATE 3 approved: UX-008 amended per option ก, r
 | T-009 | implemented | 0d05e24; checkpoint green; 2 specs 9 passed; no src defect found; AC-024 h1 height check dropped (Thai glyph overflow 2px), width check kept |
 | T-010 | implemented | 43453d5; checkpoint green; full e2e 116 passed / 3 skipped / 2 FAILED, both P-02 specs, deterministic: product-description.spec.ts:11 AC-013 (visible and full height both 0) and product-actions.spec.ts:78 UX-011 (y() null). Both passed at T-006/T-007; first full run after T-008 (loading.tsx) — left for VERIFY/TRIAGE. All product specs run on desktop project only (mobile matches *.mobile.spec.ts, playwright.config.ts:25) |
 
-## Findings board
+## P-02 findings board (history)
 | id | severity | source | where | decision |
 |----|----------|--------|-------|----------|
 | F-01 | major | review R-01 + qa (UX-011 red) | e2e/product-description.spec.ts:13,34-36 · e2e/product-actions.spec.ts:69,82,85 — specs read the hidden streamed copy before loading.tsx reveal; full suite red, 23/30 fail under load — fix: wait for visible h1 (getByRole heading level 1) after each goto, drop page.locator("h1") | fix |
@@ -36,7 +65,7 @@ note: P-02 shipped 2026-12-01 (GATE 3 approved: UX-008 amended per option ก, r
 | F-09 | minor | review R-02 | e2e/product-actions.spec.ts UX-011 (no DOM-order check) · AC-023 check keyed to a Tailwind class string — see 05-review.md R-02 | fix |
 | F-10 | minor | review R-03 | 02-design.md:14 stale "Wide content" row · e2e/product-quality.spec.ts:11 false networkidle comment | fix |
 
-## Retro proposals
+## P-02 retro (history)
 > Approved at P-02 GATE 3 (2026-12-01) and written verbatim into .agent/project.md.
 
 R1 → Common commands — REPLACE the "# e2e:" line with:
