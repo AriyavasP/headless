@@ -171,7 +171,7 @@ T-004 to T-007 all edit `ProductDetail.tsx`, so they are strictly sequential. Be
   - AC-013: `sample-005`, short description of more than 200 plain-text characters: collapsed, its visible height is less than its full content height; a button ดูเพิ่มเติม with `aria-expanded="false"`.
   - AC-014: activating ดูเพิ่มเติม: the whole text is visible (visible height equals full content height); the button is now named ดูน้อยลง with `aria-expanded="true"`.
   - AC-015: activating ดูน้อยลง: the text is collapsed again and the button is named ดูเพิ่มเติม with `aria-expanded="false"`.
-  - UX-008: `sample-005` collapsed at 360 px: collapsed height at most 4 lines (4 x computed line-height + 2 px); the button at least 44 px high; after activation focus is still on the button.
+  - UX-008: `sample-005` collapsed at 360 px: collapsed text at most 4 whole lines (4 x computed line-height + one 12 px paragraph gap + 2 px; amended at GATE 3); the button at least 44 px high; after activation focus is still on the button.
 - **design refs**: section 1 ("Show more"), section 4 (`CollapsibleHtml`, short description rule)
 - **ux refs**: S-01 "Short description", section 5 "Show more"
 - **files touched**:

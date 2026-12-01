@@ -45,3 +45,6 @@ P-01 may land near the 30-AC budget. If it passes 30 while specced, move the new
 - 2026-12-01 (P-01 GATE 3): F-07 accepted — an out-of-range `?page` on a listing shows the 404 content under the listing's title. Not to be fixed unless the owner reopens it.
 - 2026-12-01 (P-01 GATE 3): F-08 deferred — `/products/` with an empty whole catalogue shows the category empty-state wording (`src/components/catalogue/ListingPage.tsx`). Needs a copy decision; a later part may pick it up.
 - 2026-12-01 (P-01 GATE 3): `/security-review` did not run (no git remote); run it over the branch once a remote exists.
+- 2026-12-01 (P-02 GATE 3): UX-008 amended — collapsed short description is at most 4 whole lines, and the box may include one 12 px paragraph gap (≤ 4 × line-height + 12 + 2 px). No second fix batch.
+- 2026-12-01 (P-02 GATE 3): F-03 accepted — an unknown `/product/<slug>/` is a soft 404 (HTTP 200, 404 content, `noindex`), as P-01 allowed. F-07 accepted — the whole product description, not each table, is the horizontal scroll container. Neither is to be fixed unless the owner reopens it.
+- 2026-12-01 (P-02 GATE 3): `/security-review` did not run again (no git remote); run it once over the whole branch when a remote exists.
