@@ -3,6 +3,8 @@ import type { Page } from "@playwright/test";
 
 const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
 const priceRow = (page: Page) => h1(page).locator("xpath=following-sibling::div[1]");
+const descriptionSection = (page: Page) =>
+  page.locator("main section", { has: page.getByRole("heading", { level: 2, name: "รายละเอียดสินค้า" }) });
 const galleryBox = (page: Page) => page.getByTestId("gallery-box");
 
 async function open(page: Page, width: number, path: string) {
@@ -145,3 +147,62 @@ for (const width of [360, 1280]) {
     expect(page.url()).toBe(url);
   });
 }
+
+const breadcrumb = (page: Page) => page.getByRole("navigation", { name: "เส้นทางนำทาง" });
+
+test("AC-021: breadcrumb is left-aligned, 14 px, grey separators, navy links, muted current page", async ({ page }) => {
+  await open(page, 1280, "/product/sample-001/");
+  const nav = breadcrumb(page);
+  await expect(nav).toHaveCSS("font-size", "14px");
+  const first = nav.getByRole("link").first();
+  await expect(first).toHaveCSS("color", "rgb(0, 30, 69)");
+  await expect(nav.locator("[aria-current='page']")).toHaveCSS("color", "rgb(102, 102, 102)");
+  const sep = await nav.locator("li").nth(1).evaluate((el) => getComputedStyle(el, "::before").borderTopColor);
+  expect(sep).toBe("rgb(102, 102, 102)");
+  const navBox = (await nav.boundingBox())!;
+  const firstBox = (await first.boundingBox())!;
+  expect(firstBox.x - navBox.x).toBeLessThanOrEqual(1);
+});
+
+for (const [width, min] of [[360, 44], [1280, 24]] as const) {
+  test(`AC-011: ${width}: breadcrumb links and the show-more toggle are at least ${min} px high`, async ({ page }) => {
+    await open(page, width, "/product/sample-005/");
+    for (const link of await breadcrumb(page).getByRole("link").all()) {
+      const box = (await link.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(min);
+      expect(box.width).toBeGreaterThanOrEqual(24);
+    }
+    const box = (await page.getByRole("button", { name: "ดูเพิ่มเติม", exact: true }).boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(min);
+    expect(box.width).toBeGreaterThanOrEqual(24);
+  });
+}
+
+test("UX-008: sample-001 description headings are 15 px, weight 600 or more, 15 px above, smaller than the section heading; ul keeps markers", async ({ page }) => {
+  await open(page, 1280, "/product/sample-001/");
+  const section = descriptionSection(page);
+  const outer = await section
+    .getByRole("heading", { level: 2, name: "รายละเอียดสินค้า" })
+    .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  const inner = await section.locator("div h1, div h2, div h3, div h4, div h5, div h6").evaluateAll((els) =>
+    els.map((el) => {
+      const s = getComputedStyle(el);
+      return { size: parseFloat(s.fontSize), weight: parseInt(s.fontWeight, 10), top: parseFloat(s.marginTop) };
+    }),
+  );
+  expect(inner.length).toBeGreaterThan(0);
+  for (const h of inner) {
+    expect(h.size).toBe(15);
+    expect(h.size).toBeLessThan(outer);
+    expect(h.weight).toBeGreaterThanOrEqual(600);
+    expect(h.top).toBeGreaterThanOrEqual(15);
+  }
+  await expect(section.locator("ul")).toHaveCSS("list-style-type", "disc");
+});
+
+test("UX-008: sample-005 wide table is still a focusable scroll container", async ({ page }) => {
+  await open(page, 1280, "/product/sample-005/");
+  const container = descriptionSection(page).getByRole("group");
+  await expect(container).toHaveAttribute("tabindex", "0");
+  await expect(container).toHaveCSS("overflow-x", "auto");
+});

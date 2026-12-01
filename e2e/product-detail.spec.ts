@@ -195,9 +195,8 @@ test("UX-012: rich content keeps list markers, bounded inner headings, no table 
   const size = (l: Locator) => l.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   const inner = await size(section.getByRole("heading", { name: "วิธีใช้" }));
   const outer = await size(section.getByRole("heading", { level: 2, name: "รายละเอียดสินค้า" }));
-  // The section heading is now 16 px by design (AC-021); inner headings keep RichText's 18 px, so they are no longer smaller.
   expect(outer).toBe(16);
-  expect(inner).toBeLessThanOrEqual(18);
+  expect(inner).toBeLessThan(outer);
   await expect(tableContainer(page)).toHaveCount(0);
   await expect(section.locator("[tabindex]")).toHaveCount(0);
 });
