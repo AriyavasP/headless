@@ -1,0 +1,94 @@
+// raw, subset of Store API v1 product (shape of GET /wp-json/wc/store/v1/products)
+export interface StoreApiProduct {
+  id: number;
+  name: string;
+  slug: string;
+  sku: string;
+  short_description: string;
+  description: string;
+  on_sale: boolean;
+  is_in_stock: boolean;
+  prices: {
+    price: string;
+    regular_price: string;
+    sale_price: string;
+    currency_code: string;
+    currency_minor_unit: number;
+  };
+  images: { id: number; src: string; alt: string }[];
+  categories: { id: number; name: string; slug: string }[];
+  brands?: { id: number; name: string; slug: string }[];
+}
+
+export interface StoreApiCategory {
+  id: number;
+  name: string;
+  slug: string;
+  parent: number;
+  count: number;
+}
+
+// mapped, used everywhere in the app
+export interface Money {
+  amount: number;
+  currency: string;
+  minorUnit: number;
+}
+
+export interface Image {
+  id: number;
+  src: string;
+  alt: string;
+}
+
+export interface Brand {
+  id: number;
+  slug: string;
+  name: string;
+}
+
+export interface Category {
+  id: number;
+  slug: string;
+  name: string;
+  parent: number;
+}
+
+export interface Product {
+  id: number;
+  slug: string;
+  name: string;
+  sku: string;
+  price: Money; // current price as Woo returns it
+  regularPrice: Money;
+  salePrice: Money | null; // null when sale_price is ""
+  onSale: boolean;
+  inStock: boolean;
+  images: Image[]; // alt falls back to product name
+  categories: Category[]; // parent 0 when the Store API omits it
+  brand: Brand | null; // first of `brands`, else null
+  shortDescription: string; // raw HTML, rendered only by P-02
+  description: string; // raw HTML, rendered only by P-02
+}
+
+export interface ProductPage {
+  products: Product[];
+  total: number;
+  totalPages: number;
+}
+
+// upstream failed
+export class WooError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "WooError";
+  }
+}
+
+// message: `product <id>: <field path>`
+export class MappingError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "MappingError";
+  }
+}

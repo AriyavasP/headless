@@ -30,30 +30,33 @@ name, logo, product data, images and copy. Structural reference of the current s
 
 ## Common commands
 > Every command here must have been run and passed — not copied from the README
-> **planned — not run yet.** The first task of the first feature is the scaffold; re-run `agent-team:init` after it to confirm these.
 ```bash
-# dev:                 pnpm dev                       (planned — not run yet)
-# build:               pnpm build                     (planned — not run yet)
-# test (whole suite):  pnpm test                      (planned — not run yet)
-# test (single file):  pnpm vitest run <path>         (planned — not run yet)
-# e2e:                 pnpm exec playwright test      (planned — not run yet)
-# lint:                pnpm lint                      (planned — not run yet)
-# typecheck:           pnpm typecheck  (tsc --noEmit) (planned — not run yet)
+# dev:                 pnpm dev
+# build:               pnpm build
+# test (whole suite):  pnpm test                      (Vitest, src/**/*.test.ts)
+# test (single file):  pnpm vitest run <path>
+# e2e:                 pnpm exec playwright test      (desktop 1280x800 runs every spec; mobile 360x800 runs only *.mobile.spec.ts — set a 360 viewport inside a desktop spec for phone checks; webServer builds and serves on port 3100)
+# qa e2e:              pnpm build && pnpm exec next start -p 3100, then pnpm exec playwright test -c tests/playwright.qa.config.ts (and -c tests/playwright.qa.p02.config.ts) — these configs have no webServer
+# lint:                none — pnpm typecheck stands in (owner decision)
+# typecheck:           pnpm typecheck  (tsc --noEmit)
+# checkpoint per task: pnpm typecheck && pnpm build
 # migrate:             none — no database in this repo
 ```
 
 ## Project conventions
 > No code yet. The scaffold task sets these; re-run init after it and replace this section with mined facts.
-- Folder layout: not decided yet — set by the scaffold task (proposal: `src/app` routes, `src/components`, `src/lib/woocommerce`, `src/lib/payments`)
+- Folder layout: `src/app` routes; `src/components/shell` (header, bar, menu, footer), `src/components/catalogue` (listing, card, price, pagination, states) and `src/components/product` (product page; `RichText.tsx` is the only `dangerouslySetInnerHTML` in the repo — product HTML goes through it and nowhere else); `src/lib/woocommerce` (client seam → `mappers.ts` → `types.ts`, mock in `mock/`); `src/lib/richtext.ts`; `src/config` (all Thai UI copy lives in `strings.ts`, plus menu, site, footer, announcements)
+- Unit-test imports: `vitest.config.ts` has no `@` alias, so `src/lib` modules imported by Vitest tests use relative imports
 - Architecture layers (bottom to top): WooCommerce client → domain mappers (Woo JSON → our types) → server actions / route handlers → React server components → client components
-- Error handling: not decided yet — agents must return NEEDS-PM if they hit this
+- Error handling: the data layer throws `WooError` / `MappingError` (messages are "<subject>: <field path>", never payload values); `src/app/error.tsx` shows Thai copy and never renders the error object
+- Styling: use only the `@theme` tokens in `src/app/globals.css` (e.g. `bg-border`, `rounded-card`, `text-navy`, `text-sale`) and `max-w-[1280px]` for page width — never raw Tailwind palette colours or `max-w-7xl`
 - Input validation: not decided yet — agents must return NEEDS-PM if they hit this (a validation library is a new dependency, see Constraints)
 - Naming (files / classes / functions / env vars / tables): not decided yet — agents must return NEEDS-PM if they hit this
 - **Reference files to copy the shape from**: none yet — set after the scaffold
   - backend service: none yet
   - API/controller: none yet
   - frontend component: none yet
-  - test: none yet
+  - test: e2e assertions are scoped to the element under test (per card / per region, never a global count such as `main a`) and hard-code the AC's values instead of importing the config being checked; a route with `loading.tsx` streams its content hidden first, so after `goto` wait for the visible h1 (`gotoProduct` in `e2e/fixtures.ts`, or `getByRole("heading", { level: 1 })`) before measuring, never `page.locator("h1")`; after adding elements to a shared region or a `loading.tsx`, run the full e2e suite, not only the task's spec
 
 ## UI / UX
 > `ux` reads this on every UI feature. Skip only if the project has no UI.
@@ -61,7 +64,7 @@ name, logo, product data, images and copy. Structural reference of the current s
 - UI language: Thai
 - Date format: Buddhist era, short Thai month as on the current site (e.g. `31 ธ.ค. 69`); time zone Asia/Bangkok; currency `฿1,790.00` (baht sign, thousands comma, 2 decimals)
 - Design: **match the current site as closely as possible** — navy announcement bar, logo left + centred menu + search/account/wishlist/cart icons, rounded cards, pill buttons, red sale price with struck-through original. Reference: the screenshots above and the live site. No design tokens extracted yet.
-- Command to render or screenshot pages: Playwright (planned — not run yet)
+- Target sizes: links and buttons at least 44 px high below `lg` and at least 24 px from `lg` up; render pages with `pnpm build` + `pnpm exec next start -p <free port>` and Playwright, stopping `next-server` by PID
 
 ## Voice and style
 > Mined from the current site's copy (2026-12-01).
@@ -88,6 +91,7 @@ name, logo, product data, images and copy. Structural reference of the current s
 - WooCommerce API keys and payment secrets stay server-side (env vars), never in client bundles.
 - Payments are mocked: no real Omise call until a feature explicitly replaces the mock.
 - Invoices/receipts are issued by the WooCommerce invoice generator plugin, not by this storefront.
+- Stop any server you start by the `next-server` PID: killing pnpm (`kill %1`) leaves `next-server` on port 3100, and Playwright's `reuseExistingServer` then tests a stale build
 - Regulations: legal figures (personal data, marketing consent) come only from `.agent/regulations.md`, as dated configuration data, never as literals; a missing or unverified row → NEEDS-PM. Marketing/newsletter opt-in is a separate, unticked consent, never bundled with checkout.
 
 ## Business rules newcomers get wrong
@@ -111,3 +115,18 @@ name, logo, product data, images and copy. Structural reference of the current s
 | 2026-12-01 | Data source | Build against mocked WooCommerce data shaped like the real Store/REST API; staging will be connected later | Owner's choice; staging URL and keys come later |
 | 2026-12-01 | Git | Local repo first; `feat/<slug>` / `fix/<slug>` branches; Conventional Commits | Owner confirmed |
 | 2026-12-01 | Devices | Mobile-first, minimum viewport 360 px; latest iOS Safari and Android Chrome | Owner confirmed |
+| 2026-12-01 | storefront-shell-catalogue outline | Approved split: P-01 shell + listings, then P-02 product detail; shared decisions in `00-outline.md` section 3 accepted as written (`/` redirects to `/products/`, blog menu item omitted, inert header icons) | Owner approved at the outline gate |
+| 2026-12-01 | Newsletter form | Dropped from storefront-shell-catalogue entirely (not in P-01 or P-02); the footer has no newsletter form until a feature builds real subscription and consent recording | Owner: a mock-only form adds ACs and buys nothing before consent recording (regulations s.19) exists |
+| 2026-12-01 | Product description HTML | Treated as trusted owner content and rendered without a sanitizer library | Owner: only the shop owner edits product content |
+| 2026-12-01 | Lint | No ESLint/Prettier; `pnpm typecheck` stands in for lint | Owner declined adding lint dependencies |
+| 2026-12-01 | PostCSS | `postcss` and `@tailwindcss/postcss` approved as dependencies (Tailwind v4 build plugin) | Owner approved at GATE 1 of storefront-shell-catalogue P-01 |
+| 2026-12-01 | P-01 open questions | Defaults of `p01-shell-listing/01-requirements.md` section 6 stand: announcement bar manual next/previous only, three placeholder texts, closing not remembered; 404 pages guarantee content + `noindex`, HTTP status may be 200; finance-profile rows not applicable; mock-only test categories reachable by URL; company details are placeholders (text wordmark `1577shop`); title suffix ` \| 1577shop` | Owner approved GATE 1 with the defaults |
+| 2026-12-01 | Card image alt (P-01 F-13 / U-02) | AC-027 amended: a card image whose alt equals the product name or is missing (including the placeholder) renders with `alt=""`, so the card link's accessible name contains the product name once; an editor-written alt that differs from the name is kept | Owner chose at GATE 2 to fix UX finding U-02, which conflicted with the approved AC-027 |
+| 2026-12-01 | Out-of-range `?page` (P-01 F-07 / U-03) | Accepted as is: an out-of-range page number shows the 404 content under the listing's title | Owner accepted at GATE 2; cosmetic, not on a common path |
+| 2026-12-01 | Empty whole catalogue wording (P-01 F-08 / R-07) | Deferred: `/products/` with an empty catalogue keeps the category empty-state wording for now; copy to be decided in a later part | Owner deferred at GATE 2; the real catalogue is never empty |
+| 2026-12-01 | `/security-review` on P-01 | Skipped and accepted: the skill needs `origin/HEAD` and the repo has no remote; the orchestrator's targeted check and `pnpm audit` found nothing (gitleaks/semgrep not installed). Run `/security-review` once a remote exists | Owner approved at GATE 3 |
+| 2026-12-01 | P-02 open questions and UX choices | Defaults of `p02-product-detail/01-requirements.md` section 6 stand: "show more" above 200 plain-text characters (one config constant); no tab widget, the description is a section headed รายละเอียดสินค้า (departs from the outline's "tab" until a second panel exists); breadcrumb uses the first category Woo returns; product HTML rendered unsanitised (re-confirm when staging is connected); finance-profile rows not applicable; mock-only slugs reachable by URL. `02b-ux.md` wins over design section 4: add-to-cart/buy-now sit directly under the price row; the static line `purchaseUnavailable` ("ยังสั่งซื้อออนไลน์ไม่ได้ในตอนนี้") is kept under the inert buttons; ซื้อเลย uses navy text on sky. A description containing a table renders in a horizontally scrollable, focusable container (`03-tasks.md` T-004) | Owner approved GATE 1 with the defaults |
+| 2026-12-01 | UX-008 collapsed height (P-02 BUG-03) | UX-008 amended: the collapsed short description shows at most 4 whole lines; the box may hold one 12 px paragraph gap inside the clamp (≤ 4 × computed line-height + 12 px + 2 px). No second fix batch | Owner chose option (ก) at P-02 GATE 3; the text is exactly 4 lines, only the gap pushes the box to 114 px |
+| 2026-12-01 | Unknown product slug status (P-02 F-03) | Accepted: `/product/<unknown>/` returns HTTP 200 with the 404 content and `noindex` (soft 404), as already allowed for P-01 | Owner, P-02 GATE 2 (wont-fix); the P-01 ruling "HTTP status may be 200" already covers it |
+| 2026-12-01 | Description scroll container (P-02 F-07 / U-03) | Accepted: the whole description is the horizontal scroll container and tab stop, not each table | Owner, P-02 GATE 2 (wont-fix); wrapping each table means rewriting the HTML, against the GATE 1 decision and design s1 |
+| 2026-12-01 | `/security-review` on P-02 | Skipped again (no remote); the security pass in `p02-product-detail/05-review.md` stands in. Run `/security-review` over the whole branch once a remote exists | Owner approved at P-02 GATE 3 |
