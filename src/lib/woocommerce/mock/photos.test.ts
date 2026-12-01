@@ -40,6 +40,10 @@ describe("mock photo manifest", () => {
     expect(onDisk.filter((f) => !listed.has(f))).toEqual([]);
   });
 
+  it("holds no svg in the products folder (placeholder.svg lives one level up)", () => {
+    expect(readdirSync(dir).filter((f) => f.endsWith(".svg"))).toEqual([]);
+  });
+
   it("keeps each file at most 200 KB and the folder at most 6 MB", () => {
     let total = 0;
     for (const { file } of photos) {

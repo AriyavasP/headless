@@ -1,4 +1,5 @@
 import type { StoreApiCategory, StoreApiProduct } from "../types";
+import photos from "./photos.json";
 
 export const PRODUCT_COUNT = 30;
 
@@ -48,12 +49,18 @@ const LONG_SHORT_DESCRIPTION =
   "<p>" + "ช่วยให้ผิวกระจ่างใสและชุ่มชื้นยาวนานตลอดวัน ".repeat(2) + "</p>" +
   "<ul><li>เนื้อบางเบาซึมไว</li><li>ไม่เหนียวเหนอะหนะ</li><li>เหมาะกับการใช้ทุกวัน</li></ul>";
 
+export function photoUrl(base: string): string {
+  const entry = photos.find((p) => p.file.startsWith(`${base}.`));
+  if (!entry) throw new Error(`photoUrl: no photo for ${base}`);
+  return `/mock/products/${entry.file}`;
+}
+
 // Position 5: a table 8 columns wide of unbreakable text and an image declared 1200 px wide.
 const WIDE_DESCRIPTION =
   "<table><tbody><tr>" +
   Array.from({ length: 8 }, (_, i) => `<td>${String.fromCharCode(65 + i).repeat(30)}</td>`).join("") +
   "</tr></tbody></table>" +
-  '<img src="/mock/products/sample-005-2.svg" width="1200" height="1200" alt="">';
+  `<img src="${photoUrl("sample-005-2")}" width="1200" height="1200" alt="">`;
 
 function shortDescriptionFor(position: number): string {
   if (position === 1) return "<p>ครีมบำรุงผิวหน้า <strong>สูตรเข้มข้น</strong> ซึมไว ไม่เหนียวเหนอะหนะ</p>";
@@ -74,12 +81,12 @@ function imagesFor(position: number, slug: string): StoreApiProduct["images"] {
   if (position === 4) return [];
   if (position === 5)
     return [
-      { id: 1005, src: `/mock/products/${slug}.svg`, alt: "" },
-      { id: 2005, src: `/mock/products/${slug}-2.svg`, alt: "" },
-      { id: 3005, src: `/mock/products/${slug}-3.svg`, alt: "" },
-      { id: 4005, src: `/mock/products/${slug}-4.svg`, alt: "" },
+      { id: 1005, src: photoUrl(slug), alt: "" },
+      { id: 2005, src: photoUrl(`${slug}-2`), alt: "" },
+      { id: 3005, src: photoUrl(`${slug}-3`), alt: "" },
+      { id: 4005, src: photoUrl(`${slug}-4`), alt: "" },
     ];
-  return [{ id: 1000 + position, src: `/mock/products/${slug}.svg`, alt: "" }];
+  return [{ id: 1000 + position, src: photoUrl(slug), alt: "" }];
 }
 
 function buildProduct(position: number): StoreApiProduct {
