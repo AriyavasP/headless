@@ -23,7 +23,7 @@ export function AnnouncementBar({ slides }: { slides: string[] }) {
   }
 
   return (
-    <div className="on-navy flex min-h-9 items-center bg-navy px-1 text-sm text-white">
+    <div className="on-navy flex h-11 items-center bg-navy px-1 text-xs text-white lg:h-[42px]">
       <button type="button" aria-label={strings.barPrevious} className={buttonClass} onClick={() => swiper?.slidePrev()}>
         <PrevIcon className="h-5 w-5" />
       </button>
