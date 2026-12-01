@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, gotoProduct } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 const NOTE = "ยังสั่งซื้อออนไลน์ไม่ได้ในตอนนี้";
@@ -28,7 +28,7 @@ test("AC-005: sample-001 buttons are inert and nothing else buy-related appears"
 });
 
 test("AC-006: sample-006 out of stock still shows both inert buttons, label and price", async ({ page }) => {
-  await page.goto("/product/sample-006/");
+  await gotoProduct(page, "/product/sample-006/");
   await expect(add(page)).toHaveAttribute("aria-disabled", "true");
   await expect(buy(page)).toHaveAttribute("aria-disabled", "true");
   await expect(area(page).getByText("สินค้าหมด", { exact: true })).toBeVisible();
@@ -37,7 +37,7 @@ test("AC-006: sample-006 out of stock still shows both inert buttons, label and 
 
 test("UX-009: keyboard, sizes, describedby and cursor at 360 px", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/product/sample-001/");
+  await gotoProduct(page, "/product/sample-001/");
   const url = page.url();
 
   for (const b of [add(page), buy(page)]) {
@@ -65,8 +65,8 @@ test("UX-009: keyboard, sizes, describedby and cursor at 360 px", async ({ page 
 
 test("UX-001: h1, price and buttons inside 768 px at 1366x768", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto("/product/sample-001/");
-  for (const l of [page.locator("h1"), add(page), buy(page)]) {
+  await gotoProduct(page, "/product/sample-001/");
+  for (const l of [page.getByRole("heading", { level: 1 }), add(page), buy(page)]) {
     const box = await l.boundingBox();
     expect(box!.y + box!.height).toBeLessThanOrEqual(768);
   }
@@ -77,15 +77,33 @@ test("UX-001: h1, price and buttons inside 768 px at 1366x768", async ({ page })
 for (const width of [360, 1280]) {
   test(`UX-011: order of parts at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto("/product/sample-005/");
+    await gotoProduct(page, "/product/sample-005/");
     const y = async (l: ReturnType<Page["locator"]>) => (await l.boundingBox())!;
-    const h1 = await y(page.locator("h1"));
+    const h1 = await y(page.getByRole("heading", { level: 1 }));
     const price = await y(area(page).getByText("฿").first());
     const a = await y(add(page));
     const short = await y(page.locator("#short-description"));
     const heading = await y(page.getByRole("heading", { name: "รายละเอียดสินค้า", level: 2 }));
-    const gallery = await y(page.getByRole("group", { name: "แกลเลอรีภาพสินค้า" }));
+    const gallery = await y(page.getByRole("region", { name: "แกลเลอรีภาพสินค้า" }));
     const crumb = await y(page.getByRole("navigation", { name: "เส้นทางนำทาง" }));
+
+    const ordered = [
+      page.getByRole("navigation", { name: "เส้นทางนำทาง" }),
+      page.getByRole("region", { name: "แกลเลอรีภาพสินค้า" }),
+      page.getByRole("heading", { level: 1 }),
+      area(page).getByText("฿").first(),
+      add(page),
+      page.locator("#short-description"),
+      page.getByRole("heading", { name: "รายละเอียดสินค้า", level: 2 }),
+    ];
+    const handles = await Promise.all(ordered.map((l) => l.elementHandle()));
+    for (let i = 1; i < handles.length; i++) {
+      const follows = await page.evaluate(
+        ([a, b]) => Boolean(a!.compareDocumentPosition(b!) & Node.DOCUMENT_POSITION_FOLLOWING),
+        [handles[i - 1], handles[i]],
+      );
+      expect(follows, `element ${i} follows element ${i - 1} in the DOM`).toBe(true);
+    }
 
     expect(price.y).toBeGreaterThan(h1.y);
     expect(a.y).toBeGreaterThan(price.y);

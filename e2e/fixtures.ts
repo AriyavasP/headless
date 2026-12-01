@@ -1,4 +1,5 @@
 import { test as base, expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 // Host guard: every request must go to the app's own host. Foreign requests are
 // aborted, recorded, and fail the test in teardown.
@@ -30,3 +31,10 @@ export const test = base.extend<{ hostGuard: void }>({
 });
 
 export { expect };
+
+// The product streams inside a hidden boundary (loading.tsx) and is revealed after load: wait for the
+// visible h1 before measuring or locating content, or a locator can match the hidden copy.
+export async function gotoProduct(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+}

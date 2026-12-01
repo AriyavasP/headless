@@ -121,6 +121,7 @@ test("AC-023: product without brand and descriptions omits those parts", async (
   await expect(detailValue(page, "รหัสสินค้า")).toHaveText("MOCK-004");
   await expect(detailValue(page, "หมวดหมู่").getByRole("link")).toHaveText("บำรุงผิว");
   await expect(details(page).locator("dt", { hasText: "แบรนด์" })).toHaveCount(0);
+  await expect(page.getByTestId("short-description")).toHaveCount(0);
   // RichText is the only element carrying the list-marker classes.
   await expect(page.locator('main [class*="[&_ul]:list-disc"]')).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 2, name: "รายละเอียดสินค้า" })).toHaveCount(0);

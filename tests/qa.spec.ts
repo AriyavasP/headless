@@ -8,7 +8,7 @@ test("UX-001 own check: each card has exactly one link", async ({ page }) => {
 });
 
 test("AC-021 own check: noindex present, no robots tag lacking noindex, shell present", async ({ page }) => {
-  for (const p of ["/product-category/nope/", "/product/sample-001/", "/terms-and-conditions/", "/nothing/"]) {
+  for (const p of ["/product-category/nope/", "/product/nope/", "/terms-and-conditions/", "/nothing/"]) {
     await page.goto(p);
     await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
     await expect(page.locator('meta[name="robots"]:not([content*="noindex"])')).toHaveCount(0);

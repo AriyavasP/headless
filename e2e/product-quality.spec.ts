@@ -8,7 +8,7 @@ test("AC-026: sample-005 loads every resource from the app's own host", async ({
   const urls: string[] = [];
   page.on("request", (request) => urls.push(request.url()));
 
-  // "networkidle" never fires: link prefetches stay pending, so wait for load plus one settle.
+  // Wait for load plus one settle so late requests (prefetches, images) are recorded.
   await page.goto("/product/sample-005/", { waitUntil: "load" });
   await page.waitForTimeout(1000);
 
@@ -30,7 +30,7 @@ for (const slug of ["sample-001", "sample-005"]) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(page.locator("h1")).toHaveCount(1);
 
-    const controls = page.getByRole("group", { name: "แกลเลอรีภาพสินค้า" }).getByRole("button");
+    const controls = page.getByRole("region", { name: "แกลเลอรีภาพสินค้า" }).getByRole("button");
     // sample-005 has 2 arrows and 4 thumbnails; sample-001 has one image and no controls.
     await expect(controls).toHaveCount(slug === "sample-005" ? 6 : 0);
     const buttons = [

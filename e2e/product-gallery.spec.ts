@@ -1,7 +1,7 @@
 import { test, expect } from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
 
-const gallery = (page: Page) => page.getByRole("group", { name: "แกลเลอรีภาพสินค้า" });
+const gallery = (page: Page) => page.getByRole("region", { name: "แกลเลอรีภาพสินค้า" });
 const galleryBox = (page: Page) => gallery(page).getByTestId("gallery-box");
 const previous = (page: Page) => gallery(page).getByRole("button", { name: "ภาพก่อนหน้า", exact: true });
 const next = (page: Page) => gallery(page).getByRole("button", { name: "ภาพถัดไป", exact: true });

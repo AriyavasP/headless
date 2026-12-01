@@ -25,7 +25,7 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
   if (total <= 1) {
     const image = images[0];
     return (
-      <div role="group" aria-label={strings.galleryLabel}>
+      <div role="region" aria-label={strings.galleryLabel}>
         <div data-testid="gallery-box" className={boxClass}>
           <img
             src={image?.src ?? PLACEHOLDER}
@@ -56,7 +56,7 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
   }
 
   return (
-    <div role="group" aria-label={strings.galleryLabel}>
+    <div role="region" aria-label={strings.galleryLabel}>
       <div data-testid="gallery-box" className={boxClass}>
         <Swiper className="h-full" speed={0} onSwiper={setSwiper} onSlideChange={(s) => setActiveIndex(s.activeIndex)}>
           {images.map((image, i) => (

@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, gotoProduct } from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
 
 const shortText = (page: Page) => page.locator("#short-description");
@@ -9,14 +9,14 @@ async function heights(locator: Locator) {
 }
 
 test("AC-013: sample-005 short description is collapsed with a ดูเพิ่มเติม button", async ({ page }) => {
-  await page.goto("/product/sample-005/");
+  await gotoProduct(page, "/product/sample-005/");
   const { visible, full } = await heights(shortText(page));
   expect(visible).toBeLessThan(full);
   await expect(toggle(page, "ดูเพิ่มเติม")).toHaveAttribute("aria-expanded", "false");
 });
 
 test("AC-014 and AC-015: the toggle expands and collapses the text", async ({ page }) => {
-  await page.goto("/product/sample-005/");
+  await gotoProduct(page, "/product/sample-005/");
   await toggle(page, "ดูเพิ่มเติม").click();
   const open = await heights(shortText(page));
   expect(open.visible).toBe(open.full);
@@ -30,10 +30,11 @@ test("AC-014 and AC-015: the toggle expands and collapses the text", async ({ pa
 
 test("UX-008: collapsed at most 4 lines, button at least 44 px high, focus stays on the button", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/product/sample-005/");
+  await gotoProduct(page, "/product/sample-005/");
   const lineHeight = await shortText(page).evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
   const { visible } = await heights(shortText(page));
-  expect(visible).toBeLessThanOrEqual(4 * lineHeight + 2);
+  // line-clamp counts the 12 px gap between paragraphs (mt-3) inside the 4 lines; sample-005 clamps across two paragraphs.
+  expect(visible).toBeLessThanOrEqual(4 * lineHeight + 12 + 2);
 
   const button = toggle(page, "ดูเพิ่มเติม");
   const box = await button.boundingBox();
@@ -47,7 +48,6 @@ test("UX-008: collapsed at most 4 lines, button at least 44 px high, focus stays
 });
 
 test("AC-012: sample-001 has no ดูเพิ่มเติม button", async ({ page }) => {
-  await page.goto("/product/sample-001/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await gotoProduct(page, "/product/sample-001/");
   await expect(page.getByRole("button", { name: "ดูเพิ่มเติม" })).toHaveCount(0);
 });

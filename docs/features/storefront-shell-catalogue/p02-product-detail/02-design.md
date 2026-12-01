@@ -11,7 +11,7 @@ P-01 is built. This part adds one route, a few components and richer mock data. 
 | "Show more" | server decides `collapsible` with pure `needsShowMore(html)`; a small client component toggles a collapsed clamp (`max-height` of 4 lines, `overflow: hidden`) | measuring overflow in the browser; `<details>` | a threshold is testable in Vitest and is identical on server and client (no hydration flash); measuring depends on fonts and width |
 | Description "tab" | one `<section>` headed รายละเอียดสินค้า, no tab widget | `role=tablist` with one tab | outline said "tab", but with a single panel a tab adds a control and no value (requirements assumption 2) |
 | Product HTML | one server component `RichText` is the only `dangerouslySetInnerHTML` in the repo, applied to `shortDescription` and `description` only | sanitiser library; rendering through a parser | owner decision: trusted content, no new dependency (threat model) |
-| Wide content in description | `RichText` container: `max-w-full`, `[&_img]:max-w-full [&_img]:h-auto`, `[&_table]:block [&_table]:overflow-x-auto`, `[overflow-wrap:anywhere]` | rewriting the HTML | contains markup we do not control without touching it |
+| Wide content in description | `RichText` container: `max-w-full`, `[&_img]:max-w-full [&_img]:h-auto`, `[overflow-wrap:anywhere]`; when the HTML contains a table the container becomes a focusable `overflow-x-auto` group labelled `tableLabel`, with `[&_table]:[overflow-wrap:normal]` | rewriting the HTML | contains markup we do not control without touching it |
 | Disabled actions | `<button type="button" aria-disabled="true">`, no handler, same pattern as `src/components/shell/IconButton.tsx` | `disabled` attribute | outline "inert controls": consistent treatment, stays focusable and announced |
 | Test hooks for states | mock-only slugs `mock-slow`, `mock-error`, `mock-malformed` inside `getProductBySlug` | env flags; test-only routes | same convention as P-01 section 1 |
 | Image element | plain `<img>` with `width`/`height`/`loading` | `next/image` | same reason as P-01 (SVG mocks, unknown Woo host) |
@@ -154,4 +154,4 @@ Public read-only page, no personal data, no authentication, no stored user input
 | New dependency | none |
 
 ## 9. Changes after GATE 1
-none
+- Fix batch 1 (R-03): the "Wide content in description" row now describes what `RichText.tsx` does (table-presence gives a focusable `overflow-x-auto` group container labelled `tableLabel`, `[&_table]:[overflow-wrap:normal]`) instead of `[&_table]:block [&_table]:overflow-x-auto`.

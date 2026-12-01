@@ -41,22 +41,25 @@ export function ProductDetail({ product }: { product: Product }) {
 
           <ProductActions />
 
-          {product.shortDescription.trim() !== "" &&
-            (needsShowMore(product.shortDescription) ? (
-              <CollapsibleHtml html={product.shortDescription} id="short-description" />
-            ) : (
-              <RichText html={product.shortDescription} className="mt-4" />
-            ))}
+          {product.shortDescription.trim() !== "" && (
+            <div data-testid="short-description">
+              {needsShowMore(product.shortDescription) ? (
+                <CollapsibleHtml html={product.shortDescription} id="short-description" />
+              ) : (
+                <RichText html={product.shortDescription} className="mt-4" />
+              )}
+            </div>
+          )}
 
           <dl className="mt-6 flex flex-col gap-2">
             {product.sku !== "" && (
-              <div className="flex gap-4">
+              <div className="flex items-baseline gap-4">
                 <dt className="w-24 shrink-0 text-muted">{strings.skuLabel}</dt>
                 <dd className="min-w-0 [overflow-wrap:anywhere]">{product.sku}</dd>
               </div>
             )}
             {product.categories.length > 0 && (
-              <div className="flex gap-4">
+              <div className="flex items-baseline gap-4">
                 <dt className="w-24 shrink-0 text-muted">{strings.categoriesLabel}</dt>
                 <dd className="min-w-0">
                   {product.categories.map((c, i) => (
@@ -74,7 +77,7 @@ export function ProductDetail({ product }: { product: Product }) {
               </div>
             )}
             {product.brand !== null && (
-              <div className="flex gap-4">
+              <div className="flex items-baseline gap-4">
                 <dt className="w-24 shrink-0 text-muted">{strings.brandLabel}</dt>
                 <dd className="min-w-0 [overflow-wrap:anywhere]">{product.brand.name}</dd>
               </div>

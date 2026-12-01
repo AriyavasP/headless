@@ -4,13 +4,13 @@ import { useState } from "react";
 import { strings } from "@/config/strings";
 import { RichText } from "./RichText";
 
-// 4 lines at line-height 1.6 (the 16 px body size), so 6.4em; the content stays in the DOM while collapsed.
+// Collapsed shows 4 whole lines (line-clamp); the content stays in the DOM while collapsed.
 export function CollapsibleHtml({ html, id }: { html: string; id: string }) {
   const [expanded, setExpanded] = useState(false);
 
   return (
     <div className="mt-4">
-      <div id={id} className={`leading-[1.6] ${expanded ? "" : "max-h-[6.4em] overflow-hidden"}`}>
+      <div id={id} className={`leading-[1.6] ${expanded ? "" : "line-clamp-4"}`}>
         <RichText html={html} />
       </div>
       <button

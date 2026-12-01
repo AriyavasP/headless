@@ -20,7 +20,7 @@ export function Breadcrumb({ items }: { items: Crumb[] }) {
                   {item.label}
                 </span>
               ) : (
-                <Link href={item.href} className="inline-flex min-h-11 items-center text-navy underline lg:min-h-0">
+                <Link href={item.href} className="inline-flex min-h-11 items-center text-navy underline lg:min-h-6">
                   {item.label}
                 </Link>
               )}
