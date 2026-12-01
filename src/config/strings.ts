@@ -24,6 +24,22 @@ export const strings = {
   paginationLabel: "เลือกหน้า",
   priceSale: "ราคาลดเหลือ",
   priceRegular: "ราคาปกติ",
+  addToCart: "หยิบใส่ตะกร้า",
+  buyNow: "ซื้อเลย",
+  outOfStock: "สินค้าหมด",
+  breadcrumbLabel: "เส้นทางนำทาง",
+  homeCrumb: "หน้าแรก",
+  skuLabel: "รหัสสินค้า",
+  categoriesLabel: "หมวดหมู่",
+  brandLabel: "แบรนด์",
+  descriptionHeading: "รายละเอียดสินค้า",
+  showMore: "ดูเพิ่มเติม",
+  showLess: "ดูน้อยลง",
+  galleryLabel: "แกลเลอรีภาพสินค้า",
+  galleryPrevious: "ภาพก่อนหน้า",
+  galleryNext: "ภาพถัดไป",
+  purchaseUnavailable: "ยังสั่งซื้อออนไลน์ไม่ได้ในตอนนี้",
+  tableLabel: "ตารางในรายละเอียดสินค้า",
 } as const;
 
 export function countLine(n: number): string {
@@ -32,4 +48,8 @@ export function countLine(n: number): string {
 
 export function pageLabel(n: number): string {
   return `หน้า ${n}`;
+}
+
+export function thumbnailLabel(n: number, total: number): string {
+  return `ภาพที่ ${n} จาก ${total}`;
 }
