@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 import { PAGE_SIZE } from "@/config/site";
-import { countLine } from "@/config/strings";
+import { countLine, strings } from "@/config/strings";
 import { parsePageParam } from "@/lib/pagination";
 import { getWooClient } from "@/lib/woocommerce";
+import { EmptyState } from "./EmptyState";
 import { Pagination } from "./Pagination";
 import { ProductCard } from "./ProductCard";
 
@@ -31,11 +32,13 @@ export async function ListingPage({ title, basePath, categorySlug, rawPage }: Pr
   if (total > 0 && page > totalPages) notFound();
 
   if (total === 0) {
-    // T-017: empty state; until then only the heading is rendered
     return (
-      <div className="mx-auto max-w-[1280px] px-4 py-6 lg:px-8">
-        <h1 className="text-2xl font-semibold text-navy">{heading}</h1>
-      </div>
+      <EmptyState
+        title={strings.emptyHeading}
+        message={strings.emptyMessage}
+        linkLabel={strings.allProducts}
+        href="/products/"
+      />
     );
   }
 
