@@ -30,30 +30,31 @@ name, logo, product data, images and copy. Structural reference of the current s
 
 ## Common commands
 > Every command here must have been run and passed — not copied from the README
-> **planned — not run yet.** The first task of the first feature is the scaffold; re-run `agent-team:init` after it to confirm these.
 ```bash
-# dev:                 pnpm dev                       (planned — not run yet)
-# build:               pnpm build                     (planned — not run yet)
-# test (whole suite):  pnpm test                      (planned — not run yet)
-# test (single file):  pnpm vitest run <path>         (planned — not run yet)
-# e2e:                 pnpm exec playwright test      (planned — not run yet)
-# lint:                pnpm lint                      (planned — not run yet)
-# typecheck:           pnpm typecheck  (tsc --noEmit) (planned — not run yet)
+# dev:                 pnpm dev
+# build:               pnpm build
+# test (whole suite):  pnpm test                      (Vitest, src/**/*.test.ts)
+# test (single file):  pnpm vitest run <path>
+# e2e:                 pnpm exec playwright test      (projects: desktop 1280x800, mobile 360x800; webServer builds and serves on port 3100)
+# lint:                none — pnpm typecheck stands in (owner decision)
+# typecheck:           pnpm typecheck  (tsc --noEmit)
+# checkpoint per task: pnpm typecheck && pnpm build
 # migrate:             none — no database in this repo
 ```
 
 ## Project conventions
 > No code yet. The scaffold task sets these; re-run init after it and replace this section with mined facts.
-- Folder layout: not decided yet — set by the scaffold task (proposal: `src/app` routes, `src/components`, `src/lib/woocommerce`, `src/lib/payments`)
+- Folder layout: `src/app` routes; `src/components/shell` (header, bar, menu, footer) and `src/components/catalogue` (listing, card, price, pagination, states); `src/lib/woocommerce` (client seam → `mappers.ts` → `types.ts`, mock in `mock/`); `src/config` (all Thai UI copy lives in `strings.ts`, plus menu, site, footer, announcements)
 - Architecture layers (bottom to top): WooCommerce client → domain mappers (Woo JSON → our types) → server actions / route handlers → React server components → client components
-- Error handling: not decided yet — agents must return NEEDS-PM if they hit this
+- Error handling: the data layer throws `WooError` / `MappingError` (messages are "<subject>: <field path>", never payload values); `src/app/error.tsx` shows Thai copy and never renders the error object
+- Styling: use only the `@theme` tokens in `src/app/globals.css` (e.g. `bg-border`, `rounded-card`, `text-navy`, `text-sale`) and `max-w-[1280px]` for page width — never raw Tailwind palette colours or `max-w-7xl`
 - Input validation: not decided yet — agents must return NEEDS-PM if they hit this (a validation library is a new dependency, see Constraints)
 - Naming (files / classes / functions / env vars / tables): not decided yet — agents must return NEEDS-PM if they hit this
 - **Reference files to copy the shape from**: none yet — set after the scaffold
   - backend service: none yet
   - API/controller: none yet
   - frontend component: none yet
-  - test: none yet
+  - test: e2e assertions are scoped to the element under test (per card / per region, never a global count such as `main a`) and hard-code the AC's values instead of importing the config being checked; after adding elements to a shared region, run the full e2e suite, not only the task's spec
 
 ## UI / UX
 > `ux` reads this on every UI feature. Skip only if the project has no UI.
@@ -88,6 +89,7 @@ name, logo, product data, images and copy. Structural reference of the current s
 - WooCommerce API keys and payment secrets stay server-side (env vars), never in client bundles.
 - Payments are mocked: no real Omise call until a feature explicitly replaces the mock.
 - Invoices/receipts are issued by the WooCommerce invoice generator plugin, not by this storefront.
+- Stop any server you start by the `next-server` PID: killing pnpm (`kill %1`) leaves `next-server` on port 3100, and Playwright's `reuseExistingServer` then tests a stale build
 - Regulations: legal figures (personal data, marketing consent) come only from `.agent/regulations.md`, as dated configuration data, never as literals; a missing or unverified row → NEEDS-PM. Marketing/newsletter opt-in is a separate, unticked consent, never bundled with checkout.
 
 ## Business rules newcomers get wrong
@@ -118,3 +120,6 @@ name, logo, product data, images and copy. Structural reference of the current s
 | 2026-12-01 | PostCSS | `postcss` and `@tailwindcss/postcss` approved as dependencies (Tailwind v4 build plugin) | Owner approved at GATE 1 of storefront-shell-catalogue P-01 |
 | 2026-12-01 | P-01 open questions | Defaults of `p01-shell-listing/01-requirements.md` section 6 stand: announcement bar manual next/previous only, three placeholder texts, closing not remembered; 404 pages guarantee content + `noindex`, HTTP status may be 200; finance-profile rows not applicable; mock-only test categories reachable by URL; company details are placeholders (text wordmark `1577shop`); title suffix ` \| 1577shop` | Owner approved GATE 1 with the defaults |
 | 2026-12-01 | Card image alt (P-01 F-13 / U-02) | AC-027 amended: a card image whose alt equals the product name or is missing (including the placeholder) renders with `alt=""`, so the card link's accessible name contains the product name once; an editor-written alt that differs from the name is kept | Owner chose at GATE 2 to fix UX finding U-02, which conflicted with the approved AC-027 |
+| 2026-12-01 | Out-of-range `?page` (P-01 F-07 / U-03) | Accepted as is: an out-of-range page number shows the 404 content under the listing's title | Owner accepted at GATE 2; cosmetic, not on a common path |
+| 2026-12-01 | Empty whole catalogue wording (P-01 F-08 / R-07) | Deferred: `/products/` with an empty catalogue keeps the category empty-state wording for now; copy to be decided in a later part | Owner deferred at GATE 2; the real catalogue is never empty |
+| 2026-12-01 | `/security-review` on P-01 | Skipped and accepted: the skill needs `origin/HEAD` and the repo has no remote; the orchestrator's targeted check and `pnpm audit` found nothing (gitleaks/semgrep not installed). Run `/security-review` once a remote exists | Owner approved at GATE 3 |

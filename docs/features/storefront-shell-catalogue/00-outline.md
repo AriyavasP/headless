@@ -42,3 +42,6 @@ P-01 may land near the 30-AC budget. If it passes 30 while specced, move the new
 ## 5. Changes
 - 2026-12-01 (outline gate): the footer newsletter form and its consent checkbox are removed from the whole feature — not in P-01, not in P-02. The P-01 row in section 2 and the deferred line in section 4 no longer apply to it. Footer keeps its other content.
 - 2026-12-01 (outline gate): product description HTML is trusted owner content, no sanitizer (confirms section 4). No ESLint/Prettier; `pnpm typecheck` stands in (resolves section 4).
+- 2026-12-01 (P-01 GATE 3): F-07 accepted — an out-of-range `?page` on a listing shows the 404 content under the listing's title. Not to be fixed unless the owner reopens it.
+- 2026-12-01 (P-01 GATE 3): F-08 deferred — `/products/` with an empty whole catalogue shows the category empty-state wording (`src/components/catalogue/ListingPage.tsx`). Needs a copy decision; a later part may pick it up.
+- 2026-12-01 (P-01 GATE 3): `/security-review` did not run (no git remote); run it over the branch once a remote exists.
