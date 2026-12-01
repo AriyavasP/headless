@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { company, legalLinks } from "../src/config/footer";
+import { company } from "../src/config/footer";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/nothing/");
@@ -17,7 +17,12 @@ test("AC-013: company details, social links, legal links, copyright", async ({ p
     expect(rel).toContain("noopener");
     expect(rel).toContain("noreferrer");
   }
-  for (const { label, href } of legalLinks) {
+  const legal = [
+    { label: "ข้อกำหนดและเงื่อนไข", href: "/terms-and-conditions/" },
+    { label: "นโยบายความเป็นส่วนตัว", href: "/privacy/information" },
+    { label: "การจัดส่ง", href: "/delivery/" },
+  ];
+  for (const { label, href } of legal) {
     await expect(footer.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", href);
   }
 });

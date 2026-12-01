@@ -10,7 +10,8 @@ type SearchParams = Promise<{ page?: string | string[] }>;
 
 export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
   const sp = await searchParams;
-  return { title: pageTitle(strings.allProducts, parsePageParam(sp.page) ?? 1) };
+  const page = parsePageParam(sp.page);
+  return { title: page === null ? pageTitle(strings.notFoundHeading, 1) : pageTitle(strings.allProducts, page) };
 }
 
 export default async function ProductsPage({ searchParams }: { searchParams: SearchParams }) {

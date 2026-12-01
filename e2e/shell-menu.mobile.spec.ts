@@ -77,3 +77,11 @@ test.describe("UX-015: reduced motion", () => {
     expect(style.transition).toBe("0s");
   });
 });
+
+test("UX-008: crossing 1024 px closes the open menu and unlocks scrolling", async ({ page }) => {
+  await hamburger(page).tap();
+  await expect(hamburger(page)).toHaveAttribute("aria-expanded", "true");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.locator('button[aria-controls="mobile-menu"]')).not.toHaveAttribute("aria-expanded", "true");
+  expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).not.toBe("hidden");
+});

@@ -179,8 +179,8 @@ Other (new) library files: `src/lib/money.ts` (`formatMoney`), `src/lib/pricing.
 | AC-024 | `app/error.tsx`, mock `mock-error`, `WooError` |
 | AC-025 | `app/error.tsx` retry handler |
 | AC-026 | `MappingError` in `mappers.ts`, mock `mock-malformed`, `error.tsx` |
-| AC-027 | `ProductCard` fallback to `/mock/placeholder.svg` when `images` is empty |
-| AC-028 | Tailwind classes: grid with `min-w-0`, `line-clamp-2` on names, `overflow-wrap:anywhere`; checked by e2e at 360 |
+| AC-027 | `ProductCard`: fallback to `/mock/placeholder.svg` when `images` is empty; image `alt` is `""` when it is missing or equals `product.name` (placeholder included), otherwise the editor's `alt` is kept |
+| AC-028 | Tailwind classes: grid with `min-w-0`, names wrap fully, no clamp (UX-006), `overflow-wrap:anywhere`; checked by e2e at 360 |
 | AC-029 | `<html lang="th">`, `generateMetadata` |
 | AC-030 | server-only env reads in `getWooClient`, no `NEXT_PUBLIC_` Woo variable, `e2e/secrets.spec.ts` |
 
@@ -197,4 +197,5 @@ Public read-only storefront; no personal data, no authentication, no user input 
 | New dependency | none beyond the approved stack: `next`, `react`, `react-dom`, `typescript`, `@types/*`, `tailwindcss` with `@tailwindcss/postcss` (and `postcss`, its documented peer), `swiper`, `vitest`, `@playwright/test`. If the owner treats `@tailwindcss/postcss` or `postcss` as separate libraries, that is a NEEDS-PM for the scaffold task |
 
 ## 9. Changes after GATE 1
-none
+- 2026-12-01 — AC-027 (section 7 row; ProductCard) — owner ruling at GATE 2 fixing UX U-02: card image alt empty when equal to name or missing, so the link name holds the name once — AC-027 rewritten; ProductCard alt rule added to traceability; AC-003 mapper fallback unchanged
+- 2026-12-01 — AC-015 — owner ruling "Card image alt" (same as AC-027): image clause said non-empty `alt`, contradicting AC-027 — changed to "its image (`alt` per AC-027)"

@@ -14,7 +14,7 @@ export function ProductCard({ product }: { product: Product }) {
     >
       <img
         src={image?.src ?? PLACEHOLDER}
-        alt={image?.alt || product.name}
+        alt={image?.alt && image.alt !== product.name ? image.alt : ""}
         width={600}
         height={600}
         loading="lazy"

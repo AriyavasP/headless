@@ -59,6 +59,7 @@ test("AC-025, UX-012: retry requests the page again once and shows the error aga
 
     await expect(main.getByRole("button", { name: RETRY, exact: true })).toBeVisible({ timeout: 10000 });
     await expectErrorInShell(page);
+    await expect(main.getByRole("button", { name: RETRY, exact: true })).toBeFocused();
     expect(pageRequests.slice(before), `attempt ${attempt}`).toHaveLength(1);
   }
 });

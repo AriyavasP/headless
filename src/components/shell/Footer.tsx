@@ -6,7 +6,7 @@ const icons = { facebook: FacebookIcon, line: LineIcon };
 export function Footer() {
   return (
     <footer className="border-t border-border bg-white">
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 lg:flex-row lg:justify-between lg:px-8">
+      <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-4 py-8 lg:flex-row lg:justify-between lg:px-8">
         <div className="flex flex-col gap-4">
           <div>
             <p className="font-bold text-navy">{company.name}</p>
@@ -14,10 +14,10 @@ export function Footer() {
           </div>
           <div className="text-muted">
             <p>
-              <a href={`tel:${company.phone.replace(/-/g, "")}`}>{company.phone}</a>
+              <a href={`tel:${company.phone.replace(/-/g, "")}`} className="inline-flex min-h-11 items-center text-navy underline">{company.phone}</a>
             </p>
             <p>
-              <a href={`mailto:${company.email}`}>{company.email}</a>
+              <a href={`mailto:${company.email}`} className="inline-flex min-h-11 items-center text-navy underline">{company.email}</a>
             </p>
           </div>
         </div>
@@ -52,7 +52,7 @@ export function Footer() {
           </ul>
         </div>
       </div>
-      <p className="mx-auto max-w-7xl px-4 pb-8 text-muted lg:px-8">{company.copyright}</p>
+      <p className="mx-auto max-w-[1280px] px-4 pb-8 text-muted lg:px-8">{company.copyright}</p>
     </footer>
   );
 }

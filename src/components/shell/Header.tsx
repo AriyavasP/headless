@@ -11,7 +11,7 @@ const iconClass = "h-6 w-6";
 export function Header() {
   return (
     <header className="relative border-b border-border bg-white">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 max-[359px]:gap-0 max-[359px]:px-1">
+      <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-2 px-4 py-3 max-[359px]:gap-0 max-[359px]:px-1">
         <div className="flex items-center gap-1 max-[359px]:gap-0">
           <MobileMenu items={menuItems} />
           <Logo />

@@ -34,9 +34,16 @@ export function MobileMenu({ items }: { items: MenuItem[] }) {
       if (event.key === "Escape") closeAndRestoreFocus();
     }
     document.addEventListener("keydown", onKeyDown);
+    // Crossing into the desktop layout hides the wrapper, so the menu must not stay open with the scroll locked.
+    const wide = window.matchMedia("(min-width: 1024px)");
+    function onWide() {
+      if (wide.matches) setOpen(false);
+    }
+    wide.addEventListener("change", onWide);
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", onKeyDown);
+      wide.removeEventListener("change", onWide);
     };
   }, [open]);
 

@@ -60,7 +60,7 @@ As a visitor I want to browse all products and each category, page by page, so t
 
 | AC ID | Given | When | Then |
 |-------|-------|------|------|
-| AC-015 | the mock catalogue | `/products/` is opened | heading `สินค้าทั้งหมด` and exactly 12 product cards, positions 1-12 in order; each card shows its image (non-empty `alt`), its name and its price, and links to `/product/{slug}/`; position 1 shows `฿1,790.00` once and no struck-through price |
+| AC-015 | the mock catalogue | `/products/` is opened | heading `สินค้าทั้งหมด` and exactly 12 product cards, positions 1-12 in order; each card shows its image (`alt` per AC-027), its name and its price, and links to `/product/{slug}/`; position 1 shows `฿1,790.00` once and no struck-through price |
 | AC-016 | the mock catalogue | `/products/` is opened | the card of position 2 shows `฿990.00` in the sale colour and `฿1,290.00` struck through (computed `text-decoration-line: line-through`) |
 | AC-017 | `/products/` with 30 products | page 1 is opened | pagination lists pages 1, 2, 3 as links; page 1 is marked current (`aria-current="page"`); a ถัดไป link points to `/products/?page=2`; there is no ก่อนหน้า link |
 | AC-018 | `/products/` page 1 | the visitor activates ถัดไป | the URL is `/products/?page=2`, cards for positions 13-24 are shown in order, page 2 is current, and ก่อนหน้า links to `/products/` (no query) |
@@ -76,7 +76,7 @@ As a visitor I want to browse all products and each category, page by page, so t
 | AC-024 | `/product-category/mock-error/` (data source fails) | inside the shell: a Thai error message and a button ลองอีกครั้ง; no stack trace, no internal error text, no partial product grid | error state UI |
 | AC-025 | the error state of AC-024 is shown | the visitor activates ลองอีกครั้ง | a new request for the page is sent to the server; because the source still fails, the error state is shown again and the button works again |
 | AC-026 | `/product-category/mock-malformed/`, and a product record missing `slug` or with a price that is not a whole-number string (`"99.5"`), given to the mapper | the mapper rejects it with an error naming the product id and the field; the page shows the same error state as AC-024; the server log has a line with the product id and the field name, and the page shows no part of the record | error state UI |
-| AC-027 | a product without images (position 4) | its card shows a placeholder image of the same size as other card images, with `alt` equal to the product name | UI |
+| AC-027 | a product without images (position 4), and a product whose image `alt` equals its name (position 1) | `/products/` is opened | the position 4 card shows a placeholder image of the same size as other card images; the placeholder and the position 1 image both render with `alt=""`; in each of these two cards the card link's accessible name contains the product name exactly once; a card image whose `alt` differs from the name keeps that `alt` | UI |
 
 Not applicable here and why: nothing is saved by the visitor (no failed-save case); the data is read-only, so a product changing while a page is open is simply reflected on the next request (no AC).
 

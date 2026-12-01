@@ -10,16 +10,16 @@ const next = (page: import("@playwright/test").Page) => page.getByRole("button",
 const prev = (page: import("@playwright/test").Page) => page.getByRole("button", { name: "ข้อความก่อนหน้า", exact: true });
 const close = (page: import("@playwright/test").Page) => page.getByRole("button", { name: "ปิดประกาศ", exact: true });
 const active = (page: import("@playwright/test").Page) => page.locator(".swiper-slide-active");
-const hidden = (page: import("@playwright/test").Page, text: string) =>
+const shown = (page: import("@playwright/test").Page, text: string) =>
   page.locator('.swiper-slide[aria-hidden="false"]', { hasText: text });
 
 test("AC-006: next shows slide 2 and hides slide 1", async ({ page }) => {
   await expect(active(page)).toHaveText(texts[0]);
-  await expect(hidden(page, texts[0]).first()).toBeAttached();
+  await expect(shown(page, texts[0]).first()).toBeAttached();
   await next(page).click();
   await expect(active(page)).toHaveText(texts[1]);
-  await expect(hidden(page, texts[1]).first()).toBeAttached();
-  await expect(hidden(page, texts[0])).toHaveCount(0);
+  await expect(shown(page, texts[1]).first()).toBeAttached();
+  await expect(shown(page, texts[0])).toHaveCount(0);
 });
 
 test("loop: next from slide 3 shows slide 1, previous from slide 1 shows slide 3", async ({ page }) => {

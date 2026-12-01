@@ -22,6 +22,13 @@ test("AC-020: repeated page parameter shows the 404 page", async ({ page }) => {
   await expectNotFoundInShell(page);
 });
 
+test("AC-020, AC-029: an invalid page parameter gives the 404 title on both routes", async ({ page }) => {
+  for (const path of ["/products/?page=abc", "/product-category/skincare/?page=0"]) {
+    await page.goto(path);
+    await expect(page).toHaveTitle("ไม่พบหน้าที่ต้องการ | 1577shop");
+  }
+});
+
 test("AC-020: a valid page still renders cards", async ({ page }) => {
   await page.goto("/products/?page=3");
   await expect(page.locator("main a[href^='/product/']").first()).toBeVisible();
@@ -39,6 +46,7 @@ for (const path of [
   test(`AC-021: ${path} shows the 404 page with noindex`, async ({ page }) => {
     await page.goto(path);
     await expectNotFoundInShell(page);
-    await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(1);
+    await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
+    await expect(page.locator('meta[name="robots"]:not([content*="noindex"])')).toHaveCount(0);
   });
 }
