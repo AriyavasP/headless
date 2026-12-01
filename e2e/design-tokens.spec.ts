@@ -48,3 +48,27 @@ test("AC-002: font families, loaded faces, same-host font files", async ({ page 
   expect(fonts.footer).toMatch(/^"?Prompt/);
   expect(fonts.checks).toEqual([true, true, true, true]);
 });
+
+test("utilities override the heading defaults", async ({ page }) => {
+  await page.goto("/nothing/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const r = await page.evaluate(() => {
+    const footerH2s = [...document.querySelectorAll("footer h2")].map((h) => {
+      const s = getComputedStyle(h);
+      return { family: s.fontFamily, weight: s.fontWeight };
+    });
+    const plain = document.createElement("h2");
+    plain.textContent = "ทดสอบ";
+    document.body.appendChild(plain);
+    const s = getComputedStyle(plain);
+    return { footerH2s, plain: { family: s.fontFamily, weight: s.fontWeight, line: parseFloat(s.lineHeight), size: parseFloat(s.fontSize) } };
+  });
+  expect(r.footerH2s.length).toBeGreaterThan(0);
+  for (const h of r.footerH2s) {
+    expect(h.family).toMatch(/^"?Prompt/);
+    expect(h.weight).toBe("600");
+  }
+  expect(r.plain.family).toMatch(/^"?(IBM Plex Sans Thai Looped|Noto Sans Thai)/);
+  expect(r.plain.weight).toBe("600");
+  expect(r.plain.line).toBeCloseTo(r.plain.size * 1.4, 1);
+});

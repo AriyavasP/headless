@@ -5,7 +5,7 @@ import { strings } from "@/config/strings";
 const icons = { facebook: FacebookIcon, line: LineIcon };
 
 const linkClass = "inline-flex min-h-11 items-center text-sm text-body hover:underline lg:min-h-6";
-const headingClass = "font-footer! text-md font-semibold text-navy";
+const headingClass = "font-footer text-md font-semibold text-navy";
 
 export function Footer() {
   return (

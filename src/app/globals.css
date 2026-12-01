@@ -43,20 +43,22 @@
   }
 }
 
-body {
-  font-size: 15px;
-  line-height: 1.714;
-}
+@layer base {
+  body {
+    font-size: 15px;
+    line-height: 1.714;
+  }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: var(--font-head);
-  font-weight: 600;
-  line-height: 1.4;
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-head);
+    font-weight: 600;
+    line-height: 1.4;
+  }
 }
 
 :focus-visible {
