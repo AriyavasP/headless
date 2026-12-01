@@ -8,7 +8,7 @@ Conventions used in every task below:
 - Parallel tasks: none. The chain is sequential because tasks share `globals.css`, `strings.ts` and the new spec files.
 
 ## Order
-T-001 → T-002 → T-003 → T-004 → T-005 → T-006 → T-007 → T-008 → T-009 → T-010 → T-011 → T-012 → T-013 → T-014 → T-015 → T-016 → T-017 → T-018 → T-019 → T-020 → T-021
+T-001 → T-002 → T-003 → T-004 → T-005 → T-006 → T-007 → T-008 → T-022 → T-009 → T-010 → T-011 → T-012 → T-013 → T-014 → T-015 → T-016 → T-017 → T-018 → T-019 → T-020 → T-021
 
 ## Coverage
 | design element | where defined | created / edited by |
@@ -30,6 +30,7 @@ T-001 → T-002 → T-003 → T-004 → T-005 → T-006 → T-007 → T-008 → 
 | `design-shell.spec.ts` (AC-007-013) | design 6 | T-006 (new) / T-007 / T-008 (append) |
 | `Header.tsx`, `IconButton.tsx` (`hideBelowLg`, badge), `Logo.tsx`, `NavLink.tsx` (AC-008-010) | design 4.2 | T-007 |
 | `MobileMenu.tsx`, `Footer.tsx` (AC-011 part, 012, 013) | design 4.2 | T-008 |
+| `body` and `h1-h6` rules unlayered, beating utilities (gap A-01) | design 4.1, 4.2 | T-022 (edit `globals.css` into `@layer base`, `Footer.tsx` drops `!`, append to `design-tokens.spec.ts`) |
 | `ProductCard.tsx`, `PriceView.tsx` (`size` prop) (AC-014, 015, UX-006) | design 4.2 | T-009 |
 | `design-listing.spec.ts` (AC-014-017) | design 6 | T-009 (new) / T-010 / T-011 (append) |
 | `ListingPage.tsx` (AC-003 listing part, AC-016) | design 4.2 | T-010 |
@@ -201,6 +202,24 @@ T-001 → T-002 → T-003 → T-004 → T-005 → T-006 → T-007 → T-008 → 
   - [ ] `pnpm exec playwright test e2e/design-shell.spec.ts e2e/shell-footer.spec.ts e2e/shell-footer.mobile.spec.ts e2e/shell-menu.mobile.spec.ts`
   - [ ] Full e2e: `pnpm exec playwright test` passes
 - **do not touch**: `Header.tsx`, `config/footer.ts` contents
+
+### T-022 — Move the element defaults into `@layer base` so utilities can override them
+- **complexity**: low
+- **ACs covered**: foundation — design 4.1 (h1-h6 family/weight rule, `body` rule) and design 4.2 `Footer.tsx`; `needed by: T-009, T-012, T-014, T-016` (they set heading line-height, size or font through utilities). Protects AC-001, AC-012.
+  - AC-012 (existing, must stay green): footer headings compute to Prompt, 16px, 600, rgb(0, 30, 69) with no `!` in the class.
+  - Cause: `globals.css` has no `@layer`, so its plain `h1..h6` rule is unlayered and beats every Tailwind v4 layered utility (T-008 had to write `font-footer!`).
+- **design refs**: section 4.1, section 4.2 `Footer.tsx`
+- **files touched**:
+  - `src/app/globals.css` (edit: wrap the `body { font-size: 15px; line-height: 1.714 }` rule and the `h1, h2, h3, h4, h5, h6 { font-family: var(--font-head); font-weight: 600; line-height: 1.4 }` rule in one `@layer base { ... }`; leave `:focus-visible`, `.on-navy`, the reduced-motion block and `@utility` blocks where they are)
+  - `src/components/shell/Footer.tsx` (edit: line 8, `headingClass` `font-footer!` becomes `font-footer`)
+  - `e2e/design-tokens.spec.ts` (edit: append one test)
+- **depends on**: T-008
+- **Definition of Done**:
+  - [ ] `pnpm typecheck && pnpm build`
+  - [ ] `pnpm exec playwright test e2e/design-tokens.spec.ts e2e/design-shell.spec.ts` — the appended test "utilities override the heading defaults" loads `/nothing/` and checks that (a) the footer h2s compute to a family starting with Prompt, 600 weight, with `Footer.tsx` having no `!` (also `grep -n '!' src/components/shell/Footer.tsx | grep -c headingClass` prints 0), and (b) a plain `h2` without utility classes still computes to the heading family ("IBM Plex Sans Thai Looped" or "Noto Sans Thai") weight 600 line-height 1.4 x its font size, so the defaults are kept
+  - [ ] Grep proves `font-footer!` appears nowhere in `src/`
+  - [ ] Full e2e: `pnpm exec playwright test` passes
+- **do not touch**: `ProductCard.tsx` and every other component, `tokens.test.ts`, existing assertions in earlier specs (no weakening)
 
 ### T-009 — Restyle the product card and price view
 - **complexity**: low
@@ -450,4 +469,4 @@ T-001 → T-002 → T-003 → T-004 → T-005 → T-006 → T-007 → T-008 → 
 - **do not touch**: source files under `src/` (a failure that needs a source change returns a GAP for AMEND)
 
 ## Amendments
-none
+- A-01 (2026-12-01) — gap: unlayered `h1-h6`/`body` rules in `globals.css` beat Tailwind v4 utilities (T-008 needed `font-footer!`) — added T-022 (before T-009); no existing task edited; no AC changed
