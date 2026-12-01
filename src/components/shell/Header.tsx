@@ -3,15 +3,19 @@ import { menuItems } from "@/config/menu";
 import { strings } from "@/config/strings";
 import { IconButton } from "./IconButton";
 import { Logo } from "./Logo";
+import { MobileMenu } from "./MobileMenu";
 import { NavLink } from "./NavLink";
 
 const iconClass = "h-6 w-6";
 
 export function Header() {
   return (
-    <header className="border-b border-border bg-white">
+    <header className="relative border-b border-border bg-white">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3">
-        <Logo />
+        <div className="flex items-center gap-1">
+          <MobileMenu items={menuItems} />
+          <Logo />
+        </div>
         <nav className="hidden items-center gap-6 lg:flex">
           {menuItems.map((item) => (
             <NavLink key={item.href} href={item.href} className="font-medium text-navy">
