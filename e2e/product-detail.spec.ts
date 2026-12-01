@@ -24,7 +24,7 @@ test("AC-001: sale product shows h1, red sale price, struck regular price and ti
   await expect(page.locator("header")).toBeVisible();
   await expect(page.locator("footer")).toBeVisible();
   const sale = priceRow(page).getByText("฿990.00", { exact: true });
-  await expect(sale).toHaveCSS("color", "rgb(192, 40, 30)");
+  await expect(sale).toHaveCSS("color", "rgb(198, 16, 16)");
   const del = priceRow(page).locator("del");
   await expect(del).toHaveText("฿1,290.00");
   await expect(del).toHaveCSS("text-decoration-line", "line-through");

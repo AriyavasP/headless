@@ -31,6 +31,8 @@ test("AC-008: logo, menu order and targets, icons, badges", async ({ page }) => 
 
 test("AC-012 and UX-010: icons are inert, focusable, default cursor", async ({ page }) => {
   const url = page.url();
+  // Swiper adds its own classes once it has measured the bar; let it finish before the snapshot.
+  await expect(page.locator(".swiper")).toHaveClass(/swiper-backface-hidden/);
   const html = await page.locator("body").innerHTML();
   for (const name of icons) {
     const button = page.getByRole("button", { name, exact: true });

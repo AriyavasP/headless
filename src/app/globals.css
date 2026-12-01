@@ -1,20 +1,49 @@
 @import "tailwindcss";
 
 @theme {
-  --color-navy: #0b1f45;
-  --color-sale: #c0281e;
-  --color-sky: #87cde0;
-  --color-page: #f8f9fb;
-  --color-border: #e5e7eb;
-  --color-muted: #595f6b;
+  --color-navy: #001e45;
+  --color-sale: #c61010;
+  --color-sky: #74cee2;
+  --color-page: #f8fafc;
+  --color-border: #e6e8eb;
+  --color-muted: #666666;
+  --color-body: #444444;
+  --color-link: #001633;
+  --color-sky-soft: #f1f5f9;
   --radius-card: 16px;
+  --radius-media: 5px;
   --radius-pill: 9999px;
   --font-sans: var(--font-noto-sans-thai-looped), ui-sans-serif, system-ui, sans-serif;
+  --text-xs: 13px;
+  --text-xs--line-height: 1.6;
+  --text-sm: 14px;
+  --text-sm--line-height: 1.6;
+  --text-base: 15px;
+  --text-base--line-height: 1.714;
+  --text-card-title: 15px;
+  --text-card-title--line-height: 1.5;
+  --text-md: 16px;
+  --text-md--line-height: 1.6;
+  --text-title: 26px;
+  --text-title--line-height: 1.4;
+  --text-price: 24px;
+  --text-price--line-height: 1.4;
+  --text-price-lg: 26px;
+  --text-price-lg--line-height: 1.4;
+}
+
+@utility container-page {
+  margin-inline: auto;
+  max-width: 1260px;
+  padding-inline: 15px;
+  @media (width >= 64rem) {
+    padding-inline: 30px;
+  }
 }
 
 body {
-  font-size: 16px;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 1.714;
 }
 
 h1,
