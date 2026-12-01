@@ -6,7 +6,7 @@ const HAS_TABLE = /<table[\s>]/i;
 const BASE =
   "max-w-full [overflow-wrap:anywhere] [&_table]:[overflow-wrap:normal] [&_img]:max-w-full [&_img]:h-auto " +
   "[&>*+*]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-6 [&_ol]:pl-6 " +
-  "[&_h1]:text-base [&_h2]:text-base [&_h3]:text-base [&_h4]:text-base [&_h5]:text-base [&_h6]:text-base " +
+  "[&_:is(h1,h2,h3,h4,h5,h6)]:leading-[1.4] [&_h1]:text-base [&_h2]:text-base [&_h3]:text-base [&_h4]:text-base [&_h5]:text-base [&_h6]:text-base " +
   "[&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_h4]:font-semibold [&_h5]:font-semibold [&_h6]:font-semibold " +
   "[&_h1]:mt-[15px] [&_h2]:mt-[15px] [&_h3]:mt-[15px] [&_h4]:mt-[15px] [&_h5]:mt-[15px] [&_h6]:mt-[15px] " +
   "[&_a]:text-navy [&_a]:underline";

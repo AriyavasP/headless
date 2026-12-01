@@ -15,7 +15,7 @@ export function IconButton({ label, icon, badge, hideBelowLg }: IconButtonProps)
       {badge !== undefined && (
         <span
           aria-hidden="true"
-          className="absolute right-0 top-0 flex h-[18px] w-[18px] items-center justify-center rounded-pill bg-sky text-[10px] font-semibold leading-none text-link"
+          className="absolute right-0 top-0 flex h-[18px] w-[18px] items-center justify-center rounded-pill bg-sky text-[10px] font-semibold text-link"
         >
           {badge}
         </span>

@@ -31,7 +31,7 @@ export function ProductDetail({ product }: { product: Product }) {
           <h1 className="min-w-0 text-title text-navy [overflow-wrap:anywhere]">{product.name}</h1>
 
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <PriceView product={product} size="detail" className="text-price lg:text-price-lg" />
+            <PriceView product={product} size="detail" className="text-price leading-normal lg:text-price-lg" />
             {!product.inStock && (
               <span className="rounded-pill border border-navy px-3 py-0.5 text-sm font-medium text-navy">
                 {strings.outOfStock}
@@ -88,7 +88,7 @@ export function ProductDetail({ product }: { product: Product }) {
 
       {product.description.trim() !== "" && (
         <section className="mt-8 border-y border-border py-[15px]">
-          <h2 className="font-footer text-md text-navy">{strings.descriptionHeading}</h2>
+          <h2 className="font-footer text-md leading-[1.4] text-navy">{strings.descriptionHeading}</h2>
           <RichText html={product.description} className="mt-4" />
         </section>
       )}

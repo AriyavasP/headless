@@ -91,3 +91,53 @@ for (const [width, x, w] of [
     expect(box.w).toBe(w);
   });
 }
+
+for (const path of ["/products/", "/product/sample-001/"]) {
+  test(`AC-006: type rules on ${path} at 360px`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const bad = await page.evaluate(() => {
+      const out: string[] = [];
+      const visible = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        const s = getComputedStyle(el);
+        return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none";
+      };
+      for (const el of document.body.querySelectorAll("*")) {
+        if (!visible(el)) continue;
+        const own = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+        if (!own) continue;
+        const s = getComputedStyle(el);
+        const size = parseFloat(s.fontSize);
+        const line = parseFloat(s.lineHeight);
+        const tag = el.tagName.toLowerCase();
+        const name = `${tag}: ${el.textContent?.trim().slice(0, 30)}`;
+        if (s.letterSpacing !== "normal") out.push(`${name} letter-spacing ${s.letterSpacing}`);
+        if (/^h[1-6]$/.test(tag)) {
+          if (Math.abs(line - size * 1.4) > 0.1) out.push(`${name} heading line-height ${line}/${size}`);
+        } else if (!(line >= size * 1.5 - 0.01)) {
+          out.push(`${name} line-height ${line}/${size}`);
+        }
+      }
+      return out;
+    });
+    expect(bad).toEqual([]);
+  });
+}
+
+test("AC-030: no horizontal overflow at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const scrollWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
+  for (const path of ["/products/", "/product/sample-005/"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await scrollWidth(), path).toBeLessThanOrEqual(320);
+  }
+  await page.goto("/products/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const hamburger = page.getByRole("button", { name: "เมนู", exact: true });
+  await hamburger.click();
+  await expect(hamburger).toHaveAttribute("aria-expanded", "true");
+  expect(await scrollWidth(), "mobile menu open").toBeLessThanOrEqual(320);
+});
