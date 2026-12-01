@@ -154,3 +154,85 @@ test("AC-010: at 1280 order, nav link type, hover underline, icon sizes and badg
     expect(b).toEqual({ bg: "rgb(116, 206, 226)", color: "rgb(0, 22, 51)", size: "10px", text: "0" });
   }
 });
+
+const footerHeadings = ["ช่องทางการติดต่อ", "บริการลูกค้า", "ติดตามโปรโมชั่นพิเศษ"];
+
+test("AC-012: at 1280 footer is flat, three columns, headings Prompt 600 navy, links and copyright row", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/nothing/");
+  await page.evaluate(() => document.fonts.ready);
+  const footer = page.locator("footer");
+  const style = await footer.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { bg: s.backgroundColor, top: s.borderTopWidth, bottom: s.borderBottomWidth };
+  });
+  expect(style).toEqual({ bg: "rgba(0, 0, 0, 0)", top: "0px", bottom: "0px" });
+  const boxes = [];
+  for (const name of footerHeadings) {
+    const heading = footer.getByRole("heading", { name, exact: true });
+    const h = await heading.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { size: s.fontSize, weight: s.fontWeight, color: s.color, family: s.fontFamily };
+    });
+    expect(h.size, name).toBe("16px");
+    expect(h.weight, name).toBe("600");
+    expect(h.color, name).toBe("rgb(0, 30, 69)");
+    expect(h.family, name).toMatch(/^"?Prompt/);
+    boxes.push(await heading.boundingBox());
+  }
+  expect(boxes[1]!.x).toBeGreaterThan(boxes[0]!.x + 100);
+  expect(boxes[2]!.x).toBeGreaterThan(boxes[1]!.x + 100);
+  expect(Math.abs(boxes[0]!.y - boxes[2]!.y)).toBeLessThanOrEqual(1);
+  await expect(footer.getByRole("heading")).toHaveCount(3);
+  const link = footer.getByRole("link", { name: "การจัดส่ง", exact: true });
+  expect(await link.evaluate((el) => ({ size: getComputedStyle(el).fontSize, color: getComputedStyle(el).color }))).toEqual({
+    size: "14px",
+    color: "rgb(68, 68, 68)",
+  });
+  await link.hover();
+  await expect(link).toHaveCSS("text-decoration-line", "underline");
+  const copyright = footer.locator("p", { hasText: "สงวนลิขสิทธิ์" });
+  expect(
+    await copyright.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { size: s.fontSize, width: s.borderTopWidth, color: s.borderTopColor };
+    }),
+  ).toEqual({ size: "14px", width: "1px", color: "rgb(230, 232, 235)" });
+  const all = footer.getByRole("link");
+  for (const a of await all.all()) {
+    const box = await a.boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(24);
+    expect(box!.height).toBeGreaterThanOrEqual(24);
+  }
+});
+
+test("AC-013: at 360 footer is one column, groups stacked in order, 30 px apart; links 44 px high", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/nothing/");
+  const footer = page.locator("footer");
+  const groups = footer.locator("section");
+  await expect(groups).toHaveCount(3);
+  const rects = await groups.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.x, top: r.top, bottom: r.bottom })));
+  expect(rects[1].x).toBe(rects[0].x);
+  expect(rects[2].x).toBe(rects[0].x);
+  expect(Math.abs(rects[1].top - rects[0].bottom - 30)).toBeLessThanOrEqual(1);
+  expect(Math.abs(rects[2].top - rects[1].bottom - 30)).toBeLessThanOrEqual(1);
+  const order = await footer.getByRole("heading").allTextContents();
+  expect(order).toEqual(footerHeadings);
+  for (const a of await footer.locator("section a").all()) {
+    expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test("AC-011: at 360 mobile menu rows are at least 48 px high", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/nothing/");
+  await expect(page.locator(".swiper")).toHaveClass(/swiper-backface-hidden/);
+  await page.getByRole("button", { name: "เมนู", exact: true }).click();
+  const rows = page.locator("#mobile-menu li a");
+  expect(await rows.count()).toBeGreaterThan(0);
+  for (const row of await rows.all()) {
+    expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    expect(await row.evaluate((el) => getComputedStyle(el).fontWeight)).toBe("600");
+  }
+});
