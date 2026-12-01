@@ -18,7 +18,12 @@ export async function ListingPage({ title, basePath, categorySlug, rawPage }: Pr
   if (page === null) notFound();
 
   const client = getWooClient();
-  if (categorySlug && !(await client.getCategoryBySlug(categorySlug))) notFound();
+  let heading = title;
+  if (categorySlug) {
+    const category = await client.getCategoryBySlug(categorySlug);
+    if (!category) notFound();
+    heading = category.name;
+  }
 
   const { products, total, totalPages } = await client.listProducts({ categorySlug, page, perPage: PAGE_SIZE });
 
@@ -29,14 +34,14 @@ export async function ListingPage({ title, basePath, categorySlug, rawPage }: Pr
     // T-017: empty state; until then only the heading is rendered
     return (
       <div className="mx-auto max-w-[1280px] px-4 py-6 lg:px-8">
-        <h1 className="text-2xl font-semibold text-navy">{title}</h1>
+        <h1 className="text-2xl font-semibold text-navy">{heading}</h1>
       </div>
     );
   }
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-6 lg:px-8">
-      <h1 className="text-2xl font-semibold text-navy">{title}</h1>
+      <h1 className="text-2xl font-semibold text-navy">{heading}</h1>
       <p className="mt-1 text-muted">{countLine(total)}</p>
       <ul className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-6">
         {products.map((product) => (
