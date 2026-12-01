@@ -5,6 +5,7 @@ import type { Product } from "@/lib/woocommerce/types";
 import { needsShowMore } from "@/lib/richtext";
 import { Breadcrumb, type Crumb } from "./Breadcrumb";
 import { CollapsibleHtml } from "./CollapsibleHtml";
+import { ProductActions } from "./ProductActions";
 import { ProductGallery } from "./ProductGallery";
 import { RichText } from "./RichText";
 
@@ -38,7 +39,7 @@ export function ProductDetail({ product }: { product: Product }) {
             )}
           </div>
 
-          {/* Actions slot: ProductActions (T-007) */}
+          <ProductActions />
 
           {product.shortDescription.trim() !== "" &&
             (needsShowMore(product.shortDescription) ? (
