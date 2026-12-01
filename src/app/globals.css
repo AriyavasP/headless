@@ -13,7 +13,9 @@
   --radius-card: 16px;
   --radius-media: 5px;
   --radius-pill: 9999px;
-  --font-sans: var(--font-noto-sans-thai-looped), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body-loaded), ui-sans-serif, system-ui, sans-serif;
+  --font-head: var(--font-head-loaded), ui-sans-serif, system-ui, sans-serif;
+  --font-footer: var(--font-footer-loaded), ui-sans-serif, system-ui, sans-serif;
   --text-xs: 13px;
   --text-xs--line-height: 1.6;
   --text-sm: 14px;
@@ -52,6 +54,8 @@ h3,
 h4,
 h5,
 h6 {
+  font-family: var(--font-head);
+  font-weight: 600;
   line-height: 1.4;
 }
 
