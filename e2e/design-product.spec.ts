@@ -94,3 +94,54 @@ test("AC-021: meta rows and description section", async ({ page }) => {
   await expect(section).toHaveCSS("border-bottom-color", "rgb(230, 232, 235)");
   await expect(section.locator("ul").first()).toBeVisible();
 });
+
+const addBtn = (page: Page) => page.getByRole("button", { name: "หยิบใส่ตะกร้า", exact: true });
+const buyBtn = (page: Page) => page.getByRole("button", { name: "ซื้อเลย", exact: true });
+
+for (const width of [360, 1280]) {
+  test(`AC-020 / UX-007: ${width}px action buttons`, async ({ page }) => {
+    await open(page, width, "/product/sample-001/");
+    const a = (await addBtn(page).boundingBox())!;
+    const b = (await buyBtn(page).boundingBox())!;
+    expect(Math.abs(b.y - (a.y + a.height) - 10)).toBeLessThanOrEqual(1);
+    expect(Math.abs(a.x - b.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(a.width - b.width)).toBeLessThanOrEqual(1);
+    expect(a.height).toBeGreaterThanOrEqual(50);
+    expect(b.height).toBeGreaterThanOrEqual(50);
+    if (width === 360) expect(Math.abs(a.width - 330)).toBeLessThanOrEqual(1);
+    else {
+      const info = (await h1(page).locator("xpath=..").boundingBox())!;
+      expect(Math.abs(a.width - info.width)).toBeLessThanOrEqual(1);
+      expect(a.width).toBeLessThanOrEqual(570);
+    }
+
+    for (const btn of [addBtn(page), buyBtn(page)]) {
+      await expect(btn).toHaveCSS("border-top-left-radius", "9999px");
+      await expect(btn).toHaveCSS("font-size", "15px");
+      await expect(btn).toHaveCSS("font-weight", "600");
+      await expect(btn).toHaveCSS("opacity", "1");
+      await expect(btn).toHaveCSS("cursor", "default");
+      await expect(btn).toHaveAttribute("aria-disabled", "true");
+      const id = await btn.getAttribute("aria-describedby");
+      await expect(page.locator(`#${id}`)).toHaveText("ยังสั่งซื้อออนไลน์ไม่ได้ในตอนนี้");
+      await expect(page.locator(`#${id}`)).toBeVisible();
+    }
+    await expect(addBtn(page)).toHaveCSS("background-color", "rgb(0, 30, 69)");
+    await expect(addBtn(page)).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(buyBtn(page)).toHaveCSS("background-color", "rgb(116, 206, 226)");
+    await expect(buyBtn(page)).toHaveCSS("color", "rgb(0, 22, 51)");
+    await expect(page.locator("main").getByRole("button", { name: /รายการโปรด|wishlist/i })).toHaveCount(0);
+
+    const url = page.url();
+    await addBtn(page).focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Space");
+    await expect(addBtn(page)).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Tab");
+    await expect(buyBtn(page)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Space");
+    await expect(buyBtn(page)).toHaveCSS("outline-style", "solid");
+    expect(page.url()).toBe(url);
+  });
+}
