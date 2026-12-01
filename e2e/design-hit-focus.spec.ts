@@ -118,8 +118,9 @@ test("AC-011: footer, breadcrumb, show-more and pagination links at 360 and 1280
   }
   await page.setViewportSize({ width: 360, height: 800 });
   await gotoProduct(page, "/product/sample-005/");
-  const show = page.getByRole("button", { name: "แสดงเพิ่ม" }).first();
-  if (await show.isVisible()) expect((await show.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  const show = page.getByRole("button", { name: "ดูเพิ่มเติม" }).first();
+  await expect(show).toBeVisible();
+  expect((await show.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   for (const link of await page.getByRole("navigation", { name: /breadcrumb|เส้นทาง/i }).locator("a").all()) {
     expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   }

@@ -39,14 +39,14 @@ test.describe("AC-014: card layout", () => {
       expect(await img.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe("0px");
       expect(await img.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
 
-      // Every card reserves two title lines, so the price tops of the first row line up.
+      // Every title sits at the bottom of a two-line box, so the price tops of the first row line up.
       const priceTops = await links.evaluateAll((els, n) => els.slice(0, n).map((el) => Math.round(el.querySelector(":scope > span:last-child")!.getBoundingClientRect().top)), columns);
       expect(new Set(priceTops).size).toBe(1);
 
       const title = first.locator(NAME);
       const t = await title.evaluate((el) => {
         const s = getComputedStyle(el);
-        return { size: s.fontSize, weight: s.fontWeight, line: s.lineHeight, align: s.textAlign, family: s.fontFamily, clamp: s.webkitLineClamp, h: el.clientHeight };
+        return { size: s.fontSize, weight: s.fontWeight, line: s.lineHeight, align: s.textAlign, family: s.fontFamily, clamp: s.webkitLineClamp, h: el.parentElement!.clientHeight };
       });
       expect(t.size).toBe("15px");
       expect(t.weight).toBe("600");
@@ -71,6 +71,21 @@ test.describe("AC-014: card layout", () => {
       await expect(long).toHaveAccessibleName(new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
     });
   }
+});
+
+test("UX-006 / AC-014: the price is 10 px under the title text on every card, one-line titles included", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/products/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const gaps = await cards(page).evaluateAll((els) =>
+    els.map((el) => {
+      const title = el.querySelector("span.\\[overflow-wrap\\:anywhere\\]")!.getBoundingClientRect();
+      const price = el.querySelector(":scope > span:last-child")!.getBoundingClientRect();
+      return Math.round(price.top - title.bottom);
+    }),
+  );
+  expect(gaps.length).toBe(12);
+  for (const gap of gaps) expect(Math.abs(gap - 10)).toBeLessThanOrEqual(1);
 });
 
 test("AC-015: price block under the title, sale and regular price styles", async ({ page }) => {
@@ -174,6 +189,24 @@ test.describe("AC-016: listing page header", () => {
   }
 });
 
+test("AC-017 / UX-010: pagination is one row at 360 on pages 1, 2 and 3", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const n of [1, 2, 3]) {
+    await page.goto(n === 1 ? "/products/" : `/products/?page=${n}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const nav = page.getByRole("navigation", { name: "เลือกหน้า" });
+    const boxes = await nav.getByRole("link").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+    expect(new Set(boxes.map((b) => Math.round(b.top))).size, `tops on page ${n}`).toBe(1);
+    const list = (await nav.locator("ul").boundingBox())!;
+    expect(list.height, `list height on page ${n}`).toBeLessThanOrEqual(boxes[0].height + 1);
+    for (const b of boxes) {
+      expect(b.height).toBeGreaterThanOrEqual(44);
+      expect(b.width).toBeGreaterThanOrEqual(44);
+    }
+  }
+  await expect(page.getByRole("link", { name: "ก่อนหน้า" })).toBeVisible();
+});
+
 test.describe("AC-017 / UX-010: pagination pills", () => {
   for (const [width, size] of [
     [360, 44],
@@ -221,6 +254,7 @@ test.describe("AC-017 / UX-010: pagination pills", () => {
       const row = (await nav.locator("ul").boundingBox())!;
       expect(row.x).toBeGreaterThanOrEqual(0);
       expect(row.width).toBeLessThanOrEqual(width === 360 ? 330 : 1280);
+      expect(row.height).toBeLessThanOrEqual(size + 1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     });
   }

@@ -12,7 +12,7 @@ export function Header() {
   return (
     <header className="relative">
       <div className="container-page grid h-16 grid-cols-[1fr_auto_1fr] items-center lg:flex lg:h-[70px] lg:gap-10">
-        <div className="justify-self-start">
+        <div className="justify-self-start lg:hidden">
           <MobileMenu items={menuItems} />
         </div>
         <Logo />

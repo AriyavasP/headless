@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* Class-like text in notes and tests must not generate CSS. */
+@source not "../../docs";
+@source not "../../.agent";
+@source not "../../e2e";
+@source not "../../tests";
+@source not "../**/*.test.ts";
+@source not "../**/*.test.tsx";
+
 @theme {
   --color-navy: #001e45;
   --color-sale: #c61010;
@@ -58,16 +66,16 @@
     font-weight: 600;
     line-height: 1.4;
   }
-}
 
-:focus-visible {
-  outline: 2px solid var(--color-navy);
-  outline-offset: 2px;
-}
+  :focus-visible {
+    outline: 2px solid var(--color-navy);
+    outline-offset: 2px;
+  }
 
-/* White ring on the navy announcement bar, where a navy ring would vanish. */
-.on-navy :focus-visible {
-  outline-color: #fff;
+  /* White ring on the navy announcement bar, where a navy ring would vanish. */
+  .on-navy :focus-visible {
+    outline-color: #fff;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

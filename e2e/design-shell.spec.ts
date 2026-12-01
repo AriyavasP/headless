@@ -110,6 +110,18 @@ test("AC-009: at 360 menu is left, logo centred, search and wishlist hidden, con
   }
 });
 
+test("AC-010: at 1280 the logo starts at the content edge and shows the logo image", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/nothing/");
+  const logo = page.locator("#site-logo");
+  await expect(logo.getByRole("img", { name: "1577shop" })).toBeVisible();
+  const edge = await page.locator("header .container-page").evaluate((el) => {
+    const s = getComputedStyle(el);
+    return el.getBoundingClientRect().left + parseFloat(s.paddingLeft);
+  });
+  expect(Math.abs((await logo.boundingBox())!.x - edge)).toBeLessThanOrEqual(1);
+});
+
 test("AC-010: at 1280 order, nav link type, hover underline, icon sizes and badges", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/nothing/");

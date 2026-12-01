@@ -22,7 +22,7 @@ export function Pagination({ basePath, page, totalPages }: Props) {
         {page > 1 && (
           <li>
             <Link href={hrefFor(basePath, page - 1)} className={step}>
-              <PrevIcon className="size-4" />
+              <PrevIcon className="hidden size-4 lg:block" />
               {strings.paginationPrevious}
             </Link>
           </li>
@@ -49,7 +49,7 @@ export function Pagination({ basePath, page, totalPages }: Props) {
           <li>
             <Link href={hrefFor(basePath, page + 1)} className={step}>
               {strings.paginationNext}
-              <NextIcon className="size-4" />
+              <NextIcon className="hidden size-4 lg:block" />
             </Link>
           </li>
         )}

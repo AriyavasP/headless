@@ -30,7 +30,12 @@ async function fetchOne({ file, source }) {
     throw new Error(`refused ${source}`);
   }
 
-  const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
+  const res = await fetch(url, {
+    headers: { "User-Agent": "Mozilla/5.0" },
+    // A redirect could leave the host allow-list, so any redirect is an error.
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+  });
   if (res.status !== 200) throw new Error(`status ${res.status} for ${source}`);
   const type = res.headers.get("content-type") ?? "";
   if (!type.startsWith("image/")) throw new Error(`content-type "${type}" for ${source}`);
