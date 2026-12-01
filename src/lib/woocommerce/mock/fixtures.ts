@@ -42,6 +42,46 @@ function pricesFor(position: number): StoreApiProduct["prices"] {
   };
 }
 
+// Position 5: short description over 200 plain characters, two paragraphs and a list.
+const LONG_SHORT_DESCRIPTION =
+  "<p>" + "ผลิตภัณฑ์บำรุงผิวสูตรอ่อนโยนสำหรับทุกสภาพผิว ".repeat(3) + "</p>" +
+  "<p>" + "ช่วยให้ผิวกระจ่างใสและชุ่มชื้นยาวนานตลอดวัน ".repeat(2) + "</p>" +
+  "<ul><li>เนื้อบางเบาซึมไว</li><li>ไม่เหนียวเหนอะหนะ</li><li>เหมาะกับการใช้ทุกวัน</li></ul>";
+
+// Position 5: a table 8 columns wide of unbreakable text and an image declared 1200 px wide.
+const WIDE_DESCRIPTION =
+  "<table><tbody><tr>" +
+  Array.from({ length: 8 }, (_, i) => `<td>${String.fromCharCode(65 + i).repeat(30)}</td>`).join("") +
+  "</tr></tbody></table>" +
+  '<img src="/mock/products/sample-005-2.svg" width="1200" height="1200" alt="">';
+
+function shortDescriptionFor(position: number): string {
+  if (position === 1) return "<p>ครีมบำรุงผิวหน้า <strong>สูตรเข้มข้น</strong> ซึมไว ไม่เหนียวเหนอะหนะ</p>";
+  if (position === 4) return "";
+  if (position === 5) return LONG_SHORT_DESCRIPTION;
+  return "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>";
+}
+
+function descriptionFor(position: number): string {
+  if (position === 1)
+    return "<h3>วิธีใช้</h3><ul><li>ล้างหน้าให้สะอาด</li><li>ทาครีมบางๆ ทั่วใบหน้า</li><li>ใช้เช้าและเย็น</li></ul><p>เก็บในที่แห้งและไม่โดนแสงแดดโดยตรง</p>";
+  if (position === 4) return "";
+  if (position === 5) return WIDE_DESCRIPTION;
+  return "<p>รายละเอียดสินค้าตัวอย่าง</p>";
+}
+
+function imagesFor(position: number, slug: string): StoreApiProduct["images"] {
+  if (position === 4) return [];
+  if (position === 5)
+    return [
+      { id: 1005, src: `/mock/products/${slug}.svg`, alt: "" },
+      { id: 2005, src: `/mock/products/${slug}-2.svg`, alt: "" },
+      { id: 3005, src: `/mock/products/${slug}-3.svg`, alt: "" },
+      { id: 4005, src: `/mock/products/${slug}-4.svg`, alt: "" },
+    ];
+  return [{ id: 1000 + position, src: `/mock/products/${slug}.svg`, alt: "" }];
+}
+
 function buildProduct(position: number): StoreApiProduct {
   const prices = pricesFor(position);
   const slug = `sample-${String(position).padStart(3, "0")}`;
@@ -51,13 +91,14 @@ function buildProduct(position: number): StoreApiProduct {
     name: nameFor(position),
     slug,
     sku: `MOCK-${String(position).padStart(3, "0")}`,
-    short_description: "",
-    description: "",
+    short_description: shortDescriptionFor(position),
+    description: descriptionFor(position),
     on_sale: prices.sale_price !== "",
-    is_in_stock: true,
+    is_in_stock: position !== 6,
     prices,
-    images: position === 4 ? [] : [{ id: 1000 + position, src: `/mock/products/${slug}.svg`, alt: "" }],
+    images: imagesFor(position, slug),
     categories: [{ id: category.id, name: category.name, slug: category.slug }],
+    ...(position === 4 ? {} : { brands: [{ id: 301, name: "แบรนด์ตัวอย่าง", slug: "sample-brand" }] }),
   };
 }
 

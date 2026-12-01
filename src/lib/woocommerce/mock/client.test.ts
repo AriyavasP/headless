@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getWooClient } from "../index";
 import { MappingError, WooError } from "../types";
+import { needsShowMore } from "../../richtext";
 import { createMockClient } from "./client";
 
 const client = createMockClient();
@@ -88,6 +89,63 @@ describe("mock categories and products", () => {
   it("finds a product by slug or null", async () => {
     expect((await client.getProductBySlug("sample-001"))?.id).toBe(101);
     expect(await client.getProductBySlug("nope")).toBeNull();
+  });
+
+  it("matches the product slug exactly, case-sensitive", async () => {
+    expect(await client.getProductBySlug("SAMPLE-001")).toBeNull();
+  });
+
+  it("rejects mock-error with WooError", async () => {
+    await expect(client.getProductBySlug("mock-error")).rejects.toBeInstanceOf(WooError);
+  });
+
+  it("rejects mock-malformed with MappingError naming product 9001 prices", async () => {
+    const result = client.getProductBySlug("mock-malformed");
+    await expect(result).rejects.toBeInstanceOf(MappingError);
+    await expect(result).rejects.toThrow(/product 9001: prices/);
+  });
+
+  it("resolves mock-slow with position 1 only after 1500 ms", async () => {
+    vi.useFakeTimers();
+    let done = false;
+    const pending = client.getProductBySlug("mock-slow").then((r) => {
+      done = true;
+      return r;
+    });
+    await vi.advanceTimersByTimeAsync(1499);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect((await pending)?.id).toBe(101);
+  });
+
+  it("shapes sample-001 with a brand, a short <strong> text and a how-to description", async () => {
+    const product = await client.getProductBySlug("sample-001");
+    expect(product?.sku).toBe("MOCK-001");
+    expect(product?.brand?.name).toBe("แบรนด์ตัวอย่าง");
+    expect(product?.shortDescription).toContain("<strong>");
+    expect(needsShowMore(product?.shortDescription ?? "")).toBe(false);
+    expect(product?.description).toContain("<h3>วิธีใช้</h3>");
+    expect(product?.description.match(/<li>/g)).toHaveLength(3);
+  });
+
+  it("shapes sample-004 with no brand, no descriptions and no images", async () => {
+    const product = await client.getProductBySlug("sample-004");
+    expect(product?.brand).toBeNull();
+    expect(product?.shortDescription).toBe("");
+    expect(product?.description).toBe("");
+    expect(product?.images).toHaveLength(0);
+  });
+
+  it("shapes sample-005 with 4 images, a long short description and a wide table", async () => {
+    const product = await client.getProductBySlug("sample-005");
+    expect(product?.images).toHaveLength(4);
+    expect(needsShowMore(product?.shortDescription ?? "")).toBe(true);
+    expect(product?.description).toContain('width="1200"');
+    expect(product?.description.match(/<td>/g)).toHaveLength(8);
+  });
+
+  it("marks sample-006 out of stock", async () => {
+    expect((await client.getProductBySlug("sample-006"))?.inStock).toBe(false);
   });
 });
 

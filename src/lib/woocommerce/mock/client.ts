@@ -31,6 +31,12 @@ export function createMockClient(): WooClient {
       };
     },
     async getProductBySlug(slug) {
+      if (slug === "mock-error") throw new WooError("mock upstream failure");
+      if (slug === "mock-malformed") mapProduct(MALFORMED_PRODUCT);
+      if (slug === "mock-slow") {
+        await new Promise((resolve) => setTimeout(resolve, SLOW_DELAY_MS));
+        return products[0];
+      }
       return products.find((p) => p.slug === slug) ?? null;
     },
     async getCategoryBySlug(slug) {
