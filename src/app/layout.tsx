@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Noto_Sans_Thai_Looped } from "next/font/google";
 import { AnnouncementBar } from "@/components/shell/AnnouncementBar";
+import { Footer } from "@/components/shell/Footer";
 import { Header } from "@/components/shell/Header";
 import { announcements } from "@/config/announcements";
 import { strings } from "@/config/strings";
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <main id="main" tabIndex={-1}>
           {children}
         </main>
+        <Footer />
       </body>
     </html>
   );
