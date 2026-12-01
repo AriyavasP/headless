@@ -173,3 +173,55 @@ test.describe("AC-016: listing page header", () => {
     }
   }
 });
+
+test.describe("AC-017 / UX-010: pagination pills", () => {
+  for (const [width, size] of [
+    [360, 44],
+    [1280, 40],
+  ] as const) {
+    test(`page 2 at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/products/?page=2");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const nav = page.getByRole("navigation", { name: "เลือกหน้า" });
+
+      const current = nav.getByRole("link", { name: "หน้า 2", exact: true });
+      await expect(current).toHaveAttribute("aria-current", "page");
+      await expect(current).toHaveCSS("background-color", "rgb(0, 30, 69)");
+      await expect(current).toHaveCSS("color", "rgb(255, 255, 255)");
+      await expect(current).toHaveCSS("border-top-left-radius", "9999px");
+      const cb = (await current.boundingBox())!;
+      expect(Math.round(cb.width)).toBe(size);
+      expect(Math.round(cb.height)).toBe(size);
+
+      for (const name of ["หน้า 1", "หน้า 3"]) {
+        const other = nav.getByRole("link", { name, exact: true });
+        await expect(other).not.toHaveAttribute("aria-current", /.*/);
+        await expect(other).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+        await expect(other).toHaveCSS("color", "rgb(0, 30, 69)");
+        await expect(other).toHaveCSS("border-top-width", "1px");
+        await expect(other).toHaveCSS("border-top-color", "rgb(230, 232, 235)");
+        const ob = (await other.boundingBox())!;
+        expect(Math.round(ob.width)).toBe(size);
+        expect(Math.round(ob.height)).toBe(size);
+      }
+
+      const previous = nav.getByRole("link", { name: "ก่อนหน้า" });
+      const next = nav.getByRole("link", { name: "ถัดไป" });
+      await expect(previous).toHaveAttribute("href", "/products/");
+      await expect(next).toHaveAttribute("href", "/products/?page=3");
+      for (const link of [previous, next]) {
+        await expect(link).toHaveCSS("border-top-left-radius", "9999px");
+        await expect(link).toHaveCSS("border-top-width", "1px");
+        const b = (await link.boundingBox())!;
+        expect(Math.round(b.height)).toBe(size);
+        expect(b.width).toBeGreaterThanOrEqual(44);
+      }
+
+      const row = (await nav.locator("ul").boundingBox())!;
+      expect(row.x).toBeGreaterThanOrEqual(0);
+      expect(row.width).toBeLessThanOrEqual(width === 360 ? 330 : 1280);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+  }
+});
