@@ -7,7 +7,7 @@ for (const path of ["/products/", "/product-category/skincare/"]) {
     const urls: string[] = [];
     page.on("request", (request) => urls.push(request.url()));
 
-    // "networkidle" never fires: the card links prefetch /product/<slug>/ and those RSC requests stay pending (P-02 not built).
+    // "networkidle" never fires: the card links prefetch /product/<slug>/ and those RSC requests may stay pending.
     await page.goto(path, { waitUntil: "load" });
     await page.waitForTimeout(1000);
 

@@ -37,7 +37,7 @@ test("AC-020: a valid page still renders cards", async ({ page }) => {
 
 for (const path of [
   "/product-category/nope/",
-  "/product/sample-001/",
+  "/product/nope/",
   "/terms-and-conditions/",
   "/privacy/information",
   "/delivery/",
