@@ -2,7 +2,9 @@ import Link from "next/link";
 import { PriceView } from "@/components/catalogue/PriceView";
 import { strings } from "@/config/strings";
 import type { Product } from "@/lib/woocommerce/types";
+import { needsShowMore } from "@/lib/richtext";
 import { Breadcrumb, type Crumb } from "./Breadcrumb";
+import { CollapsibleHtml } from "./CollapsibleHtml";
 import { ProductGallery } from "./ProductGallery";
 import { RichText } from "./RichText";
 
@@ -38,8 +40,12 @@ export function ProductDetail({ product }: { product: Product }) {
 
           {/* Actions slot: ProductActions (T-007) */}
 
-          {/* Short description; the collapsible branch for long text is added in T-006. */}
-          {product.shortDescription.trim() !== "" && <RichText html={product.shortDescription} className="mt-4" />}
+          {product.shortDescription.trim() !== "" &&
+            (needsShowMore(product.shortDescription) ? (
+              <CollapsibleHtml html={product.shortDescription} id="short-description" />
+            ) : (
+              <RichText html={product.shortDescription} className="mt-4" />
+            ))}
 
           <dl className="mt-6 flex flex-col gap-2">
             {product.sku !== "" && (
