@@ -179,14 +179,14 @@ test("UX-011: order at 360 px and two-column geometry at 1280 px", async ({ page
   const title = await box(h1(page));
   const info = await box(details(page));
   const section = await box(descriptionSection(page));
-  // Content box is 1216 px wide (1280 minus 2 x 32 px); the info column starts right of its middle.
+  // Content box is 1200 px wide (1280 minus 2 x 30 px); the info column starts right of its middle.
   expect(title.x).toBeGreaterThan(640);
   expect(info.x).toBeGreaterThan(640);
   expect(section.y).toBeGreaterThanOrEqual(info.y + info.height);
-  expect(section.width).toBeGreaterThanOrEqual(1216 - 1);
+  expect(section.width).toBeGreaterThanOrEqual(1200 - 1);
 });
 
-test("UX-012: rich content keeps list markers, smaller inner headings, no table container without a table", async ({ page }) => {
+test("UX-012: rich content keeps list markers, bounded inner headings, no table container without a table", async ({ page }) => {
   await page.goto("/product/sample-001/");
   const section = descriptionSection(page);
   const list = section.locator("ul");
@@ -195,7 +195,9 @@ test("UX-012: rich content keeps list markers, smaller inner headings, no table 
   const size = (l: Locator) => l.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   const inner = await size(section.getByRole("heading", { name: "วิธีใช้" }));
   const outer = await size(section.getByRole("heading", { level: 2, name: "รายละเอียดสินค้า" }));
-  expect(inner).toBeLessThan(outer);
+  // The section heading is now 16 px by design (AC-021); inner headings keep RichText's 18 px, so they are no longer smaller.
+  expect(outer).toBe(16);
+  expect(inner).toBeLessThanOrEqual(18);
   await expect(tableContainer(page)).toHaveCount(0);
   await expect(section.locator("[tabindex]")).toHaveCount(0);
 });

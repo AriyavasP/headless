@@ -115,7 +115,7 @@ for (const width of [360, 1280]) {
     } else {
       expect(gallery.x + gallery.width).toBeLessThanOrEqual(h1.x);
       const section = await y(page.locator("section", { has: page.getByRole("heading", { name: "รายละเอียดสินค้า", level: 2 }) }));
-      expect(section.width).toBeGreaterThanOrEqual(1280 - 64 - 1);
+      expect(section.width).toBeGreaterThanOrEqual(1200 - 1);
       expect(section.y).toBeGreaterThan(a.y);
     }
   });

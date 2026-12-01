@@ -18,20 +18,20 @@ export function ProductDetail({ product }: { product: Product }) {
   ];
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-6 lg:px-8">
+    <div className="container-page py-6">
       <Breadcrumb items={crumbs} />
 
       {/* Below 1024 px one column; from 1024 px gallery left, info right. DOM order is the visual order. */}
-      <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
+      <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,600px)_minmax(0,570px)] lg:gap-[30px]">
         <div className="min-w-0">
           <ProductGallery images={product.images} name={product.name} />
         </div>
 
         <div className="min-w-0">
-          <h1 className="min-w-0 text-xl font-bold text-navy [overflow-wrap:anywhere] lg:text-[28px]">{product.name}</h1>
+          <h1 className="min-w-0 text-title text-navy [overflow-wrap:anywhere]">{product.name}</h1>
 
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <PriceView product={product} className="text-2xl lg:text-[28px]" />
+            <PriceView product={product} size="detail" className="text-price lg:text-price-lg" />
             {!product.inStock && (
               <span className="rounded-pill border border-navy px-3 py-0.5 text-sm font-medium text-navy">
                 {strings.outOfStock}
@@ -51,16 +51,16 @@ export function ProductDetail({ product }: { product: Product }) {
             </div>
           )}
 
-          <dl className="mt-6 flex flex-col gap-2">
+          <dl className="mt-6 flex flex-col gap-2 text-base">
             {product.sku !== "" && (
               <div className="flex items-baseline gap-4">
-                <dt className="w-24 shrink-0 text-muted">{strings.skuLabel}</dt>
+                <dt className="w-24 shrink-0 font-semibold text-muted">{strings.skuLabel}</dt>
                 <dd className="min-w-0 [overflow-wrap:anywhere]">{product.sku}</dd>
               </div>
             )}
             {product.categories.length > 0 && (
               <div className="flex items-baseline gap-4">
-                <dt className="w-24 shrink-0 text-muted">{strings.categoriesLabel}</dt>
+                <dt className="w-24 shrink-0 font-semibold text-muted">{strings.categoriesLabel}</dt>
                 <dd className="min-w-0">
                   {product.categories.map((c, i) => (
                     <span key={c.id}>
@@ -78,7 +78,7 @@ export function ProductDetail({ product }: { product: Product }) {
             )}
             {product.brand !== null && (
               <div className="flex items-baseline gap-4">
-                <dt className="w-24 shrink-0 text-muted">{strings.brandLabel}</dt>
+                <dt className="w-24 shrink-0 font-semibold text-muted">{strings.brandLabel}</dt>
                 <dd className="min-w-0 [overflow-wrap:anywhere]">{product.brand.name}</dd>
               </div>
             )}
@@ -87,8 +87,8 @@ export function ProductDetail({ product }: { product: Product }) {
       </div>
 
       {product.description.trim() !== "" && (
-        <section className="mt-8 border-t border-border pt-6">
-          <h2 className="text-xl font-bold text-navy">{strings.descriptionHeading}</h2>
+        <section className="mt-8 border-y border-border py-[15px]">
+          <h2 className="font-footer text-md text-navy">{strings.descriptionHeading}</h2>
           <RichText html={product.description} className="mt-4" />
         </section>
       )}

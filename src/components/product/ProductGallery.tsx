@@ -10,7 +10,7 @@ import type { Image } from "@/lib/woocommerce/types";
 
 const PLACEHOLDER = "/mock/placeholder.svg";
 
-const boxClass = "relative aspect-square w-full overflow-hidden rounded-card border border-border bg-white";
+const boxClass = "relative aspect-square w-full overflow-hidden rounded-none bg-white lg:rounded-media";
 const imageClass = "h-full w-full object-contain";
 const arrowClass =
   "absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-pill border border-navy bg-white text-navy disabled:opacity-40";
@@ -25,7 +25,7 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
   if (total <= 1) {
     const image = images[0];
     return (
-      <div role="region" aria-label={strings.galleryLabel}>
+      <div role="region" aria-label={strings.galleryLabel} className="-mx-[15px] lg:mx-0">
         <div data-testid="gallery-box" className={boxClass}>
           <img
             src={image?.src ?? PLACEHOLDER}
@@ -56,7 +56,7 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
   }
 
   return (
-    <div role="region" aria-label={strings.galleryLabel}>
+    <div role="region" aria-label={strings.galleryLabel} className="-mx-[15px] lg:mx-0">
       <div data-testid="gallery-box" className={boxClass}>
         <Swiper className="h-full" speed={0} onSwiper={setSwiper} onSlideChange={(s) => setActiveIndex(s.activeIndex)}>
           {images.map((image, i) => (
@@ -94,7 +94,7 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
         </button>
       </div>
 
-      <div className="mt-2 flex gap-2 overflow-x-auto p-1">
+      <div className="mt-2 flex gap-2 overflow-x-auto p-1 px-[19px] lg:px-1">
         {images.map((image, i) => (
           <button
             key={image.id}
