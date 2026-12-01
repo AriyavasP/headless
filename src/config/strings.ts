@@ -45,10 +45,6 @@ export const strings = {
   footerFollowHeading: "ติดตามโปรโมชั่นพิเศษ",
 } as const;
 
-export function countLine(n: number): string {
-  return `${n.toLocaleString("en-US")} รายการ`;
-}
-
 export function resultsLine(shown: number, total: number): string {
   return `แสดง ${shown.toLocaleString("en-US")} จาก ${total.toLocaleString("en-US")} รายการ`;
 }

@@ -126,3 +126,50 @@ for (const width of [360, 1280]) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   });
 }
+
+test.describe("AC-014: grid gaps", () => {
+  for (const width of [360, 1280]) {
+    test(`${width}px: row gap 30px, column gap 0`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/products/");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const grid = cards(page).first().locator("xpath=ancestor::ul[1]");
+      await expect(grid).toHaveCSS("row-gap", "30px");
+      await expect(grid).toHaveCSS("column-gap", "0px");
+    });
+  }
+});
+
+test.describe("AC-016: listing page header", () => {
+  for (const [url, line] of [
+    ["/products/", "แสดง 12 จาก 30 รายการ"],
+    ["/products/?page=3", "แสดง 6 จาก 30 รายการ"],
+    ["/product-category/product-health/", "แสดง 5 จาก 5 รายการ"],
+  ] as const) {
+    for (const [width, top] of [
+      [360, 60],
+      [1280, 80],
+    ] as const) {
+      test(`${url} at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(url);
+        const h1 = page.getByRole("heading", { level: 1 });
+        await expect(h1).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        await expect(h1).toHaveCSS("font-size", "26px");
+        await expect(h1).toHaveCSS("font-weight", "600");
+        await expect(h1).toHaveCSS("color", "rgb(0, 30, 69)");
+        await expect(h1).toHaveCSS("text-align", "center");
+        expect(await h1.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^"?Noto Sans Thai/);
+        const band = h1.locator("..");
+        await expect(band).toHaveCSS("padding-top", `${top}px`);
+        const results = band.getByText(line, { exact: true });
+        await expect(results).toHaveCount(1);
+        await expect(results).toHaveCSS("font-size", "14px");
+        await expect(results).toHaveCSS("color", "rgb(102, 102, 102)");
+        const hb = (await h1.boundingBox())!;
+        expect(Math.abs(hb.x + hb.width / 2 - width / 2)).toBeLessThanOrEqual(1);
+      });
+    }
+  }
+});

@@ -72,3 +72,22 @@ test("utilities override the heading defaults", async ({ page }) => {
   expect(r.plain.weight).toBe("600");
   expect(r.plain.line).toBeCloseTo(r.plain.size * 1.4, 1);
 });
+
+for (const [width, x, w] of [
+  [360, 15, 330],
+  [1280, 40, 1200],
+] as const) {
+  test(`AC-003: listing content at ${width}px starts at x=${x}, width ${w}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/products/");
+    const h1 = page.getByRole("heading", { level: 1 });
+    await expect(h1).toBeVisible();
+    const box = await h1.locator("../..").evaluate((el) => {
+      const s = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return { x: r.x + parseFloat(s.paddingLeft), w: r.width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) };
+    });
+    expect(box.x).toBe(x);
+    expect(box.w).toBe(w);
+  });
+}
