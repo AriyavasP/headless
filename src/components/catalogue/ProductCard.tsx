@@ -21,7 +21,7 @@ export function ProductCard({ product }: { product: Product }) {
         className="aspect-square w-full object-cover"
       />
       <span className="flex flex-1 flex-col gap-2 p-3 lg:p-4">
-        <span className="text-sm [overflow-wrap:anywhere] lg:text-base">{product.name}</span>
+        <span className="text-sm leading-relaxed [overflow-wrap:anywhere] lg:text-base">{product.name}</span>
         <span className="mt-auto">
           <PriceView product={product} />
         </span>
