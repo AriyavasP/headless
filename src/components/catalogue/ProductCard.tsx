@@ -10,7 +10,7 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <Link
       href={`/product/${product.slug}/`}
-      className="flex h-full flex-col px-[7.5px] lg:px-[15px]"
+      className="flex h-full flex-col px-[7.5px] focus-visible:-outline-offset-2! lg:px-[15px]"
     >
       <img
         src={image?.src ?? PLACEHOLDER}
