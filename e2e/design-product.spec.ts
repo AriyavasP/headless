@@ -206,3 +206,18 @@ test("UX-008: sample-005 wide table is still a focusable scroll container", asyn
   await expect(container).toHaveAttribute("tabindex", "0");
   await expect(container).toHaveCSS("overflow-x", "auto");
 });
+
+for (const [width, radius] of [[360, "0px"], [1280, "5px"]] as const) {
+  test(`AC-028: loading skeleton at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/product/mock-slow/", { waitUntil: "commit" });
+    const block = page.getByTestId("skeleton-gallery");
+    await expect(block).toBeVisible();
+    await expect(page.locator('[aria-busy="true"]')).toBeVisible();
+    await expect(block).toHaveCSS("border-top-width", "0px");
+    await expect(block).toHaveCSS("border-top-left-radius", radius);
+    await expect(block).toHaveCSS("background-color", "rgb(230, 232, 235)");
+    const box = (await block.boundingBox())!;
+    expect(Math.abs(box.width - box.height)).toBeLessThanOrEqual(1);
+  });
+}
