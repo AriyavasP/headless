@@ -40,10 +40,17 @@ export const strings = {
   galleryNext: "ภาพถัดไป",
   purchaseUnavailable: "ยังสั่งซื้อออนไลน์ไม่ได้ในตอนนี้",
   tableLabel: "ตารางในรายละเอียดสินค้า",
+  footerContactHeading: "ช่องทางการติดต่อ",
+  footerServiceHeading: "บริการลูกค้า",
+  footerFollowHeading: "ติดตามโปรโมชั่นพิเศษ",
 } as const;
 
 export function countLine(n: number): string {
   return `${n.toLocaleString("en-US")} รายการ`;
+}
+
+export function resultsLine(shown: number, total: number): string {
+  return `แสดง ${shown.toLocaleString("en-US")} จาก ${total.toLocaleString("en-US")} รายการ`;
 }
 
 export function pageLabel(n: number): string {
