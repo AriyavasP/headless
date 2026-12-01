@@ -3,6 +3,7 @@ import { PriceView } from "@/components/catalogue/PriceView";
 import { strings } from "@/config/strings";
 import type { Product } from "@/lib/woocommerce/types";
 import { Breadcrumb, type Crumb } from "./Breadcrumb";
+import { ProductGallery } from "./ProductGallery";
 import { RichText } from "./RichText";
 
 export function ProductDetail({ product }: { product: Product }) {
@@ -19,7 +20,9 @@ export function ProductDetail({ product }: { product: Product }) {
 
       {/* Below 1024 px one column; from 1024 px gallery left, info right. DOM order is the visual order. */}
       <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
-        <div className="min-w-0">{/* Gallery slot: ProductGallery (T-005) */}</div>
+        <div className="min-w-0">
+          <ProductGallery images={product.images} name={product.name} />
+        </div>
 
         <div className="min-w-0">
           <h1 className="min-w-0 text-xl font-bold text-navy [overflow-wrap:anywhere] lg:text-[28px]">{product.name}</h1>
