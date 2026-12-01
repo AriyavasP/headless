@@ -10,7 +10,7 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <Link
       href={`/product/${product.slug}/`}
-      className="flex h-full flex-col overflow-hidden rounded-card border border-border bg-white lg:hover:border-muted"
+      className="flex h-full flex-col px-[7.5px] lg:px-[15px]"
     >
       <img
         src={image?.src ?? PLACEHOLDER}
@@ -18,13 +18,13 @@ export function ProductCard({ product }: { product: Product }) {
         width={600}
         height={600}
         loading="lazy"
-        className="aspect-square w-full object-cover"
+        className="aspect-square w-full bg-white object-cover"
       />
-      <span className="flex flex-1 flex-col gap-2 p-3 lg:p-4">
-        <span className="text-sm leading-relaxed [overflow-wrap:anywhere] lg:text-base">{product.name}</span>
-        <span className="mt-auto">
-          <PriceView product={product} />
-        </span>
+      <span className="mt-[10px] line-clamp-2 min-h-[45px] text-center font-head text-card-title font-semibold [overflow-wrap:anywhere]">
+        {product.name}
+      </span>
+      <span className="mt-[10px] text-center">
+        <PriceView product={product} />
       </span>
     </Link>
   );

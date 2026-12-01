@@ -26,7 +26,7 @@ for (const [width, columns] of [
       return els.map((el) => {
         const box = el.getBoundingClientRect();
         const price = el.querySelector(`${nameSel} + span`)!.getBoundingClientRect();
-        return { top: Math.round(box.top + window.scrollY), height: box.height, priceBottom: price.bottom - box.top };
+        return { top: Math.round(box.top + window.scrollY), height: box.height, priceTop: price.top - box.top };
       });
     }, NAME);
     const tops = [...new Set(rows.map((r) => r.top))];
@@ -36,7 +36,7 @@ for (const [width, columns] of [
       expect(row.length).toBe(columns);
       for (const r of row) {
         expect(r.height).toBeCloseTo(row[0].height, 0);
-        expect(r.priceBottom).toBeCloseTo(row[0].priceBottom, 0);
+        expect(r.priceTop).toBeCloseTo(row[0].priceTop, 0);
       }
     }
   });
