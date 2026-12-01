@@ -15,5 +15,5 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
 
 export default async function ProductsPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
-  return <ListingPage title={strings.allProducts} rawPage={sp.page} />;
+  return <ListingPage title={strings.allProducts} basePath="/products/" rawPage={sp.page} />;
 }

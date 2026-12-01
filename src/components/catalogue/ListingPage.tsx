@@ -3,15 +3,17 @@ import { PAGE_SIZE } from "@/config/site";
 import { countLine } from "@/config/strings";
 import { parsePageParam } from "@/lib/pagination";
 import { getWooClient } from "@/lib/woocommerce";
+import { Pagination } from "./Pagination";
 import { ProductCard } from "./ProductCard";
 
 type Props = {
   title: string;
+  basePath: string;
   categorySlug?: string;
   rawPage: string | string[] | undefined;
 };
 
-export async function ListingPage({ title, categorySlug, rawPage }: Props) {
+export async function ListingPage({ title, basePath, categorySlug, rawPage }: Props) {
   const page = parsePageParam(rawPage);
   if (page === null) notFound();
 
@@ -43,6 +45,7 @@ export async function ListingPage({ title, categorySlug, rawPage }: Props) {
           </li>
         ))}
       </ul>
+      <Pagination basePath={basePath} page={page} totalPages={totalPages} />
     </div>
   );
 }
