@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Noto_Sans_Thai_Looped } from "next/font/google";
+import { AnnouncementBar } from "@/components/shell/AnnouncementBar";
 import { Header } from "@/components/shell/Header";
+import { announcements } from "@/config/announcements";
 import { strings } from "@/config/strings";
 import "./globals.css";
 
@@ -20,6 +22,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           {strings.skipLink}
         </a>
+        <AnnouncementBar slides={announcements} />
         <Header />
         <main id="main" tabIndex={-1}>
           {children}
