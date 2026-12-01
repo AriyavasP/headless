@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #0b1f45;
+  --color-sale: #c0281e;
+  --color-sky: #87cde0;
+  --color-page: #f8f9fb;
+  --color-border: #e5e7eb;
+  --color-muted: #595f6b;
+  --radius-card: 16px;
+  --radius-pill: 9999px;
+  --font-sans: var(--font-noto-sans-thai-looped), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  line-height: 1.4;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-navy);
+  outline-offset: 2px;
+}
+
+/* White ring on the navy announcement bar, where a navy ring would vanish. */
+.on-navy :focus-visible {
+  outline-color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition-duration: 0s !important;
+  }
+}
