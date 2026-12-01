@@ -1,0 +1,113 @@
+# Project context
+
+> Humans maintain this file. **Every agent reads it on every call.**
+> Not filled in yet → run skill `agent-team:init`: it mines the code and asks only what it cannot mine.
+> A blank reads as "no constraint" — if you do not know yet, write `not decided yet — agents must return NEEDS-PM if they hit this`
+> **Keep this file under ~200 lines.** Every agent pays for it on every call, so merge overlapping rules and delete what is no longer true — this is not a log.
+
+## What this project is
+A new headless storefront for **1577shop.co.th**, the owner's existing Thai health and beauty shop. It replaces the
+WordPress theme front end (Glozin + Elementor) while **WooCommerce stays the back office**: products, prices,
+coupons, orders, customers and invoices remain in WordPress admin. The owner holds the brand: reuse its
+name, logo, product data, images and copy. Structural reference of the current site: `docs/impact/1577shop-site-breakdown.md`
+(captured 2026-12-01). Screenshots: `docs/ux/screens/current-home.png`, `docs/ux/screens/current-product.png`.
+
+## Product profile
+> Domain rules for this kind of product, from `.agent/profiles/` (see its `INDEX.md`). `agent-team:init` sets it. Write `none` if no profile fits.
+- Profile: finance (e-commerce: prices, coupons, payments, refunds)
+
+## Stack
+- Language / runtime: TypeScript (strict) on Node.js 24 LTS
+- Frontend: Next.js (App Router, server rendering) + React; Tailwind CSS; Swiper for carousels (already used by the current site)
+- Backend: none of our own. Next.js server code (route handlers / server actions) is the BFF that calls **WooCommerce**:
+  Store API (`/wp-json/wc/store/v1`: cart, coupons, checkout) and REST API v3 (`/wp-json/wc/v3`, server-side only, keys never reach the browser)
+- Database: none in this repo — WooCommerce (MySQL) is the system of record
+- ORM / query layer: none — a typed WooCommerce client module
+- Payments: **Omise mock** behind a payment-provider interface for now; real Omise later, most likely through the WooCommerce Omise plugin
+- Test runner: Vitest (unit), Playwright (e2e + page screenshots)
+- Package manager: pnpm
+- Hosting: the owner's own VPS running Node, with **Cloudflare** in front as CDN/proxy
+
+## Common commands
+> Every command here must have been run and passed — not copied from the README
+> **planned — not run yet.** The first task of the first feature is the scaffold; re-run `agent-team:init` after it to confirm these.
+```bash
+# dev:                 pnpm dev                       (planned — not run yet)
+# build:               pnpm build                     (planned — not run yet)
+# test (whole suite):  pnpm test                      (planned — not run yet)
+# test (single file):  pnpm vitest run <path>         (planned — not run yet)
+# e2e:                 pnpm exec playwright test      (planned — not run yet)
+# lint:                pnpm lint                      (planned — not run yet)
+# typecheck:           pnpm typecheck  (tsc --noEmit) (planned — not run yet)
+# migrate:             none — no database in this repo
+```
+
+## Project conventions
+> No code yet. The scaffold task sets these; re-run init after it and replace this section with mined facts.
+- Folder layout: not decided yet — set by the scaffold task (proposal: `src/app` routes, `src/components`, `src/lib/woocommerce`, `src/lib/payments`)
+- Architecture layers (bottom to top): WooCommerce client → domain mappers (Woo JSON → our types) → server actions / route handlers → React server components → client components
+- Error handling: not decided yet — agents must return NEEDS-PM if they hit this
+- Input validation: not decided yet — agents must return NEEDS-PM if they hit this (a validation library is a new dependency, see Constraints)
+- Naming (files / classes / functions / env vars / tables): not decided yet — agents must return NEEDS-PM if they hit this
+- **Reference files to copy the shape from**: none yet — set after the scaffold
+  - backend service: none yet
+  - API/controller: none yet
+  - frontend component: none yet
+  - test: none yet
+
+## UI / UX
+> `ux` reads this on every UI feature. Skip only if the project has no UI.
+- Users and devices: Thai shoppers, mostly on **mobile**. Mobile-first; minimum viewport 360 px; support latest iOS Safari and Android Chrome (desktop Chrome/Safari also render correctly)
+- UI language: Thai
+- Date format: Buddhist era, short Thai month as on the current site (e.g. `31 ธ.ค. 69`); time zone Asia/Bangkok; currency `฿1,790.00` (baht sign, thousands comma, 2 decimals)
+- Design: **match the current site as closely as possible** — navy announcement bar, logo left + centred menu + search/account/wishlist/cart icons, rounded cards, pill buttons, red sale price with struck-through original. Reference: the screenshots above and the live site. No design tokens extracted yet.
+- Command to render or screenshot pages: Playwright (planned — not run yet)
+
+## Voice and style
+> Mined from the current site's copy (2026-12-01).
+- Language and register: Thai, friendly and promotional, polite; emoji such as ✨ in product copy; deal phrasing like "คุ้มสุด ถูกชัวร์"
+- Glossary — one word per concept: หยิบใส่ตะกร้า (add to cart) · ซื้อเลย (buy now) · ตะกร้าสินค้า (cart) · เก็บคูปอง (collect coupon) · สินค้าทั้งหมด (all products) · ชำระเงินปลายทาง (cash on delivery) · บทความ / รีวิวผลิตภัณฑ์ (articles / reviews) · เข้าสู่ระบบ (log in) · ช้อปเลย (shop now)
+- Words and patterns to avoid: none recorded yet
+- Document habits: none recorded yet
+
+## Reference work — what good looks like here
+- Documents: none yet
+- Screens: the current live site — `docs/ux/screens/current-home.png`, `docs/ux/screens/current-product.png`
+- Code: none yet — see "Reference files" above
+
+## Git
+- Local repository first; remote origin not set yet (owner will add it later)
+- Branch convention: `feat/<slug>`, `fix/<slug>` from `main`
+- Commit convention: Conventional Commits (`feat: …`, `fix: …`)
+- One branch per task? No — one branch per feature
+
+## Constraints that must not be broken
+- **No new dependencies** beyond the confirmed stack above (Next.js, React, TypeScript, Tailwind CSS, Swiper, Vitest, Playwright, pnpm). Anything else → NEEDS-PM.
+- **Never call the production WooCommerce site from dev or tests.** For now everything runs on **mocked data** shaped like the WooCommerce Store/REST API responses; the staging site (URL and keys to come) will be connected later behind the same client interface.
+- **Prices, discounts, coupon effects and totals come from WooCommerce** (cart/checkout responses). The storefront never computes a price itself; it only displays what Woo returns.
+- WooCommerce API keys and payment secrets stay server-side (env vars), never in client bundles.
+- Payments are mocked: no real Omise call until a feature explicitly replaces the mock.
+- Invoices/receipts are issued by the WooCommerce invoice generator plugin, not by this storefront.
+- Regulations: legal figures (personal data, marketing consent) come only from `.agent/regulations.md`, as dated configuration data, never as literals; a missing or unverified row → NEEDS-PM. Marketing/newsletter opt-in is a separate, unticked consent, never bundled with checkout.
+
+## Business rules newcomers get wrong
+- Bundle deals ("2 ฟรี 2", "6 ฟรี 5", tiered sets) are priced **dynamically** by WooCommerce pricing rules, not hard-coded: always show the price Woo returns for the current cart.
+- A product has a regular price and a sale price; show the sale price in red and the regular price struck through, as the current site does.
+- Coupons are "collected" by the shopper and applied in the cart. Which coupons stack with which deals is decided by WooCommerce, not the front end.
+- Cash on delivery is offered alongside online payment.
+
+## Decisions made
+> Every time an agent returns NEEDS-PM and you choose, record it here.
+> **Chat answers do not count** — the next agent starts with empty context and cannot see the chat.
+
+| date | topic | decision | reason |
+|------|-------|----------|--------|
+| 2026-12-01 | Stack | Next.js (TypeScript) headless storefront on the existing WooCommerce. Rejected: Nuxt (Vue) on Woo; staying on the WordPress theme | Owner wants a custom storefront in TypeScript although the team's background is PHP; keeping Woo keeps the admin, orders and invoice flow unchanged |
+| 2026-12-01 | Brand and content | Reuse 1577shop's brand, products, images and copy | Owner's own site |
+| 2026-12-01 | Payments | Mock Omise first; connect the real one later, likely via WooCommerce | Owner's choice |
+| 2026-12-01 | Hosting / CDN | Own VPS running Node, Cloudflare in front | Owner's choice |
+| 2026-12-01 | Design | Match the current site as closely as possible | Owner's choice |
+| 2026-12-01 | Dependencies | No libraries beyond the confirmed stack without approval. Tailwind CSS, Vitest and Playwright approved explicitly | Owner: "do not add libraries the original does not have"; approved these three on 2026-12-01 |
+| 2026-12-01 | Data source | Build against mocked WooCommerce data shaped like the real Store/REST API; staging will be connected later | Owner's choice; staging URL and keys come later |
+| 2026-12-01 | Git | Local repo first; `feat/<slug>` / `fix/<slug>` branches; Conventional Commits | Owner confirmed |
+| 2026-12-01 | Devices | Mobile-first, minimum viewport 360 px; latest iOS Safari and Android Chrome | Owner confirmed |
