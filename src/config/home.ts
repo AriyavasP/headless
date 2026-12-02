@@ -17,7 +17,6 @@ export const heroCards: HeroCard[] = [
 
 export const banners: Banner[] = [
   { image: { file: "banner-1.webp", alt: "แบนเนอร์โปรโมชั่น 1577shop 1", width: 1080, height: 1080 }, href: "/products/" },
-  { image: { file: "banner-2.webp", alt: "แบนเนอร์โปรโมชั่น 1577shop 2", width: 2560, height: 850 }, href: "/products/" },
   { image: { file: "banner-3.webp", alt: "แบนเนอร์โปรโมชั่น 1577shop 3", width: 1080, height: 1080 }, href: "/products/" },
   { image: { file: "banner-4.webp", alt: "แบนเนอร์โปรโมชั่น 1577shop 4", width: 1080, height: 1080 }, href: "/products/" },
   { image: { file: "banner-5.webp", alt: "แบนเนอร์โปรโมชั่น 1577shop 5", width: 1254, height: 1254 }, href: "/products/" },

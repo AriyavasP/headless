@@ -8,14 +8,13 @@ const sizeOf = (file: string) => statSync(join(dir, file)).size;
 const ALLOWED_HOSTS = ["1577shop.co.th", "cdn.1577shop.co.th"];
 
 describe("home image manifest", () => {
-  it("lists 3 hero, 4-6 banner and 3 tile images with unique kebab-case names", () => {
+  it("lists 3 hero, 4 banner and 3 tile images with unique kebab-case names", () => {
     const files = images.map((i) => i.file);
     expect(new Set(files).size).toBe(files.length);
     for (const file of files) expect(file).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*\.(webp|jpg|png)$/);
     expect(files.filter((f) => f.startsWith("hero-"))).toHaveLength(3);
     const banners = files.filter((f) => f.startsWith("banner-")).length;
-    expect(banners).toBeGreaterThanOrEqual(4);
-    expect(banners).toBeLessThanOrEqual(6);
+    expect(banners).toBe(4);
     expect(files.filter((f) => f.startsWith("tile-"))).toHaveLength(3);
   });
 

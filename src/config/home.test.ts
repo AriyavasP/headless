@@ -12,8 +12,7 @@ const allImages = [
 describe("home config", () => {
   it("has the expected counts", () => {
     expect(heroCards).toHaveLength(3);
-    expect(banners.length).toBeGreaterThanOrEqual(4);
-    expect(banners.length).toBeLessThanOrEqual(6);
+    expect(banners.length).toBe(4);
     expect(categoryTiles).toHaveLength(3);
     expect(categorySections).toHaveLength(3);
     expect(faqs).toHaveLength(4);
@@ -22,6 +21,10 @@ describe("home config", () => {
 
   it("gives every banner a non-empty alt", () => {
     for (const b of banners) expect(b.image.alt.trim()).not.toBe("");
+  });
+
+  it("keeps every banner square so it fits its box whole", () => {
+    for (const b of banners) expect(b.image.width).toBe(b.image.height);
   });
 
   it("uses only files listed in home-images.json with positive integer sizes", () => {
