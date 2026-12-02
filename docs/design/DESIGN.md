@@ -67,8 +67,10 @@ Body: `font-size: 15px; line-height: 1.714` (change from 16 / 1.6). Headings: `l
 - Spacing steps in use: 5, 10, 15, 20, 30, 40 px (Tailwind 1, 2.5, 3.75 -> write as `[5px]`-style or add `--spacing-*` only if repeated three times). Page-header top padding 60 px (360) / 80 px (desktop), bottom 10 px.
 - Container: `max-w-[1260px]` box with `px-[15px]` (360) / `px-[30px]` (desktop) → 1200 px content. Replaces all 8 `max-w-[1280px]`. Define once as a `container-page` utility or a layout component; do not repeat the literal.
 - Radii: `--radius-pill: 9999px` keep (all buttons, count badge, wishlist circle). `--radius-card` **remove** (cards have none). Add `--radius-media: 5px` (product gallery main image). Listing images and thumbnails: 0.
+- Banner radius: `--radius-banner: 12px` for banner boxes and their images only; other media keep `rounded-media` 5 px.
+- Divider `#EBEBEB` is drawn with the `border` token `#e6e8eb`, accepted: 5 levels apart per channel (D-4).
 - Elevation: none anywhere, except mobile card heart button `shadow: 5px 0 30px rgba(0,0,0,.08)` (when built) and mobile header search. No other shadow.
-- Z-layers: skip link 50; mobile menu drawer 40; announcement bar and header static (no sticky) 0. Add nothing else without a token here.
+- Z-layers: skip link 50; mobile menu drawer 40; header 30 (sticky); announcement bar 0 (scrolls away). Add nothing else without a token here.
 - Motion: only opacity/transform ≤200 ms; the global `prefers-reduced-motion` rule stays.
 
 ## 3. Components
@@ -103,10 +105,10 @@ Product page: primary 510 wide + wishlist 50 side by side on desktop; buy-now 57
 ## 4. Layout
 
 - Container and gutters per 2.4. Sections stack with 30 px (360) / 40 px (desktop) vertical rhythm.
-- Order: announcement bar → header → page header (breadcrumb) → content → footer. Header and bar are not sticky (live is not).
+- Order: announcement bar → header → page header (breadcrumb) → content → footer. The header is sticky; the bar scrolls away (owner ruling 2026-12-02).
 - Listing: 2 columns at 360 (gutter 7.5 + 7.5), 3 columns 768-1023, 4 from `lg`. Filter button / sort row is out of scope (OQ-8); leave the space out, do not add placeholders.
 - Product: single column at 360; from `lg` two columns, gallery left 600, info right, 30 px gap, info max ~570.
-- Breakpoints: Tailwind defaults; only `sm` 640, `md` 768, `lg` 1024 are used. Check 360, 768, 1024 and 1280.
+- Breakpoints: Tailwind defaults; only `sm` 640, `md` 768, `lg` 1024 are used, plus `nav` 1200 px (`--breakpoint-nav`), where the header and drawer switch. Check 360, 768, 1024 and 1280.
 - Page must not scroll horizontally at 320 px.
 
 ## 5. Content

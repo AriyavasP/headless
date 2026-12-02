@@ -19,6 +19,8 @@
   --color-link: #001633;
   --color-sky-soft: #f1f5f9;
   --radius-media: 5px;
+  --radius-banner: 12px;
+  --breakpoint-nav: 75rem;
   --radius-pill: 9999px;
   --font-sans: var(--font-body-loaded), ui-sans-serif, system-ui, sans-serif;
   --font-head: var(--font-head-loaded), ui-sans-serif, system-ui, sans-serif;
@@ -54,6 +56,16 @@
   body {
     font-size: 15px;
     line-height: 1.714;
+  }
+
+  html {
+    scroll-padding-top: 64px;
+  }
+
+  @media (min-width: 75rem) {
+    html {
+      scroll-padding-top: 70px;
+    }
   }
 
   h1,
