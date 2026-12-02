@@ -57,6 +57,10 @@ export const strings = {
   carouselPrevious: "ก่อนหน้า",
   carouselNext: "ถัดไป",
   sectionLoading: "กำลังโหลด",
+  menuTitle: "เมนู",
+  bannerPause: "หยุดเลื่อนอัตโนมัติ",
+  barPause: "หยุดข้อความอัตโนมัติ",
+  autoplayPlay: "เล่นต่อ",
 } as const;
 
 export function resultsLine(shown: number, total: number): string {
@@ -81,4 +85,12 @@ export function carouselNextLabel(title: string): string {
 
 export function carouselCounter(n: number, total: number): string {
   return `${n} จาก ${total}`;
+}
+
+export function bannerShopNow(alt: string): string {
+  return `${strings.heroShop} ${alt}`;
+}
+
+export function bannerDot(n: number): string {
+  return `ไปที่แบนเนอร์ ${n}`;
 }
