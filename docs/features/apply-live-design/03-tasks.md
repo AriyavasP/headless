@@ -367,7 +367,7 @@ T-001 → T-002 → T-003 → T-004 → T-005 → T-006 → T-007 → T-008 → 
 - **files touched**:
   - `src/components/product/Breadcrumb.tsx` (edit: `text-sm`; separators `border-muted`/muted colour `rgb(102, 102, 102)`; links `text-navy`; current page `text-muted`; left-aligned; keep `min-h-11 lg:min-h-6`)
   - `src/components/product/CollapsibleHtml.tsx` (edit: toggle `text-sm underline`, `min-h-11 lg:min-h-6` by padding; 4-line clamp unchanged)
-  - `src/components/product/RichText.tsx` (edit: heading classes `[&_h1..h6]:text-lg font-bold` become `text-base font-semibold`, plus `[&_h1..h6]:mt-[15px]` (at least 15 px above; keep `[&>*+*]:mt-3` for other blocks); `ul`/`ol` markers, table container, `tabIndex` and `role` unchanged)
+  - `src/components/product/RichText.tsx` (edit: heading classes `the h1-h6 descendant text-lg font-bold` become `text-base font-semibold`, plus a 15 px top margin on h1-h6 (at least 15 px above; keep `[&>*+*]:mt-3` for other blocks); `ul`/`ol` markers, table container, `tabIndex` and `role` unchanged)
   - `e2e/design-product.spec.ts` (edit: append AC-021 breadcrumb and inner headings, the product part of AC-011, UX-008)
   - `e2e/product-description.spec.ts` (edit: heading size assertions that DESIGN changes)
 - **depends on**: T-015
@@ -470,3 +470,4 @@ T-001 → T-002 → T-003 → T-004 → T-005 → T-006 → T-007 → T-008 → 
 
 ## Amendments
 - A-01 (2026-12-01) — gap: unlayered `h1-h6`/`body` rules in `globals.css` beat Tailwind v4 utilities (T-008 needed `font-footer!`) — added T-022 (before T-009); no existing task edited; no AC changed
+- A-02 (2026-12-01, recorded at GATE 2 for review R-02) — files edited outside a task's "files touched", each required by an AC in that task's DoD: T-009 `e2e/responsive.spec.ts` (price bottoms -> price tops, AC-014); T-014 `e2e/product-actions.spec.ts` (content width 1216 -> 1200); T-018 `Footer.tsx`, `ProductDetail.tsx`, `PriceView.tsx`, `IconButton.tsx`, `RichText.tsx` (AC-006 line-heights); T-019 `Logo.tsx`, `ProductCard.tsx` (AC-011 / UX-002). No AC changed.

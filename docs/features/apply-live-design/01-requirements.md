@@ -80,7 +80,7 @@ As the owner I want the mock catalogue to show my real photos so that I can judg
 | AC ID | Given | When | Then |
 |-------|-------|------|------|
 | AC-022 | the built app | every `src` in the mock catalogue is requested | positions 1-3 and 5-30 each return a real raster photo (`image/jpeg`, `image/webp` or `image/png`) from the app's own host with status 200; position 5 has 4 distinct photos; position 4 has none and still shows `placeholder.svg`; each file is at most 200 KB, its longer side is 600-1200 px, and `public/mock/products/` holds at most 6 MB and no `.svg` |
-| AC-023 | the repository | the manifest unit test runs | every manifest entry names an existing file and a source URL on `https://1577shop.co.th/wp-content/uploads/`; no URL contains `/wp-json/`; no file in `public/mock/products/` is missing from the manifest; the test and the app make no network request |
+| AC-023 | the repository | the manifest unit test runs | every manifest entry names an existing file and a source URL on `https://1577shop.co.th/wp-content/uploads/` or `https://cdn.1577shop.co.th/wp-content/uploads/` (the owner's CDN; amended at GATE 2, F-05); no URL contains `/wp-json/`; no file in `public/mock/products/` is missing from the manifest; the test and the app make no network request |
 
 ## 4. Error / edge cases
 No user-facing error path exists for US-01 (the failure is a build-time font fetch, OQ-5) and US-05 is covered by AC-023 (missing file or foreign URL fails the test).
