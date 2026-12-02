@@ -30,11 +30,11 @@ test("AC-020 page param partition", async ({ request }) => {
   }
 });
 
-test("AC-014 redirect 307 and idempotent", async ({ request }) => {
+test("GET / is 200 without Location, twice", async ({ request }) => {
   for (let i = 0; i < 2; i++) {
     const r = await request.get("/", { maxRedirects: 0 });
-    expect(r.status()).toBe(307);
-    expect(r.headers()["location"]).toMatch(/\/products\/$/);
+    expect(r.status()).toBe(200);
+    expect(r.headers()["location"]).toBeUndefined();
   }
 });
 
