@@ -124,3 +124,6 @@ export const MALFORMED_PRODUCT = {
   images: [],
   categories: [],
 };
+
+// Fixed ranking for the landing page's best sellers: product ids (100 + position), deliberately not ascending.
+export const BEST_SELLER_IDS = [107, 102, 112, 101, 120, 105, 116, 109, 125, 103];

@@ -5,4 +5,5 @@ export interface WooClient {
   getProductBySlug(slug: string): Promise<Product | null>; // used by P-02; no P-01 AC
   getCategoryBySlug(slug: string): Promise<Category | null>;
   listCategories(): Promise<Category[]>; // not used by P-01 pages (menu is config)
+  listBestSellers(limit: number): Promise<Product[]>; // landing page; real client: Store API orderby=popularity
 }

@@ -3,6 +3,7 @@ import { getWooClient } from "../index";
 import { MappingError, WooError } from "../types";
 import { needsShowMore } from "../../richtext";
 import { createMockClient } from "./client";
+import { BEST_SELLER_IDS, MOCK_PRODUCTS } from "./fixtures";
 
 const client = createMockClient();
 
@@ -158,5 +159,26 @@ describe("getWooClient", () => {
   it("throws when WOOCOMMERCE_BASE_URL is set", () => {
     vi.stubEnv("WOOCOMMERCE_BASE_URL", "staging.invalid");
     expect(() => getWooClient()).toThrow("real WooCommerce client not implemented");
+  });
+});
+
+describe("mock listBestSellers", () => {
+  it("returns 10 products in the ranked order", async () => {
+    const best = await client.listBestSellers(10);
+    expect(best.map((p) => p.slug)).toEqual([
+      "sample-007", "sample-002", "sample-012", "sample-001", "sample-020",
+      "sample-005", "sample-016", "sample-009", "sample-025", "sample-003",
+    ]);
+  });
+
+  it("returns the first 3 for limit 3", async () => {
+    const best = await client.listBestSellers(3);
+    expect(best.map((p) => p.slug)).toEqual(["sample-007", "sample-002", "sample-012"]);
+  });
+
+  it("uses unique ids that all exist in the catalogue", () => {
+    expect(new Set(BEST_SELLER_IDS).size).toBe(BEST_SELLER_IDS.length);
+    const ids = MOCK_PRODUCTS.map((p) => p.id);
+    for (const id of BEST_SELLER_IDS) expect(ids).toContain(id);
   });
 });
