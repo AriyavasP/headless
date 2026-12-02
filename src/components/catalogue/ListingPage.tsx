@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { PAGE_SIZE } from "@/config/site";
-import { countLine, strings } from "@/config/strings";
+import { resultsLine, strings } from "@/config/strings";
 import { parsePageParam } from "@/lib/pagination";
 import { getWooClient } from "@/lib/woocommerce";
 import { EmptyState } from "./EmptyState";
@@ -37,10 +37,12 @@ export async function ListingPage({ title, basePath, categorySlug, rawPage }: Pr
   }
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-6 lg:px-8">
-      <h1 className="text-2xl font-semibold text-navy">{title}</h1>
-      <p className="mt-1 text-muted">{countLine(total)}</p>
-      <ul className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-6">
+    <div className="container-page">
+      <div className="pt-[60px] pb-2.5 text-center lg:pt-20">
+        <h1 className="text-title font-semibold text-navy">{title}</h1>
+        <p className="text-sm text-muted">{resultsLine(products.length, total)}</p>
+      </div>
+      <ul className="grid grid-cols-2 gap-x-0 gap-y-[30px] md:grid-cols-3 lg:grid-cols-4">
         {products.map((product) => (
           <li key={product.id} className="min-w-0">
             <ProductCard product={product} />

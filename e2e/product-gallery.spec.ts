@@ -9,7 +9,7 @@ const thumbnail = (page: Page, n: number) =>
   gallery(page).getByRole("button", { name: `ภาพที่ ${n} จาก 4`, exact: true });
 // Thumbnails reuse the same files, so slide images are looked up inside the main box only.
 const slide = (page: Page, n: number) =>
-  galleryBox(page).locator(`img[src="/mock/products/sample-005${n === 1 ? "" : `-${n}`}.svg"]`);
+  galleryBox(page).locator(`img[src="/mock/products/sample-005${n === 1 ? "" : `-${n}`}.webp"]`);
 
 // Swiper adds this class when it initialises in the browser, i.e. once the buttons are wired up.
 async function openSample005(page: Page) {
@@ -63,7 +63,7 @@ test("AC-011: a single image is shown without thumbnails or arrows", async ({ pa
   await page.goto("/product/sample-001/");
   const image = galleryBox(page).locator("img");
   await expect(image).toHaveCount(1);
-  await expect(image).toHaveAttribute("src", "/mock/products/sample-001.svg");
+  await expect(image).toHaveAttribute("src", "/mock/products/sample-001.webp");
   await expect(image).toBeVisible();
   await expect(gallery(page).getByRole("button")).toHaveCount(0);
 });
@@ -154,7 +154,7 @@ for (const width of [360, 1280]) {
 
     let release!: () => void;
     const held = new Promise<void>((resolve) => (release = resolve));
-    await page.route("**/mock/products/sample-001.svg", async (route) => {
+    await page.route("**/mock/products/sample-001.webp", async (route) => {
       await held;
       await route.fallback();
     });

@@ -3,17 +3,19 @@ import { strings } from "@/config/strings";
 
 export function ProductGridSkeleton() {
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-6 lg:px-8">
-      <div aria-hidden="true" className="h-8 w-48 animate-pulse rounded bg-border" />
+    <div className="container-page">
+      <div className="pt-[60px] pb-2.5 lg:pt-20">
+        <div aria-hidden="true" className="mx-auto h-[26px] w-48 animate-pulse bg-border" />
+      </div>
       <div role="status" className="sr-only">
         {strings.loading}
       </div>
-      <ul aria-busy="true" className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-6">
+      <ul aria-busy="true" className="grid grid-cols-2 gap-x-0 gap-y-[30px] md:grid-cols-3 lg:grid-cols-4">
         {Array.from({ length: PAGE_SIZE }, (_, i) => (
-          <li key={i} data-testid="skeleton-card" className="min-w-0 animate-pulse">
-            <div className="aspect-square rounded-card bg-border" />
-            <div className="mt-3 h-4 w-3/4 rounded bg-border" />
-            <div className="mt-2 h-4 w-1/3 rounded bg-border" />
+          <li key={i} data-testid="skeleton-card" className="min-w-0 animate-pulse px-[7.5px] lg:px-[15px]">
+            <div className="aspect-square bg-border" />
+            <div className="mx-auto mt-[10px] h-4 w-3/4 bg-border" />
+            <div className="mx-auto mt-[10px] h-4 w-1/3 bg-border" />
           </li>
         ))}
       </ul>

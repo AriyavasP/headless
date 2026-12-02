@@ -2,7 +2,7 @@ import { test, expect } from "./fixtures";
 
 const NAME = "span.\\[overflow-wrap\\:anywhere\\]";
 
-test("AC-028, UX-006: no horizontal scroll at 360 and the 120-character name is whole", async ({ page }) => {
+test("AC-028, UX-006: no horizontal scroll at 360 and the 120-character name is clamped to 2 lines and its link name is whole", async ({ page }) => {
   await page.goto("/products/");
   await expect(page.getByRole("button", { name: "เมนู", exact: true })).toHaveAttribute("aria-expanded", "false");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
@@ -11,14 +11,12 @@ test("AC-028, UX-006: no horizontal scroll at 360 and the 120-character name is 
   const name = card.locator(NAME);
   expect((await name.innerText()).trim().length).toBe(120);
   const fit = await name.evaluate((el) => ({
-    scroll: el.scrollHeight,
-    client: el.clientHeight,
-    overflow: getComputedStyle(el).textOverflow,
     clamp: getComputedStyle(el).webkitLineClamp,
+    lines: Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight)),
   }));
-  expect(fit.scroll).toBe(fit.client);
-  expect(fit.overflow).not.toBe("ellipsis");
-  expect(fit.clamp).toBe("none");
+  expect(fit.clamp).toBe("2");
+  expect(fit.lines).toBeLessThanOrEqual(2);
+  await expect(card).toHaveAccessibleName(new RegExp((await name.textContent())!.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 
   const cardBox = (await card.boundingBox())!;
   const nameBox = (await name.boundingBox())!;

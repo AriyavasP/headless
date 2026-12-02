@@ -10,23 +10,23 @@ const iconClass = "h-6 w-6";
 
 export function Header() {
   return (
-    <header className="relative border-b border-border bg-white">
-      <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-2 px-4 py-3 max-[359px]:gap-0 max-[359px]:px-1">
-        <div className="flex items-center gap-1 max-[359px]:gap-0">
+    <header className="relative">
+      <div className="container-page grid h-16 grid-cols-[1fr_auto_1fr] items-center lg:flex lg:h-[70px] lg:gap-10">
+        <div className="justify-self-start lg:hidden">
           <MobileMenu items={menuItems} />
-          <Logo />
         </div>
+        <Logo />
         <nav className="hidden items-center gap-6 lg:flex">
           {menuItems.map((item) => (
-            <NavLink key={item.href} href={item.href} className="font-medium text-navy">
+            <NavLink key={item.href} href={item.href}>
               {item.label}
             </NavLink>
           ))}
         </nav>
-        <div className="flex items-center gap-1 max-[359px]:gap-0">
-          <IconButton label={strings.iconSearch} icon={<SearchIcon className={iconClass} />} />
+        <div className="flex items-center justify-self-end lg:ml-auto">
+          <IconButton hideBelowLg label={strings.iconSearch} icon={<SearchIcon className={iconClass} />} />
           <IconButton label={strings.iconAccount} icon={<UserIcon className={iconClass} />} />
-          <IconButton label={strings.iconWishlist} icon={<HeartIcon className={iconClass} />} badge="0" />
+          <IconButton hideBelowLg label={strings.iconWishlist} icon={<HeartIcon className={iconClass} />} badge="0" />
           <IconButton label={strings.iconCart} icon={<BagIcon className={iconClass} />} badge="0" />
         </div>
       </div>

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Noto_Sans_Thai_Looped } from "next/font/google";
+import { IBM_Plex_Sans_Thai_Looped, Noto_Sans_Thai, Prompt } from "next/font/google";
 import { AnnouncementBar } from "@/components/shell/AnnouncementBar";
 import { Footer } from "@/components/shell/Footer";
 import { Header } from "@/components/shell/Header";
@@ -7,16 +7,30 @@ import { announcements } from "@/config/announcements";
 import { strings } from "@/config/strings";
 import "./globals.css";
 
-const font = Noto_Sans_Thai_Looped({
+const body = IBM_Plex_Sans_Thai_Looped({
   subsets: ["thai", "latin"],
-  variable: "--font-noto-sans-thai-looped",
+  weight: ["400", "600"],
+  variable: "--font-body-loaded",
+  display: "swap",
+});
+
+const head = Noto_Sans_Thai({
+  subsets: ["thai", "latin"],
+  variable: "--font-head-loaded",
+  display: "swap",
+});
+
+const footer = Prompt({
+  subsets: ["thai", "latin"],
+  weight: ["600"],
+  variable: "--font-footer-loaded",
   display: "swap",
 });
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="th" className={font.variable}>
-      <body className="bg-page font-sans">
+    <html lang="th" className={`${body.variable} ${head.variable} ${footer.variable}`}>
+      <body className="bg-page font-sans text-navy">
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-pill focus:bg-white focus:px-4 focus:py-2 focus:font-medium focus:text-navy"

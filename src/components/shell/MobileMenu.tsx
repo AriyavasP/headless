@@ -61,7 +61,7 @@ export function MobileMenu({ items }: { items: MenuItem[] }) {
         <MenuIcon className="h-6 w-6" />
       </button>
       {open && (
-        <div id={PANEL_ID} className="absolute left-0 right-0 top-full z-20 border-b border-border bg-white shadow-md">
+        <div id={PANEL_ID} className="absolute left-0 right-0 top-full z-40 border-b border-border bg-white">
           <div className="flex justify-end px-4 py-1">
             <button
               ref={closeButton}
@@ -77,7 +77,7 @@ export function MobileMenu({ items }: { items: MenuItem[] }) {
           <ul onClick={(event) => (event.target as HTMLElement).closest("a") && setOpen(false)}>
             {items.map((item) => (
               <li key={item.href} className="border-t border-border">
-                <NavLink href={item.href} className="flex min-h-12 items-center px-4 font-medium text-navy">
+                <NavLink href={item.href} className="flex min-h-12 items-center px-4">
                   {item.label}
                 </NavLink>
               </li>

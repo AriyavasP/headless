@@ -35,6 +35,9 @@ test("UX-008: collapsed at most 4 lines, button at least 44 px high, focus stays
   const { visible } = await heights(shortText(page));
   // line-clamp counts the 12 px gap between paragraphs (mt-3) inside the 4 lines; sample-005 clamps across two paragraphs.
   expect(visible).toBeLessThanOrEqual(4 * lineHeight + 12 + 2);
+  // The box is clipped at 4 lines + one 12 px gap, so no part of a fifth line shows.
+  await expect(shortText(page)).toHaveCSS("overflow", "hidden");
+  expect(visible).toBeLessThanOrEqual(4 * lineHeight + 12);
 
   const button = toggle(page, "ดูเพิ่มเติม");
   const box = await button.boundingBox();

@@ -1,6 +1,5 @@
 import { test, expect } from "./fixtures";
 
-const NAME = "span.\\[overflow-wrap\\:anywhere\\]";
 
 test("UX-004: the whole first row of images is visible at 1366x768", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -22,13 +21,13 @@ for (const [width, columns] of [
     await page.goto("/products/");
     const cards = page.locator("main a[href^='/product/']");
     await expect(cards).toHaveCount(12);
-    const rows = await cards.evaluateAll((els, nameSel) => {
+    const rows = await cards.evaluateAll((els) => {
       return els.map((el) => {
         const box = el.getBoundingClientRect();
-        const price = el.querySelector(`${nameSel} + span`)!.getBoundingClientRect();
-        return { top: Math.round(box.top + window.scrollY), height: box.height, priceBottom: price.bottom - box.top };
+        const price = el.querySelector(":scope > span:last-child")!.getBoundingClientRect();
+        return { top: Math.round(box.top + window.scrollY), height: box.height, priceTop: price.top - box.top };
       });
-    }, NAME);
+    });
     const tops = [...new Set(rows.map((r) => r.top))];
     expect(rows.filter((r) => r.top === tops[0]).length).toBe(columns);
     for (const top of tops) {
@@ -36,7 +35,7 @@ for (const [width, columns] of [
       expect(row.length).toBe(columns);
       for (const r of row) {
         expect(r.height).toBeCloseTo(row[0].height, 0);
-        expect(r.priceBottom).toBeCloseTo(row[0].priceBottom, 0);
+        expect(r.priceTop).toBeCloseTo(row[0].priceTop, 0);
       }
     }
   });

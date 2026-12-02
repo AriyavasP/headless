@@ -25,24 +25,39 @@ function contrast(a: string, b: string): number {
 const WHITE = "#ffffff";
 
 describe("UX-014: token contrast (ux section 7)", () => {
-  it("white on navy meets 4.5:1", () => {
-    expect(contrast(WHITE, token("navy"))).toBeGreaterThanOrEqual(4.5);
+  it("has the live-site hex values", () => {
+    expect({
+      navy: token("navy"),
+      sale: token("sale"),
+      sky: token("sky"),
+      page: token("page"),
+      border: token("border"),
+      muted: token("muted"),
+      body: token("body"),
+      link: token("link"),
+    }).toEqual({
+      navy: "#001e45",
+      sale: "#c61010",
+      sky: "#74cee2",
+      page: "#f8fafc",
+      border: "#e6e8eb",
+      muted: "#666666",
+      body: "#444444",
+      link: "#001633",
+    });
   });
 
-  it("sale on white meets 4.5:1", () => {
-    expect(contrast(token("sale"), WHITE)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it("sale on page background meets 4.5:1", () => {
-    expect(contrast(token("sale"), token("page"))).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it("muted on page background meets 4.5:1", () => {
-    expect(contrast(token("muted"), token("page"))).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it("navy on sky meets 4.5:1", () => {
-    expect(contrast(token("navy"), token("sky"))).toBeGreaterThanOrEqual(4.5);
+  it.each([
+    ["white on navy", WHITE, "navy"],
+    ["sale on white", "sale", WHITE],
+    ["sale on page", "sale", "page"],
+    ["muted on page", "muted", "page"],
+    ["navy on page", "navy", "page"],
+    ["link on sky", "link", "sky"],
+    ["body on page", "body", "page"],
+  ])("%s meets 4.5:1", (_label, a, b) => {
+    const hex = (v: string) => (v.startsWith("#") ? v : token(v));
+    expect(contrast(hex(a), hex(b))).toBeGreaterThanOrEqual(4.5);
   });
 
   it("focus outline colour has at least 3:1 against white", () => {

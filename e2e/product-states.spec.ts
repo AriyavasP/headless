@@ -47,10 +47,10 @@ test("UX-013: the skeleton under reduced motion has every block, a status and no
   await expect(busy.getByRole("status")).toHaveText("กำลังโหลดสินค้า");
   await expect(page.getByTestId("skeleton-gallery")).toBeVisible();
 
-  const heights = await busy.locator("div[class*='h-12']").evaluateAll((els) =>
+  const heights = await busy.locator("div[class*='h-[50px]']").evaluateAll((els) =>
     els.map((el) => el.getBoundingClientRect().height),
   );
-  expect(heights).toEqual([48, 48]);
+  expect(heights).toEqual([50, 50]);
   // breadcrumb bar, gallery, thumbnail bar, 2 title bars, price bar, 2 buttons, 3 text bars, description heading bar
   await expect(busy.locator("div[class*='bg-border']")).toHaveCount(12);
 

@@ -24,6 +24,7 @@ test("AC-005: sample-001 buttons are inert and nothing else buy-related appears"
   await expect(area(page).getByText("สินค้าหมด")).toHaveCount(0);
   await expect(area(page).getByRole("button", { name: /รายการโปรด|wishlist/i })).toHaveCount(0);
   await expect(area(page).getByText(/คูปอง/)).toHaveCount(0);
+  await expect(area(page).getByRole("button")).toHaveCount(2); // only the two buttons, no wishlist beside them
   await expect(area(page).locator("input[type=number]")).toHaveCount(0);
 });
 
@@ -42,7 +43,7 @@ test("UX-009: keyboard, sizes, describedby and cursor at 360 px", async ({ page 
 
   for (const b of [add(page), buy(page)]) {
     const box = await b.boundingBox();
-    expect(box!.height).toBeGreaterThanOrEqual(48);
+    expect(box!.height).toBeGreaterThanOrEqual(50);
     expect(box!.width).toBeGreaterThanOrEqual(360 - 32 - 1);
     expect(await b.evaluate((el) => getComputedStyle(el).cursor)).toBe("default");
     const id = await b.getAttribute("aria-describedby");
@@ -115,7 +116,7 @@ for (const width of [360, 1280]) {
     } else {
       expect(gallery.x + gallery.width).toBeLessThanOrEqual(h1.x);
       const section = await y(page.locator("section", { has: page.getByRole("heading", { name: "รายละเอียดสินค้า", level: 2 }) }));
-      expect(section.width).toBeGreaterThanOrEqual(1280 - 64 - 1);
+      expect(section.width).toBeGreaterThanOrEqual(1200 - 1);
       expect(section.y).toBeGreaterThan(a.y);
     }
   });

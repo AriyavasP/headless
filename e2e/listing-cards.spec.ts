@@ -28,7 +28,7 @@ test("AC-016: position 2 shows sale price and struck-through regular price", asy
   await page.goto("/products/");
   const second = cards(page).nth(1);
   const sale = second.getByText("฿990.00", { exact: true });
-  await expect(sale).toHaveCSS("color", "rgb(192, 40, 30)");
+  await expect(sale).toHaveCSS("color", "rgb(198, 16, 16)");
   const del = second.locator("del");
   await expect(del).toHaveText("฿1,290.00");
   await expect(del).toHaveCSS("text-decoration-line", "line-through");
