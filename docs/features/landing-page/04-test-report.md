@@ -6,7 +6,7 @@ Runs (build bdd6e66, `pnpm build` then `next start -p 3100`, stopped by PID afte
 - `pnpm test` → 20 files, 168 passed. `pnpm typecheck` → clean.
 - `pnpm exec playwright test` (twice) → 260 passed, 3 skipped (the `e2e/secrets.spec.ts` canary test, which needs `ck_canary` env vars; the 3 skips are that one test, not a landing-page test), 0 failed.
 - `-c tests/playwright.qa.config.ts` → 8 passed. `-c tests/playwright.qa.p02.config.ts` → 7 passed.
-- NEW `-c tests/playwright.qa.home.config.ts` → 7 passed. NEW `pnpm exec vitest run -c tests/vitest.qa.config.ts` → 9 passed (8 existing + 4 new home-page tests... file total 9).
+- NEW `-c tests/playwright.qa.home.config.ts` → 7 passed. NEW `pnpm exec vitest run -c tests/vitest.qa.config.ts` → 9 passed (5 existing + 4 new home-page tests).
 - Known flake `e2e/shell-bar.spec.ts:25`: passed in both full runs and in 3 x `--repeat-each=3` (9/9). Not reproduced.
 
 ## AC results
