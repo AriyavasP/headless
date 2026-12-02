@@ -18,7 +18,7 @@ export function Header() {
         <Logo />
         <nav className="hidden items-center gap-6 lg:flex">
           {menuItems.map((item) => (
-            <NavLink key={item.href} href={item.href}>
+            <NavLink key={item.label} href={item.href}>
               {item.label}
             </NavLink>
           ))}
