@@ -18,7 +18,7 @@ No database. Types only.
   ```ts
   type HomeImage = { file: string; alt: string; width: number; height: number }; // file under /home/
   type HeroCard = { label: string; image: HomeImage; href: string };   // 3 entries
-  type Banner = { image: HomeImage; href: string };                    // 4-6 entries
+  type Banner = { image: HomeImage; href: string };                    // 4 entries (banner-2, the only wide banner, removed)
   type CategoryTile = { label: string; image: HomeImage; href: string }; // 3 entries
   type CategorySection = { slug: string; title: string; href: string };  // skincare, product-health, healthy
   type Faq = { question: string; answer: string };                      // 4, plain text
@@ -53,6 +53,8 @@ Mock failure triggers: the page cannot reach the mock's `mock-error` / `mock-mal
 | `SectionSkeleton` (server) | `title`, `count` | — | — | new; reuses the card-skeleton look of `src/components/catalogue/ProductGridSkeleton.tsx` |
 | `SectionError` (server) | `title` | link to `/products/` | — | new |
 | `CategoryTiles`, `Faq`, `WhyUs`, `ContactSection` (server) | config arrays; contact reads `company`, `socialLinks` from `src/config/footer.ts` | — | — | new |
+
+**BannerCarousel contract (patched 2026-12-02, AC-010, 011, 012, 031, 032).** Swiper `breakpoints`: `slidesPerView` 1 (below 768), 2 (from 768), 3 (from 1024); `slidesPerGroup` 1 so "ถัดไป" moves one slide; no loop, no autoplay; `watchOverflow` off is not needed. Each slide is a square box (`aspect-square`, full slide width, gap between slides as the product carousel column padding) holding the whole image with `object-contain` (no crop), `width`/`height` from config. All 4 banners are square, so the box has no empty bands; a non-square banner added later letterboxes inside its box. "ถัดไป" gets `disabled` when `swiper.isEnd` (at 1280: after one press, banners 2-4 shown); "ก่อนหน้า" when `swiper.isBeginning`; the disabled-press focus hand-over is the existing gallery rule. Keyboard focus: Swiper `a11y` / `keyboard` is not enough, so a `focus` handler on each slide link calls `swiper.slideTo(index)` clamped to the last reachable position and the Swiper container keeps `overflow: hidden` with the browser's focus scroll reset (`scrollLeft = 0` on the container) so the page never scrolls sideways. Config: `banners` holds 4 entries; `banner-2` (2560x850) is deleted from `src/config/home.ts`, `src/config/home-images.json` and `public/home/` (the `Banner15772_0` candidate in section 2 is that file; the other five candidate banner files are not all used, 4 stay). Tests to adjust: `e2e/home.spec.ts` banner checks, `src/config/home.test.ts` (count 4).
 
 Hero, tile and banner links: `next/link`, accessible name `"ช้อปเลย " + label` (starts with the visible text). Images are plain `<img>` with `width`/`height` as `ProductCard` does; first hero image `loading="eager"` + `fetchPriority="high"`, others lazy. Exactly one `h1` (`sr-only`, `strings.homeH1`); section headings are `h2`. FAQ answers are plain text, never HTML.
 
@@ -96,7 +98,7 @@ Tests to add: Vitest for `loadSection` (ok / empty / `WooError` / `MappingError`
 | AC-003 | section order in `page.tsx` |
 | AC-006, 007 | `HeroCards` + `config.heroCards` |
 | AC-008, 009 | `CategoryTiles` + `config.categoryTiles` |
-| AC-010, 011, 012 | `BannerCarousel` + `config.banners` |
+| AC-010, 011, 012, 031, 032 | `BannerCarousel` + `config.banners` |
 | AC-013 | `BestSellersSection`, `listBestSellers`, `BEST_SELLER_IDS` |
 | AC-014, 015, 016 | `CategorySection`, `ProductCarousel`, `config.categorySections`, `listProducts` |
 | AC-017 | `ProductCard` / `PriceView` reuse |
@@ -124,4 +126,6 @@ No sensitive data, no auth, no money computed, no user input (the query string i
 | New dependency | none (Swiper already in `package.json`) |
 
 ## 9. Changes after GATE 1
-none
+- 2026-12-02 — section 4 (BannerCarousel), section 2 (`Banner` count), section 7 — T-007 gap: square banners rendered 1200x1200 at 1280 and the wide banner-2 left about 810 px of empty space; owner ruling option A (project.md Decisions 2026-12-02 "landing-page banner carousel") — 1 / 2 / 3 banners per view at <768 / 768 / 1024, square whole-image boxes, banner-2 removed (4 banners), next moves one slide, off-screen slide scrolls into view on focus.
+- 2026-12-02 — AC-010, AC-011 (amended), AC-031, AC-032 (new) in 01-requirements.md — same ruling: AC-011 now states what is visible at 360 and, with AC-031, at 1280 with next disabled at the end; AC-032 is the focus rule. The count passes 30 because the ruling adds two ACs to a part already at 30; accepted as a ruling, not a split.
+- 2026-12-02 — 02b-ux.md superseded by this patch: section 4 S-01 "Banner carousel" row ("1 slide per view ... aspect from the image", "same, 1 per view") and the section 9 observation "Banners show 1 per view at every width so AC-011 stays testable; two per view would need AC-011 rewritten". Banners are 1 / 2 / 3 per view as above; `ux` rewrites that row on its next pass, this file wins until then.

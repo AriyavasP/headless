@@ -40,9 +40,11 @@ As a shopper I want to flip through the current campaign banners so that I notic
 
 | AC ID | Given | When | Then |
 |---|---|---|---|
-| AC-010 | the page is open | the shopper waits 6 seconds without touching anything | the visible slide has not changed (no autoplay) and every slide image has a non-empty `alt` |
-| AC-011 | the banner carousel shows its first slide | the shopper activates "ถัดไป" (next) | the second slide becomes the visible one; activating "ก่อนหน้า" (previous) shows the first again; both buttons work with Enter and Space |
+| AC-010 | the page is open | the shopper waits 6 seconds without touching anything | the visible slides have not changed (no autoplay) and every slide image has a non-empty `alt` |
+| AC-011 | at 360 px wide the banner carousel (4 banners, 1 per view) shows banner 1 only | the shopper activates "ถัดไป" (next) once | banner 2 only is visible and banner 1 is not; activating "ก่อนหน้า" (previous) shows banner 1 only again; both buttons work with Enter and Space; each banner is shown whole in a square box |
 | AC-012 | a banner slide is visible | the shopper activates the slide | the browser goes to that banner's configured `href` (default `/products/`) |
+| AC-031 | at 1280 px wide the banner carousel (4 banners, 3 per view) shows banners 1, 2 and 3 side by side, each in a square box showing the whole image, and "ก่อนหน้า" is disabled | the shopper activates "ถัดไป" once | banners 2, 3 and 4 are visible and banner 1 is not; "ถัดไป" is now disabled (end reached) and "ก่อนหน้า" is enabled; activating "ก่อนหน้า" shows banners 1, 2 and 3 again; at 768 px 2 banners show per view and from 1024 px 3 |
+| AC-032 | the banner carousel is at its first position at 1280 px and banner 4 is off-screen | the shopper presses Tab until banner 4's link has focus | banner 4 is fully inside the carousel's visible area and the page has no horizontal scroll (document scroll width equals the viewport width) |
 
 ### US-04 — Product carousels
 As a shopper I want to see best sellers and each category's products so that I can open a product directly.

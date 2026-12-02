@@ -3,8 +3,9 @@
 Conventions for every task: Vitest runs with `pnpm test` (`pnpm vitest run <path>` for one file); Playwright with `pnpm exec playwright test <spec>`; checkpoint `pnpm typecheck && pnpm build`. Tokens only, no `!`, no shadows or letter-spacing (`src/app/style-rules.test.ts`). Element-level CSS would go in `@layer base`, but no task needs a `globals.css` edit. The only h1 on `/` is `sr-only`, so after `goto("/")` wait for the first hero link (`getByRole("link", { name: /^ช้อปเลย/ }).first()`) to be visible before measuring. Scope every locator to `main` or a section (`getByRole("region", { name })`): the footer already has a heading "ช่องทางการติดต่อ" (`strings.footerContactHeading`) and the same links as the contact block. Stop any server you start by its `next-server` PID.
 
 ## Order
-(T-001 ‖ T-002 ‖ T-003) → T-004 → (T-005 ‖ T-006 ‖ T-008) → (T-007 ‖ T-009 ‖ T-010) → T-011 → T-012 → T-013 → T-014
+(T-001 ‖ T-002 ‖ T-003) → T-004 → (T-005 ‖ T-006 ‖ T-008) → (T-007 ‖ T-009 ‖ T-010) → (T-015 ‖ T-016) → T-011 → T-012 → T-013 → T-014
 
+- T-015 and T-016 are the amendment A-01 fix for the T-007 gap (banner box size); they touch disjoint files; T-011 now waits for both.
 - T-001, T-002, T-003 touch disjoint files; T-004 needs the manifest of T-003.
 - T-007 needs `CarouselControls` from T-006; T-009 needs the icons from T-005; T-010 needs T-001, T-002, T-005, T-006.
 - Full e2e suite (`pnpm exec playwright test`): T-011, T-014. T-012 and T-013 add new spec files only (they run their own spec plus the full suite is covered by T-014).
@@ -25,7 +26,9 @@ Conventions for every task: Vitest runs with `pnpm test` (`pnpm vitest run <path
 | carousel controls row (`CarouselControls`), `carouselLayout.ts` | ux 4, 5 "Carousel" | T-006 (new) |
 | `ProductCarousel` | design 4, ux 4-5 | T-006 (new) |
 | `SectionSkeleton` | design 4, ux 4 states | T-006 (new; owned together with the carousel it mirrors) |
-| `BannerCarousel` | design 4, ux 4-5 | T-007 (new) |
+| `BannerCarousel` | design 4, ux 4-5 | T-007 (new, committed to the old spec); **A-01: T-016 rewrites it** to the patched contract (1 / 2 / 3 per view, `slidesPerGroup` 1, `aspect-square` + `object-contain`, end-state disabling, focus reveal) |
+| banner-2 (2560x850) removed from `src/config/home.ts`, `home-images.json`, `public/home/`; "4-6 banners" expectations in `home.test.ts` and `home-images.test.ts` -> exactly 4 banners | design 4 BannerCarousel contract, design 9; AC-010, AC-011 | A-01: T-015 (Grepped: `banner-2.webp` is still in all three places and both tests still allow 4-6) |
+| banner browser checks AC-010, AC-011, AC-012, AC-031, AC-032 | req US-03; design 4 | T-013 (edited in place, not yet built) |
 | `HeroCards`, `CategoryTiles`, shared whole-card link `ShopCard` | design 4, ux 5 | T-008 (new) |
 | `Faq`, `WhyUs`, `ContactSection` | design 4, ux 4-5 | T-009 (new) |
 | `BestSellersSection`, `CategorySection` (async) | design 4 | T-010 (new; the config type is named `CategorySectionConfig` in T-004 to avoid the name clash) |
@@ -283,7 +286,7 @@ Conventions for every task: Vitest runs with `pnpm test` (`pnpm vitest run <path
   - `e2e/redirect.spec.ts` (delete)
   - `e2e/home.spec.ts` (new): replaces the deleted file — `request.get("/", { maxRedirects: 0 })` status 200 and no `location` header, twice (idempotent); same for `/?foo=bar` with identical body text of the `h2` list; title equals the AC-001 string; exactly one `h1` inside `main`, hidden visually (box at most 1 x 1 px or clipped) with text `1577shop`; header "หน้าแรก" link has `aria-current="page"`, banner and contentinfo present; the `h2` texts inside `main` in order equal the AC-003 list (the visible-hero cards have no `h2`); a context with no cookies sees the whole page; UX-001 measurements at 360 and 1280 (wait for the first `ช้อปเลย` link, not an h1); page has no console error
   - `tests/qa.spec.ts` (edit): replace the test at line 33 ("AC-014 redirect 307 and idempotent") with "GET / is 200 without Location, twice" using `maxRedirects: 0`
-- **depends on**: T-006, T-007, T-008, T-009, T-010
+- **depends on**: T-006, T-007, T-008, T-009, T-010, T-015, T-016
 - **Definition of Done**:
   - [ ] `pnpm typecheck && pnpm build`
   - [ ] `pnpm exec playwright test e2e/home.spec.ts`
@@ -319,10 +322,12 @@ Conventions for every task: Vitest runs with `pnpm test` (`pnpm vitest run <path
 
 ### T-013 — Browser checks for the banner and product carousels
 - **complexity**: low
-- **ACs covered**: AC-010, AC-011, AC-012, AC-013, AC-014, AC-015, AC-016, AC-017, UX-003, UX-004, UX-005, UX-006, UX-013
-  - AC-010: after 6 seconds without touching anything the visible banner slide has not changed and every slide image has a non-empty `alt`.
-  - AC-011: "ถัดไป" shows the second banner, "ก่อนหน้า" the first again; both work with Enter and Space.
+- **ACs covered**: AC-010, AC-011, AC-012, AC-031, AC-032, AC-013, AC-014, AC-015, AC-016, AC-017, UX-003, UX-004, UX-005, UX-006, UX-013
+  - AC-010: the page is open; the shopper waits 6 seconds without touching anything; the visible slides have not changed (no autoplay) and every slide image has a non-empty `alt`.
+  - AC-011: at 360 px wide the banner carousel (4 banners, 1 per view) shows banner 1 only; the shopper activates "ถัดไป" once; banner 2 only is visible and banner 1 is not; activating "ก่อนหน้า" shows banner 1 only again; both buttons work with Enter and Space; each banner is shown whole in a square box.
   - AC-012: activating a banner slide goes to that banner's configured `href` (default `/products/`).
+  - AC-031: at 1280 px wide the banner carousel (4 banners, 3 per view) shows banners 1, 2 and 3 side by side, each in a square box showing the whole image, and "ก่อนหน้า" is disabled; the shopper activates "ถัดไป" once; banners 2, 3 and 4 are visible and banner 1 is not; "ถัดไป" is now disabled (end reached) and "ก่อนหน้า" is enabled; activating "ก่อนหน้า" shows banners 1, 2 and 3 again; at 768 px 2 banners show per view and from 1024 px 3.
+  - AC-032: the banner carousel is at its first position at 1280 px and banner 4 is off-screen; the shopper presses Tab until banner 4's link has focus; banner 4 is fully inside the carousel's visible area and the page has no horizontal scroll (document scroll width equals the viewport width).
   - AC-013: สินค้าขายดี shows 10 cards in the data source's order, each linking to `/product/<slug>/`.
   - AC-014: สินค้าบำรุงผิว shows the first 8 skincare products in catalogue order and a link "ดูทั้งหมด" to `/product-category/skincare/`.
   - AC-015: เพื่อสุขภาพ (5 products) shows exactly 5 cards, no empty slides, and "ดูทั้งหมด" to `/product-category/product-health/`.
@@ -332,10 +337,10 @@ Conventions for every task: Vitest runs with `pnpm test` (`pnpm vitest run <path
 - **design refs**: section 4 (carousels)
 - **ux refs**: section 5 "Carousel", section 8 UX-003..006, UX-013
 - **files touched**:
-  - `e2e/home-carousels.spec.ts` (new): desktop project; viewports set inside tests; locate each carousel by `getByRole("region", { name: <title> })`; expected slugs, order and counts hard-coded from the fixtures (best-seller slugs in the `BEST_SELLER_IDS` order of T-001, skincare `sample-001`..`sample-008`, health 5 cards); the 6 s wait uses `page.waitForTimeout(6000)` then asserts the same slide; "fully visible" = card box inside the carousel box; touch emulation with `hasTouch` context and `page.touchscreen` / CDP `Input.dispatchTouchEvent`; `page.emulateMedia({ reducedMotion: "reduce" })` for UX-013; every loop asserts a non-empty list first
+  - `e2e/home-carousels.spec.ts` (new): desktop project; viewports set inside tests; locate each carousel by `getByRole("region", { name: <title> })`; expected slugs, order and counts hard-coded from the fixtures (best-seller slugs in the `BEST_SELLER_IDS` order of T-001, skincare `sample-001`..`sample-008`, health 5 cards); the 6 s wait uses `page.waitForTimeout(6000)` then asserts the same slide; "fully visible" = card box inside the carousel box; touch emulation with `hasTouch` context and `page.touchscreen` / CDP `Input.dispatchTouchEvent`; `page.emulateMedia({ reducedMotion: "reduce" })` for UX-013; every loop asserts a non-empty list first. Banner block (region `"แบนเนอร์โปรโมชั่น"` is the name of the buttons' title, locate the carousel as the `section`/`div` holding the 4 banner links by their configured `alt`s; hard-code 4 banners, hrefs `/products/`): 360 — slide 1 visible and slide 2 not (visible = box inside the carousel box), press ถัดไป with Enter then Space, slide 2 only visible, ก่อนหน้า returns to slide 1; each banner link box is square within 1 px and its `img` box lies inside it (no crop: `object-fit: contain` computed); 768 — 2 visible, 1024 and 1280 — 3 visible; 1280 — 1 and 2 and 3 visible, ก่อนหน้า disabled, one press of ถัดไป shows 2, 3, 4 and not 1, ถัดไป disabled and ก่อนหน้า enabled (focus is on ก่อนหน้า, not `body`), ก่อนหน้า returns to 1, 2, 3; the banner carousel box height is at most the banner box width + 2 px and at most 460 px at 1280 (no 1200 px boxes, no empty band); AC-032 — at 1280 from the first position press Tab from the banner 1 link until banner 4's link is `document.activeElement` (bounded loop, asserts it is reached), its box is inside the carousel box and `document.scrollingElement.scrollWidth` equals `window.innerWidth`; AC-010 — after `waitForTimeout(6000)` the same slides are visible and every banner `img` has a non-empty `alt`; AC-012 — clicking a banner link lands on `/products/`
 - **depends on**: T-011
 - **Definition of Done**:
-  - [ ] `pnpm exec playwright test e2e/home-carousels.spec.ts`
+  - [ ] `pnpm exec playwright test e2e/home-carousels.spec.ts` (includes the banner cases above)
   - [ ] `pnpm typecheck`
   - [ ] each UX-003 / UX-004 assertion can fail: the spec contains no `if` guarding an assertion and no Tailwind class-string selector (`grep -n "locator(\".*\(flex\|grid\|w-\)" e2e/home-carousels.spec.ts` prints nothing)
 - **do not touch**: any `src/` file, `e2e/home.spec.ts`, `e2e/home-layout.spec.ts`
@@ -365,5 +370,55 @@ Conventions for every task: Vitest runs with `pnpm test` (`pnpm vitest run <path
   - [ ] no assertion sits inside an `if` that can skip it
 - **do not touch**: any `src/` file; `e2e/design-quality.spec.ts`
 
+### T-015 — Remove the wide banner-2 and make the banner count exactly 4
+- **complexity**: mechanical
+- **ACs covered**: AC-010, AC-011 (amended: 4 banners, each whole in a square box), AC-030
+  - AC-010: the page is open; the shopper waits 6 seconds without touching anything; the visible slides have not changed (no autoplay) and every slide image has a non-empty `alt`.
+  - AC-011: at 360 px wide the banner carousel (4 banners, 1 per view) shows banner 1 only; "ถัดไป" once shows banner 2 only; "ก่อนหน้า" shows banner 1 only again; each banner is shown whole in a square box.
+  - AC-030: every banner, hero and tile image stored in the repo is at most 300 KB; the image manifest and the files in `public/home/` match one to one.
+- **design refs**: section 4 "BannerCarousel contract" (config sentence), section 2 `Banner`, section 9
+- **files touched**:
+  - `src/config/home.ts` (edit)
+  - `src/config/home-images.json` (edit)
+  - `public/home/banner-2.webp` (delete)
+  - `src/config/home.test.ts` (edit)
+  - `src/config/home-images.test.ts` (edit)
+- **depends on**: T-003, T-004
+- **Exact change**:
+  - `home.ts`: delete the `banners` entry whose `image.file` is `banner-2.webp` (the line with width 2560, height 850); keep the other four entries (`banner-1`, `banner-3`, `banner-4`, `banner-5`) and their order untouched; do not rename files.
+  - `home-images.json`: delete the line with `"file": "banner-2.webp"`.
+  - `public/home/banner-2.webp`: `git rm` it.
+  - `home.test.ts`: replace the `toBeGreaterThanOrEqual(4)` / `toBeLessThanOrEqual(6)` pair on `banners.length` by `expect(banners.length).toBe(4)` and rename the test title text "4-6 banners" to "4 banners"; add `for (const b of banners) expect(b.image.width).toBe(b.image.height)` (all four are square).
+  - `home-images.test.ts`: replace the `>= 4` / `<= 6` banner-count pair by `expect(banners).toBe(4)`; rename "4-6 banner" in the title to "4 banner".
+- **Definition of Done**:
+  - [ ] `pnpm vitest run src/config/home.test.ts src/config/home-images.test.ts`
+  - [ ] `test ! -e public/home/banner-2.webp && ! grep -rn "banner-2" src scripts e2e tests`
+  - [ ] `pnpm test`
+  - [ ] `pnpm typecheck && pnpm build`
+- **do not touch**: `scripts/fetch-home-images.mjs`, `BannerCarousel.tsx`, any other `public/home/*` file
+
+### T-016 — Rewrite the banner carousel to the 1 / 2 / 3 per view square-box contract
+- **complexity**: low
+- **ACs covered**: AC-010, AC-011, AC-012, AC-031, AC-032, UX-010 (banner link)
+  - AC-010: no autoplay; every slide image has a non-empty `alt`.
+  - AC-011: at 360 px wide the banner carousel (4 banners, 1 per view) shows banner 1 only; the shopper activates "ถัดไป" once; banner 2 only is visible and banner 1 is not; activating "ก่อนหน้า" shows banner 1 only again; both buttons work with Enter and Space; each banner is shown whole in a square box.
+  - AC-012: activating a banner slide goes to that banner's configured `href` (default `/products/`).
+  - AC-031: at 1280 px wide (4 banners, 3 per view) banners 1, 2 and 3 are side by side, each in a square box showing the whole image, "ก่อนหน้า" disabled; "ถัดไป" once shows banners 2, 3 and 4, banner 1 not visible, "ถัดไป" now disabled and "ก่อนหน้า" enabled; "ก่อนหน้า" shows 1, 2, 3 again; at 768 px 2 banners per view and from 1024 px 3.
+  - AC-032: at 1280 px at the first position with banner 4 off-screen, Tab until banner 4's link has focus; banner 4 is fully inside the carousel's visible area and the page has no horizontal scroll (document scroll width equals the viewport width).
+  - UX-010 (banner part): one Tab stop per slide link; the ring is 2 px, outside the card, navy against the page background at least 3:1.
+- **design refs**: section 4 "BannerCarousel contract (patched 2026-12-02)", section 9
+- **ux refs**: S-01 "Banner carousel", section 5 "Carousel", "Whole-card link"
+- **files touched**:
+  - `src/components/home/BannerCarousel.tsx` (edit; T-007's file, owned by this task now)
+  - `src/components/home/BannerCarousel.test.tsx` (edit)
+- **depends on**: T-006, T-007
+- **Definition of Done**:
+  - [ ] `pnpm vitest run src/components/home/BannerCarousel.test.tsx` — with four local-fixture banners (all square, no `banner-2`): 4 slide links with the configured `href`s; each `img` has a non-empty `alt`, `width` / `height`, class `object-contain`; each slide box has `aspect-square`; no test or fixture expects a banner count other than the fixture's own; counter `1 จาก 4`; previous button `disabled`, next button not disabled; no autoplay prop in the markup; slide width comes from the three breakpoints (assert the 1 / 2 / 3 constants exported from the file or `carouselLayout.ts` equal 1, 2, 3 at 0, 768, 1024)
+  - [ ] `pnpm test`
+  - [ ] `pnpm typecheck && pnpm build`
+  - [ ] the browser checks AC-010, AC-011, AC-012, AC-031, AC-032 are shipped by T-013
+- **Change**: in `BannerCarousel.tsx` (a) Swiper `slidesPerView` 1 with `breakpoints` `768: 2`, `1024: 3` (use the same breakpoint keys as `carouselLayout.ts`; add a banner constant there only if it is not an edit of T-006's exports — otherwise keep the constants local to `BannerCarousel.tsx`; do not edit `carouselLayout.ts`), `slidesPerGroup` 1, `spaceBetween` / slide padding equal to the product carousel column padding, no loop / autoplay / dots, `speed` 0 under reduced motion and at most 200 ms otherwise, `touch-pan-y`; (b) each slide link holds a square box (`aspect-square`, full slide width) whose `<img>` is `h-full w-full object-contain`, `width` / `height` from config, `rounded-media`; first slide eager, the rest lazy; (c) `canPrevious` = `!swiper.isBeginning`, `canNext` = `!swiper.isEnd`, synced on `onSwiper` and `onProgress`, initial `canNext` true; focus hand-over stays inside `CarouselControls`; (d) copy `reveal(index, target)` from `ProductCarousel.tsx` (reset `swiper.el.scrollLeft` to 0 now and in `requestAnimationFrame`; when the target matches `:focus-visible` and the slide is not fully shown, `swiper.slideTo(Math.min(index, lastReachableIndex))` where `lastReachableIndex` = `swiper.snapGrid.length - 1`) and attach it as `onFocus` on every `SwiperSlide`; (e) the counter child stays `carouselCounter(swiper.activeIndex + 1, banners.length)`
+- **do not touch**: `CarouselControls.tsx`, `ProductCarousel.tsx`, `carouselLayout.ts`, `src/config/*`
+
 ## Amendments
-none
+- A-01 (2026-12-02) — gap: T-007 square banners rendered 1200x1200 at 1280 and wide banner-2 left ~810 px empty (design 4 patched, req AC-010/011 amended, AC-031/032 added) — added T-015 (drop banner-2 from config, manifest, public/home; tests expect exactly 4) and T-016 (rewrite BannerCarousel + its test: 1/2/3 per view, slidesPerGroup 1, aspect-square object-contain, end-state disabling, focus reveal); edited T-011 (depends on +T-015, T-016) and T-013 (not yet built: +AC-031, AC-032, amended AC-010/011 quotes, banner browser cases in `e2e/home-carousels.spec.ts`); Order and Coverage updated. T-003 / T-004 text "4-6 banners" is superseded by T-015 (implemented tasks not edited).
