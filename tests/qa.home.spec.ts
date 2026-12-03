@@ -53,10 +53,10 @@ test("E2E AC-008/009: category tile -> listing -> breadcrumb/logo back to /", as
   expect(errs).toEqual([]);
 });
 
-test("E2E AC-007/012: hero pill and banner click land on /products/ listing", async ({ page }) => {
+test("E2E AC-007/012: banner click lands on /products/ listing", async ({ page }) => {
   await page.goto("/");
   await ready(page);
-  await page.getByRole("link", { name: /^ช้อปเลย/ }).first().click();
+  await page.getByRole("link", { name: "ช้อปเลย แบนเนอร์โปรโมชั่น 1577shop 1" }).click();
   await expect(page).toHaveURL(/\/products\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
