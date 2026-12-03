@@ -65,7 +65,7 @@ Body: `font-size: 15px; line-height: 1.714` (change from 16 / 1.6). Headings: `l
 ### 2.4 Space, shape, layers
 
 - Spacing steps in use: 5, 10, 15, 20, 30, 40 px (Tailwind 1, 2.5, 3.75 -> write as `[5px]`-style or add `--spacing-*` only if repeated three times). Page-header top padding 60 px (360) / 80 px (desktop), bottom 10 px.
-- Container: `max-w-[1260px]` box with `px-[15px]` (360) / `px-[30px]` (desktop) → 1200 px content. Replaces all 8 `max-w-[1280px]`. Define once as a `container-page` utility or a layout component; do not repeat the literal.
+- Container: full viewport width (owner ruling 2026-12-03 — no centred max-width column) with `px-[15px]` (360) / `px-[30px]` (desktop) side padding. Defined once as the `container-page` utility; do not repeat the literal.
 - Radii: `--radius-pill: 9999px` keep (all buttons, count badge, wishlist circle). `--radius-card` **remove** (cards have none). Add `--radius-media: 5px` (product gallery main image). Listing images and thumbnails: 0.
 - Banner radius: `--radius-banner: 12px` for banner boxes and their images only; other media keep `rounded-media` 5 px.
 - Divider `#EBEBEB` is drawn with the `border` token `#e6e8eb`, accepted: 5 levels apart per channel (D-4).

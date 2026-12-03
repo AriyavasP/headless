@@ -44,8 +44,6 @@
 }
 
 @utility container-page {
-  margin-inline: auto;
-  max-width: 1260px;
   padding-inline: 15px;
   @media (width >= 64rem) {
     padding-inline: 30px;
