@@ -1,17 +1,16 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import images from "./home-images.json";
-import { banners, categorySections, categoryTiles, faqs, heroCards, usps } from "./home";
+import { banners, categorySections, categoryTiles, faqs, usps } from "./home";
 
 const files = new Set(images.map((i) => i.file));
 const allImages = [
-  ...heroCards.map((c) => c.image),
   ...banners.map((b) => b.image),
   ...categoryTiles.map((t) => t.image),
 ];
 
 describe("home config", () => {
   it("has the expected counts", () => {
-    expect(heroCards).toHaveLength(3);
     expect(banners.length).toBe(7);
     expect(categoryTiles).toHaveLength(3);
     expect(categorySections).toHaveLength(3);
@@ -69,7 +68,10 @@ describe("home config", () => {
   });
 
   it("keeps hero and banner links inside the site", () => {
-    for (const c of heroCards) expect(c.href.startsWith("/")).toBe(true);
     for (const b of banners) expect(b.href.startsWith("/")).toBe(true);
+  });
+
+  it("HeroCards.tsx is gone", () => {
+    expect(existsSync("src/components/home/HeroCards.tsx")).toBe(false);
   });
 });

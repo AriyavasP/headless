@@ -1,5 +1,4 @@
 export type HomeImage = { file: string; alt: string; width: number; height: number };
-export type HeroCard = { label: string; image: HomeImage; href: string };
 export type Banner = { image: HomeImage; href: string };
 export type CategoryTile = { label: string; image: HomeImage; href: string };
 export type CategorySectionConfig = { slug: string; title: string; href: string };
@@ -8,12 +7,6 @@ export type Usp = { title: string; text: string };
 
 export const BEST_SELLER_COUNT = 10;
 export const CATEGORY_SECTION_COUNT = 8;
-
-export const heroCards: HeroCard[] = [
-  { label: "โปรโมชั่นแนะนำ 1", image: { file: "hero-1.webp", alt: "โปรโมชั่นแนะนำ 1", width: 1080, height: 1080 }, href: "/products/" },
-  { label: "โปรโมชั่นแนะนำ 2", image: { file: "hero-2.webp", alt: "โปรโมชั่นแนะนำ 2", width: 1080, height: 1080 }, href: "/products/" },
-  { label: "โปรโมชั่นแนะนำ 3", image: { file: "hero-3.webp", alt: "โปรโมชั่นแนะนำ 3", width: 1040, height: 1040 }, href: "/products/" },
-];
 
 export const banners: Banner[] = [
   { image: { file: "hero-1.webp", alt: "แบนเนอร์โปรโมชั่น 1577shop 1", width: 1080, height: 1080 }, href: "/products/" },
