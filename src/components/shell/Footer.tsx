@@ -9,8 +9,8 @@ const headingClass = "font-footer text-md font-semibold leading-[1.4] text-navy"
 
 export function Footer() {
   return (
-    <footer>
-      <div className="container-page grid grid-cols-1 gap-[30px] py-10 lg:grid-cols-3">
+    <footer className="bg-white">
+      <div className="container-page grid grid-cols-1 gap-[30px] pt-[65px] pb-6 md:pt-20 md:pb-[55px] lg:grid-cols-3">
         <section>
           <h2 className={headingClass}>{strings.footerContactHeading}</h2>
           <p className="mt-2.5 text-sm font-semibold text-body">{company.name}</p>
@@ -58,7 +58,7 @@ export function Footer() {
         </section>
       </div>
       <div className="container-page">
-        <p className="border-t border-border py-5 text-sm text-body">{company.copyright}</p>
+        <p className="border-t border-border pt-[15px] pb-[30px] md:pt-[17px] md:pb-8 text-sm text-body">{company.copyright}</p>
       </div>
     </footer>
   );
