@@ -47,3 +47,4 @@ Everything not listed (login/register modal, mini-cart, live search) is deferred
 
 ## 5. Changes
 - 2026-12-02 — P-01 grew to 46 ACs after the 100%-match ruling (budget 30): proposal, only if the owner wants shorter gates, split into P-01a (bar, header, drawer, sticky, footer shell: AC-001..007, 024, 030..039, 045..047) and P-01b (banners: AC-008..020, 022, 023, 040..044); Q-07 (sticky) of section 4 is answered by the ruling
+- 2026-12-03 — Q-03 answered by the owner: the coupon block is three cards like the reference (คูปองลูกค้าเก่า ฿300 / คูปองลูกค้าใหม่ ฿150 / คูปอง 1577shop ฿99, amounts and expiry from config as placeholders) **plus a rules modal** opened from the card (the reference's per-coupon rule lists, Thai copy from the reference); the "เก็บ" button stays inert with the unavailable treatment — no collecting until a coupon/cart feature exists. Owner also ruled the coupon block stays in P-03 in outline order (not pulled forward)

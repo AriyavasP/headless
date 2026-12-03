@@ -25,21 +25,21 @@ name, logo, product data, images and copy. Structural reference of the current s
 - ORM / query layer: none — a typed WooCommerce client module
 - Payments: **Omise mock** behind a payment-provider interface for now; real Omise later, most likely through the WooCommerce Omise plugin
 - Test runner: Vitest (unit), Playwright (e2e + page screenshots)
-- Package manager: pnpm
+- Package manager: npm (pnpm removed from the owner's machine 2026-12-02; `package-lock.json` is the lockfile)
 - Hosting: the owner's own VPS running Node, with **Cloudflare** in front as CDN/proxy
 
 ## Common commands
 > Every command here must have been run and passed — not copied from the README
 ```bash
-# dev:                 pnpm dev
-# build:               pnpm build
-# test (whole suite):  pnpm test                      (Vitest, src/**/*.test.ts)
-# test (single file):  pnpm vitest run <path>
-# e2e:                 pnpm exec playwright test      (desktop 1280x800 runs every spec; mobile 360x800 runs only *.mobile.spec.ts — set a 360 viewport inside a desktop spec for phone checks; webServer builds and serves on port 3100)
-# qa e2e:              pnpm build && pnpm exec next start -p 3100, then pnpm exec playwright test -c tests/playwright.qa.config.ts (and -c tests/playwright.qa.p02.config.ts) — these configs have no webServer
-# lint:                none — pnpm typecheck stands in (owner decision)
-# typecheck:           pnpm typecheck  (tsc --noEmit)
-# checkpoint per task: pnpm typecheck && pnpm build
+# dev:                 npm run dev
+# build:               npm run build
+# test (whole suite):  npm test                       (Vitest, src/**/*.test.ts and *.test.tsx)
+# test (single file):  npx vitest run <path>
+# e2e:                 npx playwright test            (desktop 1280x800 runs every spec; mobile 360x800 runs only *.mobile.spec.ts — set a 360 viewport inside a desktop spec for phone checks; webServer builds and serves on port 3100)
+# qa e2e:              npm run build && npx next start -p 3100, then npx playwright test -c tests/playwright.qa.config.ts (and -c tests/playwright.qa.p02.config.ts, -c tests/playwright.qa.home.config.ts) — these configs have no webServer
+# lint:                none — npm run typecheck stands in (owner decision)
+# typecheck:           npm run typecheck  (tsc --noEmit)
+# checkpoint per task: npm run typecheck && npm run build
 # migrate:             none — no database in this repo
 ```
 
@@ -50,14 +50,15 @@ name, logo, product data, images and copy. Structural reference of the current s
 - Architecture layers (bottom to top): WooCommerce client → domain mappers (Woo JSON → our types) → server actions / route handlers → React server components → client components
 - Error handling: the data layer throws `WooError` / `MappingError` (messages are "<subject>: <field path>", never payload values); `src/app/error.tsx` shows Thai copy and never renders the error object
 - Styling: follow `docs/design/DESIGN.md`; use only the `@theme` tokens in `src/app/globals.css` (e.g. `bg-border`, `rounded-media`, `rounded-pill`, `text-navy`, `text-sale`, `text-link`, `text-title`) and the `container-page` utility for page width — never raw Tailwind palette colours, hex literals, `max-w-7xl`, `max-w-[1280px]`, shadows or letter-spacing (`src/app/style-rules.test.ts` enforces this). Element-level CSS in `globals.css` (`body`, headings, `:focus-visible`) lives in `@layer base` — unlayered rules beat Tailwind v4 utilities; never work around that with `!`
-- Tailwind sources: `globals.css` excludes `docs/`, `.agent/`, `e2e/`, `tests/` and `*.test.*` with `@source not`; keep any new non-app folder out the same way — class-like text there lands in the shipped CSS or breaks `pnpm dev`
+- Tailwind sources: `globals.css` excludes `docs/`, `.agent/`, `e2e/`, `tests/` and `*.test.*` with `@source not`; keep any new non-app folder out the same way — class-like text there lands in the shipped CSS or breaks `npm run dev`
+- Stale e2e specs: the specs asserting the pre-redesign shell (`e2e/shell-bar*`, `shell-header`, `shell-menu*`, `home*`, `design-shell`, `home-carousels`) are red until amended (owner ruling 2026-12-03) — a red run of these is not a regression signal; never change `src/` to satisfy a stale spec
 - Input validation: not decided yet — agents must return NEEDS-PM if they hit this (a validation library is a new dependency, see Constraints)
 - Naming (files / classes / functions / env vars / tables): not decided yet — agents must return NEEDS-PM if they hit this
 - **Reference files to copy the shape from**: none yet — set after the scaffold
   - backend service: none yet
   - API/controller: none yet
   - frontend component: none yet
-  - test: e2e assertions are scoped to the element under test (per card / per region, never a global count such as `main a`) and hard-code the AC's values instead of importing the config being checked; a route with `loading.tsx` streams its content hidden first, so after `goto` wait for the visible h1 (`gotoProduct` in `e2e/fixtures.ts`, or `getByRole("heading", { level: 1 })`) before measuring, never `page.locator("h1")`; after adding elements to a shared region or a `loading.tsx`, run the full e2e suite, not only the task's spec; every assertion must be able to fail — check "one row" by equal tops, never by a width the container caps; no check inside an `if` that can skip it; select by role, text or `data-testid`, never by a Tailwind class string
+  - test: e2e assertions are scoped to the element under test (per card / per region, never a global count such as `main a`) and hard-code the AC's values instead of importing the config being checked; a route with `loading.tsx` streams its content hidden first, so after `goto` wait for the visible h1 (`gotoProduct` in `e2e/fixtures.ts`, or `getByRole("heading", { level: 1 })`) before measuring, never `page.locator("h1")`; after adding elements to a shared region or a `loading.tsx`, run the full e2e suite, not only the task's spec; every assertion must be able to fail — check "one row" by equal tops, never by a width the container caps; no check inside an `if` that can skip it; select by role, text or `data-testid`, never by a Tailwind class string; `renderToStaticMarkup` outside Next drops `next/link`'s trailing slash — assert the href with an optional slash (`href="/products/?"`); the browser still lands on `/products/`
 
 ## UI / UX
 > `ux` reads this on every UI feature. Skip only if the project has no UI.
@@ -66,7 +67,7 @@ name, logo, product data, images and copy. Structural reference of the current s
 - Date format: Buddhist era, short Thai month as on the current site (e.g. `31 ธ.ค. 69`); time zone Asia/Bangkok; currency `฿1,790.00` (baht sign, thousands comma, 2 decimals)
 - Design: **match the current site as closely as possible**. `docs/design/DESIGN.md` is binding for every screen (tokens, fonts, component rules, hit areas); a change to it goes back through the design lane, not into a feature task. Background and live captures: `docs/design/directions.md`, `docs/design/samples/`.
 - Thai glyphs overflow the 1.4 heading line-height by about 2 px (P-02 T-009, apply-live-design T-020 / UX-009): text-overflow checks allow 2 px; never set Thai line-height below 1.4
-- Target sizes: links and buttons at least 44 px high below `lg` and at least 24 px from `lg` up; render pages with `pnpm build` + `pnpm exec next start -p <free port>` and Playwright, stopping `next-server` by PID
+- Target sizes: links and buttons at least 44 px high below `lg` and at least 24 px from `lg` up; render pages with `npm run build` + `npx next start -p <free port>` and Playwright, stopping `next-server` by PID
 
 ## Voice and style
 > Mined from the current site's copy (2026-12-01).
@@ -87,13 +88,13 @@ name, logo, product data, images and copy. Structural reference of the current s
 - One branch per task? No — one branch per feature
 
 ## Constraints that must not be broken
-- **No new dependencies** beyond the confirmed stack above (Next.js, React, TypeScript, Tailwind CSS, Swiper, Vitest, Playwright, pnpm). Anything else → NEEDS-PM.
+- **No new dependencies** beyond the confirmed stack above (Next.js, React, TypeScript, Tailwind CSS, Swiper, Vitest, Playwright, npm). Anything else → NEEDS-PM.
 - **Never call the production WooCommerce site from dev or tests.** For now everything runs on **mocked data** shaped like the WooCommerce Store/REST API responses; the staging site (URL and keys to come) will be connected later behind the same client interface.
 - **Prices, discounts, coupon effects and totals come from WooCommerce** (cart/checkout responses). The storefront never computes a price itself; it only displays what Woo returns.
 - WooCommerce API keys and payment secrets stay server-side (env vars), never in client bundles.
 - Payments are mocked: no real Omise call until a feature explicitly replaces the mock.
 - Invoices/receipts are issued by the WooCommerce invoice generator plugin, not by this storefront.
-- Stop any server you start by its `next-server` PID (killing pnpm leaves `next-server` on 3100 and Playwright's `reuseExistingServer` then tests a stale build); port 3000 is the owner's own `pnpm dev` — never stop it; `next dev` rewrites `next-env.d.ts`, restore it with `git checkout -- next-env.d.ts` before committing
+- Stop any server you start by its `next-server` PID (killing npm leaves `next-server` on 3100 and Playwright's `reuseExistingServer` then tests a stale build); port 3000 is the owner's own dev server (`npm run dev`) — never stop it; `next dev` rewrites `next-env.d.ts`, restore it with `git checkout -- next-env.d.ts` before committing
 - Regulations: legal figures (personal data, marketing consent) come only from `.agent/regulations.md`, as dated configuration data, never as literals; a missing or unverified row → NEEDS-PM. Marketing/newsletter opt-in is a separate, unticked consent, never bundled with checkout.
 
 ## Business rules newcomers get wrong
@@ -144,3 +145,7 @@ name, logo, product data, images and copy. Structural reference of the current s
 | 2026-12-02 | landing-page vs DESIGN.md | Hero and tile images keep the `rounded-media` 5 px radius (no new token, although the live cards are rounder); the three equal hero cards and three category tiles are kept as live photo cards despite DESIGN s9; a white hero pill (`white` + `navy` tokens only) is an approved new button variant | Owner approved landing-page GATE 1 (02b-ux.md section 9 conflicts) |
 | 2026-12-02 | landing-page test scope | `vitest.config.ts` gains `src/**/*.test.tsx` and the `@/` alias (T-002), reversing the "relative imports in Vitest" convention once T-002 lands; the home page's per-section loading / error / empty states are tested by unit tests only (`/` cannot reach the slow or failing mock) | Owner approved landing-page GATE 1 |
 | 2026-12-02 | landing-page banner carousel (amendment stop at T-007, option A) | Banners show 1 per view below 768 px, 2 from 768 px, 3 from 1024 px, each in a square box showing the whole image; `banner-2` (2560x850, the only wide banner) is removed from the config, manifest and `public/home/`, leaving 4 banners. "ถัดไป" moves one slide. Off-screen banner slides scroll into view when they receive keyboard focus (02b-ux s5 Carousel rule). Rejected: 1 per view with a height cap (empty desktop space), cropping to a wide box (cuts promo text), wide desktop + square mobile art (two images per campaign) | Owner chose A; T-007 measured square banners at 1200x1200 px at 1280 (viewport 800) and the live site shows several banners side by side |
+| 2026-12-02 | landing-page GATE 2 | All 9 findings (F-01..F-09, incl. the F-01 free-shipping vs FAQ wording conflict) closed as wont-fix; superseded by the landing-page-redesign feature that matches docs/example/landingPage.html | Owner is redesigning the whole page, so patching the old one is wasted work. The redesign's spec must settle shipping/payment wording (F-01) |
+| 2026-12-02 | P-01 reference fidelity | Owner ruling: P-01 matches docs/example/landingPage.html 100%. This overrides the P-01 defaults Q-01..Q-06 (bar messages incl. 11.11 sale and coupons, auto-rotating bar, banner links and "ช้อปเลย" button, 1200 px header breakpoint, overlaid arrows, header/footer behaviour as in the reference). Only what cannot work in our app (login/cart/search modals, links to pages that do not exist) stays inert | Owner states the reference is the real target |
+| 2026-12-03 | landing-page-redesign P-01 speed mode | For the rest of P-01: implement per 03-tasks "Exact change" only; no e2e authoring or Playwright runs — the owner verifies the UI visually; per-task check = targeted vitest + typecheck + build. T-013..T-015 skipped, T-017 reduced to unit+build green; VERIFY reduced to the owner's visual check. Supersede this row when the owner wants the full pipe again | Owner ruling in chat 2026-12-03; recorded so later sessions do not "fix" the skipped verification back in |
+| 2026-12-03 | Full-width layout | Page content spans the full viewport width with only the side padding (15 px / 30 px from `lg`); the centred 1260 px `container-page` cap is removed (DESIGN.md updated) | Owner: "ขยายขนาดหน้าจอให้เต็ม ไม่เอาแค่ตรงกลาง" — the reference is full-width |

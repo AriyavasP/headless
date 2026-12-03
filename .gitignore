@@ -10,3 +10,7 @@ test-results/
 !.env.example
 *.log
 *.tsbuildinfo
+.agent
+.claude
+docs
+package-lock.json
