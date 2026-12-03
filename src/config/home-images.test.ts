@@ -40,4 +40,22 @@ describe("home image manifest", () => {
       expect(sizeOf(file), file).toBeLessThanOrEqual(300 * 1024);
     }
   });
+
+  it("lists the seven banner files with their live upload sources", () => {
+    const expected: [string, string][] = [
+      ["hero-1.webp", "2026/10/15xparn.webp"],
+      ["hero-2.webp", "2026/10/3011002600001.webp"],
+      ["banner-1.webp", "2026/09/Banner15771_0.webp"],
+      ["banner-3.webp", "2026/09/imageM20-2_0.webp"],
+      ["banner-4.webp", "2026/08/pmbanner.webp"],
+      ["hero-3.webp", "2026/10/1-1-web-4.webp"],
+      ["banner-5.webp", "2026/11/banner-laura.webp"],
+    ];
+    const sourceOf = new Map(images.map((i) => [i.file, i.source]));
+    for (const [file, suffix] of expected) {
+      expect(sourceOf.has(file), file).toBe(true);
+      expect(existsSync(join(dir, file)), file).toBe(true);
+      expect(sourceOf.get(file)?.endsWith(suffix), file).toBe(true);
+    }
+  });
 });

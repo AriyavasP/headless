@@ -12,7 +12,7 @@ const allImages = [
 describe("home config", () => {
   it("has the expected counts", () => {
     expect(heroCards).toHaveLength(3);
-    expect(banners.length).toBe(4);
+    expect(banners.length).toBe(7);
     expect(categoryTiles).toHaveLength(3);
     expect(categorySections).toHaveLength(3);
     expect(faqs).toHaveLength(4);
@@ -21,6 +21,28 @@ describe("home config", () => {
 
   it("gives every banner a non-empty alt", () => {
     for (const b of banners) expect(b.image.alt.trim()).not.toBe("");
+  });
+
+  it("lists the seven banners in the reference order with hrefs and alts", () => {
+    expect(banners.map((b) => b.image.file)).toEqual([
+      "hero-1.webp",
+      "hero-2.webp",
+      "banner-1.webp",
+      "banner-3.webp",
+      "banner-4.webp",
+      "hero-3.webp",
+      "banner-5.webp",
+    ]);
+    for (const b of banners) expect(b.href).toBe("/products/");
+    expect(banners.map((b) => b.image.alt)).toEqual([
+      "แบนเนอร์โปรโมชั่น 1577shop 1",
+      "แบนเนอร์โปรโมชั่น 1577shop 2",
+      "แบนเนอร์โปรโมชั่น 1577shop 3",
+      "แบนเนอร์โปรโมชั่น 1577shop 4",
+      "แบนเนอร์โปรโมชั่น 1577shop 5",
+      "แบนเนอร์โปรโมชั่น 1577shop 6",
+      "แบนเนอร์โปรโมชั่น 1577shop 7",
+    ]);
   });
 
   it("keeps every banner square so it fits its box whole", () => {
