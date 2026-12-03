@@ -67,6 +67,38 @@ export function NextIcon({ className }: IconProps) {
   );
 }
 
+export function PauseIcon({ className }: IconProps) {
+  return (
+    <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 5v14M15 5v14" />
+    </svg>
+  );
+}
+
+export function PlayIcon({ className }: IconProps) {
+  return (
+    <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8 5l11 7-11 7V5z" />
+    </svg>
+  );
+}
+
+export function ChevronPrevIcon({ className }: IconProps) {
+  return (
+    <svg className={className} aria-hidden="true" viewBox="0 0 7 11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 1L1 5.5 6 10" />
+    </svg>
+  );
+}
+
+export function ChevronNextIcon({ className }: IconProps) {
+  return (
+    <svg className={className} aria-hidden="true" viewBox="0 0 7 11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M1 1l5 4.5L1 10" />
+    </svg>
+  );
+}
+
 export function FacebookIcon({ className }: IconProps) {
   return (
     <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
@@ -79,6 +111,31 @@ export function LineIcon({ className }: IconProps) {
   return (
     <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
       <path d="M12 3C6.500 3 2 6.600 2 11c0 3.900 3.500 7.200 8.200 7.900.3.100.8.200.9.500.1.300.1.700 0 1l-.1.900c0 .3-.2 1 .9.500s5.800-3.400 7.900-5.800C21.200 14.500 22 12.800 22 11c0-4.400-4.500-8-10-8zM8.500 13.200H6.300a.4.4 0 0 1-.4-.4V9.200c0-.2.2-.4.400-.4s.4.200.4.400v3.200h1.800c.2 0 .4.200.4.400s-.2.400-.4.400zm1.900-.4c0 .2-.2.400-.4.400s-.4-.2-.4-.4V9.200c0-.2.2-.4.400-.4s.4.200.4.400v3.600zm4.500 0c0 .2-.1.300-.3.400h-.1c-.1 0-.2-.1-.3-.2l-1.800-2.400v2.200c0 .2-.2.400-.4.400s-.4-.2-.4-.4V9.200c0-.2.100-.3.300-.4h.1c.1 0 .2.100.3.200l1.800 2.400V9.200c0-.2.200-.4.400-.4s.4.200.4.400v3.600zm2.800-2.300c.2 0 .4.200.4.400s-.2.400-.4.400h-1.400v.9h1.400c.2 0 .4.200.4.400s-.2.400-.4.400h-1.800a.4.400 0 0 1-.4-.4V9.200c0-.2.200-.4.400-.4h1.800c.2 0 .4.200.4.400s-.2.400-.4.400h-1.400v.9h1.400z" />
+    </svg>
+  );
+}
+
+export function PlusIcon({ className }: IconProps) {
+  return (
+    <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+export function MinusIcon({ className }: IconProps) {
+  return (
+    <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 12h14" />
+    </svg>
+  );
+}
+
+export function AlertIcon({ className }: IconProps) {
+  return (
+    <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v6M12 16.500v.5" />
     </svg>
   );
 }

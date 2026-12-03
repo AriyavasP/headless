@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
 
-type IconButtonProps = { label: string; icon: ReactNode; badge?: string; hideBelowLg?: boolean };
+type IconButtonProps = { label: string; icon: ReactNode; badge?: string; hideBelowNav?: boolean };
 
 // Inert by design in this part: focusable and announced as disabled, but no handler.
-export function IconButton({ label, icon, badge, hideBelowLg }: IconButtonProps) {
+export function IconButton({ label, icon, badge, hideBelowNav }: IconButtonProps) {
   return (
     <button
       type="button"
       aria-disabled="true"
       aria-label={label}
-      className={`relative ${hideBelowLg ? "hidden lg:flex" : "flex"} h-11 w-11 cursor-default items-center justify-center text-navy lg:h-10 lg:w-10`}
+      className={`relative ${hideBelowNav ? "hidden nav:flex" : "flex"} h-11 w-11 cursor-default items-center justify-center text-navy lg:h-10 lg:w-10`}
     >
       {icon}
       {badge !== undefined && (

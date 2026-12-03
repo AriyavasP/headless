@@ -1,7 +1,7 @@
 import type { WooClient } from "../client";
 import { mapCategory, mapProduct } from "../mappers";
 import { WooError } from "../types";
-import { MALFORMED_PRODUCT, MOCK_CATEGORIES, MOCK_PRODUCTS } from "./fixtures";
+import { BEST_SELLER_IDS, MALFORMED_PRODUCT, MOCK_CATEGORIES, MOCK_PRODUCTS } from "./fixtures";
 
 const SLOW_DELAY_MS = 1500;
 const SLOW_PRODUCT_COUNT = 3;
@@ -44,6 +44,9 @@ export function createMockClient(): WooClient {
     },
     async listCategories() {
       return categories.filter((c) => LISTED_CATEGORY_IDS.includes(c.id));
+    },
+    async listBestSellers(limit) {
+      return BEST_SELLER_IDS.map((id) => products.find((p) => p.id === id)!).slice(0, limit);
     },
   };
 }

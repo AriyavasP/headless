@@ -43,6 +43,24 @@ export const strings = {
   footerContactHeading: "ช่องทางการติดต่อ",
   footerServiceHeading: "บริการลูกค้า",
   footerFollowHeading: "ติดตามโปรโมชั่นพิเศษ",
+  homeTitle: "1577shop | ผลิตภัณฑ์เพื่อสุขภาพและความงาม",
+  homeH1: "1577shop",
+  heroShop: "ช้อปเลย",
+  viewAll: "ดูทั้งหมด",
+  viewAllProducts: "ดูสินค้าทั้งหมด",
+  bestSellers: "สินค้าขายดี",
+  shopByCategory: "เลือกช้อปผ่านหมวดหมู่",
+  faqHeading: "คำถามที่พบบ่อย",
+  whyHeading: "ทำไมต้องซื้อกับเรา ?",
+  contactHeading: "ช่องทางการติดต่อ",
+  homeSectionError: "โหลดสินค้าส่วนนี้ไม่สำเร็จ",
+  carouselPrevious: "ก่อนหน้า",
+  carouselNext: "ถัดไป",
+  sectionLoading: "กำลังโหลด",
+  menuTitle: "เมนู",
+  bannerPause: "หยุดเลื่อนอัตโนมัติ",
+  barPause: "หยุดข้อความอัตโนมัติ",
+  autoplayPlay: "เล่นต่อ",
 } as const;
 
 export function resultsLine(shown: number, total: number): string {
@@ -55,4 +73,24 @@ export function pageLabel(n: number): string {
 
 export function thumbnailLabel(n: number, total: number): string {
   return `ภาพที่ ${n} จาก ${total}`;
+}
+
+export function carouselPreviousLabel(title: string): string {
+  return `${strings.carouselPrevious} ${title}`;
+}
+
+export function carouselNextLabel(title: string): string {
+  return `${strings.carouselNext} ${title}`;
+}
+
+export function carouselCounter(n: number, total: number): string {
+  return `${n} จาก ${total}`;
+}
+
+export function bannerShopNow(alt: string): string {
+  return `${strings.heroShop} ${alt}`;
+}
+
+export function bannerDot(n: number): string {
+  return `ไปที่แบนเนอร์ ${n}`;
 }
