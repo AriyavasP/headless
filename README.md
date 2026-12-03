@@ -1,71 +1,73 @@
 # rea-storefront
 
-A headless storefront for [1577shop.co.th](https://1577shop.co.th), a Thai health and beauty shop. It replaces the WordPress theme front end, while WooCommerce stays the back office for products, prices, coupons, orders, customers and invoices.
+หน้าร้านแบบ headless ของ [1577shop.co.th](https://1577shop.co.th) ร้านสินค้าสุขภาพและความงาม ใช้แทนหน้าบ้านเดิมที่เป็นธีม WordPress ส่วน WooCommerce ยังเป็นระบบหลังบ้านสำหรับสินค้า ราคา คูปอง คำสั่งซื้อ ลูกค้า และใบกำกับภาษี
 
-## Status
+## สถานะ
 
-In development. The app currently runs on **mock data only**: the real WooCommerce client is not implemented yet, and the payment provider is not connected.
+อยู่ระหว่างพัฒนา ตอนนี้แอปใช้**ข้อมูลจำลอง (mock) เท่านั้น** ยังไม่ได้เขียนตัวเชื่อมต่อ WooCommerce จริง และยังไม่ได้ต่อระบบชำระเงิน
 
-## Stack
+## เทคโนโลยีที่ใช้
 
 - Next.js 16 (App Router, server rendering), React 19, TypeScript (strict)
 - Tailwind CSS 4, Swiper
-- Vitest (unit tests), Playwright (end-to-end tests)
+- Vitest (unit test), Playwright (end-to-end test)
 
-## Getting started
+## เริ่มต้นใช้งาน
 
-Requires Node.js 24 or later and npm.
+ต้องมี Node.js 24 ขึ้นไป และ npm
 
 ```bash
 npm install
 npm run dev
 ```
 
-Then open <http://localhost:3000>.
+จากนั้นเปิด <http://localhost:3000>
 
-No environment variables are needed. Leave `WOOCOMMERCE_BASE_URL` unset: setting it makes the app throw an error, because there is no real client yet. [.env.example](.env.example) lists the variables reserved for the WooCommerce connection. Those values are server-only and must never reach the browser or be committed.
+ไม่ต้องตั้งค่า environment variable ใดๆ ให้ปล่อย `WOOCOMMERCE_BASE_URL` ว่างไว้ ถ้าตั้งค่า แอปจะ error เพราะยังไม่มีตัวเชื่อมต่อจริง
 
-## Commands
+ไฟล์ [.env.example](.env.example) แสดงตัวแปรที่เตรียมไว้สำหรับเชื่อมต่อ WooCommerce ค่าเหล่านี้ใช้ฝั่งเซิร์ฟเวอร์เท่านั้น ห้ามส่งไปถึงเบราว์เซอร์ และห้าม commit
 
-| Command | What it does |
+## คำสั่ง
+
+| คำสั่ง | หน้าที่ |
 |---|---|
-| `npm run dev` | Start the development server |
-| `npm run build` | Create a production build |
-| `npm start` | Serve the production build |
-| `npm run typecheck` | Type-check with `tsc` (there is no separate linter) |
-| `npm test` | Run the Vitest unit tests |
-| `npx vitest run <path>` | Run a single test file |
-| `npm run e2e` | Run the Playwright tests (see below) |
+| `npm run dev` | เปิดเซิร์ฟเวอร์สำหรับพัฒนา |
+| `npm run build` | build สำหรับ production |
+| `npm start` | รันจาก build ของ production |
+| `npm run typecheck` | ตรวจ type ด้วย `tsc` (ไม่มี linter แยก) |
+| `npm test` | รัน unit test ด้วย Vitest |
+| `npx vitest run <path>` | รันไฟล์ test ไฟล์เดียว |
+| `npm run e2e` | รัน test ด้วย Playwright (ดูด้านล่าง) |
 
-### End-to-end tests
+### End-to-end test
 
-- Install the browser once with `npx playwright install chromium`.
-- `playwright.config.ts` still starts its server with `pnpm`, so either have `pnpm` available, or first run `npm run build && npx next start -p 3100` in another terminal and let Playwright reuse that server.
-- Some specs still assert the old header and home page and currently fail: `shell-bar*`, `shell-header`, `shell-menu*`, `home*`, `design-shell` and `home-carousels`.
+- ติดตั้งเบราว์เซอร์ครั้งแรกด้วย `npx playwright install chromium`
+- `playwright.config.ts` ยังเปิดเซิร์ฟเวอร์ด้วย `pnpm` จึงต้องมี `pnpm` ในเครื่อง หรือรัน `npm run build && npx next start -p 3100` ในอีก terminal ก่อน แล้ว Playwright จะใช้เซิร์ฟเวอร์นั้น
+- บาง spec ยังตรวจ header และหน้าแรกแบบเก่า จึงยังไม่ผ่าน ได้แก่ `shell-bar*`, `shell-header`, `shell-menu*`, `home*`, `design-shell` และ `home-carousels`
 
-## Pages
+## หน้าเว็บ
 
-| Path | Page |
+| Path | หน้า |
 |---|---|
-| `/` | Home |
-| `/products/` | All products |
-| `/product-category/[slug]/` | Category listing |
-| `/product/[slug]/` | Product detail |
+| `/` | หน้าแรก |
+| `/products/` | สินค้าทั้งหมด |
+| `/product-category/[slug]/` | สินค้าตามหมวดหมู่ |
+| `/product/[slug]/` | รายละเอียดสินค้า |
 
-## Project layout
+## โครงสร้างโปรเจกต์
 
 ```
-src/app/              Routes and global styles
-src/components/       UI components
-src/config/           Thai UI copy, menu, home page and footer content
-src/lib/woocommerce/  Data client, mappers, types and mock data
-e2e/, tests/          Playwright and QA tests
-scripts/              Image fetching and generation scripts
-docs/                 Design system, feature specs and notes
+src/app/              route และ style ส่วนกลาง
+src/components/       UI component
+src/config/           ข้อความภาษาไทย เมนู เนื้อหาหน้าแรกและ footer
+src/lib/woocommerce/  ตัวดึงข้อมูล ตัวแปลงข้อมูล type และข้อมูลจำลอง
+e2e/, tests/          test ของ Playwright และ QA
+scripts/              สคริปต์ดึงและสร้างรูปภาพ
+docs/                 design system สเปกฟีเจอร์ และบันทึก
 ```
 
-## Conventions
+## ข้อตกลงในการพัฒนา
 
-- The UI is in Thai and mobile-first, with a minimum width of 360 px.
-- Styling follows [docs/design/DESIGN.md](docs/design/DESIGN.md). Use the theme tokens in `src/app/globals.css`, not raw colours.
-- This Next.js version differs from older releases. Check the guides in `node_modules/next/dist/docs/` before writing code (see [AGENTS.md](AGENTS.md)).
+- UI เป็นภาษาไทย ออกแบบสำหรับมือถือก่อน ความกว้างขั้นต่ำ 360 px
+- การจัด style ให้ยึดตาม [docs/design/DESIGN.md](docs/design/DESIGN.md) ใช้ theme token ใน `src/app/globals.css` ไม่ใช้ค่าสีตรงๆ
+- Next.js เวอร์ชันนี้ต่างจากรุ่นเก่า ควรอ่านคู่มือใน `node_modules/next/dist/docs/` ก่อนเขียนโค้ด (ดู [AGENTS.md](AGENTS.md))
