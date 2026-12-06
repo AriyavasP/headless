@@ -1,6 +1,7 @@
 export type HomeImage = { file: string; alt: string; width: number; height: number };
 export type HeroSlide = { label: string; image: HomeImage; href: string };
 export type Coupon = { title: string; subtitle: string; value: string; minSpend: string; expiry: string };
+export type BrandSection = { slug: string; title: string; banner: HomeImage; href: string };
 export type CategoryTile = { label: string; image: HomeImage; href: string };
 export type CategorySectionConfig = { slug: string; title: string; href: string };
 export type Faq = { question: string; answer: string };
@@ -91,3 +92,15 @@ export const promoSections = [
   { slug: "skincare", label: "สินค้าโปรโมชั่นบำรุงผิว" },
   { slug: "healthy", label: "สินค้าโปรโมชั่นอาหารเสริม" },
 ] as const;
+
+// The live home page lists one banner plus a product carousel per brand, in this order (title, banner and count as live).
+export const BRAND_SECTION_COUNT = 10;
+const brandBanner = (slug: string, alt: string): HomeImage => ({ file: `brand-${slug}.webp`, alt, width: 2560, height: 850 });
+export const brandSections: BrandSection[] = [
+  { slug: "trylagina", title: "สินค้า Trylagina", banner: brandBanner("trylagina", "แบนเนอร์ Trylagina"), href: "/products/" },
+  { slug: "minus20", title: "สินค้า Minus 20", banner: brandBanner("minus20", "แบนเนอร์ Minus 20"), href: "/products/" },
+  { slug: "trylagina-hya", title: "สินค้า Trylagina Hya", banner: brandBanner("hya", "แบนเนอร์ Trylagina Hya"), href: "/products/" },
+  { slug: "trylagina-bright", title: "สินค้า Trylagina Bright", banner: brandBanner("bright", "แบนเนอร์ Trylagina Bright"), href: "/products/" },
+  { slug: "collakenko", title: "สินค้า Collakenko", banner: brandBanner("collakenko", "แบนเนอร์ Collakenko"), href: "/products/" },
+  { slug: "laura", title: "สินค้า L'aura", banner: brandBanner("laura", "แบนเนอร์ L'aura"), href: "/products/" },
+];

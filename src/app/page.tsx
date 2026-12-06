@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BestSellersSection } from "@/components/home/BestSellersSection";
+import { BrandSection } from "@/components/home/BrandSection";
 import { CategorySection } from "@/components/home/CategorySection";
 import { CategoryTiles } from "@/components/home/CategoryTiles";
 import { CouponSection } from "@/components/home/CouponSection";
@@ -13,6 +14,7 @@ import { WhyUs } from "@/components/home/WhyUs";
 import {
   BEST_SELLER_COUNT,
   CATEGORY_SECTION_COUNT,
+  brandSections,
   categorySections,
   categoryTiles,
   faqs,
@@ -38,6 +40,9 @@ export default function HomePage() {
       <Suspense fallback={<SectionSkeleton title={strings.bestSellers} count={BEST_SELLER_COUNT} />}>
         <BestSellersSection />
       </Suspense>
+      {brandSections.map((config) => (
+        <BrandSection key={config.slug} config={config} />
+      ))}
       <CategoryTiles tiles={categoryTiles} />
       {categorySections.map((config) => (
         <Suspense key={config.slug} fallback={<SectionSkeleton title={config.title} count={CATEGORY_SECTION_COUNT} />}>

@@ -7,12 +7,23 @@ const SLOW_DELAY_MS = 1500;
 const SLOW_PRODUCT_COUNT = 3;
 const LISTED_CATEGORY_IDS = [21, 22, 23];
 
+// The mock products all carry one sample brand, so the home page's brand rows read their products from this table
+// instead: positions in the catalogue (1-30), in display order, with the counts the live shop shows per brand.
+const MOCK_BRAND_POSITIONS: Record<string, number[]> = {
+  trylagina: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  minus20: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+  "trylagina-hya": [21, 22, 23, 24, 25, 26, 27, 28, 29, 30],
+  "trylagina-bright": [10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+  collakenko: [20, 19, 18, 17, 16, 15, 14, 13],
+  laura: [30, 29, 28, 27],
+};
+
 export function createMockClient(): WooClient {
   const products = MOCK_PRODUCTS.map(mapProduct);
   const categories = MOCK_CATEGORIES.map(mapCategory);
 
   return {
-    async listProducts({ categorySlug, page, perPage }) {
+    async listProducts({ categorySlug, brandSlug, page, perPage }) {
       if (categorySlug === "mock-error") throw new WooError("mock upstream failure");
       if (categorySlug === "mock-malformed") mapProduct(MALFORMED_PRODUCT);
       if (categorySlug === "coming-soon") return { products: [], total: 0, totalPages: 0 };
@@ -21,8 +32,9 @@ export function createMockClient(): WooClient {
         const first = products.filter((p) => p.categories[0].slug === "skincare").slice(0, SLOW_PRODUCT_COUNT);
         return { products: first, total: first.length, totalPages: 1 };
       }
+      const byBrand = brandSlug === undefined ? products : (MOCK_BRAND_POSITIONS[brandSlug] ?? []).map((n) => products[n - 1]);
       const matching =
-        categorySlug === undefined ? products : products.filter((p) => p.categories.some((c) => c.slug === categorySlug));
+        categorySlug === undefined ? byBrand : byBrand.filter((p) => p.categories.some((c) => c.slug === categorySlug));
       const start = (page - 1) * perPage;
       return {
         products: matching.slice(start, start + perPage),

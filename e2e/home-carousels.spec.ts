@@ -26,14 +26,14 @@ function slug(position: number) {
   return `sample-${String(position).padStart(3, "0")}`;
 }
 
-// The h1 is hidden on `/`: the product sections stream in behind skeletons, so wait for all four carousels.
+// The h1 is hidden on `/`: the product sections stream in behind skeletons, so wait for all ten carousels.
 async function gotoHome(page: Page, size: Size = DESKTOP) {
   await page.setViewportSize(size);
   await page.goto("/");
   await expect(page.getByRole("link", { name: /^ช้อปเลย/ }).first()).toBeVisible();
   await expect(page.locator("#contact-heading")).toBeVisible();
   await expect(page.getByTestId("skeleton-card")).toHaveCount(0);
-  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(4);
+  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(10);
   await page.waitForLoadState("load");
 }
 
