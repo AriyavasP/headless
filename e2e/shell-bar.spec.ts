@@ -1,6 +1,6 @@
 import { test, expect } from "./fixtures";
 
-const texts = ["ยินดีต้อนรับสู่ 1577shop", "ผลิตภัณฑ์เพื่อสุขภาพและความงาม", "รองรับการชำระเงินปลายทาง"];
+const texts = ["สมัครสมาชิกใหม่รับทันทีคูปอง ฿150", "ลูกค้าเก่ารับคูปอง ฿300"];
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/nothing/");
@@ -22,15 +22,13 @@ test("AC-006: next shows slide 2 and hides slide 1", async ({ page }) => {
   await expect(shown(page, texts[0])).toHaveCount(0);
 });
 
-test("loop: next from slide 3 shows slide 1, previous from slide 1 shows slide 3", async ({ page }) => {
+test("loop: next from slide 2 shows slide 1, previous from slide 1 shows slide 2", async ({ page }) => {
   await next(page).click();
   await expect(active(page)).toHaveText(texts[1]);
   await next(page).click();
-  await expect(active(page)).toHaveText(texts[2]);
-  await next(page).click();
   await expect(active(page)).toHaveText(texts[0]);
   await prev(page).click();
-  await expect(active(page)).toHaveText(texts[2]);
+  await expect(active(page)).toHaveText(texts[1]);
 });
 
 test("AC-007: close removes the bar, reload restores it, nothing stored", async ({ page }) => {

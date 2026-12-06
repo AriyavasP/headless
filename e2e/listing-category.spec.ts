@@ -35,5 +35,5 @@ test("UX-009: on healthy only the อาหารเสริม menu link is cu
   await page.goto("/product-category/healthy/");
   const header = page.getByRole("banner");
   await expect(header.locator("a[aria-current='page']")).toHaveCount(1);
-  await expect(header.getByRole("link", { name: "อาหารเสริม" })).toHaveAttribute("aria-current", "page");
+  await expect(header.getByRole("link", { name: "ผลิตภัณฑ์อาหารเสริม" })).toHaveAttribute("aria-current", "page");
 });

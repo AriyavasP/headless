@@ -3,9 +3,10 @@ import { test, expect } from "./fixtures";
 const links = [
   ["หน้าแรก", "/"],
   ["สินค้าทั้งหมด", "/products/"],
-  ["บำรุงผิว", "/product-category/skincare/"],
-  ["เพื่อสุขภาพ", "/product-category/product-health/"],
-  ["อาหารเสริม", "/product-category/healthy/"],
+  ["ผลิตภัณฑ์บำรุงผิว", "/product-category/skincare/"],
+  ["ผลิตภัณฑ์เพื่อสุขภาพ", "/product-category/product-health/"],
+  ["ผลิตภัณฑ์อาหารเสริม", "/product-category/healthy/"],
+  ["บทความ / รีวิวผลิตภัณฑ์", "https://www.1577shop.co.th/blogs"],
 ];
 const icons = ["ค้นหา", "บัญชีของฉัน", "รายการโปรด", "ตะกร้าสินค้า"];
 
@@ -16,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 test("AC-008: logo, menu order and targets, icons, badges", async ({ page }) => {
   await expect(page.locator("#site-logo")).toHaveAttribute("href", "/");
   const nav = page.locator("header nav a");
-  await expect(nav).toHaveCount(5);
+  await expect(nav).toHaveCount(6);
   for (const [i, [label, href]] of links.entries()) {
     await expect(nav.nth(i)).toHaveText(label);
     await expect(nav.nth(i)).toHaveAttribute("href", href);

@@ -4,13 +4,14 @@ import { pageTitle } from "./site";
 import { pageLabel, resultsLine } from "./strings";
 
 describe("menuItems", () => {
-  it("has the five items in order with exact labels and targets", () => {
+  it("has the six items in order with exact labels and targets", () => {
     expect(menuItems).toEqual([
       { label: "หน้าแรก", href: "/" },
       { label: "สินค้าทั้งหมด", href: "/products/" },
-      { label: "บำรุงผิว", href: "/product-category/skincare/" },
-      { label: "เพื่อสุขภาพ", href: "/product-category/product-health/" },
-      { label: "อาหารเสริม", href: "/product-category/healthy/" },
+      { label: "ผลิตภัณฑ์บำรุงผิว", href: "/product-category/skincare/" },
+      { label: "ผลิตภัณฑ์เพื่อสุขภาพ", href: "/product-category/product-health/" },
+      { label: "ผลิตภัณฑ์อาหารเสริม", href: "/product-category/healthy/" },
+      { label: "บทความ / รีวิวผลิตภัณฑ์", href: "https://www.1577shop.co.th/blogs" },
     ]);
   });
 });

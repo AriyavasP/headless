@@ -1,6 +1,6 @@
 import { test, expect } from "./fixtures";
 
-const labels = ["หน้าแรก", "สินค้าทั้งหมด", "บำรุงผิว", "เพื่อสุขภาพ", "อาหารเสริม"];
+const labels = ["หน้าแรก", "สินค้าทั้งหมด", "ผลิตภัณฑ์บำรุงผิว", "ผลิตภัณฑ์เพื่อสุขภาพ", "ผลิตภัณฑ์อาหารเสริม", "บทความ / รีวิวผลิตภัณฑ์"];
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/products/");
@@ -15,7 +15,7 @@ function links(page: import("@playwright/test").Page) {
 
 test("AC-009: links are hidden until the hamburger is activated", async ({ page }) => {
   await expect(links(page)).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "บำรุงผิว", exact: true })).toBeHidden();
+  await expect(page.getByRole("link", { name: "ผลิตภัณฑ์บำรุงผิว", exact: true })).toBeHidden();
   await hamburger(page).tap();
   await expect(hamburger(page)).toHaveAttribute("aria-expanded", "true");
   await expect(links(page)).toHaveText(labels);
