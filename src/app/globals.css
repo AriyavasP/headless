@@ -124,3 +124,7 @@
 .deal-carousel .swiper-pagination-bullet-active::before {
   background: var(--color-navy);
 }
+
+.deal-carousel .swiper-pagination-lock {
+  display: none;
+}

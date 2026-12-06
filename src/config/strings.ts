@@ -50,6 +50,7 @@ export const strings = {
   viewAllProducts: "ดูสินค้าทั้งหมด",
   bestSellers: "สินค้าขายดี",
   shopByCategory: "เลือกช้อปผ่านหมวดหมู่",
+  shopByCategoryText: "หมวดหมู่สินค้าของ 1577shop",
   faqHeading: "คำถามที่พบบ่อย",
   whyHeading: "ทำไมต้องซื้อกับเรา ?",
   contactHeading: "ช่องทางการติดต่อ",
