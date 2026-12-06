@@ -1,5 +1,6 @@
 export type HomeImage = { file: string; alt: string; width: number; height: number };
 export type HeroSlide = { label: string; image: HomeImage; href: string };
+export type Coupon = { title: string; subtitle: string; value: string; minSpend: string; expiry: string };
 export type CategoryTile = { label: string; image: HomeImage; href: string };
 export type CategorySectionConfig = { slug: string; title: string; href: string };
 export type Faq = { question: string; answer: string };
@@ -60,3 +61,33 @@ export const usps: Usp[] = [
   { title: "ปลอดภัยทุกขั้นตอน", text: "สินค้าสะอาดจนถึงมือคุณ" },
   { title: "ของแท้ 100%", text: "มั่นใจได้สินค้าคุณภาพ" },
 ];
+
+// Copied from the live home page (2026-12-07). The "collect" buttons there open the account page of the live shop;
+// this storefront has no accounts yet, so they send the visitor to that same page.
+export const COUPON_COLLECT_URL = "https://www.1577shop.co.th/my-account?state=get_coupon";
+
+export const couponSection = {
+  title: "เก็บโค้ดส่วนลดที่นี่",
+  subtitle: "รับสิทธิพิเศษมากมายที่เตรียมไว้ให้คุณ เลือกเก็บคูปองที่ตรงกับไลฟ์สไตล์การช้อปปิ้งของคุณได้เลย",
+  tab: "คูปองส่วนลด",
+  collect: "เก็บ",
+};
+
+export const coupons: Coupon[] = [
+  { title: "คูปองลูกค้าเก่า", subtitle: "ใช้กับสินค้าทั้งหมด", value: "฿300", minSpend: "ขั้นต่ำ ฿2,500", expiry: "ใช้ได้ถึง 31 ธ.ค. 26" },
+  { title: "คูปองลูกค้าใหม่", subtitle: "ใช้กับสินค้าทั้งหมด", value: "฿150", minSpend: "ขั้นต่ำ ฿2,500", expiry: "ใช้ได้ถึง 31 ธ.ค. 26" },
+  { title: "คูปอง 1577shop", subtitle: "ใช้กับสินค้าทั้งหมด", value: "฿99", minSpend: "ขั้นต่ำ ฿0", expiry: "ใช้ได้ถึง 31 ธ.ค. 26" },
+];
+
+export const salesTile = {
+  eyebrow: "อย่าพลาดโอกาสนี้...",
+  title: "1577 Sales",
+  text: "ลดสูงสุดถึง 75% ทุกรายการสินค้า ด่วน!",
+  href: "/products/",
+};
+
+export const PROMO_COUNT = 12;
+export const promoSections = [
+  { slug: "skincare", label: "สินค้าโปรโมชั่นบำรุงผิว" },
+  { slug: "healthy", label: "สินค้าโปรโมชั่นอาหารเสริม" },
+] as const;

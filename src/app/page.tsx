@@ -3,9 +3,11 @@ import { Suspense } from "react";
 import { BestSellersSection } from "@/components/home/BestSellersSection";
 import { CategorySection } from "@/components/home/CategorySection";
 import { CategoryTiles } from "@/components/home/CategoryTiles";
+import { CouponSection } from "@/components/home/CouponSection";
 import { ContactSection } from "@/components/home/ContactSection";
 import { Faq } from "@/components/home/Faq";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
+import { PromoSection } from "@/components/home/PromoSection";
 import { SectionSkeleton } from "@/components/home/SectionSkeleton";
 import { WhyUs } from "@/components/home/WhyUs";
 import {
@@ -31,6 +33,8 @@ export default function HomePage() {
     <div className="container-page flex flex-col gap-[30px] pt-[15px] pb-[30px] lg:gap-10 lg:py-10">
       <h1 className="sr-only">{strings.homeH1}</h1>
       <HeroCarousel slides={heroSlides} />
+      <PromoSection />
+      <CouponSection />
       <Suspense fallback={<SectionSkeleton title={strings.bestSellers} count={BEST_SELLER_COUNT} />}>
         <BestSellersSection />
       </Suspense>

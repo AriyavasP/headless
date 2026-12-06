@@ -42,6 +42,13 @@ async function targets(page: Page) {
       const r = el.getBoundingClientRect();
       const style = getComputedStyle(el);
       if (r.width === 0 || r.height === 0 || style.visibility === "hidden" || style.display === "none") return [];
+      // A slide parked beyond the edge of its carousel is clipped away and cannot be hit.
+      for (let p = el.parentElement; p && p !== main; p = p.parentElement) {
+        const o = getComputedStyle(p).overflowX;
+        if (o !== "hidden" && o !== "clip") continue;
+        const pr = p.getBoundingClientRect();
+        if (r.right <= pr.left + 1 || r.left >= pr.right - 1) return [];
+      }
       const name = el.getAttribute("aria-label") ?? (el.textContent ?? "").trim().slice(0, 40);
       return [{ name, x: r.x + window.scrollX, y: r.y + window.scrollY, width: r.width, height: r.height }];
     }),

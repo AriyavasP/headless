@@ -51,6 +51,12 @@
 }
 
 @layer base {
+  /* The coupon band is as wide as the window; 100vw counts a classic scrollbar, so clip the few pixels it adds. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     font-size: 15px;
     line-height: 1.714;
@@ -83,4 +89,38 @@
     animation: none !important;
     transition-duration: 0s !important;
   }
+}
+
+/* Dots under the deal carousels: a small dot, the current one ringed, as on the live page. Not clickable. */
+.deal-carousel .swiper-pagination {
+  display: flex;
+  justify-content: center;
+  margin-top: 15px;
+  flex-wrap: wrap;
+  pointer-events: none;
+}
+
+.deal-carousel .swiper-pagination-bullet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 9999px;
+}
+
+.deal-carousel .swiper-pagination-bullet::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--color-muted);
+}
+
+.deal-carousel .swiper-pagination-bullet-active {
+  border: 1px solid var(--color-navy);
+}
+
+.deal-carousel .swiper-pagination-bullet-active::before {
+  background: var(--color-navy);
 }
