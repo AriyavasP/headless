@@ -2,6 +2,7 @@ export type HomeImage = { file: string; alt: string; width: number; height: numb
 export type HeroSlide = { label: string; image: HomeImage; href: string };
 export type Coupon = { title: string; subtitle: string; value: string; minSpend: string; expiry: string };
 export type BrandSection = { slug: string; title: string; banner: HomeImage; href: string };
+export type Article = { title: string; excerpt: string; href: string; image: HomeImage };
 export type CategoryTile = { label: string; image: HomeImage; href: string };
 export type CategorySectionConfig = { slug: string; title: string; href: string };
 export type Faq = { question: string; answer: string };
@@ -103,4 +104,19 @@ export const brandSections: BrandSection[] = [
   { slug: "trylagina-bright", title: "สินค้า Trylagina Bright", banner: brandBanner("bright", "แบนเนอร์ Trylagina Bright"), href: "/products/" },
   { slug: "collakenko", title: "สินค้า Collakenko", banner: brandBanner("collakenko", "แบนเนอร์ Collakenko"), href: "/products/" },
   { slug: "laura", title: "สินค้า L'aura", banner: brandBanner("laura", "แบนเนอร์ L'aura"), href: "/products/" },
+];
+
+// The six articles of the live home page carousel (titles, excerpts and photos as live, newest first).
+// The blog still lives on the live WordPress site, so each card links there.
+export const articlesSection = {
+  title: "บทความล่าสุด",
+  subtitle: "บทความดีๆจากผู้เชี่ยวชาญเรื่องผิวและสุขภาพ",
+};
+export const articles: Article[] = [
+  { title: "เผยผิวอ่อนเยาว์ ไร้ริ้วรอยกับ Trylagina 12X Age-Defying Collagen Serum", excerpt: "Trylagina 12X Age-Defyin…", href: "https://www.1577shop.co.th/blogs/trylagina-12x-age-defying-collagen-serum", image: { file: "article-1.jpg", alt: "เผยผิวอ่อนเยาว์ ไร้ริ้วรอยกับ Trylagina 12X Age-Defying Collagen Serum", width: 1024, height: 579 } },
+  { title: "นวดหน้า เลือกใช้ครีมแบบไหนดี?", excerpt: "การนวดหน้า เป็นหนึ่งในวิ…", href: "https://www.1577shop.co.th/blogs/facial-massage", image: { file: "article-2.jpg", alt: "นวดหน้า เลือกใช้ครีมแบบไหนดี?", width: 1024, height: 1024 } },
+  { title: "กระทะที่ดีต้อง กระทะโคเรียคิง Koreaking รุ่นที่ดีที่สุดใช้ได้ทุกเตา", excerpt: "กระทะ คืออุปกรณ์เครื่องค…", href: "https://www.1577shop.co.th/blogs/koreaking-pan-frying-pan", image: { file: "article-3.jpg", alt: "กระทะที่ดีต้อง กระทะโคเรียคิง Koreaking รุ่นที่ดีที่สุดใช้ได้ทุกเตา", width: 1024, height: 1024 } },
+  { title: "วิธีแก้ปัญหาผิวแห้ง ริ้วรอย ในวัย 50 ตามมาดูเคล็ดลับจากอดีตนางเอกที่สวยอมตะ", excerpt: "ปัจจัยหลักที่ทำให้เกิดริ…", href: "https://www.1577shop.co.th/blogs/50-dry-skin", image: { file: "article-4.jpg", alt: "วิธีแก้ปัญหาผิวแห้ง ริ้วรอย ในวัย 50 ตามมาดูเคล็ดลับจากอดีตนางเอกที่สวยอมตะ", width: 600, height: 400 } },
+  { title: "คอลลาเจนกับกระดูก เกี่ยวข้องกันยังไง?", excerpt: "ก่อนอื่นเรามาทำความเข้าใ…", href: "https://www.1577shop.co.th/blogs/colagen-and-stingy", image: { file: "article-5.jpg", alt: "คอลลาเจนกับกระดูก เกี่ยวข้องกันยังไง?", width: 1024, height: 1024 } },
+  { title: "ไขข้อสงสัย กับอาการปวดเข่า", excerpt: "สวัสดีเพื่อนๆ คลับคอลลาเ…", href: "https://www.1577shop.co.th/blogs/%e0%b9%84%e0%b8%82%e0%b8%82%e0%b9%89%e0%b8%ad%e0%b8%aa%e0%b8%87%e0%b8%aa%e0%b8%b1%e0%b8%a2-%e0%b8%81%e0%b8%b1%e0%b8%9a%e0%b8%ad%e0%b8%b2%e0%b8%81%e0%b8%b2%e0%b8%a3%e0%b8%9b%e0%b8%a7%e0%b8%94%e0%b9%80", image: { file: "article-6.jpg", alt: "ไขข้อสงสัย กับอาการปวดเข่า", width: 1024, height: 576 } },
 ];

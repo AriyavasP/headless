@@ -19,9 +19,9 @@ async function gotoHome(page: Page, size = { width: 1280, height: 800 }) {
   await page.goto("/");
   await expect(page.getByRole("link", { name: /^ช้อปเลย/ }).first()).toBeVisible();
   await expect(page.locator("#contact-heading")).toBeVisible();
-  // The product sections stream in behind skeletons: best sellers + 6 brands + 3 categories = 10 carousels.
+  // The product sections stream in behind skeletons: best sellers + 6 brands = 7 carousels.
   await expect(page.getByTestId("skeleton-card")).toHaveCount(0);
-  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(10);
+  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(7);
   await page.waitForLoadState("load");
 }
 
@@ -108,7 +108,7 @@ for (const size of SIZES) {
     // Every carousel has a "ถัดไป …" button; its parent is the controls row.
     const nexts = page.locator("main").getByRole("button", { name: /^ถัดไป/ });
     const rows = await nexts.count();
-    expect(rows).toBe(10);
+    expect(rows).toBe(7);
     for (let r = 0; r < rows; r++) {
       const row = nexts.nth(r).locator("xpath=..");
       const items = row.locator("> a, > button");

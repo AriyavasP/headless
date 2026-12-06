@@ -13,12 +13,13 @@ const BANNER_ALTS = [
   "แบนเนอร์โปรโมชั่น 1577shop 5",
 ];
 const BEST_SELLERS = "สินค้าขายดี";
-const SKINCARE = "สินค้าบำรุงผิว";
-const HEALTH = "สินค้าเพื่อสุขภาพ";
+const TRYLAGINA = "สินค้า Trylagina";
+const LAURA = "สินค้า L'aura";
 // Best sellers in the data source's order: product ids 107, 102, 112, 101, 120, 105, 116, 109, 125, 103.
 const BEST_SELLER_SLUGS = [7, 2, 12, 1, 20, 5, 16, 9, 25, 3].map(slug);
-const SKINCARE_SLUGS = [1, 2, 3, 4, 5, 6, 7, 8].map(slug);
-const HEALTH_SLUGS = [16, 17, 18, 19, 20].map(slug);
+// Brand rows read their products from the mock client's brand table (live counts: 10 for Trylagina, 4 for L'aura).
+const TRYLAGINA_SLUGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(slug);
+const LAURA_SLUGS = [30, 29, 28, 27].map(slug);
 // Cooldown for Swiper's 200 ms slide transition.
 const SETTLE_MS = 400;
 
@@ -26,14 +27,14 @@ function slug(position: number) {
   return `sample-${String(position).padStart(3, "0")}`;
 }
 
-// The h1 is hidden on `/`: the product sections stream in behind skeletons, so wait for all ten carousels.
+// The h1 is hidden on `/`: the product sections stream in behind skeletons, so wait for all seven carousels.
 async function gotoHome(page: Page, size: Size = DESKTOP) {
   await page.setViewportSize(size);
   await page.goto("/");
   await expect(page.getByRole("link", { name: /^ช้อปเลย/ }).first()).toBeVisible();
   await expect(page.locator("#contact-heading")).toBeVisible();
   await expect(page.getByTestId("skeleton-card")).toHaveCount(0);
-  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(10);
+  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(7);
   await page.waitForLoadState("load");
 }
 
@@ -141,27 +142,24 @@ test("AC-013: best sellers shows 10 cards in the data source's order", async ({ 
   await expectCards(region(page, BEST_SELLERS), BEST_SELLER_SLUGS);
 });
 
-test("AC-014: skincare shows the first 8 products and ดูทั้งหมด to the category", async ({ page }) => {
+test("AC-014: the Trylagina row shows its 10 products in order", async ({ page }) => {
   await gotoHome(page);
-  const section = region(page, SKINCARE);
-  await expectCards(section, SKINCARE_SLUGS);
-  await expect(section.getByRole("link", { name: "ดูทั้งหมด", exact: true })).toHaveAttribute("href", "/product-category/skincare/");
+  await expectCards(region(page, TRYLAGINA), TRYLAGINA_SLUGS);
 });
 
-test("AC-015: health shows exactly 5 cards, no empty slides, and ดูทั้งหมด to the category", async ({ page }) => {
+test("AC-015: the L'aura row shows exactly 4 cards and no empty slides", async ({ page }) => {
   await gotoHome(page);
-  const section = region(page, HEALTH);
-  await expectCards(section, HEALTH_SLUGS);
-  await expect(section.locator(".swiper-slide")).toHaveCount(5);
-  await expect(section.getByRole("link", { name: "ดูทั้งหมด", exact: true })).toHaveAttribute("href", "/product-category/product-health/");
+  const section = region(page, LAURA);
+  await expectCards(section, LAURA_SLUGS);
+  await expect(section.locator(".swiper-slide")).toHaveCount(4);
 });
 
 test("AC-016: ถัดไป makes a card that was off-screen on the right visible", async ({ page }) => {
   await gotoHome(page);
-  const section = region(page, SKINCARE);
-  const fifth = cardLink(section, SKINCARE_SLUGS[4]);
+  const section = region(page, TRYLAGINA);
+  const fifth = cardLink(section, TRYLAGINA_SLUGS[4]);
   expect(await isFullyInside(fifth, viewport(section))).toBe(false);
-  await nextButton(section, SKINCARE).click();
+  await nextButton(section, TRYLAGINA).click();
   await expect.poll(() => isFullyInside(fifth, viewport(section))).toBe(true);
 });
 
@@ -291,8 +289,8 @@ for (const [width, count] of [[360, 2], [768, 3], [1024, 4], [1280, 4]] as const
 test("UX-013: with reduced motion a slide change lands within one frame", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await gotoHome(page, DESKTOP);
-  const section = region(page, SKINCARE);
-  const first = cardLink(section, SKINCARE_SLUGS[0]);
+  const section = region(page, TRYLAGINA);
+  const first = cardLink(section, TRYLAGINA_SLUGS[0]);
   const before = (await box(first)).x;
   const after = await section.evaluate(async (el) => {
     const button = el.querySelector<HTMLButtonElement>('button[aria-label^="ถัดไป"]')!;

@@ -11,7 +11,7 @@ function watchErrors(page: Page) {
 async function ready(page: Page) {
   await expect(page.locator("#contact-heading")).toBeVisible();
   await expect(page.getByTestId("skeleton-card")).toHaveCount(0);
-  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(10);
+  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(7);
   await page.waitForLoadState("load");
 }
 

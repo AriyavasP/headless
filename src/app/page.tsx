@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ArticlesSection } from "@/components/home/ArticlesSection";
 import { BestSellersSection } from "@/components/home/BestSellersSection";
 import { BrandSection } from "@/components/home/BrandSection";
-import { CategorySection } from "@/components/home/CategorySection";
 import { CategoryTiles } from "@/components/home/CategoryTiles";
 import { CouponSection } from "@/components/home/CouponSection";
 import { ContactSection } from "@/components/home/ContactSection";
@@ -13,9 +13,9 @@ import { SectionSkeleton } from "@/components/home/SectionSkeleton";
 import { WhyUs } from "@/components/home/WhyUs";
 import {
   BEST_SELLER_COUNT,
-  CATEGORY_SECTION_COUNT,
+  articles,
+  articlesSection,
   brandSections,
-  categorySections,
   categoryTiles,
   faqs,
   heroSlides,
@@ -44,11 +44,7 @@ export default function HomePage() {
         <BrandSection key={config.slug} config={config} />
       ))}
       <CategoryTiles tiles={categoryTiles} />
-      {categorySections.map((config) => (
-        <Suspense key={config.slug} fallback={<SectionSkeleton title={config.title} count={CATEGORY_SECTION_COUNT} />}>
-          <CategorySection config={config} />
-        </Suspense>
-      ))}
+      <ArticlesSection title={articlesSection.title} subtitle={articlesSection.subtitle} articles={articles} />
       <Faq faqs={faqs} />
       <WhyUs usps={usps} />
       <ContactSection />

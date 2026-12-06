@@ -23,14 +23,14 @@ const WHY_US = [
   { title: "ของแท้ 100%", text: "มั่นใจได้สินค้าคุณภาพ" },
 ];
 
-// The h1 is hidden on `/`: the product sections stream in behind skeletons, so wait for all ten carousels.
+// The h1 is hidden on `/`: the product sections stream in behind skeletons, so wait for all seven carousels.
 async function gotoHome(page: Page, size: Size = DESKTOP) {
   await page.setViewportSize(size);
   await page.goto("/");
   await expect(page.getByRole("link", { name: /^ช้อปเลย/ }).first()).toBeVisible();
   await expect(page.locator("#contact-heading")).toBeVisible();
   await expect(page.getByTestId("skeleton-card")).toHaveCount(0);
-  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(10);
+  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(7);
   await page.waitForLoadState("load");
 }
 
