@@ -59,14 +59,12 @@ test("AC-002: header current-page cue, banner and footer present", async ({ page
   await expect(page.getByRole("region", { name: "แบนเนอร์โปรโมชั่น" })).toBeVisible();
 });
 
-test("AC-003: section headings in order, hero cards have none", async ({ page }) => {
+test("AC-003: section headings in order, the hero has none", async ({ page }) => {
   await gotoHome(page);
   expect(await h2Texts(page)).toEqual(H2_ORDER);
-  // The three hero cards come first, then the banner region: both sit above the best-sellers heading.
-  const heroTop = (await page.getByRole("link", { name: /^ช้อปเลย/ }).first().boundingBox())!.y;
+  // The hero carousel comes first and sits above the best-sellers heading.
   const bannerTop = (await page.getByRole("region", { name: "แบนเนอร์โปรโมชั่น" }).boundingBox())!.y;
   const bestTop = (await page.locator("main").getByRole("heading", { level: 2, name: "สินค้าขายดี" }).boundingBox())!.y;
-  expect(heroTop).toBeLessThan(bannerTop);
   expect(bannerTop).toBeLessThan(bestTop);
 });
 
@@ -98,8 +96,6 @@ test("UX-001: first screen at 360", async ({ page }) => {
   const pillBox = (await pill.boundingBox())!;
   expect(pillBox.y).toBeGreaterThanOrEqual(0);
   expect(pillBox.y + pillBox.height).toBeLessThanOrEqual(800);
-  const third = (await links.nth(2).boundingBox())!;
-  expect(third.y + third.height).toBeLessThanOrEqual(900);
   const best = (await page.locator("main").getByRole("heading", { level: 2, name: "สินค้าขายดี" }).boundingBox())!;
   expect(best.y).toBeLessThanOrEqual(1600);
 });
@@ -107,11 +103,11 @@ test("UX-001: first screen at 360", async ({ page }) => {
 test("UX-001: first screen at 1280", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await gotoHome(page);
-  const links = page.getByRole("link", { name: /^ช้อปเลย/ });
+  const links = page.getByRole("region", { name: "แบนเนอร์โปรโมชั่น" }).locator(".swiper-slide-active, .swiper-slide-next, .swiper-slide-next + .swiper-slide").getByRole("link");
   for (let i = 0; i < 3; i++) {
     const box = (await links.nth(i).boundingBox())!;
-    expect(box.y, `hero card ${i} top`).toBeGreaterThanOrEqual(0);
-    expect(box.y + box.height, `hero card ${i} bottom`).toBeLessThanOrEqual(800);
+    expect(box.y, `hero slide ${i} top`).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height, `hero slide ${i} bottom`).toBeLessThanOrEqual(800);
   }
   const banner = (await page.getByRole("region", { name: "แบนเนอร์โปรโมชั่น" }).boundingBox())!;
   expect(banner.y).toBeLessThan(800);

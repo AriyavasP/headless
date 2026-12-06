@@ -3,7 +3,6 @@ import type { Locator, Page } from "@playwright/test";
 
 const NAVY = "rgb(0, 30, 69)";
 const BORDER = "rgb(230, 232, 235)";
-const HERO_LABELS = ["โปรโมชั่นแนะนำ 1", "โปรโมชั่นแนะนำ 2", "โปรโมชั่นแนะนำ 3"];
 const TILES = [
   { label: "ผลิตภัณฑ์บำรุงผิว", href: "/product-category/skincare/" },
   { label: "ผลิตภัณฑ์เพื่อสุขภาพ", href: "/product-category/product-health/" },
@@ -20,13 +19,13 @@ async function gotoHome(page: Page, size = { width: 1280, height: 800 }) {
   await page.goto("/");
   await expect(page.getByRole("link", { name: /^ช้อปเลย/ }).first()).toBeVisible();
   await expect(page.locator("#contact-heading")).toBeVisible();
-  // The product sections stream in behind skeletons: banner + best sellers + 3 categories = 5 carousels.
+  // The product sections stream in behind skeletons: best sellers + 3 categories = 4 carousels.
   await expect(page.getByTestId("skeleton-card")).toHaveCount(0);
-  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(5);
+  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(4);
   await page.waitForLoadState("load");
 }
 
-const heroLink = (page: Page, i: number) => page.locator("main").getByRole("link", { name: `ช้อปเลย ${HERO_LABELS[i]}`, exact: true });
+const heroLink = (page: Page) => page.locator("main").getByRole("link", { name: "ช้อปเลย Trylagina 15X", exact: true }).first();
 const tileLink = (page: Page, i: number) => page.locator("main").getByRole("link", { name: `ช้อปเลย ${TILES[i].label}`, exact: true });
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -50,36 +49,6 @@ async function targets(page: Page) {
   expect(list.length).toBeGreaterThan(0);
   return list;
 }
-
-test("AC-006: three equal hero cards on one row at 1280, each with an image and a pill", async ({ page }) => {
-  await gotoHome(page);
-  const boxes = [];
-  for (let i = 0; i < 3; i++) {
-    const link = heroLink(page, i);
-    await expect(link.locator("img")).toBeVisible();
-    await expect(link.getByText("ช้อปเลย", { exact: true })).toBeVisible();
-    boxes.push(await box(link));
-  }
-  for (const b of boxes) {
-    expect(Math.abs(b.y - boxes[0].y)).toBeLessThan(1);
-    expect(Math.abs(b.width - boxes[0].width)).toBeLessThanOrEqual(1);
-  }
-  expect(boxes[1].x).toBeGreaterThan(boxes[0].x + boxes[0].width - 1);
-  expect(boxes[2].x).toBeGreaterThan(boxes[1].x + boxes[1].width - 1);
-});
-
-test("AC-007: each hero link goes to /products/", async ({ page }) => {
-  await gotoHome(page);
-  for (let i = 0; i < 3; i++) {
-    await expect(heroLink(page, i)).toHaveAttribute("href", "/products/");
-  }
-  for (let i = 0; i < 3; i++) {
-    await gotoHome(page);
-    await heroLink(page, i).click();
-    await expect(page).toHaveURL(/\/products\/$/);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  }
-});
 
 test("AC-008/009: three category tiles with image, pill and the right href", async ({ page }) => {
   await gotoHome(page);
@@ -132,7 +101,7 @@ for (const size of SIZES) {
     // Every carousel has a "ถัดไป …" button; its parent is the controls row.
     const nexts = page.locator("main").getByRole("button", { name: /^ถัดไป/ });
     const rows = await nexts.count();
-    expect(rows).toBe(5);
+    expect(rows).toBe(4);
     for (let r = 0; r < rows; r++) {
       const row = nexts.nth(r).locator("xpath=..");
       const items = row.locator("> a, > button");
@@ -163,17 +132,16 @@ test("AC-029: every image has width and height; the first hero image is eager", 
     expect(Number(img.width), `${img.src} width`).toBeGreaterThan(0);
     expect(Number(img.height), `${img.src} height`).toBeGreaterThan(0);
   }
-  const first = heroLink(page, 0).locator("img");
+  const first = heroLink(page).locator("img");
   await expect(first).toHaveAttribute("loading", "eager");
   const loaded = await first.evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0);
   expect(loaded).toBe(true);
 });
 
 for (const size of SIZES) {
-  test(`UX-010: one Tab stop per hero and tile card, names and navy ring at ${size.width}`, async ({ page }) => {
+  test(`UX-010: one Tab stop per tile card, names and navy ring at ${size.width}`, async ({ page }) => {
     await gotoHome(page, size);
     const groups = [
-      { name: "hero", link: (i: number) => heroLink(page, i), labels: HERO_LABELS },
       { name: "tile", link: (i: number) => tileLink(page, i), labels: TILES.map((t) => t.label) },
     ];
     for (const group of groups) {
@@ -198,16 +166,6 @@ for (const size of SIZES) {
         });
         expect(ring).toEqual({ width: "2px", style: "solid", color: NAVY, offset: "2px" });
       }
-    }
-  });
-
-  test(`UX-010: each banner link is one Tab stop at ${size.width}`, async ({ page }) => {
-    await gotoHome(page, size);
-    const links = page.getByRole("region", { name: "แบนเนอร์โปรโมชั่น" }).getByRole("link");
-    expect(await links.count()).toBe(4);
-    for (let i = 0; i < 4; i++) {
-      await expect(links.nth(i).locator("a, button, [tabindex]")).toHaveCount(0);
-      await expect(links.nth(i).locator("img")).toHaveCount(1);
     }
   });
 }

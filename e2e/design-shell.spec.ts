@@ -129,7 +129,7 @@ test("AC-010: at 1280 order, nav link type, hover underline, icon sizes and badg
   const header = page.locator("header");
   const nav = header.locator("nav a");
   const all = await nav.all();
-  expect(all).toHaveLength(5);
+  expect(all).toHaveLength(6);
   const logo = await page.locator("#site-logo").boundingBox();
   const navBoxes = await Promise.all(all.map((a) => a.boundingBox()));
   let prev = logo!.x + logo!.width;

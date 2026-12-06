@@ -5,7 +5,7 @@ type Size = { width: number; height: number };
 const DESKTOP: Size = { width: 1280, height: 800 };
 const PHONE: Size = { width: 360, height: 800 };
 
-// The h1 is hidden on `/`: the product sections stream in behind skeletons, so wait for all five carousels.
+// The h1 is hidden on `/`: the product sections stream in behind skeletons, so wait for all four carousels.
 // `waitForLoad` is off when blocked fonts hold back the load event.
 async function gotoHome(page: Page, size: Size, waitForLoad = true) {
   await page.setViewportSize(size);
@@ -13,7 +13,7 @@ async function gotoHome(page: Page, size: Size, waitForLoad = true) {
   await expect(page.getByRole("link", { name: /^ช้อปเลย/ }).first()).toBeVisible();
   await expect(page.locator("#contact-heading")).toBeVisible();
   await expect(page.getByTestId("skeleton-card")).toHaveCount(0);
-  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(5);
+  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(4);
   if (waitForLoad) await page.waitForLoadState("load");
 }
 

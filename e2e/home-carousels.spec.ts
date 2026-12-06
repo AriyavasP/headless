@@ -26,14 +26,14 @@ function slug(position: number) {
   return `sample-${String(position).padStart(3, "0")}`;
 }
 
-// The h1 is hidden on `/`: the product sections stream in behind skeletons, so wait for all five carousels.
+// The h1 is hidden on `/`: the product sections stream in behind skeletons, so wait for all four carousels.
 async function gotoHome(page: Page, size: Size = DESKTOP) {
   await page.setViewportSize(size);
   await page.goto("/");
   await expect(page.getByRole("link", { name: /^ช้อปเลย/ }).first()).toBeVisible();
   await expect(page.locator("#contact-heading")).toBeVisible();
   await expect(page.getByTestId("skeleton-card")).toHaveCount(0);
-  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(5);
+  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(4);
   await page.waitForLoadState("load");
 }
 
@@ -92,113 +92,40 @@ async function activeElementName(page: Page) {
 
 // ---- Banner carousel (AC-010, AC-011, AC-012, AC-031, AC-032) ----
 
-test("AC-010: no autoplay after 6 s and every banner image has a non-empty alt", async ({ page }) => {
-  await gotoHome(page, PHONE);
-  const section = region(page, BANNER_REGION);
-  expect(await visibleBanners(section)).toEqual([0]);
-  await page.waitForTimeout(6000);
-  expect(await visibleBanners(section)).toEqual([0]);
-  const images = section.locator("img");
-  await expect(images).toHaveCount(4);
-  for (let i = 0; i < 4; i++) {
-    await expect(images.nth(i)).toHaveAttribute("alt", BANNER_ALTS[i]);
-  }
-});
+const hero = (page: import("@playwright/test").Page) => page.getByRole("region", { name: BANNER_REGION });
+const heroSlides = (page: import("@playwright/test").Page) => hero(page).locator(".swiper-slide:not(.swiper-slide-duplicate)");
 
-for (const key of ["Enter", "Space"]) {
-  test(`AC-011: at 360 one banner shows and ถัดไป / ก่อนหน้า with ${key} move one banner`, async ({ page }) => {
-    await gotoHome(page, PHONE);
-    const section = region(page, BANNER_REGION);
-    expect(await visibleBanners(section)).toEqual([0]);
-    await nextButton(section, BANNER_REGION).focus();
-    await page.keyboard.press(key);
-    await expect.poll(() => visibleBanners(section)).toEqual([1]);
-    await previousButton(section, BANNER_REGION).focus();
-    await page.keyboard.press(key);
-    await expect.poll(() => visibleBanners(section)).toEqual([0]);
-  });
-}
-
-test("AC-011: each banner is shown whole in a square box at 360", async ({ page }) => {
-  await gotoHome(page, PHONE);
-  const section = region(page, BANNER_REGION);
-  for (let i = 0; i < 4; i++) {
-    const image = bannerLink(section, i).locator("img");
-    const imageBox = await box(image);
-    expect(Math.abs(imageBox.width - imageBox.height)).toBeLessThanOrEqual(1);
-    expect(imageBox.width).toBeGreaterThan(200);
-    await expect(image).toHaveCSS("object-fit", "contain");
-    expect(inside(imageBox, await box(bannerLink(section, i)))).toBe(true);
+test("hero: seven brand banners, each with a name, a square image and a link to /products/", async ({ page }) => {
+  await page.goto("/");
+  await expect(heroSlides(page)).toHaveCount(7);
+  for (const link of await heroSlides(page).getByRole("link").all()) {
+    await expect(link).toHaveAttribute("href", "/products/");
+    await expect(link).toHaveAttribute("aria-label", /^ช้อปเลย /);
   }
 });
 
 for (const [width, count] of [[360, 1], [768, 2], [1024, 3], [1280, 3]] as const) {
-  test(`AC-031: ${count} banner(s) per view at ${width}`, async ({ page }) => {
-    await gotoHome(page, { width, height: 800 });
-    const section = region(page, BANNER_REGION);
-    expect(await visibleBanners(section)).toEqual([0, 1, 2].slice(0, count));
+  test(`hero: ${count} banner(s) per view at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(hero(page).locator(".swiper-initialized")).toBeVisible();
+    const perView = await hero(page).locator(".swiper").evaluate((el) => (el as unknown as { swiper: { params: { slidesPerView: number } } }).swiper.params.slidesPerView);
+    expect(perView).toBe(count);
+    const first = await heroSlides(page).first().boundingBox();
+    expect(first!.width).toBeCloseTo(first!.height, -1);
   });
 }
 
-test("AC-031: at 1280 three square banners, ถัดไป shows 2-4 and ends, ก่อนหน้า returns", async ({ page }) => {
-  await gotoHome(page, DESKTOP);
-  const section = region(page, BANNER_REGION);
-  expect(await visibleBanners(section)).toEqual([0, 1, 2]);
-  const tops: number[] = [];
-  for (let i = 0; i < 3; i++) {
-    const image = await box(bannerLink(section, i).locator("img"));
-    expect(Math.abs(image.width - image.height)).toBeLessThanOrEqual(1);
-    tops.push(image.y);
-  }
-  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
-  await expect(previousButton(section, BANNER_REGION)).toBeDisabled();
-  await expect(nextButton(section, BANNER_REGION)).toBeEnabled();
-
-  await nextButton(section, BANNER_REGION).click();
-  await expect.poll(() => visibleBanners(section)).toEqual([1, 2, 3]);
-  await expect(nextButton(section, BANNER_REGION)).toBeDisabled();
-  await expect(previousButton(section, BANNER_REGION)).toBeEnabled();
-  expect(await activeElementName(page)).toBe(`ก่อนหน้า ${BANNER_REGION}`);
-
-  await previousButton(section, BANNER_REGION).click();
-  await expect.poll(() => visibleBanners(section)).toEqual([0, 1, 2]);
-});
-
-test("AC-031: the banner carousel is no taller than one banner (no empty band) at 1280", async ({ page }) => {
-  await gotoHome(page, DESKTOP);
-  const section = region(page, BANNER_REGION);
-  const view = await box(viewport(section));
-  const first = await box(bannerLink(section, 0));
-  expect(view.height).toBeLessThanOrEqual(first.width + 2);
-  expect(view.height).toBeLessThanOrEqual(460);
-  expect(view.height).toBeGreaterThan(200);
-});
-
-test("AC-032: Tab to banner 4 at 1280 brings it fully into view without sideways scroll", async ({ page }) => {
-  await gotoHome(page, DESKTOP);
-  const section = region(page, BANNER_REGION);
-  expect(await visibleBanners(section)).toEqual([0, 1, 2]);
-  expect(await isFullyInside(bannerLink(section, 3), viewport(section))).toBe(false);
-  await bannerLink(section, 0).focus();
-  let reached = false;
-  for (let i = 0; i < 6 && !reached; i++) {
-    await page.keyboard.press("Tab");
-    reached = await bannerLink(section, 3).evaluate((el) => el === document.activeElement);
-  }
-  expect(reached, "banner 4's link received focus").toBe(true);
-  await page.waitForTimeout(SETTLE_MS);
-  expect(await isFullyInside(bannerLink(section, 3), viewport(section))).toBe(true);
-  const scrollWidth = await page.evaluate(() => document.scrollingElement!.scrollWidth);
-  expect(scrollWidth).toBe(await page.evaluate(() => window.innerWidth));
-});
-
-test("AC-012: a banner link goes to /products/", async ({ page }) => {
-  await gotoHome(page, DESKTOP);
-  const section = region(page, BANNER_REGION);
-  for (let i = 0; i < 4; i++) await expect(bannerLink(section, i)).toHaveAttribute("href", "/products/");
-  await bannerLink(section, 0).click();
-  await expect(page).toHaveURL(/\/products\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+test("hero: loops and autoplays every 3 s, but not with reduced motion", async ({ page }) => {
+  await page.goto("/");
+  const index = () => hero(page).locator(".swiper").evaluate((el) => (el as unknown as { swiper: { realIndex: number } }).swiper.realIndex);
+  const start = await index();
+  await expect.poll(index, { timeout: 8000 }).not.toBe(start);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  const still = await index();
+  await page.waitForTimeout(4500);
+  expect(await index()).toBe(still);
 });
 
 // ---- Product carousels (AC-013..017, UX-003..006, UX-013) ----

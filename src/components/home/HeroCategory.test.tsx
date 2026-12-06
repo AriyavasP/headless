@@ -1,41 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CategoryTiles } from "@/components/home/CategoryTiles";
-import { HeroCards } from "@/components/home/HeroCards";
-import { categoryTiles, heroCards } from "@/config/home";
+import { categoryTiles } from "@/config/home";
 
 const links = (html: string) => [...html.matchAll(/<a [^>]*>/g)].map((m) => m[0]);
 const imgs = (html: string) => [...html.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
-
-describe("HeroCards", () => {
-  const html = renderToStaticMarkup(<HeroCards cards={heroCards} />);
-
-  it("renders one link per card, named ช้อปเลย plus the label, to the config href", () => {
-    const found = links(html);
-    expect(found).toHaveLength(3);
-    heroCards.forEach((card, i) => {
-      expect(found[i]).toContain(`aria-label="ช้อปเลย ${card.label}"`);
-      expect(found[i]).toMatch(/href="\/products\/?"/);
-    });
-  });
-
-  it("loads exactly the first image eagerly", () => {
-    const found = imgs(html);
-    expect(found).toHaveLength(3);
-    expect(found.filter((i) => i.includes('loading="eager"'))).toHaveLength(1);
-    expect(found.filter((i) => i.includes('fetchPriority="high"') || i.includes('fetchpriority="high"'))).toHaveLength(1);
-    expect(found[0]).toContain('loading="eager"');
-    expect(found.slice(1).every((i) => i.includes('loading="lazy"'))).toBe(true);
-  });
-
-  it("gives every image width, height and an empty alt", () => {
-    for (const img of imgs(html)) {
-      expect(img).toMatch(/width="\d+"/);
-      expect(img).toMatch(/height="\d+"/);
-      expect(img).toContain('alt=""');
-    }
-  });
-});
 
 describe("CategoryTiles", () => {
   const html = renderToStaticMarkup(<CategoryTiles tiles={categoryTiles} />);

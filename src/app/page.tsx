@@ -1,22 +1,20 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { BannerCarousel } from "@/components/home/BannerCarousel";
 import { BestSellersSection } from "@/components/home/BestSellersSection";
 import { CategorySection } from "@/components/home/CategorySection";
 import { CategoryTiles } from "@/components/home/CategoryTiles";
 import { ContactSection } from "@/components/home/ContactSection";
 import { Faq } from "@/components/home/Faq";
-import { HeroCards } from "@/components/home/HeroCards";
+import { HeroCarousel } from "@/components/home/HeroCarousel";
 import { SectionSkeleton } from "@/components/home/SectionSkeleton";
 import { WhyUs } from "@/components/home/WhyUs";
 import {
   BEST_SELLER_COUNT,
   CATEGORY_SECTION_COUNT,
-  banners,
   categorySections,
   categoryTiles,
   faqs,
-  heroCards,
+  heroSlides,
   usps,
 } from "@/config/home";
 import { strings } from "@/config/strings";
@@ -32,8 +30,7 @@ export default function HomePage() {
     // A section that renders null leaves no element behind, so the flex gap never doubles.
     <div className="container-page flex flex-col gap-[30px] pt-[15px] pb-[30px] lg:gap-10 lg:py-10">
       <h1 className="sr-only">{strings.homeH1}</h1>
-      <HeroCards cards={heroCards} />
-      <BannerCarousel banners={banners} />
+      <HeroCarousel slides={heroSlides} />
       <Suspense fallback={<SectionSkeleton title={strings.bestSellers} count={BEST_SELLER_COUNT} />}>
         <BestSellersSection />
       </Suspense>

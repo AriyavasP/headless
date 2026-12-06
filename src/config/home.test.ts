@@ -1,18 +1,16 @@
 import { describe, expect, it } from "vitest";
 import images from "./home-images.json";
-import { banners, categorySections, categoryTiles, faqs, heroCards, usps } from "./home";
+import { categorySections, categoryTiles, faqs, heroSlides, usps } from "./home";
 
 const files = new Set(images.map((i) => i.file));
 const allImages = [
-  ...heroCards.map((c) => c.image),
-  ...banners.map((b) => b.image),
+  ...heroSlides.map((c) => c.image),
   ...categoryTiles.map((t) => t.image),
 ];
 
 describe("home config", () => {
   it("has the expected counts", () => {
-    expect(heroCards).toHaveLength(3);
-    expect(banners.length).toBe(4);
+    expect(heroSlides).toHaveLength(7);
     expect(categoryTiles).toHaveLength(3);
     expect(categorySections).toHaveLength(3);
     expect(faqs).toHaveLength(4);
@@ -20,11 +18,11 @@ describe("home config", () => {
   });
 
   it("gives every banner a non-empty alt", () => {
-    for (const b of banners) expect(b.image.alt.trim()).not.toBe("");
+    for (const b of heroSlides) expect(b.image.alt.trim()).not.toBe("");
   });
 
   it("keeps every banner square so it fits its box whole", () => {
-    for (const b of banners) expect(b.image.width).toBe(b.image.height);
+    for (const b of heroSlides) expect(b.image.width).toBe(b.image.height);
   });
 
   it("uses only files listed in home-images.json with positive integer sizes", () => {
@@ -47,7 +45,6 @@ describe("home config", () => {
   });
 
   it("keeps hero and banner links inside the site", () => {
-    for (const c of heroCards) expect(c.href.startsWith("/")).toBe(true);
-    for (const b of banners) expect(b.href.startsWith("/")).toBe(true);
+    for (const c of heroSlides) expect(c.href.startsWith("/")).toBe(true);
   });
 });

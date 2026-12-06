@@ -1,6 +1,5 @@
 export type HomeImage = { file: string; alt: string; width: number; height: number };
-export type HeroCard = { label: string; image: HomeImage; href: string };
-export type Banner = { image: HomeImage; href: string };
+export type HeroSlide = { label: string; image: HomeImage; href: string };
 export type CategoryTile = { label: string; image: HomeImage; href: string };
 export type CategorySectionConfig = { slug: string; title: string; href: string };
 export type Faq = { question: string; answer: string };
@@ -9,17 +8,15 @@ export type Usp = { title: string; text: string };
 export const BEST_SELLER_COUNT = 10;
 export const CATEGORY_SECTION_COUNT = 8;
 
-export const heroCards: HeroCard[] = [
-  { label: "โปรโมชั่นแนะนำ 1", image: { file: "hero-1.webp", alt: "โปรโมชั่นแนะนำ 1", width: 1080, height: 1080 }, href: "/products/" },
-  { label: "โปรโมชั่นแนะนำ 2", image: { file: "hero-2.webp", alt: "โปรโมชั่นแนะนำ 2", width: 1080, height: 1080 }, href: "/products/" },
-  { label: "โปรโมชั่นแนะนำ 3", image: { file: "hero-3.webp", alt: "โปรโมชั่นแนะนำ 3", width: 1040, height: 1040 }, href: "/products/" },
-];
-
-export const banners: Banner[] = [
-  { image: { file: "banner-1.webp", alt: "แบนเนอร์โปรโมชั่น 1577shop 1", width: 1080, height: 1080 }, href: "/products/" },
-  { image: { file: "banner-3.webp", alt: "แบนเนอร์โปรโมชั่น 1577shop 3", width: 1080, height: 1080 }, href: "/products/" },
-  { image: { file: "banner-4.webp", alt: "แบนเนอร์โปรโมชั่น 1577shop 4", width: 1080, height: 1080 }, href: "/products/" },
-  { image: { file: "banner-5.webp", alt: "แบนเนอร์โปรโมชั่น 1577shop 5", width: 1254, height: 1254 }, href: "/products/" },
+// The live home hero: one looping carousel of seven brand banners, in the live order.
+export const heroSlides: HeroSlide[] = [
+  { label: "Trylagina 15X", image: { file: "hero-1.webp", alt: "Trylagina 15X", width: 1080, height: 1080 }, href: "/products/" },
+  { label: "Trylagina Hya", image: { file: "hero-2.webp", alt: "Trylagina Hya", width: 1080, height: 1080 }, href: "/products/" },
+  { label: "Trylagina Bright", image: { file: "banner-1.webp", alt: "Trylagina Bright", width: 1080, height: 1080 }, href: "/products/" },
+  { label: "Minus20", image: { file: "banner-3.webp", alt: "Minus20", width: 1080, height: 1080 }, href: "/products/" },
+  { label: "Promys", image: { file: "banner-4.webp", alt: "Promys", width: 1080, height: 1080 }, href: "/products/" },
+  { label: "Collakenko", image: { file: "hero-3.webp", alt: "Collakenko", width: 1040, height: 1040 }, href: "/products/" },
+  { label: "Laura", image: { file: "banner-5.webp", alt: "Laura", width: 1254, height: 1254 }, href: "/products/" },
 ];
 
 export const categoryTiles: CategoryTile[] = [
