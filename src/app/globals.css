@@ -173,3 +173,23 @@
 .coupon-tab-active {
   box-shadow: 0 4px 14px 0 rgb(100 204 219 / 0.35);
 }
+
+/* Sticky header: slides in from above once the in-flow header has scrolled away. */
+@keyframes header-slide-in {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.header-bar-stuck {
+  animation: header-slide-in 0.35s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-bar-stuck {
+    animation: none;
+  }
+}

@@ -58,14 +58,19 @@ test("AC-007: bar is 44 px high with 44 px hit areas at 360", async ({ page }) =
   await expectHitAreas(page, 44);
 });
 
-async function headerStyle(page: Page) {
-  return page.locator("header").evaluate((el) => {
+// Owner ruling 2026-12-07: the header copies the live site. White with a 1 px border in flow, then a
+// fixed white bar with a soft shadow once the user has scrolled past it.
+async function barStyle(page: Page) {
+  return page.locator("header > div").evaluate((el) => {
     const s = getComputedStyle(el);
     return {
       bg: s.backgroundColor,
       border: s.borderBottomWidth,
+      borderColour: s.borderBottomColor,
       shadow: s.boxShadow,
-      height: el.getBoundingClientRect().height,
+      position: s.position,
+      top: Math.round(el.getBoundingClientRect().top),
+      height: Math.round(el.getBoundingClientRect().height),
     };
   });
 }
@@ -74,15 +79,33 @@ for (const [width, height] of [
   [360, 64],
   [1280, 70],
 ] as const) {
-  test(`AC-008: header is flat, ${height} px high and not sticky at ${width}`, async ({ page }) => {
+  test(`AC-008: header is white with a border in flow, then fixed with a shadow once scrolled, at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/nothing/");
     await expect(page.locator(".swiper")).toHaveClass(/swiper-backface-hidden/);
-    const style = await headerStyle(page);
-    expect(style).toEqual({ bg: "rgba(0, 0, 0, 0)", border: "0px", shadow: "none", height });
-    await page.evaluate(() => window.scrollTo(0, 300));
-    const top = await page.locator("header").evaluate((el) => el.getBoundingClientRect().top);
-    expect(top).toBeLessThan(0);
+
+    const header = page.locator("header").first();
+    await expect(header).toHaveAttribute("data-stuck", "false");
+    const flow = await barStyle(page);
+    expect(flow).toMatchObject({ bg: "rgb(255, 255, 255)", border: "1px", borderColour: "rgb(230, 232, 235)", shadow: "none", position: "static", height });
+    const wrapperHeight = await header.evaluate((el) => el.getBoundingClientRect().height);
+    expect(wrapperHeight).toBe(height);
+
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await expect(header).toHaveAttribute("data-stuck", "true");
+    await page.waitForTimeout(500); // the 0.35 s slide-in
+    const stuck = await barStyle(page);
+    expect(stuck).toMatchObject({ bg: "rgb(255, 255, 255)", border: "0px", shadow: "rgba(0, 0, 0, 0.08) 5px 0px 30px 0px", position: "fixed", top: 0, height });
+    // the in-flow wrapper keeps its height, so the page below does not jump
+    expect(await header.evaluate((el) => el.getBoundingClientRect().height)).toBe(height);
+
+    // it stays on the way back up, and returns to the flow at the top
+    await page.evaluate(() => window.scrollTo(0, 200));
+    await page.waitForTimeout(100);
+    expect((await barStyle(page)).position).toBe("fixed");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(header).toHaveAttribute("data-stuck", "false");
+    expect((await barStyle(page)).position).toBe("static");
   });
 }
 

@@ -8,12 +8,13 @@ import { IconButton } from "./IconButton";
 import { Logo } from "./Logo";
 import { MobileMenu } from "./MobileMenu";
 import { NavLink } from "./NavLink";
+import { StickyHeader } from "./StickyHeader";
 
 const iconClass = "h-6 w-6";
 
 export function Header() {
   return (
-    <header className="relative">
+    <StickyHeader>
       <div className="container-home grid h-16 grid-cols-[1fr_auto_1fr] items-center lg:h-[70px]">
         <div className="justify-self-start lg:hidden">
           <MobileMenu items={menuItems} />
@@ -37,6 +38,6 @@ export function Header() {
           </Suspense>
         </div>
       </div>
-    </header>
+    </StickyHeader>
   );
 }
