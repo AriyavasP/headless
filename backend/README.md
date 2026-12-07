@@ -21,6 +21,8 @@ Next.js เรียก `http://localhost:8080` เป็นค่าเริ�
 
 ## Environment
 
+อ่านจาก environment variable และไฟล์ `.env` เมื่อรันในเครื่องพัฒนา (`backend/.env` ก่อน แล้วใน root `.env`) ลำดับความสำคัญ: environment variable จริง > `backend/.env` > root `.env` บน production ให้ตั้ง environment variable จริงแทนไฟล์
+
 | ตัวแปร | ค่าเริ่มต้น | ความหมาย |
 | --- | --- | --- |
 | `WOOCOMMERCE_BASE_URL` | ว่าง = mock | root ของเว็บ WordPress |

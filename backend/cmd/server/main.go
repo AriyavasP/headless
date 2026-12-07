@@ -29,7 +29,15 @@ func main() {
 }
 
 func run(log *slog.Logger) error {
-	cfg, err := config.Load()
+	cfg, err := func() (config.Config, error) {
+		// dev convenience: backend/.env, then the repo's .env (shared with Next.js); real env vars win
+		if loaded, err := config.LoadDotEnv(".env", "../.env"); err != nil {
+			return config.Config{}, err
+		} else if len(loaded) > 0 {
+			log.Info("loaded env files", "files", loaded)
+		}
+		return config.Load()
+	}()
 	if err != nil {
 		return err
 	}

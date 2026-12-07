@@ -32,6 +32,14 @@ npm run dev
 
 ### เลือกแหล่งข้อมูลของ backend
 
+backend อ่านค่าจากไฟล์ `.env` (ที่ root หรือใน `backend/`) เหมือน Next.js และค่าจาก environment variable จริงจะชนะไฟล์เสมอ
+
+```bash
+cp .env.example .env     # แก้ค่าใน .env แทนการพิมพ์ยาวๆ ทุกครั้ง
+```
+
+หรือใส่ค่าชั่วคราวหน้าคำสั่ง:
+
 ```bash
 npm run backend                                                   # ข้อมูลจำลอง
 WOOCOMMERCE_BASE_URL=http://localhost:8081 npm run backend        # WordPress ในเครื่อง (../wordpress)
@@ -42,10 +50,9 @@ WOOCOMMERCE_BASE_URL=https://www.1577shop.co.th npm run backend   # production (
 
 ```bash
 docker compose up -d redis postgres
-REDIS_URL=redis://:devpassword@localhost:6379/0 \
-DATABASE_URL='postgres://rea:devpassword@localhost:5432/rea?sslmode=disable' \
-npm run backend
 ```
+
+แล้วเปิดบรรทัด `REDIS_URL` และ `DATABASE_URL` ใน `.env` (ใน `.env.example` ปิดไว้ด้วย `#`) แล้วรัน `npm run backend` ใหม่
 
 - Redis ใช้เป็น cache กลาง ถ้าไม่ได้ตั้งหรือ Redis ล่ม backend จะใช้ cache ในหน่วยความจำต่อ
 - Postgres ถ้าตั้งค่าแล้วต้องเชื่อมต่อได้ ไม่งั้น backend จะไม่เริ่ม และจะรัน migration ให้อัตโนมัติ
