@@ -1,0 +1,92 @@
+# Progress
+
+อัปเดต 2026-12-07 | branch `feat/cart` (แตกจาก `main` @ `ab55d0a`) | commit ตะกร้าแล้ว (`1fd9fef`)
+
+## เสร็จแล้ว: ตะกร้า (C1-C3 ใน `TASKS-cart-login.md`)
+- C1 backend: `backend/internal/{api,woo,mock}/cart.go`
+- C2 ข้อมูลและ cookie: `src/lib/woocommerce/cart-*.ts`, `src/app/cart/actions.ts`
+- C3 UI: `src/app/cart/`, `src/components/cart/`, `src/components/shell/CartLink.tsx`, ปุ่มหยิบใส่ตะกร้าในการ์ดและหน้าสินค้า
+
+## ผลตรวจ
+- `go vet`, `go test ./...` ผ่าน | typecheck, build ผ่าน | Vitest 165/165
+- e2e บนข้อมูลจำลอง: mobile 12/12, desktop 244 ผ่าน 3 ล้ม 3 ข้าม ทั้ง 3 ข้อผ่านเมื่อรันแยก
+  (เทสต์ skeleton และ first screen ผลไม่คงที่ระหว่างรอบ น่าจะเกี่ยวกับ fetch cache ใน `.next/cache` ยังไม่ได้ยืนยัน)
+
+## ยังไม่ได้ตรวจ
+- เจ้าของจะทดสอบ UX เอง
+- ยังไม่ได้ลองกับ WooCommerce จริง
+- สินค้าแบบมีตัวเลือก (variable) ยังไม่รองรับ
+- ตะกร้าหมดอายุ: รู้ได้ตอนแก้หรือลบรายการ (invalid key) เท่านั้น ไม่มีข้อความตอนเปิดหน้า
+
+## L0 (บางส่วน)
+- plugin PHP `wordpress-plugin/rea-auth/` เขียนโดย DeepSeek ตรวจโดย Claude แล้ว แต่ยังไม่ได้ `php -l` (เครื่องไม่มี PHP) และยังไม่ทดสอบกับ WordPress จริง
+- ฝั่ง Go: `backend/internal/wpauth/` (interface, HTTP client, Mock, เทสต์ครอบคลุมทุก response) เขียนโดย DeepSeek `go vet`/`go test ./...` ผ่าน
+- config มี `REA_AUTH_SECRET` แล้ว
+
+## L1 (backend เสร็จ ยังไม่มี UI)
+- `internal/session` (token สุ่ม เก็บเฉพาะ hash, หมดอายุ 30 วัน, PG + memory), migration `0002_sessions.sql`, state/PKCE ใช้ได้ครั้งเดียว, `SafeRedirect`
+- `internal/authprov` (interface + provider จำลอง), `internal/linker` (กฎผูกบัญชีข้อ 1-4 บน memory), `internal/api/auth.go` (`/api/auth/providers`, `oauth/start`, `oauth/callback`, `me`, `logout` ใช้ header `Session-Token`)
+- เขียนโดย DeepSeek `go vet`/`go test ./...` ผ่าน
+- เปิดเฉพาะตอน `WOOCOMMERCE_BASE_URL` ว่าง (โหมด mock) บน WooCommerce จริงยังปิด จนกว่าจะมี identities แบบ PG (L3)
+- ยังไม่ได้ทดสอบ: migration 0002 กับ Postgres จริง, `session.PG`, การต่อสายใน `main.go` (ไม่มีเทสต์)
+
+## L2 (UI เขียนแล้ว e2e ยังไม่ผ่านครบ)
+- `src/lib/auth/`, `src/app/login/`, `src/app/auth/callback/route.ts`, `src/app/account/`, `AccountLink` ใน header, `authStrings`, `e2e/login.spec.ts` (DeepSeek เขียน Claude แก้)
+- typecheck และ Vitest 192 ผ่าน e2e login: 5 ผ่าน 1 ที่แก้แล้วแต่ยังไม่ได้รันซ้ำ (คาดว่าผ่าน)
+- ฟอร์มอีเมล + รหัสผ่านและสมัครสมาชิกยังไม่ทำ (ต้องมี endpoint ฝั่ง backend ใน L4)
+- `.env` มี `WOOCOMMERCE_BASE_URL` แล้ว: e2e ต้องรัน backend ด้วย `WOOCOMMERCE_BASE_URL=` (ว่าง) เพื่อให้เป็นโหมด mock และ login จำลองถึงจะเปิด
+
+## L3 (โค้ดเสร็จ ยังไม่ได้ลองกับผู้ให้บริการจริง)
+- `backend/internal/authprov/{google,line,facebook}.go` (DeepSeek เขียน) Google ตรวจ ID token เอง (RS256, JWKS, iss/aud/exp/nonce), LINE ตรวจผ่าน verify endpoint, Facebook ใช้ `/me` พร้อม `appsecret_proof` (Graph เริ่มต้น v26.0 ปรับด้วย `FACEBOOK_GRAPH_VERSION`) ทดสอบกับ server จำลองเท่านั้น
+- ไว้ใจอีเมลเฉพาะ Google; LINE/Facebook ถ้าอีเมลตรงลูกค้าเดิมต้องใส่รหัสผ่านครั้งเดียว (`/api/auth/oauth/link`, หน้า `/login/link/`, token ชั่วคราวอยู่ใน cookie ไม่อยู่ใน URL, ใช้ได้ครั้งเดียว)
+- `linker.NewPGIdentities` ใช้ตาราง `rea_identities`; redirect URI ที่ต้องลงทะเบียนกับผู้ให้บริการคือ `<PUBLIC_URL>/auth/callback/`
+- เปิดบน WooCommerce จริงเมื่อมีครบ: `DATABASE_URL`, `BACKEND_API_KEY`, `REA_AUTH_SECRET`, `PUBLIC_URL` และคู่ key ของอย่างน้อยหนึ่งผู้ให้บริการ (ดู `.env.example`)
+- ผล: `go vet`/`go test ./...` ผ่าน, typecheck ผ่าน, Vitest 198 ผ่าน
+- ยังไม่ได้ทดสอบ: `linker.PG`, ผู้ให้บริการจริง, หน้า `/login/link/` (ไม่มี e2e), rate limit (L4)
+
+## L4 (โค้ดเสร็จ e2e ยังไม่ได้รัน)
+- backend: `POST /api/auth/login` และ `/register`, `internal/ratelimit` (ในหน่วยความจำ ต่อ instance), login ผิด 8 ครั้ง/15 นาทีต่อบัญชี และ 20 ครั้งต่อ IP, สมัคร 5 ครั้ง/ชม. ต่อ IP, ตอบ error เหมือนกันทั้งอีเมลไม่มีและรหัสผ่านผิด, key ของบัญชีเป็น sha256 ไม่เก็บอีเมลดิบ
+- เว็บ: ฟอร์มอีเมลในหน้า `/login/`, หน้า `/register/`, ลิงก์ลืมรหัสผ่านไปหน้าเดิมของ WordPress (แสดงเมื่อตั้ง `WOOCOMMERCE_BASE_URL`), `e2e/login-password.spec.ts` (ยังไม่เคยรัน)
+- IP จริงของผู้ใช้: Next อ่านจาก `cf-connecting-ip` แล้วส่ง `X-Client-IP` ให้ backend เชื่อถือได้เมื่อ origin รับทราฟฟิกจาก Cloudflare เท่านั้น
+- ข้อจำกัด: rate limit อยู่ในหน่วยความจำ ถ้ารันหลาย instance ต้องย้ายไป Redis; mock `wpauth` ตั้งชื่อผู้ใช้ใหม่จากส่วนหน้า `@` ของอีเมล
+- ผล: `go vet`/`go test -race ./...` ผ่าน (รอบ L4), typecheck ผ่าน, Vitest 206 ผ่าน
+
+## L5 (ทบทวนแล้ว) ดู `docs/login-security-review.md`
+- พบและแก้ 4 เรื่อง: login CSRF (ผูก state กับ cookie), เดารหัสผ่านผ่าน `/oauth/link` (ใส่ rate limit), ส่ง secret ผ่าน http (ปฏิเสธ), redirect ผิดโดเมนหลัง proxy (ใช้ `PUBLIC_URL`)
+- **ห้ามเปิดจริงจนกว่าคนหรือโมเดลอื่นตรวจโค้ด login ซ้ำ**
+- รอเจ้าของตัดสินใจ: LINE/Facebook สมัครใหม่ไม่ได้จนกว่าจะมีวิธียืนยันอีเมล
+
+## ผล e2e ทั้งชุด (2026-12-07, โหมด mock, desktop)
+- รอบแรก 255 ผ่าน 9 ล้ม 3 ข้าม แก้สเปกแล้ว 5 ข้อ (ไอคอนบัญชีเป็นลิงก์จริง 4 ข้อ, สเปก login ใช้ locator กำกวม 1 ข้อ) ตอนนี้ผ่านทั้งหมด รวม `login.spec.ts` และ `login-password.spec.ts`
+- เหลือเทสต์ skeleton/loading ล้มไม่คงที่ (รอบแรก 4 ข้อ รอบต่อมา 3 และ 2 ข้อ ข้อที่ล้มเปลี่ยนทุกรอบ): `design-product` AC-028, `design-states` AC-024, `product-states` AC-018 และ UX-007 เป็นอาการเดียวกับที่บันทึกไว้ก่อน L0 น่าจะเกี่ยวกับ fetch cache ใน `.next/cache` ยังไม่ได้ยืนยันสาเหตุและยังไม่ได้เทียบกับ `main`
+- ยังไม่ได้รัน mobile project ในรอบนี้
+
+## ข้อมูลใน WooCommerce จริง (dev) ให้เหมือน mock (2026-12-07)
+- สร้างสินค้า 30 ชิ้น หมวด 3 หมวด แบรนด์ 1 แบรนด์ รูปภาพ ราคา ลดราคา สินค้าหมด (sample-006) และอันดับขายดี เหมือน `backend/internal/mock/data` ตรวจเทียบผ่าน API แล้วตรงกัน (ต่างแค่ `sale_price` ที่ Woo ใส่ค่าเท่าราคาปกติเมื่อไม่ลดราคา และ ID)
+- สินค้าสาธิตเดิม 6 ชิ้น (ID 19, 21, 22, 24, 25, 27) ถูกตั้งเป็นร่าง ไม่ได้ลบ ย้อนกลับได้ที่ WP Admin
+- สคริปต์: `scripts/seed-woocommerce.php` (รันซ้ำได้ จับคู่ตาม slug)
+- พบ 2 เรื่องในธีม `1577shop`: hook `rename_product_slug` (`inc/woocommerce/class-custom.php` บรรทัด 336) ลงทะเบียนซ้ำด้วยจำนวน argument ผิดจน fatal ตอนบันทึกสินค้าครั้งที่สองใน request เดียว และเปลี่ยน slug สินค้าใหม่เป็นสุ่ม สคริปต์เลี่ยงโดยถอด hook ชั่วคราว ธีมยังไม่ได้แก้
+- แก้ backend: เขียนตะกร้าครั้งแรกโดยไม่มี token ต้องขอ token ก่อน (Woo ตอบ 401 ถ้าไม่มี nonce/token), เรียงสินค้าตามลำดับร้าน (`menu_order`) เป็นค่าเริ่มต้นเหมือน mock, ปฏิเสธคำตอบที่ไม่ใช่ JSON
+- ทดสอบตะกร้ากับ Woo จริงผ่าน API: เพิ่ม, แก้จำนวน, ลบ, คูปองผิด, สินค้าหมด ใช้ได้ (ยังไม่ได้ทดสอบผ่านหน้าเว็บด้วยเบราว์เซอร์)
+
+## Navbar ให้เหมือนต้นแบบ (live 1577shop.co.th) 2026-12-07
+- วัดจากเว็บจริงด้วย Playwright: ที่บนสุดพื้นขาว #fff ขอบล่าง 1px #e6e8eb สูง 70 px (64 px บนมือถือ) อยู่ใต้แถบประกาศ; เมื่อเลื่อนพ้น header จะเป็น `position: fixed` ติดขอบบน พื้นขาว ไม่มีขอบ เงา `5px 0 30px rgba(0,0,0,.08)` เลื่อนลงมาจากด้านบน 0.35 วินาที และคงอยู่ทั้งตอนเลื่อนลงและขึ้น ถึงบนสุดแล้วกลับเป็นแบบปกติ
+- ทำใน `src/components/shell/StickyHeader.tsx` (IntersectionObserver, ตัวห่อคงความสูงไม่ให้หน้ากระโดด, ปิดแอนิเมชันเมื่อผู้ใช้ตั้ง reduced motion) และคีย์เฟรมใน `globals.css`
+- เจ้าของสั่งเปลี่ยนจากเดิมที่ spec กำหนดว่า header โปร่งใส ไม่มีขอบ ไม่ sticky: แก้ `docs/design/DESIGN.md`, `style-rules.test.ts` (ยกเว้นเงาเฉพาะ `StickyHeader.tsx`) และ `e2e/design-shell.spec.ts` AC-008
+- ตรวจแล้ว: typecheck, Vitest 206 ผ่าน และดูภาพจริงที่ 1280 กับ 360 หลังเลื่อน **ยังไม่ได้รัน e2e** (ตามกติกา) สเปก e2e อื่นที่เช็ก header เช่น `shell-header` ไม่ได้ผูกกับสี/ตำแหน่ง แต่ยังไม่ยืนยัน
+
+### Header เต็มความกว้างเหมือนต้นแบบ
+- เดิม header ใช้ `container-home` (กว้างสุด 1470 px จัดกลาง) จอกว้างโลโก้กับไอคอนจึงห่างขอบ ต้นแบบไม่จำกัดความกว้าง: วัดจากเว็บจริงที่ 1280-2560 px โลโก้ห่างขอบซ้าย 30 px และไอคอนสุดท้ายห่างขอบขวา 30 px (15 px ใต้ 1200 px)
+- แก้เป็น utility `container-header` ใน `globals.css` ตอนนี้ได้ 30/30 ที่ 1280, 1920, 2560 และ 15 px ที่ 360 ตรงกับต้นแบบ เพิ่มสเปก e2e ที่ 2560 (ยังไม่ได้รัน)
+
+## กติกาการทดสอบ (เจ้าของสั่ง)
+- **ไม่รัน e2e เองระหว่างพัฒนา** รันเฉพาะ typecheck, Vitest และ `go test` ส่วน e2e รันเมื่อเจ้าของสั่งเท่านั้น (ตอนสั่งให้รันทั้งชุด)
+
+## ถัดไป
+1. เจ้าของทดสอบตะกร้า
+2. เจ้าของสั่งรัน e2e ทั้งชุด (ตั้ง `WOOCOMMERCE_BASE_URL=` ว่างตอนรัน backend)
+3. ให้คนหรือโมเดลอื่นตรวจโค้ด login ซ้ำก่อนเปิดจริง ใน `TASKS-cart-login.md` (L0 = plugin WordPress `rea-auth`)
+
+## วิธีทำงานรอบนี้
+- Claude สั่ง DeepSeek ผ่าน Ollama API (`localhost:11434`, `deepseek-v4.1-flash:cloud`) ส่งเฉพาะไฟล์ที่เกี่ยว แล้ว Claude ตรวจ แก้ และรันเทสต์ (เจ้าของอนุญาตให้ส่งโค้ดไป ollama.com สำหรับงานนี้ ไม่ส่ง `.env`)
+- e2e บนเครื่องนี้: Playwright ติดตั้ง Chromium บน macOS 13 ไม่ได้ ให้ใช้ `channel: "chrome"` ใน config ชั่วคราว และใช้พอร์ตอื่นถ้าเจ้าของเปิด dev server อยู่

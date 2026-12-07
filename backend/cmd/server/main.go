@@ -3,8 +3,11 @@ package main
 import (
 	"context"
 	"errors"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"headless/backend/internal/ratelimit"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"syscall"
@@ -13,11 +16,15 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"headless/backend/internal/api"
+	"headless/backend/internal/authprov"
 	"headless/backend/internal/cache"
 	"headless/backend/internal/config"
 	"headless/backend/internal/db"
+	"headless/backend/internal/linker"
 	"headless/backend/internal/mock"
+	"headless/backend/internal/session"
 	"headless/backend/internal/woo"
+	"headless/backend/internal/wpauth"
 )
 
 func main() {
@@ -73,8 +80,10 @@ func run(log *slog.Logger) error {
 	}
 
 	// Postgres holds our own data. If it is configured it must work, so failures here are fatal.
+	var pool *pgxpool.Pool
 	if cfg.DatabaseURL != "" {
-		pool, err := db.Open(ctx, cfg.DatabaseURL)
+		var err error
+		pool, err = db.Open(ctx, cfg.DatabaseURL)
 		if err != nil {
 			return err
 		}
@@ -88,17 +97,69 @@ func run(log *slog.Logger) error {
 	}
 
 	var up api.Fetcher
+	var cart api.Carter
 	if cfg.WooBaseURL == "" {
 		log.Info("WOOCOMMERCE_BASE_URL is empty, serving mock data")
 		up = mock.NewUpstream(cfg, store)
+		cart = mock.NewCartClient(cfg)
 	} else {
 		log.Info("proxying WooCommerce", "upstream", cfg.WooBaseURL)
 		up = woo.New(cfg, nil, store)
+		cart = woo.NewCartClient(cfg, nil)
+	}
+
+	apiSrv := api.New(up, cfg.APIKey, log).WithChecks(checks...).WithCart(cart)
+	if cfg.WooBaseURL == "" {
+		// Development only: in-memory sessions, a fake WordPress and a fake login provider.
+		wp := wpauth.NewMock()
+		apiSrv.WithAuth(api.AuthDeps{
+			Sessions:  session.NewMemory(30*24*time.Hour, time.Now),
+			WP:        wp,
+			Providers: authprov.NewRegistry(authprov.NewMock()),
+			States:    session.NewStates(10*time.Minute, time.Now),
+			Linker:    linker.New(linker.NewMemoryIdentities(), wp, map[string]bool{"mock": true}),
+			Pending:   linker.NewPending(10*time.Minute, time.Now),
+			Limiter:   ratelimit.New(time.Now, 50000),
+		})
+		log.Info("login: mock providers enabled (development only)")
+	} else if pool == nil || cfg.APIKey == "" || cfg.AuthSecret == "" || cfg.PublicURL == "" {
+		log.Info("login is off: it needs DATABASE_URL, BACKEND_API_KEY, REA_AUTH_SECRET and PUBLIC_URL")
+	} else if !secureTransport(cfg.WooBaseURL) {
+		log.Warn("login is off: WOOCOMMERCE_BASE_URL must be https (or localhost) because it carries passwords and the shared secret")
+	} else {
+		var provs []authprov.Provider
+		trusted := map[string]bool{} // only Google confirms the email address is verified
+		if cfg.GoogleID != "" && cfg.GoogleSecret != "" {
+			provs = append(provs, authprov.NewGoogle(cfg.GoogleID, cfg.GoogleSecret))
+			trusted["google"] = true
+		}
+		if cfg.LineID != "" && cfg.LineSecret != "" {
+			provs = append(provs, authprov.NewLINE(cfg.LineID, cfg.LineSecret))
+		}
+		if cfg.FacebookID != "" && cfg.FacebookSecret != "" {
+			provs = append(provs, authprov.NewFacebook(cfg.FacebookID, cfg.FacebookSecret, cfg.FacebookGraphVersion))
+		}
+		if len(provs) == 0 {
+			log.Info("login is off: no provider is configured")
+		} else {
+			wp := wpauth.NewHTTPClient(cfg.WooBaseURL, cfg.AuthSecret, cfg.Timeout, nil)
+			apiSrv.WithAuth(api.AuthDeps{
+				Sessions:     session.NewPG(pool, 30*24*time.Hour),
+				WP:           wp,
+				Providers:    authprov.NewRegistry(provs...),
+				States:       session.NewStates(10*time.Minute, time.Now),
+				Linker:       linker.New(linker.NewPGIdentities(pool), wp, trusted),
+				Pending:      linker.NewPending(10*time.Minute, time.Now),
+				Limiter:      ratelimit.New(time.Now, 50000),
+				RedirectBase: cfg.PublicURL,
+			})
+			log.Info("login enabled", "providers", len(provs))
+		}
 	}
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           api.New(up, cfg.APIKey, log).WithChecks(checks...).Routes(),
+		Handler:           apiSrv.Routes(),
 		ReadHeaderTimeout: 5 * time.Second,
 		WriteTimeout:      cfg.Timeout + 5*time.Second,
 		IdleTimeout:       60 * time.Second,
@@ -115,4 +176,20 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	return nil
+}
+
+// secureTransport reports whether secrets may be sent to base: https, or a loopback address for development.
+func secureTransport(base string) bool {
+	u, err := url.Parse(base)
+	if err != nil {
+		return false
+	}
+	if u.Scheme == "https" {
+		return true
+	}
+	switch u.Hostname() {
+	case "localhost", "127.0.0.1", "::1":
+		return u.Scheme == "http"
+	}
+	return false
 }

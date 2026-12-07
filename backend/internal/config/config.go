@@ -9,25 +9,37 @@ import (
 )
 
 type Config struct {
-	Addr         string        // listen address, from PORT
-	WooBaseURL   string        // WordPress site root, e.g. http://localhost:8081; empty means mock data
-	CacheTTL     time.Duration // how long a successful upstream response is fresh
-	StaleTTL     time.Duration // how long an expired response may still be served when upstream fails
-	Timeout      time.Duration // per upstream request
-	APIKey       string        // optional bearer token required from callers
-	RedisURL     string        // optional, shared cache; empty means memory only
-	DatabaseURL  string        // optional, Postgres for our own data; empty means no database
-	MaxCacheKeys int
+	Addr                       string        // listen address, from PORT
+	WooBaseURL                 string        // WordPress site root, e.g. http://localhost:8081; empty means mock data
+	CacheTTL                   time.Duration // how long a successful upstream response is fresh
+	StaleTTL                   time.Duration // how long an expired response may still be served when upstream fails
+	Timeout                    time.Duration // per upstream request
+	APIKey                     string        // optional bearer token required from callers
+	RedisURL                   string        // optional, shared cache; empty means memory only
+	DatabaseURL                string        // optional, Postgres for our own data; empty means no database
+	AuthSecret                 string        // shared secret for the WordPress rea-auth plugin
+	PublicURL                  string        // public address of the web app, used for OAuth redirect URIs
+	GoogleID, GoogleSecret     string
+	LineID, LineSecret         string
+	FacebookID, FacebookSecret string
+	FacebookGraphVersion       string
+	MaxCacheKeys               int
 }
 
 func Load() (Config, error) {
 	c := Config{
-		Addr:         ":" + getenv("PORT", "8080"),
-		WooBaseURL:   strings.TrimRight(os.Getenv("WOOCOMMERCE_BASE_URL"), "/"),
-		APIKey:       os.Getenv("BACKEND_API_KEY"),
-		RedisURL:     os.Getenv("REDIS_URL"),
-		DatabaseURL:  os.Getenv("DATABASE_URL"),
-		MaxCacheKeys: 1000,
+		Addr:        ":" + getenv("PORT", "8080"),
+		WooBaseURL:  strings.TrimRight(os.Getenv("WOOCOMMERCE_BASE_URL"), "/"),
+		APIKey:      os.Getenv("BACKEND_API_KEY"),
+		RedisURL:    os.Getenv("REDIS_URL"),
+		DatabaseURL: os.Getenv("DATABASE_URL"),
+		AuthSecret:  os.Getenv("REA_AUTH_SECRET"),
+		PublicURL:   strings.TrimRight(os.Getenv("PUBLIC_URL"), "/"),
+		GoogleID:    os.Getenv("GOOGLE_CLIENT_ID"), GoogleSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
+		LineID: os.Getenv("LINE_CHANNEL_ID"), LineSecret: os.Getenv("LINE_CHANNEL_SECRET"),
+		FacebookID: os.Getenv("FACEBOOK_APP_ID"), FacebookSecret: os.Getenv("FACEBOOK_APP_SECRET"),
+		FacebookGraphVersion: os.Getenv("FACEBOOK_GRAPH_VERSION"),
+		MaxCacheKeys:         1000,
 	}
 	var err error
 	if c.CacheTTL, err = duration("CACHE_TTL", 60*time.Second); err != nil {

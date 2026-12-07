@@ -24,10 +24,12 @@ type Fetcher interface {
 }
 
 type Server struct {
-	up     Fetcher
-	apiKey string
-	log    *slog.Logger
-	checks []Check
+	up       Fetcher
+	apiKey   string
+	log      *slog.Logger
+	checks   []Check
+	cart     Carter
+	authDeps *AuthDeps
 }
 
 // Check is a dependency probe for /readyz. A failing critical check makes the service
@@ -71,6 +73,8 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/best-sellers", s.bestSellers)
 	mux.HandleFunc("GET /api/categories", s.listCategories)
 	mux.HandleFunc("GET /api/categories/{slug}", s.getCategory)
+	s.cartRoutes(mux)
+	s.authRoutes(mux)
 	return s.accessLog(s.auth(mux))
 }
 
@@ -154,6 +158,10 @@ func (s *Server) listProducts(w http.ResponseWriter, r *http.Request) {
 		} else {
 			q.Set("order", "desc")
 		}
+	} else {
+		// Store order, like the mock: WooCommerce's own default is newest first, which reshuffles on every edit.
+		q.Set("orderby", "menu_order")
+		q.Set("order", "asc")
 	}
 	for param, path := range map[string]string{"category": "/products/categories", "brand": "/products/brands"} {
 		slug := in.Get(param)

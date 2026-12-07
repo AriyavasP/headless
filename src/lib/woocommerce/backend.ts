@@ -26,7 +26,12 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
     }
     if (res.status === 404) return null;
     if (!res.ok) throw new WooError(`backend responded ${res.status}`);
-    return (await res.json()) as T;
+    try {
+      return (await res.json()) as T;
+    } catch {
+      // A proxy or misconfigured WordPress can answer 200 with an HTML page.
+      throw new WooError("backend returned a body that is not JSON");
+    }
   }
 
   async function page(path: string, params: Record<string, string | number | undefined>) {

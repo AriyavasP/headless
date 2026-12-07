@@ -31,6 +31,11 @@ const forbidden: Record<string, RegExp> = {
     /\b(bg|text|border|ring|fill|stroke)-(red|blue|gray|slate|zinc|neutral|stone|green|yellow|orange|amber|lime|emerald|teal|cyan|sky-\d|indigo|violet|purple|fuchsia|pink|rose)-\d/,
 };
 
+// Owner ruling 2026-12-07: the sticky header copies the live site's shadow once it floats over the page.
+const allowed: Record<string, { file: string; line: string }> = {
+  shadow: { file: "components/shell/StickyHeader.tsx", line: "shadow-[5px_0_30px_rgba(0,0,0,0.08)]" },
+};
+
 describe("AC-005: style rules scan", () => {
   it("finds source files to scan", () => {
     expect(files.length).toBeGreaterThan(10);
@@ -41,7 +46,11 @@ describe("AC-005: style rules scan", () => {
       const hits = files.flatMap((file) =>
         readFileSync(file, "utf8")
           .split("\n")
-          .flatMap((line, i) => (pattern.test(line) ? [`${file.slice(srcDir.length)}:${i + 1}: ${line.trim()}`] : [])),
+          .flatMap((line, i) => {
+            const exempt = allowed[rule];
+            if (exempt && file.endsWith(exempt.file) && line.includes(exempt.line)) return [];
+            return pattern.test(line) ? [`${file.slice(srcDir.length)}:${i + 1}: ${line.trim()}`] : [];
+          }),
       );
       expect(hits).toEqual([]);
     });

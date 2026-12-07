@@ -1,17 +1,21 @@
-import { BagIcon, HeartIcon, SearchIcon, UserIcon } from "@/components/icons";
+import { Suspense } from "react";
+import { BagIcon, HeartIcon, SearchIcon } from "@/components/icons";
 import { menuItems } from "@/config/menu";
 import { strings } from "@/config/strings";
+import { AccountLink, AccountLinkFallback } from "./AccountLink";
+import { CartLink, CartLinkFallback } from "./CartLink";
 import { IconButton } from "./IconButton";
 import { Logo } from "./Logo";
 import { MobileMenu } from "./MobileMenu";
 import { NavLink } from "./NavLink";
+import { StickyHeader } from "./StickyHeader";
 
 const iconClass = "h-6 w-6";
 
 export function Header() {
   return (
-    <header className="relative">
-      <div className="container-home grid h-16 grid-cols-[1fr_auto_1fr] items-center lg:h-[70px]">
+    <StickyHeader>
+      <div className="container-header grid h-16 grid-cols-[1fr_auto_1fr] items-center lg:h-[70px]">
         <div className="justify-self-start lg:hidden">
           <MobileMenu items={menuItems} />
         </div>
@@ -25,11 +29,15 @@ export function Header() {
         </nav>
         <div className="flex items-center justify-self-end">
           <IconButton hideBelowLg label={strings.iconSearch} icon={<SearchIcon className={iconClass} />} />
-          <IconButton label={strings.iconAccount} icon={<UserIcon className={iconClass} />} />
+          <Suspense fallback={<AccountLinkFallback />}>
+            <AccountLink />
+          </Suspense>
           <IconButton hideBelowLg label={strings.iconWishlist} icon={<HeartIcon className={iconClass} />} badge="0" />
-          <IconButton label={strings.iconCart} icon={<BagIcon className={iconClass} />} badge="0" />
+          <Suspense fallback={<CartLinkFallback />}>
+            <CartLink />
+          </Suspense>
         </div>
       </div>
-    </header>
+    </StickyHeader>
   );
 }

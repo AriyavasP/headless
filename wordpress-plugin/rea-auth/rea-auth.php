@@ -1,0 +1,362 @@
+<?php
+/**
+ * Plugin Name: REA Auth
+ * Description: Trusted backend authentication endpoints for login, registration, lookup, and user reads.
+ * Version: 1.0.0
+ * Requires PHP: 7.4
+ * Author: REA
+ * License: GPL-2.0-or-later
+ * Text Domain: rea-auth
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * REST controller for trusted backend authentication.
+ */
+final class REA_Auth {
+
+	const REST_NAMESPACE      = 'rea/v1';
+	const MAX_PASSWORD_LENGTH = 256;
+	const SECRET_HEADER       = 'x-rea-secret';
+
+	/**
+	 * Register hooks.
+	 *
+	 * @return void
+	 */
+	public static function init() {
+		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
+	}
+
+	/**
+	 * Register REST routes.
+	 *
+	 * @return void
+	 */
+	public static function register_routes() {
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/login',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'handle_login' ),
+				'permission_callback' => array( __CLASS__, 'permission_callback' ),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/register',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'handle_register' ),
+				'permission_callback' => array( __CLASS__, 'permission_callback' ),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/lookup',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'handle_lookup' ),
+				'permission_callback' => array( __CLASS__, 'permission_callback' ),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/users/(?P<id>\d+)',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'handle_get_user' ),
+				'permission_callback' => array( __CLASS__, 'permission_callback' ),
+			)
+		);
+	}
+
+	/**
+	 * Shared permission callback for all routes.
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return true|WP_Error
+	 */
+	public static function permission_callback( WP_REST_Request $request ) {
+		if ( ! defined( 'REA_AUTH_SECRET' ) ) {
+			return self::forbidden();
+		}
+
+		$expected = constant( 'REA_AUTH_SECRET' );
+
+		if ( ! is_string( $expected ) || '' === $expected ) {
+			return self::forbidden();
+		}
+
+		if ( function_exists( 'wp_get_environment_type' ) && 'production' === wp_get_environment_type() && ! is_ssl() ) {
+			return self::forbidden();
+		}
+
+		$provided = $request->get_header( self::SECRET_HEADER );
+
+		if ( ! is_string( $provided ) || '' === $provided || ! hash_equals( $expected, $provided ) ) {
+			return self::forbidden();
+		}
+
+		return true;
+	}
+
+	/**
+	 * Handle POST /login.
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function handle_login( WP_REST_Request $request ) {
+		$email    = self::validate_email( $request->get_param( 'email' ) );
+		$password = $request->get_param( 'password' );
+
+		if ( '' === $email || ! self::is_valid_password( $password ) ) {
+			return self::invalid_credentials();
+		}
+
+		$user = wp_authenticate( $email, $password );
+
+		if ( is_wp_error( $user ) || ! $user instanceof WP_User ) {
+			return self::invalid_credentials();
+		}
+
+		if ( self::is_elevated_user( $user ) ) {
+			return self::invalid_credentials();
+		}
+
+		return new WP_REST_Response(
+			array(
+				'id'           => (int) $user->ID,
+				'display_name' => (string) $user->display_name,
+			),
+			200
+		);
+	}
+
+	/**
+	 * Handle POST /register.
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function handle_register( WP_REST_Request $request ) {
+		if ( ! function_exists( 'wc_create_new_customer' ) ) {
+			return new WP_Error( 'rea_server_error', 'server_error', array( 'status' => 500 ) );
+		}
+
+		$email    = self::validate_email( $request->get_param( 'email' ) );
+		$password = $request->get_param( 'password' );
+
+		if ( '' === $email || ! self::is_valid_password( $password ) ) {
+			return self::register_failed();
+		}
+
+		$existing = get_user_by( 'email', $email );
+
+		if ( $existing instanceof WP_User && self::is_elevated_user( $existing ) ) {
+			return self::register_failed();
+		}
+
+		try {
+			$user_id = wc_create_new_customer( $email, '', $password );
+		} catch ( Throwable $e ) {
+			return self::register_failed();
+		}
+
+		if ( is_wp_error( $user_id ) || (int) $user_id <= 0 ) {
+			return self::register_failed();
+		}
+
+		$user = get_user_by( 'id', (int) $user_id );
+
+		if ( ! $user instanceof WP_User || self::is_elevated_user( $user ) ) {
+			return self::register_failed();
+		}
+
+		return new WP_REST_Response(
+			array(
+				'id'           => (int) $user->ID,
+				'display_name' => (string) $user->display_name,
+			),
+			200
+		);
+	}
+
+	/**
+	 * Handle POST /lookup.
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return WP_REST_Response
+	 */
+	public static function handle_lookup( WP_REST_Request $request ) {
+		$email = self::validate_email( $request->get_param( 'email' ) );
+
+		if ( '' === $email ) {
+			return new WP_REST_Response(
+				array(
+					'id'                => null,
+					'auto_link_allowed' => false,
+				),
+				200
+			);
+		}
+
+		$user = get_user_by( 'email', $email );
+
+		if ( ! $user instanceof WP_User ) {
+			return new WP_REST_Response(
+				array(
+					'id'                => null,
+					'auto_link_allowed' => false,
+				),
+				200
+			);
+		}
+
+		return new WP_REST_Response(
+			array(
+				'id'                => (int) $user->ID,
+				'auto_link_allowed' => self::is_auto_link_allowed( $user ),
+			),
+			200
+		);
+	}
+
+	/**
+	 * Handle GET /users/(?P<id>\d+).
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function handle_get_user( WP_REST_Request $request ) {
+		$user_id = (int) $request->get_param( 'id' );
+		$user    = $user_id > 0 ? get_user_by( 'id', $user_id ) : false;
+
+		if ( ! $user instanceof WP_User || self::is_elevated_user( $user ) ) {
+			return new WP_Error( 'rea_not_found', 'not_found', array( 'status' => 404 ) );
+		}
+
+		return new WP_REST_Response(
+			array(
+				'display_name' => (string) $user->display_name,
+			),
+			200
+		);
+	}
+
+	/**
+	 * Determine if a user has an elevated role or capability.
+	 *
+	 * @param WP_User $user User object.
+	 * @return bool
+	 */
+	private static function is_elevated_user( WP_User $user ) {
+		$blocked_roles = array( 'administrator', 'shop_manager' );
+
+		foreach ( (array) $user->roles as $role ) {
+			if ( in_array( $role, $blocked_roles, true ) ) {
+				return true;
+			}
+		}
+
+		if ( user_can( $user, 'manage_options' ) || user_can( $user, 'manage_woocommerce' ) ) {
+			return true;
+		}
+
+		return false;
+	}
+
+	/**
+	 * Determine whether the user is safe to auto-link.
+	 *
+	 * @param WP_User $user User object.
+	 * @return bool
+	 */
+	private static function is_auto_link_allowed( WP_User $user ) {
+		if ( self::is_elevated_user( $user ) ) {
+			return false;
+		}
+
+		$roles = array_values(
+			array_filter(
+				(array) $user->roles,
+				static function ( $role ) {
+					return is_string( $role ) && '' !== $role;
+				}
+			)
+		);
+
+		if ( 1 !== count( $roles ) ) {
+			return false;
+		}
+
+		return in_array( $roles[0], array( 'customer', 'subscriber' ), true );
+	}
+
+	/**
+	 * Validate and sanitize an email address.
+	 *
+	 * @param mixed $value Raw input.
+	 * @return string Sanitized email or empty string.
+	 */
+	private static function validate_email( $value ) {
+		if ( ! is_string( $value ) ) {
+			return '';
+		}
+
+		$email = sanitize_email( $value );
+
+		if ( ! is_email( $email ) ) {
+			return '';
+		}
+
+		return $email;
+	}
+
+	/**
+	 * Check the password input.
+	 *
+	 * @param mixed $value Raw input.
+	 * @return bool
+	 */
+	private static function is_valid_password( $value ) {
+		return is_string( $value ) && '' !== $value && strlen( $value ) <= self::MAX_PASSWORD_LENGTH;
+	}
+
+	/**
+	 * Generic forbidden response.
+	 *
+	 * @return WP_Error
+	 */
+	private static function forbidden() {
+		return new WP_Error( 'rea_forbidden', 'forbidden', array( 'status' => 403 ) );
+	}
+
+	/**
+	 * Generic login failure.
+	 *
+	 * @return WP_Error
+	 */
+	private static function invalid_credentials() {
+		return new WP_Error( 'invalid_credentials', 'invalid_credentials', array( 'status' => 401 ) );
+	}
+
+	/**
+	 * Generic registration failure.
+	 *
+	 * @return WP_Error
+	 */
+	private static function register_failed() {
+		return new WP_Error( 'register_failed', 'register_failed', array( 'status' => 400 ) );
+	}
+}
+
+REA_Auth::init();

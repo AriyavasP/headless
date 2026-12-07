@@ -69,15 +69,15 @@ Body: `font-size: 15px; line-height: 1.714` (change from 16 / 1.6). Headings: `l
 - Radii: `--radius-pill: 9999px` keep (all buttons, count badge, wishlist circle). `--radius-card` **remove** (cards have none). Add `--radius-media: 5px` (product gallery main image). Listing images and thumbnails: 0.
 - Banner radius: `--radius-banner: 12px` for banner boxes and their images only; other media keep `rounded-media` 5 px.
 - Divider `#EBEBEB` is drawn with the `border` token `#e6e8eb`, accepted: 5 levels apart per channel (D-4).
-- Elevation: none anywhere, except mobile card heart button `shadow: 5px 0 30px rgba(0,0,0,.08)` (when built) and mobile header search. No other shadow.
-- Z-layers: skip link 50; mobile menu drawer 40; header 30 (sticky); announcement bar 0 (scrolls away). Add nothing else without a token here.
+- Elevation: none anywhere, except the sticky header (`5px 0 30px rgba(0,0,0,.08)` once it is fixed, owner ruling 2026-12-07) and mobile card heart button `shadow: 5px 0 30px rgba(0,0,0,.08)` (when built) and mobile header search. No other shadow.
+- Z-layers: skip link 50; mobile menu drawer 40; header 30 (sticky, fixed once scrolled past); announcement bar 0 (scrolls away). Add nothing else without a token here.
 - Motion: only opacity/transform ≤200 ms; the global `prefers-reduced-motion` rule stays.
 
 ## 3. Components
 
 **Announcement bar** (`AnnouncementBar`): height 42 px, `bg-navy`, text white 13 px centred, slides keep prev/next arrows left and right and a close at far right. Arrow and close hit area 44 x 44 below `lg`, 24 x 24 min from `lg`; icons stay 16 px. Keeps `.on-navy` white focus ring.
 
-**Header** (`Header`): transparent over `bg-page`, **no border, no shadow**. Height 64 px (360) / 70 px (desktop). 360: burger left, logo centred (110 px wide), account and cart right, wishlist hidden. Desktop: logo left, nav centre (15 px / 600 head), then search, account, wishlist, cart. Icons are 40 px visual; hit area 44 x 44 below `lg` via padding (use `IconButton`), 40 from `lg`. Count badge: 18 px circle, `bg-sky`, text `--color-link` 10 px / 500. Logo: text wordmark until the owner puts a file in `public/` (OQ-6); the `Logo` component takes the swap.
+**Header** (`Header`, owner ruling 2026-12-07, copies the live site): white (`#fff`) with a 1 px bottom border `--color-border` while in flow under the announcement bar. After the user scrolls past it the bar becomes `position: fixed` at the top of the viewport, white, border removed, shadow `5px 0 30px rgba(0,0,0,.08)`, slides in over 0.35 s ease-in-out (off with `prefers-reduced-motion`), and stays fixed on the way down and up; back at the top it returns to the in-flow state. A wrapper keeps the 64 / 70 px height so nothing jumps. Height 64 px (360) / 70 px (desktop). 360: burger left, logo centred (110 px wide), account and cart right, wishlist hidden. Desktop: logo left, nav centre (15 px / 600 head), then search, account, wishlist, cart. Icons are 40 px visual; hit area 44 x 44 below `lg` via padding (use `IconButton`), 40 from `lg`. Count badge: 18 px circle, `bg-sky`, text `--color-link` 10 px / 500. Logo: text wordmark until the owner puts a file in `public/` (OQ-6); the `Logo` component takes the swap.
 
 **Nav link** (`NavLink`): 15 px / 600 head, `text-navy`, hover `text-sky` is **not allowed on text** (sky on page is 1.7:1); hover = underline 2 px navy. Min height 24 px from `lg`, 44 px in the mobile menu.
 
@@ -105,7 +105,7 @@ Product page: primary 510 wide + wishlist 50 side by side on desktop; buy-now 57
 ## 4. Layout
 
 - Container and gutters per 2.4. Sections stack with 30 px (360) / 40 px (desktop) vertical rhythm.
-- Order: announcement bar → header → page header (breadcrumb) → content → footer. The header is sticky; the bar scrolls away (owner ruling 2026-12-02).
+- Order: announcement bar → header → page header (breadcrumb) → content → footer. The header is sticky (owner ruling 2026-12-07, replacing the 2026-12-02 ruling that it scrolls away); the bar scrolls away.
 - Listing: 2 columns at 360 (gutter 7.5 + 7.5), 3 columns 768-1023, 4 from `lg`. Filter button / sort row is out of scope (OQ-8); leave the space out, do not add placeholders.
 - Product: single column at 360; from `lg` two columns, gallery left 600, info right, 30 px gap, info max ~570.
 - Breakpoints: Tailwind defaults; only `sm` 640, `md` 768, `lg` 1024 are used, plus `nav` 1200 px (`--breakpoint-nav`), where the header and drawer switch. Check 360, 768, 1024 and 1280.
@@ -170,7 +170,6 @@ Focus and reduced-motion blocks: keep. Type tokens (`--text-*`) per 2.3, added.
 
 - White boxed cards with a grey 1 px border and 16 px radius: rejected, live has none; removing them is the largest single change.
 - One font for everything or a heavy bold Noto Looped: three families with roles are the live look.
-- White header with a bottom border: live is transparent, borderless.
 - White text on sky: 1.8:1; use `#001633`.
 - Sky or any light colour used as text or hover text.
 - Letter-spacing -0.034em on Thai headings: reduces legibility; rejected (OQ-4).
