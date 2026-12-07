@@ -12,15 +12,15 @@ import { getReducedMotion, getServerReducedMotion, subscribeReducedMotion } from
 
 const REGION_NAME = "แบนเนอร์โปรโมชั่น";
 
-/** Same steps as the live site: 1 slide, 2 from 768, 3 from 1024, moving one at a time, looping, 3 s delay, 0.8 s slide. */
+/** Same steps as the live site: 1 slide, 2 from 768, 3 from 1200, 16 px apart, moving one at a time, looping, 3 s delay, 0.8 s slide. */
 const breakpoints = {
-  0: { slidesPerView: 1, slidesPerGroup: 1, spaceBetween: 15 },
-  768: { slidesPerView: 2, slidesPerGroup: 1, spaceBetween: 15 },
-  1024: { slidesPerView: 3, slidesPerGroup: 1, spaceBetween: 16 },
+  0: { slidesPerView: 1, slidesPerGroup: 1, spaceBetween: 16 },
+  768: { slidesPerView: 2, slidesPerGroup: 1, spaceBetween: 16 },
+  1200: { slidesPerView: 3, slidesPerGroup: 1, spaceBetween: 16 },
 } as const;
 
 // Before Swiper measures, its CSS makes every slide 100% wide; the inline width holds the layout until then.
-const WIDTH_VARS = "[--slide-width:100%] md:[--slide-width:calc((100%-15px)/2)] lg:[--slide-width:calc((100%-32px)/3)]";
+const WIDTH_VARS = "[--slide-width:100%] md:[--slide-width:calc((100%-16px)/2)] min-[75rem]:[--slide-width:calc((100%-32px)/3)]";
 const slideStyle = { width: "var(--slide-width)", height: "auto" };
 
 export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {

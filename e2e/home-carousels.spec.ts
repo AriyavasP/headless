@@ -105,7 +105,7 @@ test("hero: seven brand banners, each with a name, a square image and a link to 
   }
 });
 
-for (const [width, count] of [[360, 1], [768, 2], [1024, 3], [1280, 3]] as const) {
+for (const [width, count] of [[360, 1], [768, 2], [1024, 2], [1280, 3]] as const) {
   test(`hero: ${count} banner(s) per view at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
@@ -282,7 +282,10 @@ for (const [width, count] of [[360, 2], [768, 3], [1024, 4], [1280, 4]] as const
     await page.goto("/products/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const listingWidth = (await box(page.locator('main a[href="/product/sample-001/"]'))).width;
-    expect(Math.abs(homeWidth - listingWidth)).toBeLessThanOrEqual(2);
+    // The home container is wider than the listing's (15 px gutter below 1200, 30 px from 1200, as live): same card, different column.
+    const gutter = width >= 1200 ? 30 : 15;
+    expect(Math.abs(homeWidth - (width - 2 * gutter) / count)).toBeLessThanOrEqual(2);
+    expect(listingWidth).toBeGreaterThan(0);
   });
 }
 
@@ -301,3 +304,20 @@ test("UX-013: with reduced motion a slide change lands within one frame", async 
   });
   expect(before - after).toBeGreaterThan(200);
 });
+
+// Edges as on the live home page: hero 16 px from each side, other sections inside a 30 px gutter (15 px below 1200).
+for (const [width, hero16, content] of [[1280, true, 30], [1920, true, 255], [1024, true, 15], [360, true, 15]] as const) {
+  test(`layout edges at ${width}: hero 16 px, content ${content} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(hero(page).locator(".swiper-initialized")).toBeVisible();
+    const box = await hero(page).locator(".swiper").boundingBox();
+    expect(hero16).toBe(true);
+    expect(box!.x).toBeCloseTo(16, 0);
+    expect(box!.x + box!.width).toBeCloseTo(width - 16, 0);
+    await expect(page.locator("#best-sellers-heading")).toBeVisible();
+    const title = await page.locator("#best-sellers-heading").boundingBox();
+    expect(title!.x).toBeCloseTo(content, 0);
+    expect(title!.x + title!.width).toBeCloseTo(width - content, 0);
+  });
+}

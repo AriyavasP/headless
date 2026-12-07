@@ -50,6 +50,16 @@
   }
 }
 
+/* Home and header as live: 15 px gutter, 30 px from 1200, content up to 1410 wide (1470 box). */
+@utility container-home {
+  margin-inline: auto;
+  max-width: 1470px;
+  padding-inline: 15px;
+  @media (width >= 75rem) {
+    padding-inline: 30px;
+  }
+}
+
 @layer base {
   /* The coupon band is as wide as the window; 100vw counts a classic scrollbar, so clip the few pixels it adds. */
   html,

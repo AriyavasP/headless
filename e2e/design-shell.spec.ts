@@ -115,7 +115,7 @@ test("AC-010: at 1280 the logo starts at the content edge and shows the logo ima
   await page.goto("/nothing/");
   const logo = page.locator("#site-logo");
   await expect(logo.getByRole("img", { name: "1577shop" })).toBeVisible();
-  const edge = await page.locator("header .container-page").evaluate((el) => {
+  const edge = await page.locator("header .container-home").evaluate((el) => {
     const s = getComputedStyle(el);
     return el.getBoundingClientRect().left + parseFloat(s.paddingLeft);
   });
