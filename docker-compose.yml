@@ -1,5 +1,5 @@
 # Local dev services for the backend. WordPress/WooCommerce has its own compose in ../wordpress.
-#   docker compose up -d redis
+#   docker compose up -d redis postgres
 services:
   redis:
     image: redis:7-alpine
@@ -28,5 +28,26 @@ services:
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:-devpassword}
 
+  postgres:
+    image: postgres:17-alpine
+    container_name: rea-postgres
+    restart: unless-stopped
+    # bound to localhost only
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-rea}
+      POSTGRES_USER: ${POSTGRES_USER:-rea}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpassword}
+      TZ: UTC
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
 volumes:
   redis-data:
+  postgres-data:
