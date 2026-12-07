@@ -13,11 +13,15 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"headless/backend/internal/api"
+	"headless/backend/internal/authprov"
 	"headless/backend/internal/cache"
 	"headless/backend/internal/config"
 	"headless/backend/internal/db"
+	"headless/backend/internal/linker"
 	"headless/backend/internal/mock"
+	"headless/backend/internal/session"
 	"headless/backend/internal/woo"
+	"headless/backend/internal/wpauth"
 )
 
 func main() {
@@ -99,9 +103,25 @@ func run(log *slog.Logger) error {
 		cart = woo.NewCartClient(cfg, nil)
 	}
 
+	apiSrv := api.New(up, cfg.APIKey, log).WithChecks(checks...).WithCart(cart)
+	if cfg.WooBaseURL == "" {
+		// Development only: in-memory sessions, a fake WordPress and a fake login provider.
+		wp := wpauth.NewMock()
+		apiSrv.WithAuth(api.AuthDeps{
+			Sessions:  session.NewMemory(30*24*time.Hour, time.Now),
+			WP:        wp,
+			Providers: authprov.NewRegistry(authprov.NewMock()),
+			States:    session.NewStates(10*time.Minute, time.Now),
+			Linker:    linker.New(linker.NewMemoryIdentities(), wp, map[string]bool{"mock": true}),
+		})
+		log.Info("login: mock providers enabled (development only)")
+	} else {
+		log.Info("login is not enabled yet against WooCommerce (needs L3 persistent identities)")
+	}
+
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           api.New(up, cfg.APIKey, log).WithChecks(checks...).WithCart(cart).Routes(),
+		Handler:           apiSrv.Routes(),
 		ReadHeaderTimeout: 5 * time.Second,
 		WriteTimeout:      cfg.Timeout + 5*time.Second,
 		IdleTimeout:       60 * time.Second,

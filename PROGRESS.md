@@ -21,11 +21,18 @@
 ## L0 (บางส่วน)
 - plugin PHP `wordpress-plugin/rea-auth/` เขียนโดย DeepSeek ตรวจโดย Claude แล้ว แต่ยังไม่ได้ `php -l` (เครื่องไม่มี PHP) และยังไม่ทดสอบกับ WordPress จริง
 - ฝั่ง Go: `backend/internal/wpauth/` (interface, HTTP client, Mock, เทสต์ครอบคลุมทุก response) เขียนโดย DeepSeek `go vet`/`go test ./...` ผ่าน
-- ยังไม่ได้ต่อเข้า config/main (`REA_AUTH_SECRET`) ทำพร้อม L1
+- config มี `REA_AUTH_SECRET` แล้ว
+
+## L1 (backend เสร็จ ยังไม่มี UI)
+- `internal/session` (token สุ่ม เก็บเฉพาะ hash, หมดอายุ 30 วัน, PG + memory), migration `0002_sessions.sql`, state/PKCE ใช้ได้ครั้งเดียว, `SafeRedirect`
+- `internal/authprov` (interface + provider จำลอง), `internal/linker` (กฎผูกบัญชีข้อ 1-4 บน memory), `internal/api/auth.go` (`/api/auth/providers`, `oauth/start`, `oauth/callback`, `me`, `logout` ใช้ header `Session-Token`)
+- เขียนโดย DeepSeek `go vet`/`go test ./...` ผ่าน
+- เปิดเฉพาะตอน `WOOCOMMERCE_BASE_URL` ว่าง (โหมด mock) บน WooCommerce จริงยังปิด จนกว่าจะมี identities แบบ PG (L3)
+- ยังไม่ได้ทดสอบ: migration 0002 กับ Postgres จริง, `session.PG`, การต่อสายใน `main.go` (ไม่มีเทสต์)
 
 ## ถัดไป
 1. เจ้าของทดสอบตะกร้า
-2. Login: ทำ L0 ฝั่ง Go ให้จบ แล้ว L1 -> L5 ใน `TASKS-cart-login.md` (L0 = plugin WordPress `rea-auth`)
+2. Login: L2 (UI) -> L3 -> L4 -> L5 ใน `TASKS-cart-login.md` (L0 = plugin WordPress `rea-auth`)
 
 ## วิธีทำงานรอบนี้
 - Claude สั่ง DeepSeek ผ่าน Ollama API (`localhost:11434`, `deepseek-v4.1-flash:cloud`) ส่งเฉพาะไฟล์ที่เกี่ยว แล้ว Claude ตรวจ แก้ และรันเทสต์ (เจ้าของอนุญาตให้ส่งโค้ดไป ollama.com สำหรับงานนี้ ไม่ส่ง `.env`)

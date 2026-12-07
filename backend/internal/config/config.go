@@ -17,6 +17,7 @@ type Config struct {
 	APIKey       string        // optional bearer token required from callers
 	RedisURL     string        // optional, shared cache; empty means memory only
 	DatabaseURL  string        // optional, Postgres for our own data; empty means no database
+	AuthSecret   string        // shared secret for the WordPress rea-auth plugin
 	MaxCacheKeys int
 }
 
@@ -27,6 +28,7 @@ func Load() (Config, error) {
 		APIKey:       os.Getenv("BACKEND_API_KEY"),
 		RedisURL:     os.Getenv("REDIS_URL"),
 		DatabaseURL:  os.Getenv("DATABASE_URL"),
+		AuthSecret:   os.Getenv("REA_AUTH_SECRET"),
 		MaxCacheKeys: 1000,
 	}
 	var err error
