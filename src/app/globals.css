@@ -66,6 +66,15 @@
   }
 }
 
+/* The header runs edge to edge like live (no max width): logo and icons stay near the window edges on wide screens. */
+@utility container-header {
+  width: 100%;
+  padding-inline: 15px;
+  @media (width >= 75rem) {
+    padding-inline: 30px;
+  }
+}
+
 @layer base {
   /* The coupon band is as wide as the window; 100vw counts a classic scrollbar, so clip the few pixels it adds. */
   html,

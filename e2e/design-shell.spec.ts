@@ -138,11 +138,23 @@ test("AC-010: at 1280 the logo starts at the content edge and shows the logo ima
   await page.goto("/nothing/");
   const logo = page.locator("#site-logo");
   await expect(logo.getByRole("img", { name: "1577shop" })).toBeVisible();
-  const edge = await page.locator("header .container-home").evaluate((el) => {
+  const edge = await page.locator("header .container-header").evaluate((el) => {
     const s = getComputedStyle(el);
     return el.getBoundingClientRect().left + parseFloat(s.paddingLeft);
   });
   expect(Math.abs((await logo.boundingBox())!.x - edge)).toBeLessThanOrEqual(1);
+});
+
+// Owner ruling 2026-12-07: like live, the header has no max width, so on a wide window the logo and the
+// icons stay 30 px from the window edges.
+test("AC-010: at 2560 the logo and the last icon stay 30 px from the window edges", async ({ page }) => {
+  await page.setViewportSize({ width: 2560, height: 800 });
+  await page.goto("/nothing/");
+  const logo = await page.locator("#site-logo").boundingBox();
+  const icons = await page.locator("header").first().locator("a, button").all();
+  const last = await icons[icons.length - 1].boundingBox();
+  expect(Math.abs(logo!.x - 30)).toBeLessThanOrEqual(1);
+  expect(Math.abs(2560 - (last!.x + last!.width) - 30)).toBeLessThanOrEqual(1);
 });
 
 test("AC-010: at 1280 order, nav link type, hover underline, icon sizes and badges", async ({ page }) => {
