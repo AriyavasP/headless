@@ -1,15 +1,52 @@
-feature: apply-live-design
-phase: SHIP
-gate: open
+feature: landing-page
+phase: TRIAGE
+gate: awaiting-pm
 outline: -
 part: -
-base: c81d3de55711588130b44c3565321d53ba6ac6d3
+base: 8fbfccdb979b988bcd8d5bb33e26e497d6eaacba
 current_task: -
 checkpoint: pnpm typecheck && pnpm build
-branch: feat/match-live-site
-note: GATE 3 approved 2026-12-02 ('commit แล้วทำต่อเลย'): retro R1-R5 written, AGENTS.md committed, feature artifacts committed on feat/match-live-site. Next: owner picks next feature (listing tools vs landing page) and merge.
+branch: feat/landing-page (from main, which merged feat/match-live-site)
+note: GATE 2 awaiting owner (2026-12-02). VERIFY done once: review PASS 8 minor, ux CHANGES-REQUESTED 1 major 2 minor, qa PASS 32/32 (b1119c2, 69ce0fa), security fallback clean. Uncommitted: 05-review.md, 07-ux-audit.md, state.md. Next: owner names F-ids → 06-fixes.md → one developer batch → qa RETEST (haiku) → retro → GATE 3 (claims, labels, placeholder contact data).
+
+## landing-page findings board
+| id | severity | source | where | what | suggested fix | decision |
+|----|----------|--------|-------|------|---------------|----------|
+| F-01 | major | ux U-01 + review R-04 | src/config/home.ts:47,52,61-62 | why-us "ส่งฟรีทั่วไทยทั่วประเทศ / ส่งฟรีทุกคำสั่งซื้อ ไม่มีค่าจัดส่ง" contradicts FAQ "overseas at actual cost"; FAQ 2 promises card/transfer/10-month instalments that do not exist yet | owner wording, e.g. "ส่งฟรีทั่วประเทศไทย / ส่งฟรีทุกคำสั่งซื้อในประเทศ"; confirm or trim FAQ 2; update WHY_US in e2e/home-info.spec.ts | pending |
+| F-02 | minor | review R-02 + ux U-03 | src/components/home/BannerCarousel.tsx:93-95,123 | banner counter uses activeIndex/banners.length: at 768+ ends at "2 จาก 4" with ถัดไป disabled | snapIndex+1 / snapGrid.length like ProductCarousel.tsx:91; e2e check "2 จาก 2" at 1280 | pending |
+| F-03 | minor | review R-01 | src/components/home/BannerCarousel.tsx:100 | banner inset focus ring: top/bottom 2 px bands drawn on the image, 3:1 not guaranteed (UX-010); banner ring untested | py-1 on slide link + ring assertion in banner UX-010 test (or owner amends UX-010 to inset) | pending |
+| F-04 | minor | review R-03 (+ ux low-conf) | src/config/home.ts:13-28; ShopCard.tsx:19 | banner alts "แบนเนอร์โปรโมชั่น 1577shop 1,3,4,5" and hero labels "โปรโมชั่นแนะนำ 1-3" say nothing; HomeImage.alt dead on hero/tiles | alts = promo text in each banner; hero labels = brand/campaign shown; alt only on Banner; update e2e labels | pending |
+| F-05 | minor | ux U-02 (+ review low-conf) | src/components/home/ContactSection.tsx:11-32 + footer | contact data shown twice under two identical h2 "ช่องทางการติดต่อ" | rename home heading (e.g. "ติดต่อเรา", AC-003 text changes) or hide footer contact column on / | pending |
+| F-06 | minor | review R-05 | src/components/home/ContactSection.tsx:19 | tel:02-000-0000 vs footer tel:020000000 | phoneHref() in footer.ts used by both; update AC-021 tests | pending |
+| F-07 | minor | review R-06 | BannerCarousel.tsx:14-80, ProductCarousel.tsx:16-72, SectionError.tsx:20 | ~45 lines duplicated across carousels, already drifted | extract swiperFocus.ts + OUTLINE_PILL_CLASS | pending |
+| F-08 | minor | review R-07 | src/components/home/ProductCarousel.tsx:14 | full Product objects (description HTML) serialised to the client for 31 cards — bloats once real Woo data lands | render cards on server / pass a Pick<> | pending |
+| F-09 | minor | review R-08 | BannerCarousel.tsx:14; SectionError.tsx:7 | Thai region name outside strings.ts; unused default headingId | strings.bannerRegion; headingId required | pending |
+
+Low-confidence notes (not rows): review 05-review.md 6, ux 07-ux-audit.md 7. qa 04-test-report.md: 32/32 PASS, 0 bugs; requirement gaps 3 (AC-022..026 not browser-verified; no AC for non-GET / huge query; server HTML hero href "/products" without slash, browser lands on /products/). shell-bar.spec.ts:25 flake not reproduced by qa (2 full + 9 repeats green).
+Security: /security-review not run (repo has no remote, skill needs origin/HEAD); fallback: pnpm audit "No known vulnerabilities", gitleaks/semgrep not installed, targeted diff grep clean (only fetch is the dev-only image script with https allow-list, redirect:"error", 15 s timeout). Guard blocked a grep containing the dot-env string again (plugin note).
 
 ## Task board
+| id | status | note |
+|----|--------|------|
+| T-001 | implemented | 3b2b49a; checkpoint green; BEST_SELLER_IDS [107,102,112,101,120,105,116,109,125,103]; client.test 24 passed |
+| T-002 | implemented | 733a592; checkpoint green; agent report was empty ("placeholder") — DoD re-verified by orchestrator: loadSection.test 5 passed, pnpm test 115 passed, vitest include *.test.tsx + @ alias |
+| T-003 | implemented | b45a995; checkpoint green; 11 webp (841 KB, max 125 KB): 3 hero, 5 banner, 3 tile; home-images.test 4 passed. hero-3 = 1-1-web-4 (design named no 3rd hero; taken from banner candidates). Banners MIXED aspect: banner-2 2560x850, rest square — tell T-007 (one fixed slide box, no height jump) and flag for VERIFY |
+| T-004 | implemented | b9608df; checkpoint green; home.test 6, pnpm test 125. Live copy read once. GATE 3 owner checks in src/config/home.ts: FAQ claims (COD nationwide; card at door Bangkok only; COD/transfer/card/instalments 10 months; international shipping at actual cost; delivery 1-2 / 3-5 / 7-15 days) + why-us (free delivery every order nationwide — sits beside "abroad charged at cost"; safe every step; 100% genuine). Hero labels/alts are generic own wording ("โปรโมชั่นแนะนำ 1-3", "แบนเนอร์โปรโมชั่น 1577shop 1-5") — live has alt="" and no labels; flag for VERIFY/GATE 3. Contact shows footer placeholder data (example.com) |
+| T-005 | implemented | 59a92db; checkpoint green; SectionError.test 3, pnpm test 128; Plus/Minus/Alert icons. Vitest renderToStaticMarkup drops trailing slash (next/link outside Next) — test matches /products/? ; built-page slash untested — check in VERIFY. SectionError spacing own choice (UX gives no numbers) |
+| T-006 | implemented | 42cf9f7; checkpoint green; 11 new tests, pnpm test 139; own browser check (temp page deleted) passed UX-003..006/013 values. Own choices for review: hidden role=status counter lives in ProductCarousel (CarouselControls props carry no position) — T-007 needs its own; longSwipesRatio 0.2 (UX-005 150 px swipe); inline width var(--slide-width) because Swiper CSS is unlayered; arrows round 1 px border-border; focus slideTo only on :focus-visible |
+| T-007 | implemented | 0726599 committed to spec; checkpoint green; BannerCarousel.test 3, pnpm test 142. GAP: design — 1 per view full width: square banners 1200x1200 at 1280 (viewport 800), 330x330 at 360; banner-2 (2560x850) 1200x398 inside a 1208 px box (~810 px empty). Also: Tab does not reveal off-screen banner slides (UX s5 Carousel rule covers both carousels) — fold into the amendment |
+| T-008 | implemented | 604546d; checkpoint green; agent report was empty ("placeholder") — DoD re-verified by orchestrator: HeroCategory.test 6 passed, pnpm test 151; code read: ShopCard/HeroCards/CategoryTiles match files list |
+| T-009 | implemented | 6beab46; checkpoint green; InfoBlocks.test 5, pnpm test 156; own choices: tel: keeps hyphens (Footer strips them — inconsistent, flag), why-us h3, contact links text-link underline min-h-11/min-h-6 |
+| T-010 | implemented | daaeea6; checkpoint green; ProductSections.test 12, pnpm test 168; headingIds best-sellers-heading / category-<slug>-heading passed to carousel and SectionError (avoids duplicate section-error-heading) |
+| T-011 | implemented | 80825cb; checkpoint green; home.spec 8, full e2e 203/0/3, qa 8 + qa.p02 7, pnpm test 168; redirect removed. Own choices: page top padding 15 px at 360 (30 px put hero end at 910 > UX-001 900); AC-004 check = product link visible. Note: footer also has an h2 "ช่องทางการติดต่อ" — page has two h2 with that text (flag for UX audit) |
+| T-012 | implemented | ba9a0b1; checkpoint green; home-layout 17 + network 3 = 20 passed; break check proven (AC-007). Banner ring inset (UX-010 "outside") asserted only for hero/tiles — flag for VERIFY |
+| T-013 | implemented | 3234240; checkpoint green; home-carousels 26 passed; full e2e 247/0/3; break check proven (AC-032). Deviations: banner squareness asserted on img (link has padding); .swiper class locator (Swiper own class); fixed 400 ms waits in some tests (flake risk, flag) |
+| T-014 | implemented | bdd6e66; checkpoint green; home-info 9 + home-quality 4; pnpm test 168; full e2e final 260/0/3 but e2e/shell-bar.spec.ts:25 (announcement bar loop, click vs Swiper transition race) failed 2 of 5 full runs — pre-existing flake, flag for VERIFY; break check proven (FAQ plus icon) |
+| T-015 | implemented | 909add0; checkpoint green; AMEND A-01 (haiku): banner-2 removed, count 4, square asserted; pnpm test 143 |
+| T-016 | implemented | d16985b; checkpoint green; BannerCarousel.test 5, pnpm test 145; browser: 1/2/3/3 per view at 360/768/1024/1280 (box 315/354/291/370), end states + Tab reveal OK at 1280. Flag for review: ring is inset on the link padding (UX-010 says outside the card); isFullyShown duplicated from ProductCarousel; Enter/Space and 360 next/prev not browser-tested |
+
+## Previous feature (done): apply-live-design — boards below are its history
+## apply-live-design task board (history)
 | id | status | note |
 |----|--------|------|
 | T-001 | implemented | 8bd0114; checkpoint green; 32 webp (1.54 MB, square 1040/1080) from cdn.1577shop.co.th/wp-content/uploads — allow-list = 1577shop.co.th + cdn.1577shop.co.th, broader than AC-023 literal (flag for VERIFY); no-.svg assertion deferred to T-002 |
@@ -35,7 +72,7 @@ note: GATE 3 approved 2026-12-02 ('commit แล้วทำต่อเลย')
 | T-020 | implemented | 13b6911; checkpoint green; full e2e 193/0/3 (x2); no source fix; UX-009 height check allows 2 px (Thai glyphs exceed 1.4 heading line-height by ~1.6 px, nothing clipped) — deviation from literal UX-009, flag at GATE 2; fallback-font result may differ on Linux CI |
 | T-021 | implemented | no commit (no spec needed changes); all gates green at 13b6911: vitest 107, full e2e 193/0/3, qa 8 + qa.p02 7, vitest.qa 5 |
 
-## Findings board
+## apply-live-design findings board (history)
 | id | severity | source | where | decision |
 |----|----------|--------|-------|----------|
 | F-01 | major | review R-01 + ux U-01 + qa BUG-01 | src/components/catalogue/Pagination.tsx:10 · e2e/design-listing.spec.ts:221-223 — page 2 at 360 wraps ถัดไป onto a 2nd row (351 px needed, 330 available); the row-width test cannot fail — hide arrow icons below lg (or smaller padding/gap), assert one row | fix |
@@ -58,7 +95,7 @@ note: GATE 3 approved 2026-12-02 ('commit แล้วทำต่อเลย')
 
 Low-confidence notes (not rows): review 05-review.md 2 more (class-string selector [55], deleted navy-on-sky test [60]); ux 07-ux-audit.md 5; qa requirement gaps in 04-test-report.md (AC-017 has no one-row clause; AC-004/AC-023 test names lack AC ids).
 
-## Retro proposals
+## apply-live-design retro (history)
 > Approved at apply-live-design GATE 3 (2026-12-02) and written into .agent/project.md.
 
 R1 → Project conventions — REPLACE, in the "Styling:" line, the sentence "Element defaults (`body`, headings) live in `@layer base` so utilities can override them" with:

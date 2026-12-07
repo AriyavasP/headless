@@ -1,4 +1,4 @@
-import { company, socialLinks } from "@/config/footer";
+import { company, phoneHref, socialLinks } from "@/config/footer";
 import { strings } from "@/config/strings";
 
 const linkClass = "inline-flex min-h-11 items-center text-base text-link underline lg:min-h-6";
@@ -16,7 +16,7 @@ export function ContactSection() {
         </div>
         <ul>
           <li>
-            <a href={`tel:${company.phone}`} className={linkClass}>{company.phone}</a>
+            <a href={phoneHref} className={linkClass}>{company.phone}</a>
           </li>
           <li>
             <a href={`mailto:${company.email}`} className={linkClass}>{company.email}</a>

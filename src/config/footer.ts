@@ -7,6 +7,8 @@ export const company = {
   copyright: "© 2026 บริษัท ตัวอย่าง จำกัด สงวนลิขสิทธิ์",
 } as const;
 
+export const phoneHref = `tel:${company.phone.replace(/-/g, "")}`;
+
 export const socialLinks = [
   { label: "Facebook", href: "https://example.com/facebook", icon: "facebook" },
   { label: "LINE", href: "https://example.com/line", icon: "line" },

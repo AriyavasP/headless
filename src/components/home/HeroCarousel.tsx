@@ -8,9 +8,9 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 import type { HeroSlide } from "@/config/home";
 import { strings } from "@/config/strings";
+import { getReducedMotion, getServerReducedMotion, subscribeReducedMotion } from "./swiperShared";
 
 const REGION_NAME = "แบนเนอร์โปรโมชั่น";
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 /** Same steps as the live site: 1 slide, 2 from 768, 3 from 1024, moving one at a time, looping, 3 s delay, 0.8 s slide. */
 const breakpoints = {
@@ -23,17 +23,11 @@ const breakpoints = {
 const WIDTH_VARS = "[--slide-width:100%] md:[--slide-width:calc((100%-15px)/2)] lg:[--slide-width:calc((100%-32px)/3)]";
 const slideStyle = { width: "var(--slide-width)", height: "auto" };
 
-function subscribeReducedMotion(onChange: () => void) {
-  const query = window.matchMedia(REDUCED_MOTION);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
 export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
-    () => window.matchMedia(REDUCED_MOTION).matches,
-    () => true,
+    getReducedMotion,
+    getServerReducedMotion,
   );
 
   const [swiper, setSwiper] = useState<SwiperInstance | null>(null);

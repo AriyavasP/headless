@@ -16,7 +16,7 @@ const H2_ORDER = [
   "บทความล่าสุด",
   "คำถามที่พบบ่อย",
   "ทำไมต้องซื้อกับเรา ?",
-  "ช่องทางการติดต่อ",
+  "ติดต่อเรา",
 ];
 
 // The home page has no h1 to wait for (it is hidden): the first hero link marks the page as rendered.

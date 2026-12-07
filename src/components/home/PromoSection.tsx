@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { PROMO_COUNT, promoSections } from "@/config/home";
 import { loadSection } from "@/lib/loadSection";
 import { getWooClient } from "@/lib/woocommerce";
+import { toCardProduct } from "@/components/catalogue/ProductCard";
 import { DealCarousel } from "./DealCarousel";
 import { SalesTile } from "./SalesTile";
 
@@ -28,7 +29,7 @@ async function Deals({ slug, label }: { slug: string; label: string }) {
     return page.products;
   });
   if (result.status !== "ok") return <div aria-hidden="true" />;
-  return <DealCarousel label={label} products={result.items} />;
+  return <DealCarousel label={label} products={result.items.map(toCardProduct)} />;
 }
 
 /** Live order: deal carousel, red sales tile, deal carousel; at 360 the tile comes first. The tile never waits for data. */

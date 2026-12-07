@@ -18,7 +18,7 @@ const ANSWER_STARTS = [
   "กรุงเทพฯ และ ปริมณฑล",
 ];
 const WHY_US = [
-  { title: "ส่งฟรีทั่วไทยทั่วประเทศ", text: "ส่งฟรีทุกคำสั่งซื้อ ไม่มีค่าจัดส่ง" },
+  { title: "ส่งฟรีทั่วประเทศไทย", text: "ส่งฟรีทุกคำสั่งซื้อในประเทศ" },
   { title: "ปลอดภัยทุกขั้นตอน", text: "สินค้าสะอาดจนถึงมือคุณ" },
   { title: "ของแท้ 100%", text: "มั่นใจได้สินค้าคุณภาพ" },
 ];
@@ -34,7 +34,7 @@ async function gotoHome(page: Page, size: Size = DESKTOP) {
   await page.waitForLoadState("load");
 }
 
-// The footer has its own h2 "ช่องทางการติดต่อ", so every region is looked up inside main.
+// The footer has its own contact h2, so every region is looked up inside main.
 const region = (page: Page, name: string) => page.locator("main").getByRole("region", { name, exact: true });
 const summaries = (faq: Locator) => faq.locator("summary");
 const answer = (faq: Locator, i: number) => faq.locator("details").nth(i).locator("p");
@@ -133,11 +133,11 @@ for (const [name, size] of [["360", PHONE], ["1280", DESKTOP]] as const) {
 
 test("AC-021: company name, address, tel and mailto links and social links equal the footer data", async ({ page }) => {
   await gotoHome(page, DESKTOP);
-  const contact = region(page, "ช่องทางการติดต่อ");
+  const contact = region(page, "ติดต่อเรา");
   await expect(contact.getByText("บริษัท ตัวอย่าง จำกัด", { exact: true })).toBeVisible();
   await expect(contact.getByText("123 ถนนตัวอย่าง แขวงตัวอย่าง เขตตัวอย่าง กรุงเทพมหานคร 10000", { exact: true })).toBeVisible();
   const phone = contact.getByRole("link", { name: "02-000-0000", exact: true });
-  await expect(phone).toHaveAttribute("href", "tel:02-000-0000");
+  await expect(phone).toHaveAttribute("href", "tel:020000000");
   const mail = contact.getByRole("link", { name: "contact@example.com", exact: true });
   await expect(mail).toHaveAttribute("href", "mailto:contact@example.com");
   await expect(contact.getByRole("link", { name: "Facebook", exact: true })).toHaveAttribute("href", "https://example.com/facebook");

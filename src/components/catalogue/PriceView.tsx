@@ -1,9 +1,8 @@
 import { strings } from "@/config/strings";
 import { formatMoney } from "@/lib/money";
-import { getPriceDisplay } from "@/lib/pricing";
-import type { Product } from "@/lib/woocommerce/types";
+import { getPriceDisplay, type PricedProduct } from "@/lib/pricing";
 
-type Props = { product: Product; className?: string; size?: "card" | "detail" };
+type Props = { product: PricedProduct; className?: string; size?: "card" | "detail" };
 
 export function PriceView({ product, className, size = "card" }: Props) {
   const display = getPriceDisplay(product);

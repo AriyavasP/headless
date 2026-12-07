@@ -4,7 +4,17 @@ import { PriceView } from "./PriceView";
 
 const PLACEHOLDER = "/mock/placeholder.svg";
 
-export function ProductCard({ product }: { product: Product }) {
+// Only what a card shows, so the home carousels do not ship whole products (descriptions) to the client.
+export type CardProduct = Pick<Product, "id" | "slug" | "name" | "price" | "regularPrice" | "salePrice" | "onSale"> & {
+  images: Pick<Product["images"][number], "src" | "alt">[];
+};
+
+export function toCardProduct(product: Product): CardProduct {
+  const { id, slug, name, price, regularPrice, salePrice, onSale, images } = product;
+  return { id, slug, name, price, regularPrice, salePrice, onSale, images: images.slice(0, 1).map(({ src, alt }) => ({ src, alt })) };
+}
+
+export function ProductCard({ product }: { product: CardProduct }) {
   const image = product.images[0];
 
   return (

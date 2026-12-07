@@ -53,7 +53,7 @@ export const strings = {
   shopByCategoryText: "หมวดหมู่สินค้าของ 1577shop",
   faqHeading: "คำถามที่พบบ่อย",
   whyHeading: "ทำไมต้องซื้อกับเรา ?",
-  contactHeading: "ช่องทางการติดต่อ",
+  contactHeading: "ติดต่อเรา",
   homeSectionError: "โหลดสินค้าส่วนนี้ไม่สำเร็จ",
   carouselPrevious: "ก่อนหน้า",
   carouselNext: "ถัดไป",

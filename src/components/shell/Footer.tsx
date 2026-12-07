@@ -1,5 +1,5 @@
 import { FacebookIcon, LineIcon } from "@/components/icons";
-import { company, legalLinks, socialLinks } from "@/config/footer";
+import { company, legalLinks, phoneHref, socialLinks } from "@/config/footer";
 import { strings } from "@/config/strings";
 
 const icons = { facebook: FacebookIcon, line: LineIcon };
@@ -16,7 +16,7 @@ export function Footer() {
           <p className="mt-2.5 text-sm font-semibold text-body">{company.name}</p>
           <p className="text-sm text-body">{company.address}</p>
           <p>
-            <a href={`tel:${company.phone.replace(/-/g, "")}`} className={linkClass}>{company.phone}</a>
+            <a href={phoneHref} className={linkClass}>{company.phone}</a>
           </p>
           <p>
             <a href={`mailto:${company.email}`} className={linkClass}>{company.email}</a>

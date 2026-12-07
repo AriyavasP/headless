@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { BRAND_SECTION_COUNT, type BrandSection as BrandConfig } from "@/config/home";
 import { loadSection } from "@/lib/loadSection";
 import { getWooClient } from "@/lib/woocommerce";
+import { toCardProduct } from "@/components/catalogue/ProductCard";
 import { ProductCarousel } from "./ProductCarousel";
 import { SectionError } from "./SectionError";
 import { SectionSkeleton } from "./SectionSkeleton";
@@ -16,7 +17,7 @@ async function BrandProducts({ config }: { config: BrandConfig }) {
   });
   if (result.status === "empty") return null;
   if (result.status === "error") return <SectionError title={title} headingId={headingId} />;
-  return <ProductCarousel title={title} products={result.items} headingId={headingId} />;
+  return <ProductCarousel title={title} products={result.items.map(toCardProduct)} headingId={headingId} />;
 }
 
 /** One brand as on the live home page: a wide banner, then the brand's heading and product carousel. */

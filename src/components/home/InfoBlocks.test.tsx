@@ -43,7 +43,7 @@ describe("ContactSection", () => {
   it("shows the company data with tel: and mailto: links", () => {
     expect(html).toContain("บริษัท ตัวอย่าง จำกัด");
     expect(html).toContain("123 ถนนตัวอย่าง แขวงตัวอย่าง เขตตัวอย่าง กรุงเทพมหานคร 10000");
-    expect(html).toContain('href="tel:02-000-0000"');
+    expect(html).toContain('href="tel:020000000"');
     expect(html).toContain('href="mailto:contact@example.com"');
   });
 

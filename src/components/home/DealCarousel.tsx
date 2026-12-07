@@ -5,27 +5,19 @@ import { Autoplay, Pagination } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperInstance } from "swiper/types";
 import "swiper/css";
-import { ProductCard } from "@/components/catalogue/ProductCard";
-import type { Product } from "@/lib/woocommerce/types";
-
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+import { ProductCard, type CardProduct } from "@/components/catalogue/ProductCard";
+import { getReducedMotion, getServerReducedMotion, subscribeReducedMotion } from "./swiperShared";
 
 /** One product per view (two at 360), looping, 3 s delay, 0.8 s slide, as on the live deal row. */
 const WIDTH_VARS = "[--slide-width:50%] md:[--slide-width:100%]";
 const slideStyle = { width: "var(--slide-width)", height: "auto" };
 
-function subscribeReducedMotion(onChange: () => void) {
-  const query = window.matchMedia(REDUCED_MOTION);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-export function DealCarousel({ label, products }: { label: string; products: Product[] }) {
+export function DealCarousel({ label, products }: { label: string; products: CardProduct[] }) {
   const [swiper, setSwiper] = useState<SwiperInstance | null>(null);
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
-    () => window.matchMedia(REDUCED_MOTION).matches,
-    () => true,
+    getReducedMotion,
+    getServerReducedMotion,
   );
 
   // The server snapshot says "reduced", so Swiper starts with autoplay off; start or stop it once the real preference is known.

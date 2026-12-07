@@ -7,14 +7,20 @@ import type { Swiper as SwiperInstance } from "swiper/types";
 import "swiper/css";
 import { ProductCard } from "@/components/catalogue/ProductCard";
 import { carouselCounter, strings } from "@/config/strings";
-import type { Product } from "@/lib/woocommerce/types";
+import type { CardProduct } from "@/components/catalogue/ProductCard";
 import { CarouselControls } from "./CarouselControls";
 import { SLIDE_WIDTH_VARS, SLIDES_PER_VIEW } from "./carouselLayout";
+import {
+  getReducedMotion,
+  getServerReducedMotion,
+  isFullyShown,
+  OUTLINE_PILL_CLASS,
+  subscribeReducedMotion,
+} from "./swiperShared";
 
-type Props = { title: string; products: Product[]; viewAllHref?: string; headingId?: string };
+type Props = { title: string; products: CardProduct[]; viewAllHref?: string; headingId?: string };
 
 const SPEED_MS = 200;
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 // A slow swipe pages once it passes this share of a screenful (Swiper's default 0.5 needs 165 px at 360 px; UX-005 swipes 150).
 const LONG_SWIPE_RATIO = 0.2;
 
@@ -27,19 +33,6 @@ const breakpoints = Object.fromEntries(
 // layout until then, and Swiper later writes the same width in pixels.
 const slideStyle = { width: "var(--slide-width)", height: "auto" };
 
-function subscribeReducedMotion(onChange: () => void) {
-  const query = window.matchMedia(REDUCED_MOTION);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-function isFullyShown(swiper: SwiperInstance, index: number): boolean {
-  const start = swiper.slidesGrid[index];
-  const end = start + swiper.slidesSizesGrid[index];
-  const shown = -swiper.translate;
-  return start >= shown - 1 && end <= shown + swiper.size + 1;
-}
-
 export function ProductCarousel({ title, products, viewAllHref, headingId }: Props) {
   const fallbackId = useId();
   const id = headingId ?? fallbackId;
@@ -49,8 +42,8 @@ export function ProductCarousel({ title, products, viewAllHref, headingId }: Pro
   const [announcement, setAnnouncement] = useState("");
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
-    () => window.matchMedia(REDUCED_MOTION).matches,
-    () => true,
+    getReducedMotion,
+    getServerReducedMotion,
   );
 
   function sync(s: SwiperInstance) {
@@ -106,7 +99,7 @@ export function ProductCarousel({ title, products, viewAllHref, headingId }: Pro
         {viewAllHref && (
           <Link
             href={viewAllHref}
-            className="inline-flex h-[50px] items-center justify-center rounded-pill border border-border px-6 text-base text-navy hover:opacity-90"
+            className={OUTLINE_PILL_CLASS}
           >
             {strings.viewAll}
           </Link>

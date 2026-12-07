@@ -1,0 +1,69 @@
+# Review: landing-page — 2026-12-02
+VERDICT: PASS
+Findings: 0 blocker / 0 major / 8 minor
+Reviewed: 60 files across tasks T-001..T-016 (A-01), `git diff 8fbfccd` (45 code/test/config files, 10 images, 5 docs/.agent files). `pnpm test` (168 passed) and `pnpm typecheck` were run during the review; the e2e suite was not re-run (it needs `pnpm build` + a server on 3100).
+
+## Findings
+
+### R-01 — [minor][a11y][85] src/components/home/BannerCarousel.tsx:100
+Problem: the banner link uses the inset ring (`focus-visible:-outline-offset-2`). UX-010 (banner part) and 02b-ux s5 "Whole-card link" say the ring is drawn outside the card, against the page background, at least 3:1. T-007 said "default global ring, no inset", and T-016 dropped that line. The link has horizontal padding but no vertical padding, so the ring's left and right bands sit in the 7.5/15 px padding next to the image, but its top and bottom 2 px bands are drawn on the image itself. There, 3:1 contrast is not guaranteed. The e2e UX-010 banner test (`e2e/home-layout.spec.ts`, "each banner link is one Tab stop") checks only the Tab-stop count, not the ring, so nothing catches this. The spec also contradicts itself: 02b-ux s5 "Carousel" asks for the inset ring on cards inside a carousel, and "Whole-card link" asks for an outside ring on banners. This needs a ruling.
+Fix: either (a) give the slide link vertical padding equal to the ring (`py-1`) and keep the inset offset, so the ring sits in the padding on all four sides, outside the image. Then add a ring assertion to the banner UX-010 test: 2 px, solid, navy, and the ring box `link box` minus 2 px contains the `img` box. Or (b) the owner amends UX-010 so banners use the product-card inset ring, as accepted for cards in apply-live-design F-09.
+Ref: UX-010 / T-007, T-016
+
+### R-02 — [minor][correctness][85] src/components/home/BannerCarousel.tsx:93-95, 123
+Problem: the visible counter and the announcement use `activeIndex + 1` of `banners.length`. With 2 or 3 banners per view (768 px and up), the counter never reaches the total. At 1280 the first view shows banners 1-3 as "1 จาก 4". After one press it shows banners 2-4 as "2 จาก 4", and ถัดไป is now disabled. The shopper sees "2 of 4" with no way forward. (Computed from Swiper's model: 4 slides, 3 per view, `slidesPerGroup` 1 gives `snapGrid.length` 2. Not reproduced in a browser.) The product carousel announces positions as `snapIndex + 1` of `snapGrid.length` (`ProductCarousel.tsx:91`), so the two carousels use the same `carouselCounter` helper with two meanings. Design s4 patch item (e) prescribes `activeIndex`, so the design wording is the cause.
+Fix: in `BannerCarousel.tsx`, track `s.snapIndex` / `s.snapGrid.length` (in `onSnapIndexChange`, as `ProductCarousel` does) and render `carouselCounter(snapIndex + 1, snapCount)` in both the visible counter and the announcement. Keep `snapCount` in state, set in `onSwiper` and on `breakpoint`. Update `BannerCarousel.test.tsx`: the SSR count stays "1 จาก 4" at 1 per view. Add an e2e check that at 1280 the counter reads "2 จาก 2" when ถัดไป is disabled.
+Ref: AC-031 / T-016; design s4 BannerCarousel contract (e)
+
+### R-03 — [minor][content/a11y][85] src/config/home.ts:13-15, 19-22, 26-28; src/components/home/ShopCard.tsx:19
+Problem: the banner `alt`s are generic and numbered "แบนเนอร์โปรโมชั่น 1577shop 1, 3, 4, 5". There is a gap where banner-2 was removed, and these alts are the slide links' accessible names (AC-010). The banners are images of promotional text, so the alt should state the offer. The hero labels "โปรโมชั่นแนะนำ 1/2/3" become the link names "ช้อปเลย โปรโมชั่นแนะนำ 1", which do not tell a screen-reader user what the card is. T-004 required reading the live copy or returning BLOCKED rather than inventing copy. Also, `image.alt` on hero cards and tiles is never rendered (`ShopCard` always sets `alt=""`), so it is a dead required field.
+Fix: set each banner `alt` to the promotion text shown in that banner, taken from the live page's `img alt` or the banner text. Name the hero `label`s after the brand or campaign each photo shows. Remove the numbers. Make `HomeImage.alt` optional, or move it onto `Banner` only, and drop it from the `heroCards` / `categoryTiles` entries. Update the hard-coded labels in `e2e/home-layout.spec.ts` and `e2e/home-carousels.spec.ts`.
+Ref: AC-010, UX-010 / T-004, T-015
+
+### R-04 — [minor][content][80] src/config/home.ts:47, 52, 62
+Problem: the copy contradicts itself and promises things this build does not offer. The why-us item says "ส่งฟรีทั่วไทยทั่วประเทศ" ("nationwide" twice) / "ส่งฟรีทุกคำสั่งซื้อ ไม่มีค่าจัดส่ง" (free delivery on every order). FAQ 3 says overseas delivery is charged at actual cost. FAQ 2 lists card payment, bank transfer and instalments up to 10 months, but no purchase path exists yet and payments are mocked. The owner is already due to check these claims at GATE 3. This finding names the specific conflicts.
+Fix: owner decision at GATE 3. Change the why-us text to "ส่งฟรีทั่วประเทศไทย" / "ส่งฟรีทุกคำสั่งซื้อในประเทศ" (or the owner's wording), and confirm or trim FAQ 2 to the payment methods that will exist at launch. Update `WHY_US` in `e2e/home-info.spec.ts` to match.
+Ref: requirements s6 Q4; project.md decision 2026-12-02 (claims not confirmed)
+
+### R-05 — [minor][seam][90] src/components/home/ContactSection.tsx:19
+Problem: the same phone number is turned into a link two ways. The home contact block emits `tel:02-000-0000`, and the footer on the same page emits `tel:020000000` (`Footer.tsx:19`). T-009 reused the footer data but not the footer's href rule.
+Fix: add `export const phoneHref = (phone: string) => \`tel:${phone.replace(/-/g, "")}\`` to `src/config/footer.ts` and use it in both `Footer.tsx:19` and `ContactSection.tsx:19`. Change the expected href to `tel:020000000` in `src/components/home/InfoBlocks.test.tsx` and `e2e/home-info.spec.ts` (AC-021).
+Ref: AC-021 / T-009
+
+### R-06 — [minor][convention][90] src/components/home/BannerCarousel.tsx:14-80; src/components/home/ProductCarousel.tsx:16-72; src/components/home/SectionError.tsx:20
+Problem: about 45 lines are duplicated between the two carousels: `REDUCED_MOTION`, `SPEED_MS`, `subscribeReducedMotion`, the `useSyncExternalStore` call, `isFullyShown`, `sync`, `reveal`, `slideStyle` and the `role="status"` block. The copies have already drifted: `reveal` clamps to `snapGrid.length - 1` in one and not the other. The outline-pill class string is also copied verbatim in `ProductCarousel.tsx:109` and `SectionError.tsx:20`. T-016 forbade editing `ProductCarousel.tsx`, which forced the copy. The task was the cause, but the codebase now carries it.
+Fix: create `src/components/home/swiperFocus.ts`, exporting `useReducedMotion()`, `isFullyShown(swiper, index)`, `revealSlide(swiper, index, target)` (with the clamp, which is harmless for the product carousel), `SLIDE_STYLE` and `CAROUSEL_SPEED_MS`. Import it from both carousels. Export `OUTLINE_PILL_CLASS` from `carouselLayout.ts` and use it in both pill links.
+Ref: T-006, T-016, T-005
+
+### R-07 — [minor][performance][85] src/components/home/ProductCarousel.tsx:14
+Problem: `ProductCarousel` is a client component that takes `products: Product[]`. Every `Product` (`description` and `shortDescription` raw HTML, all `images`, `brand`, `categories`) is serialised into the RSC payload inlined in the HTML for all 31 home cards (10 + 8 + 5 + 8), although `ProductCard` uses only the slug, name, first image and prices. The mock descriptions are short. Real Woo descriptions with tables and image markup will add tens to hundreds of KB to a mobile-first page.
+Fix: render the cards on the server and pass them in. Change the props to `{ title; slides: { key: number; node: ReactNode }[]; ... }`, and build the slides in `BestSellersSection` / `CategorySection` as `products.map((p) => ({ key: p.id, node: <ProductCard product={p} /> }))`. Alternatively, map each product to `Pick<Product, "id" | "slug" | "name" | "price" | "regularPrice" | "salePrice" | "onSale" | "images">` with `images` cut to `[0]` before the client boundary. Adjust `ProductCarousel.test.tsx` and `ProductSections.test.tsx`.
+Ref: T-006, T-010
+
+### R-08 — [minor][convention][85] src/components/home/BannerCarousel.tsx:14; src/components/home/SectionError.tsx:7
+Problem: two small items. (1) The Thai region name `"แบนเนอร์โปรโมชั่น"` is a literal inside a component, but project.md says all Thai UI copy lives in `src/config/strings.ts`. T-007 asked for a local constant, against that convention. (2) `SectionError`'s default `headingId = "section-error-heading"` is never used, because both callers pass an id, and two sections that relied on it would share one id.
+Fix: (1) Add `bannerRegion: "แบนเนอร์โปรโมชั่น"` to `strings` and use `strings.bannerRegion`. (2) Make `headingId` required in `SectionError`'s `Props` and drop the default.
+Ref: T-007, T-005
+
+## Low-confidence notes
+- [70] e2e/home-carousels.spec.ts (AC-032, UX-003 loop, UX-004 `tabTo`) — `waitForTimeout(SETTLE_MS)` followed by a one-shot `isFullyInside` boolean, where `expect.poll` (already used in the same file) would not depend on the 200 ms transition finishing within 400 ms. `.swiper` / `.swiper-slide` are library class names (precedent: `shell-bar.spec.ts`), not Tailwind, so they are within the letter of the convention. This could explain flakiness on a slow runner; not observed.
+- [65] UX-007 (skeleton vs loaded height within 8 px, next `h2` moving at most 2 px) is not verified by any test. T-014 lists "UX-007 (loaded half)", but no spec references it, and the owner accepted "states by unit tests only", which cannot measure geometry. A JS-disabled Playwright context may keep the Suspense fallback visible for measurement if the server flushes it (not confirmed for the instantly resolving mock).
+- [60] src/lib/loadSection.ts:14-19 — only `WooError` / `MappingError` degrade to a section error. When the real client lands, a transport failure (`fetch` `TypeError`, `AbortSignal.timeout` `DOMException`) that is not wrapped in `WooError` will take the whole home page to `error.tsx`, against AC-026. This is a contract for the future client, not a defect today.
+- [55] src/lib/woocommerce/mock/client.ts:49 — `products.find(...)!` turns a missing id into `undefined` inside the list (a `TypeError` in `ProductCard`, so the whole page fails) rather than a `WooError`. The test "ids exist in the catalogue" guards it; mock only.
+- [50] The page has two `h2` "ช่องทางการติดต่อ" (home contact block and footer) with the same content. AC-003 requires the home one. Heading navigation lists the same title twice.
+- [50] src/app/page.tsx:127 — the category skeletons render 8 placeholders for a section that will show 5 (AC-022 says "as many as the section will show"). This is invisible because the strip is clipped to one row.
+
+## Checked and clean
+- AC walk AC-001..AC-032 against the diff: all implemented. Each has a unit or e2e test that can fail (AC-022..026 by unit tests only, as ruled at GATE 1). No scope creep: every `src/`, `e2e/`, `tests/`, `scripts/`, `public/home/` and config file is in a task's "files touched". The `.agent/project.md` and `docs/` edits are the orchestrator's records of rulings.
+- Security (OWASP 2025): no new route handler or server action; `/` reads no `searchParams` and no user input; no `dangerouslySetInnerHTML` (FAQ and why-us are plain text); no secrets; `loadSection` returns only a status, and the section error shows fixed Thai copy (tests assert no error name or message leaks). AC-027 host guard covers `/` (`e2e/network.spec.ts`). The download script keeps https, the host and path allow-list, `redirect: "error"`, a 15 s timeout, the content-type check and the 300 KB cap, and is not imported by build or tests. A03: no new dependency (`package.json` untouched; Swiper was already present).
+- Finance profile s5: no money arithmetic, no float money, no literal currency or tax value in the diff. Prices render through the existing `PriceView` (AC-017 unit and e2e).
+- Correctness: product sections load in parallel under separate `Suspense` boundaries (no N+1, no waterfall). Empty sections return `null`, and the flex gap does not double. `CarouselControls` focus hand-off via `flushSync` (UX-003 e2e asserts focus lands on ก่อนหน้า). The reduced-motion `useSyncExternalStore` server snapshot does not cause a hydration mismatch (the console-error test is clean). The focus `reveal` resets the clipped box's `scrollLeft` (AC-032, UX-004).
+- Redirect removal: `next.config.ts` keeps `trailingSlash` / `poweredByHeader`. `e2e/redirect.spec.ts` was deleted and `tests/qa.spec.ts` rewritten, and no 307 assertion on `/` remains.
+- Vitest `@/` alias and `.test.tsx` include; manifest tests (one-to-one, 300 KB, host/path) and config tests (exactly 4 square banners, AC-009 paths, AC-003 titles).
+- Flagged by the build and judged acceptable: inline slide widths because Swiper's CSS is unlayered (inline style, not `!`; the constants come from `carouselLayout.ts`); `longSwipesRatio` 0.2 (needed for UX-005's 150 px swipe at 360); the `/?` href tolerance in Vitest (the trailing slash is asserted in e2e); the 15 px top padding at 360 for UX-001 (commented in `page.tsx`).
+
+## Not reviewed
+- The e2e suite was not re-run in this pass (requires `pnpm build` and a server on 3100). Its results are taken from the build's reports.
+- `e2e/shell-bar.spec.ts:25` intermittent failure: that spec visits `/nothing/` and was not changed by this diff. Not investigated.
+- The image binaries in `public/home/`: sizes are covered by the manifest test. Their content (whether each banner's promo text matches R-03's alts) was not viewed.
+- Truth of the FAQ / why-us claims against the live site (R-04 only checks that the copy is consistent with itself and with this build).
