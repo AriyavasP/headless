@@ -13,12 +13,13 @@ const BANNER_ALTS = [
   "แบนเนอร์โปรโมชั่น 1577shop 5",
 ];
 const BEST_SELLERS = "สินค้าขายดี";
-const SKINCARE = "สินค้าบำรุงผิว";
-const HEALTH = "สินค้าเพื่อสุขภาพ";
+const TRYLAGINA = "สินค้า Trylagina";
+const LAURA = "สินค้า L'aura";
 // Best sellers in the data source's order: product ids 107, 102, 112, 101, 120, 105, 116, 109, 125, 103.
 const BEST_SELLER_SLUGS = [7, 2, 12, 1, 20, 5, 16, 9, 25, 3].map(slug);
-const SKINCARE_SLUGS = [1, 2, 3, 4, 5, 6, 7, 8].map(slug);
-const HEALTH_SLUGS = [16, 17, 18, 19, 20].map(slug);
+// Brand rows read their products from the mock client's brand table (live counts: 10 for Trylagina, 4 for L'aura).
+const TRYLAGINA_SLUGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(slug);
+const LAURA_SLUGS = [30, 29, 28, 27].map(slug);
 // Cooldown for Swiper's 200 ms slide transition.
 const SETTLE_MS = 400;
 
@@ -26,14 +27,14 @@ function slug(position: number) {
   return `sample-${String(position).padStart(3, "0")}`;
 }
 
-// The h1 is hidden on `/`: the product sections stream in behind skeletons, so wait for all five carousels.
+// The h1 is hidden on `/`: the product sections stream in behind skeletons, so wait for all seven carousels.
 async function gotoHome(page: Page, size: Size = DESKTOP) {
   await page.setViewportSize(size);
   await page.goto("/");
   await expect(page.getByRole("link", { name: /^ช้อปเลย/ }).first()).toBeVisible();
-  await expect(page.locator("#contact-heading")).toBeVisible();
+  await expect(page.locator("#why-us-heading")).toBeVisible();
   await expect(page.getByTestId("skeleton-card")).toHaveCount(0);
-  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(5);
+  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(7);
   await page.waitForLoadState("load");
 }
 
@@ -92,113 +93,40 @@ async function activeElementName(page: Page) {
 
 // ---- Banner carousel (AC-010, AC-011, AC-012, AC-031, AC-032) ----
 
-test("AC-010: no autoplay after 6 s and every banner image has a non-empty alt", async ({ page }) => {
-  await gotoHome(page, PHONE);
-  const section = region(page, BANNER_REGION);
-  expect(await visibleBanners(section)).toEqual([0]);
-  await page.waitForTimeout(6000);
-  expect(await visibleBanners(section)).toEqual([0]);
-  const images = section.locator("img");
-  await expect(images).toHaveCount(4);
-  for (let i = 0; i < 4; i++) {
-    await expect(images.nth(i)).toHaveAttribute("alt", BANNER_ALTS[i]);
+const hero = (page: import("@playwright/test").Page) => page.getByRole("region", { name: BANNER_REGION });
+const heroSlides = (page: import("@playwright/test").Page) => hero(page).locator(".swiper-slide:not(.swiper-slide-duplicate)");
+
+test("hero: seven brand banners, each with a name, a square image and a link to /products/", async ({ page }) => {
+  await page.goto("/");
+  await expect(heroSlides(page)).toHaveCount(7);
+  for (const link of await heroSlides(page).getByRole("link").all()) {
+    await expect(link).toHaveAttribute("href", "/products/");
+    await expect(link).toHaveAttribute("aria-label", /^ช้อปเลย /);
   }
 });
 
-for (const key of ["Enter", "Space"]) {
-  test(`AC-011: at 360 one banner shows and ถัดไป / ก่อนหน้า with ${key} move one banner`, async ({ page }) => {
-    await gotoHome(page, PHONE);
-    const section = region(page, BANNER_REGION);
-    expect(await visibleBanners(section)).toEqual([0]);
-    await nextButton(section, BANNER_REGION).focus();
-    await page.keyboard.press(key);
-    await expect.poll(() => visibleBanners(section)).toEqual([1]);
-    await previousButton(section, BANNER_REGION).focus();
-    await page.keyboard.press(key);
-    await expect.poll(() => visibleBanners(section)).toEqual([0]);
+for (const [width, count] of [[360, 1], [768, 2], [1024, 2], [1280, 3]] as const) {
+  test(`hero: ${count} banner(s) per view at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(hero(page).locator(".swiper-initialized")).toBeVisible();
+    const perView = await hero(page).locator(".swiper").evaluate((el) => (el as unknown as { swiper: { params: { slidesPerView: number } } }).swiper.params.slidesPerView);
+    expect(perView).toBe(count);
+    const first = await heroSlides(page).first().boundingBox();
+    expect(first!.width).toBeCloseTo(first!.height, -1);
   });
 }
 
-test("AC-011: each banner is shown whole in a square box at 360", async ({ page }) => {
-  await gotoHome(page, PHONE);
-  const section = region(page, BANNER_REGION);
-  for (let i = 0; i < 4; i++) {
-    const image = bannerLink(section, i).locator("img");
-    const imageBox = await box(image);
-    expect(Math.abs(imageBox.width - imageBox.height)).toBeLessThanOrEqual(1);
-    expect(imageBox.width).toBeGreaterThan(200);
-    await expect(image).toHaveCSS("object-fit", "contain");
-    expect(inside(imageBox, await box(bannerLink(section, i)))).toBe(true);
-  }
-});
-
-for (const [width, count] of [[360, 1], [768, 2], [1024, 3], [1280, 3]] as const) {
-  test(`AC-031: ${count} banner(s) per view at ${width}`, async ({ page }) => {
-    await gotoHome(page, { width, height: 800 });
-    const section = region(page, BANNER_REGION);
-    expect(await visibleBanners(section)).toEqual([0, 1, 2].slice(0, count));
-  });
-}
-
-test("AC-031: at 1280 three square banners, ถัดไป shows 2-4 and ends, ก่อนหน้า returns", async ({ page }) => {
-  await gotoHome(page, DESKTOP);
-  const section = region(page, BANNER_REGION);
-  expect(await visibleBanners(section)).toEqual([0, 1, 2]);
-  const tops: number[] = [];
-  for (let i = 0; i < 3; i++) {
-    const image = await box(bannerLink(section, i).locator("img"));
-    expect(Math.abs(image.width - image.height)).toBeLessThanOrEqual(1);
-    tops.push(image.y);
-  }
-  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
-  await expect(previousButton(section, BANNER_REGION)).toBeDisabled();
-  await expect(nextButton(section, BANNER_REGION)).toBeEnabled();
-
-  await nextButton(section, BANNER_REGION).click();
-  await expect.poll(() => visibleBanners(section)).toEqual([1, 2, 3]);
-  await expect(nextButton(section, BANNER_REGION)).toBeDisabled();
-  await expect(previousButton(section, BANNER_REGION)).toBeEnabled();
-  expect(await activeElementName(page)).toBe(`ก่อนหน้า ${BANNER_REGION}`);
-
-  await previousButton(section, BANNER_REGION).click();
-  await expect.poll(() => visibleBanners(section)).toEqual([0, 1, 2]);
-});
-
-test("AC-031: the banner carousel is no taller than one banner (no empty band) at 1280", async ({ page }) => {
-  await gotoHome(page, DESKTOP);
-  const section = region(page, BANNER_REGION);
-  const view = await box(viewport(section));
-  const first = await box(bannerLink(section, 0));
-  expect(view.height).toBeLessThanOrEqual(first.width + 2);
-  expect(view.height).toBeLessThanOrEqual(460);
-  expect(view.height).toBeGreaterThan(200);
-});
-
-test("AC-032: Tab to banner 4 at 1280 brings it fully into view without sideways scroll", async ({ page }) => {
-  await gotoHome(page, DESKTOP);
-  const section = region(page, BANNER_REGION);
-  expect(await visibleBanners(section)).toEqual([0, 1, 2]);
-  expect(await isFullyInside(bannerLink(section, 3), viewport(section))).toBe(false);
-  await bannerLink(section, 0).focus();
-  let reached = false;
-  for (let i = 0; i < 6 && !reached; i++) {
-    await page.keyboard.press("Tab");
-    reached = await bannerLink(section, 3).evaluate((el) => el === document.activeElement);
-  }
-  expect(reached, "banner 4's link received focus").toBe(true);
-  await page.waitForTimeout(SETTLE_MS);
-  expect(await isFullyInside(bannerLink(section, 3), viewport(section))).toBe(true);
-  const scrollWidth = await page.evaluate(() => document.scrollingElement!.scrollWidth);
-  expect(scrollWidth).toBe(await page.evaluate(() => window.innerWidth));
-});
-
-test("AC-012: a banner link goes to /products/", async ({ page }) => {
-  await gotoHome(page, DESKTOP);
-  const section = region(page, BANNER_REGION);
-  for (let i = 0; i < 4; i++) await expect(bannerLink(section, i)).toHaveAttribute("href", "/products/");
-  await bannerLink(section, 0).click();
-  await expect(page).toHaveURL(/\/products\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+test("hero: loops and autoplays every 3 s, but not with reduced motion", async ({ page }) => {
+  await page.goto("/");
+  const index = () => hero(page).locator(".swiper").evaluate((el) => (el as unknown as { swiper: { realIndex: number } }).swiper.realIndex);
+  const start = await index();
+  await expect.poll(index, { timeout: 8000 }).not.toBe(start);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  const still = await index();
+  await page.waitForTimeout(4500);
+  expect(await index()).toBe(still);
 });
 
 // ---- Product carousels (AC-013..017, UX-003..006, UX-013) ----
@@ -214,27 +142,24 @@ test("AC-013: best sellers shows 10 cards in the data source's order", async ({ 
   await expectCards(region(page, BEST_SELLERS), BEST_SELLER_SLUGS);
 });
 
-test("AC-014: skincare shows the first 8 products and ดูทั้งหมด to the category", async ({ page }) => {
+test("AC-014: the Trylagina row shows its 10 products in order", async ({ page }) => {
   await gotoHome(page);
-  const section = region(page, SKINCARE);
-  await expectCards(section, SKINCARE_SLUGS);
-  await expect(section.getByRole("link", { name: "ดูทั้งหมด", exact: true })).toHaveAttribute("href", "/product-category/skincare/");
+  await expectCards(region(page, TRYLAGINA), TRYLAGINA_SLUGS);
 });
 
-test("AC-015: health shows exactly 5 cards, no empty slides, and ดูทั้งหมด to the category", async ({ page }) => {
+test("AC-015: the L'aura row shows exactly 4 cards and no empty slides", async ({ page }) => {
   await gotoHome(page);
-  const section = region(page, HEALTH);
-  await expectCards(section, HEALTH_SLUGS);
-  await expect(section.locator(".swiper-slide")).toHaveCount(5);
-  await expect(section.getByRole("link", { name: "ดูทั้งหมด", exact: true })).toHaveAttribute("href", "/product-category/product-health/");
+  const section = region(page, LAURA);
+  await expectCards(section, LAURA_SLUGS);
+  await expect(section.locator(".swiper-slide")).toHaveCount(4);
 });
 
 test("AC-016: ถัดไป makes a card that was off-screen on the right visible", async ({ page }) => {
   await gotoHome(page);
-  const section = region(page, SKINCARE);
-  const fifth = cardLink(section, SKINCARE_SLUGS[4]);
+  const section = region(page, TRYLAGINA);
+  const fifth = cardLink(section, TRYLAGINA_SLUGS[4]);
   expect(await isFullyInside(fifth, viewport(section))).toBe(false);
-  await nextButton(section, SKINCARE).click();
+  await nextButton(section, TRYLAGINA).click();
   await expect.poll(() => isFullyInside(fifth, viewport(section))).toBe(true);
 });
 
@@ -281,7 +206,8 @@ test("UX-004: keyboard Tab reaches card 3 then card 10 at 360, fully inside, rin
   async function tabTo(index: number) {
     const target = cardLink(section, BEST_SELLER_SLUGS[index]);
     let reached = false;
-    for (let i = 0; i < 12 && !reached; i++) {
+    // each card has three tab stops now: the link and the inert cart and heart buttons
+    for (let i = 0; i < 40 && !reached; i++) {
       await page.keyboard.press("Tab");
       reached = await target.evaluate((el) => el === document.activeElement);
     }
@@ -357,15 +283,20 @@ for (const [width, count] of [[360, 2], [768, 3], [1024, 4], [1280, 4]] as const
     await page.goto("/products/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const listingWidth = (await box(page.locator('main a[href="/product/sample-001/"]'))).width;
-    expect(Math.abs(homeWidth - listingWidth)).toBeLessThanOrEqual(2);
+    // The home container is wider than the listing's (15 px gutter below 1200, 30 px from 1200, as live): same card, different column.
+    // Cards touch the carousel edges and only the gap (15 px at 360, 30 px from 768) separates them, as live.
+    const gutter = width >= 1200 ? 30 : 15;
+    const gap = width >= 768 ? 30 : 15;
+    expect(Math.abs(homeWidth - (width - 2 * gutter - (count - 1) * gap) / count)).toBeLessThanOrEqual(2);
+    expect(listingWidth).toBeGreaterThan(0);
   });
 }
 
 test("UX-013: with reduced motion a slide change lands within one frame", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await gotoHome(page, DESKTOP);
-  const section = region(page, SKINCARE);
-  const first = cardLink(section, SKINCARE_SLUGS[0]);
+  const section = region(page, TRYLAGINA);
+  const first = cardLink(section, TRYLAGINA_SLUGS[0]);
   const before = (await box(first)).x;
   const after = await section.evaluate(async (el) => {
     const button = el.querySelector<HTMLButtonElement>('button[aria-label^="ถัดไป"]')!;
@@ -376,3 +307,20 @@ test("UX-013: with reduced motion a slide change lands within one frame", async 
   });
   expect(before - after).toBeGreaterThan(200);
 });
+
+// Edges as on the live home page: hero 16 px from each side, other sections inside a 30 px gutter (15 px below 1200).
+for (const [width, hero16, content] of [[1280, true, 30], [1920, true, 255], [1024, true, 15], [360, true, 15]] as const) {
+  test(`layout edges at ${width}: hero 16 px, content ${content} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(hero(page).locator(".swiper-initialized")).toBeVisible();
+    const box = await hero(page).locator(".swiper").boundingBox();
+    expect(hero16).toBe(true);
+    expect(box!.x).toBeCloseTo(16, 0);
+    expect(box!.x + box!.width).toBeCloseTo(width - 16, 0);
+    await expect(page.locator("#best-sellers-heading")).toBeVisible();
+    const title = await page.locator("#best-sellers-heading").boundingBox();
+    expect(title!.x).toBeCloseTo(content, 0);
+    expect(title!.x + title!.width).toBeCloseTo(width - content, 0);
+  });
+}

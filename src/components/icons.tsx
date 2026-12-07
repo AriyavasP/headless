@@ -67,38 +67,6 @@ export function NextIcon({ className }: IconProps) {
   );
 }
 
-export function PauseIcon({ className }: IconProps) {
-  return (
-    <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 5v14M15 5v14" />
-    </svg>
-  );
-}
-
-export function PlayIcon({ className }: IconProps) {
-  return (
-    <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M8 5l11 7-11 7V5z" />
-    </svg>
-  );
-}
-
-export function ChevronPrevIcon({ className }: IconProps) {
-  return (
-    <svg className={className} aria-hidden="true" viewBox="0 0 7 11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 1L1 5.5 6 10" />
-    </svg>
-  );
-}
-
-export function ChevronNextIcon({ className }: IconProps) {
-  return (
-    <svg className={className} aria-hidden="true" viewBox="0 0 7 11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M1 1l5 4.5L1 10" />
-    </svg>
-  );
-}
-
 export function FacebookIcon({ className }: IconProps) {
   return (
     <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
@@ -136,6 +104,32 @@ export function AlertIcon({ className }: IconProps) {
     <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7v6M12 16.500v.5" />
+    </svg>
+  );
+}
+
+export function InstagramIcon({ className }: IconProps) {
+  return (
+    <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <path d="M17.500 6.500h.01" />
+    </svg>
+  );
+}
+
+export function TiktokIcon({ className }: IconProps) {
+  return (
+    <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M16.600 5.800A4.300 4.300 0 0 1 15.500 2h-3.100v13.100a2.600 2.600 0 1 1-2.600-2.600c.3 0 .5 0 .8.100V9.400a5.800 5.800 0 1 0 4.900 5.700V9a7.400 7.400 0 0 0 4.300 1.400V7.300a4.300 4.300 0 0 1-3.200-1.500z" />
+    </svg>
+  );
+}
+
+export function SendIcon({ className }: IconProps) {
+  return (
+    <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M21.500 2.500 2.300 10.300c-.8.300-.8 1.400 0 1.700l4.900 1.800 1.800 5.900c.2.700 1.100.9 1.600.4l2.600-2.700 4.600 3.400c.6.400 1.400.1 1.600-.6l3-16.100c.1-.8-.7-1.400-1.400-1.100zM9.600 13.600l9.100-6.800-7.100 8.200-.4 3z" />
     </svg>
   );
 }

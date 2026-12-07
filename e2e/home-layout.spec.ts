@@ -3,7 +3,6 @@ import type { Locator, Page } from "@playwright/test";
 
 const NAVY = "rgb(0, 30, 69)";
 const BORDER = "rgb(230, 232, 235)";
-const HERO_LABELS = ["โปรโมชั่นแนะนำ 1", "โปรโมชั่นแนะนำ 2", "โปรโมชั่นแนะนำ 3"];
 const TILES = [
   { label: "ผลิตภัณฑ์บำรุงผิว", href: "/product-category/skincare/" },
   { label: "ผลิตภัณฑ์เพื่อสุขภาพ", href: "/product-category/product-health/" },
@@ -19,14 +18,14 @@ async function gotoHome(page: Page, size = { width: 1280, height: 800 }) {
   await page.setViewportSize(size);
   await page.goto("/");
   await expect(page.getByRole("link", { name: /^ช้อปเลย/ }).first()).toBeVisible();
-  await expect(page.locator("#contact-heading")).toBeVisible();
-  // The product sections stream in behind skeletons: banner + best sellers + 3 categories = 5 carousels.
+  await expect(page.locator("#why-us-heading")).toBeVisible();
+  // The product sections stream in behind skeletons: best sellers + 6 brands = 7 carousels.
   await expect(page.getByTestId("skeleton-card")).toHaveCount(0);
-  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(5);
+  await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(7);
   await page.waitForLoadState("load");
 }
 
-const heroLink = (page: Page, i: number) => page.locator("main").getByRole("link", { name: `ช้อปเลย ${HERO_LABELS[i]}`, exact: true });
+const heroLink = (page: Page) => page.locator("main").getByRole("link", { name: "ช้อปเลย Trylagina 15X", exact: true }).first();
 const tileLink = (page: Page, i: number) => page.locator("main").getByRole("link", { name: `ช้อปเลย ${TILES[i].label}`, exact: true });
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -43,6 +42,13 @@ async function targets(page: Page) {
       const r = el.getBoundingClientRect();
       const style = getComputedStyle(el);
       if (r.width === 0 || r.height === 0 || style.visibility === "hidden" || style.display === "none") return [];
+      // A slide parked beyond the edge of its carousel is clipped away and cannot be hit.
+      for (let p = el.parentElement; p && p !== main; p = p.parentElement) {
+        const o = getComputedStyle(p).overflowX;
+        if (o !== "hidden" && o !== "clip") continue;
+        const pr = p.getBoundingClientRect();
+        if (r.right <= pr.left + 1 || r.left >= pr.right - 1) return [];
+      }
       const name = el.getAttribute("aria-label") ?? (el.textContent ?? "").trim().slice(0, 40);
       return [{ name, x: r.x + window.scrollX, y: r.y + window.scrollY, width: r.width, height: r.height }];
     }),
@@ -50,36 +56,6 @@ async function targets(page: Page) {
   expect(list.length).toBeGreaterThan(0);
   return list;
 }
-
-test("AC-006: three equal hero cards on one row at 1280, each with an image and a pill", async ({ page }) => {
-  await gotoHome(page);
-  const boxes = [];
-  for (let i = 0; i < 3; i++) {
-    const link = heroLink(page, i);
-    await expect(link.locator("img")).toBeVisible();
-    await expect(link.getByText("ช้อปเลย", { exact: true })).toBeVisible();
-    boxes.push(await box(link));
-  }
-  for (const b of boxes) {
-    expect(Math.abs(b.y - boxes[0].y)).toBeLessThan(1);
-    expect(Math.abs(b.width - boxes[0].width)).toBeLessThanOrEqual(1);
-  }
-  expect(boxes[1].x).toBeGreaterThan(boxes[0].x + boxes[0].width - 1);
-  expect(boxes[2].x).toBeGreaterThan(boxes[1].x + boxes[1].width - 1);
-});
-
-test("AC-007: each hero link goes to /products/", async ({ page }) => {
-  await gotoHome(page);
-  for (let i = 0; i < 3; i++) {
-    await expect(heroLink(page, i)).toHaveAttribute("href", "/products/");
-  }
-  for (let i = 0; i < 3; i++) {
-    await gotoHome(page);
-    await heroLink(page, i).click();
-    await expect(page).toHaveURL(/\/products\/$/);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  }
-});
 
 test("AC-008/009: three category tiles with image, pill and the right href", async ({ page }) => {
   await gotoHome(page);
@@ -121,7 +97,11 @@ for (const size of SIZES) {
         const b = list[j];
         const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
         const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
-        if (w > 0.5 && h > 0.5) overlaps.push(`${a.name} | ${b.name}`);
+        // As live, the round arrows sit over the edge of a product card photo.
+        // The hover heart and "หยิบใส่ตะกร้า" pill sit over the card photo too (live), hidden until hover from 1024 px.
+        const overlay = /^(ก่อนหน้า|ถัดไป|หยิบใส่ตะกร้า|เพิ่ม .* ในรายการโปรด)/;
+        const arrowOverCard = (x: typeof a, y: typeof a) => overlay.test(x.name) && !overlay.test(y.name);
+        if (w > 0.5 && h > 0.5 && !arrowOverCard(a, b) && !arrowOverCard(b, a)) overlaps.push(`${a.name} | ${b.name}`);
       }
     }
     expect(overlaps).toEqual([]);
@@ -132,7 +112,7 @@ for (const size of SIZES) {
     // Every carousel has a "ถัดไป …" button; its parent is the controls row.
     const nexts = page.locator("main").getByRole("button", { name: /^ถัดไป/ });
     const rows = await nexts.count();
-    expect(rows).toBe(5);
+    expect(rows).toBe(7);
     for (let r = 0; r < rows; r++) {
       const row = nexts.nth(r).locator("xpath=..");
       const items = row.locator("> a, > button");
@@ -163,17 +143,16 @@ test("AC-029: every image has width and height; the first hero image is eager", 
     expect(Number(img.width), `${img.src} width`).toBeGreaterThan(0);
     expect(Number(img.height), `${img.src} height`).toBeGreaterThan(0);
   }
-  const first = heroLink(page, 0).locator("img");
+  const first = heroLink(page).locator("img");
   await expect(first).toHaveAttribute("loading", "eager");
   const loaded = await first.evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0);
   expect(loaded).toBe(true);
 });
 
 for (const size of SIZES) {
-  test(`UX-010: one Tab stop per hero and tile card, names and navy ring at ${size.width}`, async ({ page }) => {
+  test(`UX-010: one Tab stop per tile card, names and navy ring at ${size.width}`, async ({ page }) => {
     await gotoHome(page, size);
     const groups = [
-      { name: "hero", link: (i: number) => heroLink(page, i), labels: HERO_LABELS },
       { name: "tile", link: (i: number) => tileLink(page, i), labels: TILES.map((t) => t.label) },
     ];
     for (const group of groups) {
@@ -200,57 +179,78 @@ for (const size of SIZES) {
       }
     }
   });
-
-  test(`UX-010: each banner link is one Tab stop at ${size.width}`, async ({ page }) => {
-    await gotoHome(page, size);
-    const links = page.getByRole("region", { name: "แบนเนอร์โปรโมชั่น" }).getByRole("link");
-    expect(await links.count()).toBe(4);
-    for (let i = 0; i < 4; i++) {
-      await expect(links.nth(i).locator("a, button, [tabindex]")).toHaveCount(0);
-      await expect(links.nth(i).locator("img")).toHaveCount(1);
-    }
-  });
 }
 
-test("UX-012: why-us items are plain rules, stacked at 360 and one row at 1280", async ({ page }) => {
+test("UX-012: why-us is a navy rounded block with plain items in one row (a swipe row at 360)", async ({ page }) => {
   for (const size of SIZES) {
     await gotoHome(page, size);
-    const items = page.locator("main section[aria-labelledby='why-us-heading'] li");
+    const section = page.locator("main section[aria-labelledby='why-us-heading']");
+    const block = await section.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { bg: s.backgroundColor, radius: s.borderRadius };
+    });
+    expect(block).toEqual({ bg: "rgb(0, 30, 69)", radius: "16px" });
+    const items = section.locator("li");
     await expect(items).toHaveCount(3);
     const styles = await items.evaluateAll((els) =>
       els.map((el) => {
         const s = getComputedStyle(el);
-        const sides = ["Top", "Right", "Bottom", "Left"].map((side) => ({
-          width: s.getPropertyValue(`border-${side.toLowerCase()}-width`),
-          color: s.getPropertyValue(`border-${side.toLowerCase()}-color`),
-        }));
-        return {
-          bg: s.backgroundColor,
-          radius: s.borderRadius,
-          shadow: s.boxShadow,
-          sides,
-        };
+        return { bg: s.backgroundColor, radius: s.borderRadius, shadow: s.boxShadow, border: s.borderTopWidth + s.borderRightWidth + s.borderBottomWidth + s.borderLeftWidth };
       }),
     );
-    for (const s of styles) {
-      expect(s.bg).toBe("rgba(0, 0, 0, 0)");
-      expect(s.radius).toBe("0px");
-      expect(s.shadow).toBe("none");
-      for (const side of s.sides) {
-        expect(["0px", "1px"]).toContain(side.width);
-        if (side.width === "1px") expect(side.color).toBe(BORDER);
-      }
-    }
+    for (const s of styles) expect(s).toEqual({ bg: "rgba(0, 0, 0, 0)", radius: "0px", shadow: "none", border: "0px0px0px0px" });
     const boxes = [await box(items.nth(0)), await box(items.nth(1)), await box(items.nth(2))];
-    if (size.width === 360) {
-      expect(boxes[1].y).toBeGreaterThan(boxes[0].y + boxes[0].height - 1);
-      expect(boxes[2].y).toBeGreaterThan(boxes[1].y + boxes[1].height - 1);
-      expect(Math.abs(boxes[1].x - boxes[0].x)).toBeLessThan(1);
-    } else {
-      expect(Math.abs(boxes[1].y - boxes[0].y)).toBeLessThan(1);
-      expect(Math.abs(boxes[2].y - boxes[0].y)).toBeLessThan(1);
-      expect(boxes[1].x).toBeGreaterThan(boxes[0].x + boxes[0].width - 1);
-      expect(boxes[2].x).toBeGreaterThan(boxes[1].x + boxes[1].width - 1);
-    }
+    expect(Math.abs(boxes[1].y - boxes[0].y)).toBeLessThan(1);
+    expect(Math.abs(boxes[2].y - boxes[0].y)).toBeLessThan(1);
+    expect(boxes[1].x).toBeGreaterThan(boxes[0].x + boxes[0].width - 1);
+    expect(boxes[2].x).toBeGreaterThan(boxes[1].x + boxes[1].width - 1);
   }
+});
+
+// ---------------------------------------------------------------------------------------------
+// Hover behaviour as on the live site.
+
+test("hover on a product card at 1280 fades in the heart and the add-to-cart pill over the photo", async ({ page }) => {
+  await gotoHome(page, SIZES[1]);
+  const card = page.locator("main .group\\/card").first();
+  await card.scrollIntoViewIfNeeded();
+  const add = card.getByRole("button", { name: /^หยิบใส่ตะกร้า / });
+  const heart = card.getByRole("button", { name: /^เพิ่ม .* ในรายการโปรด/ });
+  await expect(add).toHaveCSS("opacity", "0");
+  const photo = await card.locator("img").first().boundingBox();
+  await card.hover();
+  await expect(add).toHaveCSS("opacity", "1");
+  await expect(heart.locator("..")).toHaveCSS("opacity", "1");
+  const a = (await add.boundingBox())!;
+  expect(a.height).toBeGreaterThanOrEqual(44);
+  expect(a.y + a.height).toBeLessThanOrEqual(photo!.y + photo!.height);
+  expect(a.x).toBeGreaterThan(photo!.x);
+  const h = (await heart.boundingBox())!;
+  expect(Math.round(h.width)).toBe(45);
+  expect(h.x + h.width).toBeLessThanOrEqual(photo!.x + photo!.width);
+  await expect(add).toHaveAttribute("aria-disabled", "true");
+});
+
+test("at 360 the add-to-cart pill and heart sit under the price, always visible", async ({ page }) => {
+  await gotoHome(page, SIZES[0]);
+  const card = page.locator("main .group\\/card").first();
+  await card.scrollIntoViewIfNeeded();
+  const add = card.getByRole("button", { name: /^หยิบใส่ตะกร้า / });
+  await expect(add).toBeVisible();
+  const price = (await card.locator("span.text-center").first().boundingBox())!;
+  const a = (await add.boundingBox())!;
+  expect(a.y).toBeGreaterThanOrEqual(price.y + price.height);
+  expect(a.height).toBeGreaterThanOrEqual(44);
+});
+
+test("the brand marquee scrolls and stops while hovered", async ({ page }) => {
+  await gotoHome(page, SIZES[1]);
+  const marquee = page.getByRole("region", { name: "แบรนด์ของเรา" });
+  await marquee.scrollIntoViewIfNeeded();
+  const track = marquee.locator(".marquee-track").first();
+  await expect(track).toHaveCSS("animation-play-state", "running");
+  await marquee.hover();
+  await expect(track).toHaveCSS("animation-play-state", "paused");
+  await page.mouse.move(0, 0);
+  await expect(track).toHaveCSS("animation-play-state", "running");
 });

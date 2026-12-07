@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { strings } from "@/config/strings";
 import { AlertIcon } from "@/components/icons";
+import { OUTLINE_PILL_CLASS } from "./swiperShared";
 
-type Props = { title: string; headingId?: string };
+type Props = { title: string; headingId: string };
 
-export function SectionError({ title, headingId = "section-error-heading" }: Props) {
+export function SectionError({ title, headingId }: Props) {
   return (
     <section aria-labelledby={headingId} className="text-center">
       <h2 id={headingId} className="text-title font-semibold text-navy">
@@ -17,7 +18,7 @@ export function SectionError({ title, headingId = "section-error-heading" }: Pro
       <div className="mt-4">
         <Link
           href="/products/"
-          className="inline-flex h-[50px] items-center justify-center rounded-pill border border-border px-6 text-base text-navy hover:opacity-90"
+          className={OUTLINE_PILL_CLASS}
         >
           {strings.viewAllProducts}
         </Link>

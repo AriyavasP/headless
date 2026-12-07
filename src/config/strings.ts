@@ -43,6 +43,8 @@ export const strings = {
   footerContactHeading: "ช่องทางการติดต่อ",
   footerServiceHeading: "บริการลูกค้า",
   footerFollowHeading: "ติดตามโปรโมชั่นพิเศษ",
+  footerInfiniteHeading: "1577 Infinite",
+  footerCertifiedHeading: "ผ่านการรับรองโดย",
   homeTitle: "1577shop | ผลิตภัณฑ์เพื่อสุขภาพและความงาม",
   homeH1: "1577shop",
   heroShop: "ช้อปเลย",
@@ -50,17 +52,16 @@ export const strings = {
   viewAllProducts: "ดูสินค้าทั้งหมด",
   bestSellers: "สินค้าขายดี",
   shopByCategory: "เลือกช้อปผ่านหมวดหมู่",
+  categoryEyebrow: "ผลิตภัณฑ์",
+  bestSellersText: "สินค้าแบรนด์ดังขายดีที่สุดของ 1577shop",
+  shopByCategoryText: "หมวดหมู่สินค้าของ 1577shop",
   faqHeading: "คำถามที่พบบ่อย",
   whyHeading: "ทำไมต้องซื้อกับเรา ?",
-  contactHeading: "ช่องทางการติดต่อ",
+  contactHeading: "ติดต่อเรา",
   homeSectionError: "โหลดสินค้าส่วนนี้ไม่สำเร็จ",
   carouselPrevious: "ก่อนหน้า",
   carouselNext: "ถัดไป",
   sectionLoading: "กำลังโหลด",
-  menuTitle: "เมนู",
-  bannerPause: "หยุดเลื่อนอัตโนมัติ",
-  barPause: "หยุดข้อความอัตโนมัติ",
-  autoplayPlay: "เล่นต่อ",
 } as const;
 
 export function resultsLine(shown: number, total: number): string {
@@ -87,10 +88,5 @@ export function carouselCounter(n: number, total: number): string {
   return `${n} จาก ${total}`;
 }
 
-export function bannerShopNow(alt: string): string {
-  return `${strings.heroShop} ${alt}`;
-}
-
-export function bannerDot(n: number): string {
-  return `ไปที่แบนเนอร์ ${n}`;
-}
+export const addToCartLabel = (name: string) => `หยิบใส่ตะกร้า ${name}`;
+export const addToWishlistLabel = (name: string) => `เพิ่ม ${name} ในรายการโปรด`;

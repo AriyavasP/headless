@@ -1,52 +1,31 @@
-feature: landing-page-redesign/p02-product-sections
-phase: UX
-gate: open
-outline: docs/features/landing-page-redesign/00-outline.md
-part: P-02
-base: -
-current_task: - (sa SPEC done — 01-requirements.md + 02-design.md written, 29 ACs, UI: yes; ux DESIGN call hung and was stopped by owner before writing anything — retry when the owner says go)
-checkpoint: npm run typecheck && npm run build   (pnpm not installed; package-lock.json in use — 03-tasks.md says pnpm, translate: npx vitest run / npx playwright test)
-branch: main (feat/landing-page merged at ff1384f, HEAD 6362539, tree clean)
-note: P-01 SHIPPED 2026-12-03 at GATE 3 — owner visual check on localhost:3000 passed, no fix list, optional tech-lead-review declined. BUILD was 11 commits 91745c3..8d62619 under the owner's speed-mode ruling (implement-only per 03-tasks "Exact change", no e2e authoring/Playwright; T-013/14/15 skipped, T-017 reduced to unit+build green; final full check green: npm test, qa unit, typecheck+build). Stale e2e specs (shell-bar, shell-header, shell-menu, home*, design-shell, home-carousels) remain red against the new shell — deferral recorded in outline section 5 and project.md "Stale e2e specs"; never change src to satisfy them. Prior ruling (coupon): block stays in P-03, 3 reference cards + rules modal, เก็บ inert (outline section 5). Next: owner decides whether to start P-02 (product-sections) per outline order.
-
-## Task board
-| id | status | note |
-|----|--------|------|
-| T-001 | implemented | 91745c3 (docs commit incl. 00-outline, 01, 02, 02b s10, 03-tasks); calibrated values section 10 present; checkpoint green under npm at resume |
-| T-002 | implemented | dbe8087; --radius-banner + --breakpoint-nav in globals.css, DESIGN.md updated, tokens.test.ts extended; checkpoint green at resume |
-| T-003 | implemented | 971ca90; six menu items incl. บทความ / รีวิวผลิตภัณฑ์, Header keyed by label; checkpoint green at resume |
-| T-004 | implemented | 32ceac4; strings +4 keys & 2 fns, policy.ts new, 2 test files new; vitest 4 passed; checkpoint green |
-| T-005 | implemented | dcb6de7; useAutoplayPause + useReducedMotion + shouldAutoplayRun, 4 icons (chevrons 7x11); vitest 30 passed; checkpoint green. Note: BannerCarousel inline reduced-motion (server true) vs new hook (false) — T-012 replaces |
-| T-006 | implemented | 33cef32; announcements.ts (3 msgs + BAR), AnnouncementBar rebuilt (Autoplay module, useAutoplayPause, pause/play, msg-3 link, px-5 shipped — UX-015 not browser-verified per owner waiver), announcements.test.ts new; DoD run by orchestrator: vitest 11 passed, typecheck+build green. Old shell-bar e2e specs now stale/red (owner accepted). Process fix: subagents now implement-only (no Bash) — orchestrator runs all DoD |
-| T-007 | implemented | 19251f8; drawer overlay z-40 + backdrop opacity-50 + panel w-[min(320px,85vw)] (s10 width "not readable" → provisional stays), title band, Tab wrap, 75rem crossing, slide-in via starting: variant; NavLink markCurrent + 1px underline hover (calibrated s10 row 4); DoD by orchestrator: style-rules + typecheck + build green; e2e skipped per ruling |
-| T-008 | implemented | 1dd956b; header sticky top-0 z-30 bg-page, nav: variant throughout, centred 3-col grid (nav:h-[70px]), gaps 30/5px, markCurrent first-per-href; IconButton hideBelowLg→hideBelowNav (no other callers); DoD green; logo wrapped in div (Logo takes no className) |
-| T-009 | implemented | 55a9f00; footer bg-white, columns pt-[65px] pb-6 md:pt-20 md:pb-[55px] (768-1023 not readable → md step per s10 row 7), bottom row pt-[15px] pb-[30px] md:pt-[17px] md:pb-8, border-t kept; DoD green |
-| T-010 | implemented | f50cb29; banners = 7 in reference order (hero-1,2, banner-1,3,4, hero-3, banner-5), alts by position, manifest sources all verified matching (no GAP); home.test/home-images.test updated; DoD green |
-| T-011 | implemented | 4ef2a1d; HeroCards.tsx deleted (by orchestrator — subagent has no delete), HeroCard type + heroCards export removed, page.tsx first block = BannerCarousel, comment per AC-028; grep clean except gone-file assertion; DoD green |
-| T-012 | implemented | e0fbea2 (amended); carousel rebuilt: loop+Autoplay(3000/800), overlay arrows 10px offset never-disabled, dots 5px+19px ring current, pause btn, pill ช้อปเลย bottom-25px, zoom 1.05/0.5s hover-only+motion-safe, duplicate-slide a11y, counter announce manual-only; s10 values: arrow size not-readable→44/40px provisional, offset 10px confirmed; 1 test red on vitest trailing-slash quirk → assertion fixed to /products/? (known quirk), suite green; ShopCard real path src/components/home/ |
-| T-013 | skipped | owner ruling 2026-12-03 — no new e2e authoring |
-| T-014 | skipped | owner ruling 2026-12-03 — no new e2e authoring |
-| T-015 | skipped | owner ruling 2026-12-03 — no new e2e authoring |
-| T-016 | implemented | 8d62619; qa.home-page title drops hero (body had no hero assertion), qa.home.spec clicks first banner pill by exact name ช้อปเลย แบนเนอร์โปรโมชั่น 1577shop 1 (duplicates aria-hidden → unique); final full check green: npm test exit 0, qa unit config exit 0, typecheck+build OK |
-| T-017 | done (reduced) | full regression waived by owner; final check = whole vitest suite + qa unit + typecheck + build — all green at 8d62619 |
+feature: landing-page
+phase: FIX-done (retest ok)
+gate: awaiting-gate-3
+outline: -
+part: -
+base: 8fbfccdb979b988bcd8d5bb33e26e497d6eaacba
+current_task: -
+checkpoint: pnpm typecheck && pnpm build
+branch: feat/landing-page (from main, which merged feat/match-live-site)
+note: GATE 2 awaiting owner (2026-12-02). VERIFY done once: review PASS 8 minor, ux CHANGES-REQUESTED 1 major 2 minor, qa PASS 32/32 (b1119c2, 69ce0fa), security fallback clean. Uncommitted: 05-review.md, 07-ux-audit.md, state.md. Next: owner names F-ids → 06-fixes.md → one developer batch → qa RETEST (haiku) → retro → GATE 3 (claims, labels, placeholder contact data).
 
 ## landing-page findings board
 | id | severity | source | where | what | suggested fix | decision |
 |----|----------|--------|-------|------|---------------|----------|
-| F-01 | major | ux U-01 + review R-04 | src/config/home.ts:47,52,61-62 | why-us "ส่งฟรีทั่วไทยทั่วประเทศ / ส่งฟรีทุกคำสั่งซื้อ ไม่มีค่าจัดส่ง" contradicts FAQ "overseas at actual cost"; FAQ 2 promises card/transfer/10-month instalments that do not exist yet | owner wording, e.g. "ส่งฟรีทั่วประเทศไทย / ส่งฟรีทุกคำสั่งซื้อในประเทศ"; confirm or trim FAQ 2; update WHY_US in e2e/home-info.spec.ts | wont-fix |
-| F-02 | minor | review R-02 + ux U-03 | src/components/home/BannerCarousel.tsx:93-95,123 | banner counter uses activeIndex/banners.length: at 768+ ends at "2 จาก 4" with ถัดไป disabled | snapIndex+1 / snapGrid.length like ProductCarousel.tsx:91; e2e check "2 จาก 2" at 1280 | wont-fix |
-| F-03 | minor | review R-01 | src/components/home/BannerCarousel.tsx:100 | banner inset focus ring: top/bottom 2 px bands drawn on the image, 3:1 not guaranteed (UX-010); banner ring untested | py-1 on slide link + ring assertion in banner UX-010 test (or owner amends UX-010 to inset) | wont-fix |
-| F-04 | minor | review R-03 (+ ux low-conf) | src/config/home.ts:13-28; ShopCard.tsx:19 | banner alts "แบนเนอร์โปรโมชั่น 1577shop 1,3,4,5" and hero labels "โปรโมชั่นแนะนำ 1-3" say nothing; HomeImage.alt dead on hero/tiles | alts = promo text in each banner; hero labels = brand/campaign shown; alt only on Banner; update e2e labels | wont-fix |
-| F-05 | minor | ux U-02 (+ review low-conf) | src/components/home/ContactSection.tsx:11-32 + footer | contact data shown twice under two identical h2 "ช่องทางการติดต่อ" | rename home heading (e.g. "ติดต่อเรา", AC-003 text changes) or hide footer contact column on / | wont-fix |
-| F-06 | minor | review R-05 | src/components/home/ContactSection.tsx:19 | tel:02-000-0000 vs footer tel:020000000 | phoneHref() in footer.ts used by both; update AC-021 tests | wont-fix |
-| F-07 | minor | review R-06 | BannerCarousel.tsx:14-80, ProductCarousel.tsx:16-72, SectionError.tsx:20 | ~45 lines duplicated across carousels, already drifted | extract swiperFocus.ts + OUTLINE_PILL_CLASS | wont-fix |
-| F-08 | minor | review R-07 | src/components/home/ProductCarousel.tsx:14 | full Product objects (description HTML) serialised to the client for 31 cards — bloats once real Woo data lands | render cards on server / pass a Pick<> | wont-fix |
-| F-09 | minor | review R-08 | BannerCarousel.tsx:14; SectionError.tsx:7 | Thai region name outside strings.ts; unused default headingId | strings.bannerRegion; headingId required | wont-fix |
+| F-01 | major | ux U-01 + review R-04 | src/config/home.ts:47,52,61-62 | why-us "ส่งฟรีทั่วไทยทั่วประเทศ / ส่งฟรีทุกคำสั่งซื้อ ไม่มีค่าจัดส่ง" contradicts FAQ "overseas at actual cost"; FAQ 2 promises card/transfer/10-month instalments that do not exist yet | owner wording, e.g. "ส่งฟรีทั่วประเทศไทย / ส่งฟรีทุกคำสั่งซื้อในประเทศ"; confirm or trim FAQ 2; update WHY_US in e2e/home-info.spec.ts | pending |
+| F-02 | minor | review R-02 + ux U-03 | src/components/home/BannerCarousel.tsx:93-95,123 | banner counter uses activeIndex/banners.length: at 768+ ends at "2 จาก 4" with ถัดไป disabled | snapIndex+1 / snapGrid.length like ProductCarousel.tsx:91; e2e check "2 จาก 2" at 1280 | pending |
+| F-03 | minor | review R-01 | src/components/home/BannerCarousel.tsx:100 | banner inset focus ring: top/bottom 2 px bands drawn on the image, 3:1 not guaranteed (UX-010); banner ring untested | py-1 on slide link + ring assertion in banner UX-010 test (or owner amends UX-010 to inset) | pending |
+| F-04 | minor | review R-03 (+ ux low-conf) | src/config/home.ts:13-28; ShopCard.tsx:19 | banner alts "แบนเนอร์โปรโมชั่น 1577shop 1,3,4,5" and hero labels "โปรโมชั่นแนะนำ 1-3" say nothing; HomeImage.alt dead on hero/tiles | alts = promo text in each banner; hero labels = brand/campaign shown; alt only on Banner; update e2e labels | pending |
+| F-05 | minor | ux U-02 (+ review low-conf) | src/components/home/ContactSection.tsx:11-32 + footer | contact data shown twice under two identical h2 "ช่องทางการติดต่อ" | rename home heading (e.g. "ติดต่อเรา", AC-003 text changes) or hide footer contact column on / | pending |
+| F-06 | minor | review R-05 | src/components/home/ContactSection.tsx:19 | tel:02-000-0000 vs footer tel:020000000 | phoneHref() in footer.ts used by both; update AC-021 tests | pending |
+| F-07 | minor | review R-06 | BannerCarousel.tsx:14-80, ProductCarousel.tsx:16-72, SectionError.tsx:20 | ~45 lines duplicated across carousels, already drifted | extract swiperFocus.ts + OUTLINE_PILL_CLASS | pending |
+| F-08 | minor | review R-07 | src/components/home/ProductCarousel.tsx:14 | full Product objects (description HTML) serialised to the client for 31 cards — bloats once real Woo data lands | render cards on server / pass a Pick<> | pending |
+| F-09 | minor | review R-08 | BannerCarousel.tsx:14; SectionError.tsx:7 | Thai region name outside strings.ts; unused default headingId | strings.bannerRegion; headingId required | pending |
 
 Low-confidence notes (not rows): review 05-review.md 6, ux 07-ux-audit.md 7. qa 04-test-report.md: 32/32 PASS, 0 bugs; requirement gaps 3 (AC-022..026 not browser-verified; no AC for non-GET / huge query; server HTML hero href "/products" without slash, browser lands on /products/). shell-bar.spec.ts:25 flake not reproduced by qa (2 full + 9 repeats green).
 Security: /security-review not run (repo has no remote, skill needs origin/HEAD); fallback: pnpm audit "No known vulnerabilities", gitleaks/semgrep not installed, targeted diff grep clean (only fetch is the dev-only image script with https allow-list, redirect:"error", 15 s timeout). Guard blocked a grep containing the dot-env string again (plugin note).
 
-## landing-page task board (history)
+## Task board
 | id | status | note |
 |----|--------|------|
 | T-001 | implemented | 3b2b49a; checkpoint green; BEST_SELLER_IDS [107,102,112,101,120,105,116,109,125,103]; client.test 24 passed |
@@ -65,23 +44,6 @@ Security: /security-review not run (repo has no remote, skill needs origin/HEAD)
 | T-014 | implemented | bdd6e66; checkpoint green; home-info 9 + home-quality 4; pnpm test 168; full e2e final 260/0/3 but e2e/shell-bar.spec.ts:25 (announcement bar loop, click vs Swiper transition race) failed 2 of 5 full runs — pre-existing flake, flag for VERIFY; break check proven (FAQ plus icon) |
 | T-015 | implemented | 909add0; checkpoint green; AMEND A-01 (haiku): banner-2 removed, count 4, square asserted; pnpm test 143 |
 | T-016 | implemented | d16985b; checkpoint green; BannerCarousel.test 5, pnpm test 145; browser: 1/2/3/3 per view at 360/768/1024/1280 (box 315/354/291/370), end states + Tab reveal OK at 1280. Flag for review: ring is inset on the link padding (UX-010 says outside the card); isFullyShown duplicated from ProductCarousel; Enter/Space and 360 next/prev not browser-tested |
-
-## landing-page-redesign P-01 retro
-> Approved by the owner 2026-12-03 and written into .agent/project.md.
-
-R1 → Common commands + Stack + Constraints + UI/UX — REPLACE all operative pnpm commands with npm equivalents (`npm run dev/build/typecheck`, `npm test`, `npx vitest run`, `npx playwright test`); Package manager line now "npm (pnpm removed 2026-12-02; package-lock.json)".
-why: pnpm is not installed on the owner's machine; every command copied from the file failed as written and the whole P-01 BUILD ran translated commands (16 pnpm mentions found).
-R2 → Project conventions (test reference line) — APPEND "`renderToStaticMarkup` outside Next drops next/link's trailing slash — assert `href="/products/?"`".
-why: red test in this feature's T-012 AND the previous landing-page feature's T-005 — recurred because it never reached project.md.
-R3 → Project conventions — ADD "Stale e2e specs" bullet (shell-bar/shell-header/shell-menu/home*/design-shell/home-carousels are red until amended; never change src to satisfy a stale spec).
-why: the owner's speed-mode ruling left these specs stale; the next agent running e2e could "fix" src to match old tests.
-Also recorded in Decisions made: the 2026-12-03 speed-mode ruling and the full-width layout ruling (chat rulings do not count until written here).
-File: 151 lines / ~200 budget. Historical pnpm mentions in dated Decisions rows left as history on purpose.
-
-Plugin recommendations (not project.md; for the human to pass on):
-- pipeline: never pipe the checkpoint command through `tail`/`head` without preserving the exit code (PIPESTATUS) — a masked red checkpoint let T-012 commit with a failing test this feature.
-- pipeline/developer: document an "implement-only dispatch" mode (subagent runs no Bash; the orchestrator runs all DoD) for environments where subagent tool approvals do not surface — proved 10-20x faster here (22-306 s per task vs 18-min stalls); tasks that delete files need an orchestrator fallback (T-011).
-- Kimi port: the Model-per-call table (haiku/sonnet/opus) has no Kimi equivalent; subagent approvals may not surface in some clients until config permission rules are loaded (needs a real client restart, not /reload-by-chat).
 
 ## Previous feature (done): apply-live-design — boards below are its history
 ## apply-live-design task board (history)

@@ -1,9 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ContactSection } from "@/components/home/ContactSection";
 import { Faq } from "@/components/home/Faq";
 import { WhyUs } from "@/components/home/WhyUs";
-import { socialLinks } from "@/config/footer";
 import { faqs, usps } from "@/config/home";
 
 describe("Faq", () => {
@@ -13,7 +11,7 @@ describe("Faq", () => {
     expect(html.match(/<details/g)).toHaveLength(4);
     expect(html).not.toMatch(/<details[^>]*\sopen/);
     for (const item of faqs) {
-      expect(html).toMatch(new RegExp(`<summary[^>]*><span>${item.question.replace(/[()?]/g, "\\$&")}</span>`));
+      expect(html).toMatch(new RegExp(`<summary[^>]*><span>Q: ${item.question.replace(/[()?]/g, "\\$&")}</span>`));
     }
   });
 
@@ -34,23 +32,5 @@ describe("WhyUs", () => {
       expect(html).toContain(usp.text);
     }
     expect(html).toContain("ทำไมต้องซื้อกับเรา ?");
-  });
-});
-
-describe("ContactSection", () => {
-  const html = renderToStaticMarkup(<ContactSection />);
-
-  it("shows the company data with tel: and mailto: links", () => {
-    expect(html).toContain("บริษัท ตัวอย่าง จำกัด");
-    expect(html).toContain("123 ถนนตัวอย่าง แขวงตัวอย่าง เขตตัวอย่าง กรุงเทพมหานคร 10000");
-    expect(html).toContain('href="tel:02-000-0000"');
-    expect(html).toContain('href="mailto:contact@example.com"');
-  });
-
-  it("has one link per social entry with the footer href", () => {
-    for (const social of socialLinks) {
-      expect(html).toContain(`href="${social.href}"`);
-      expect(html).toContain(`>${social.label}</a>`);
-    }
   });
 });

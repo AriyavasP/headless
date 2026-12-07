@@ -115,7 +115,7 @@ test("AC-010: at 1280 the logo starts at the content edge and shows the logo ima
   await page.goto("/nothing/");
   const logo = page.locator("#site-logo");
   await expect(logo.getByRole("img", { name: "1577shop" })).toBeVisible();
-  const edge = await page.locator("header .container-page").evaluate((el) => {
+  const edge = await page.locator("header .container-home").evaluate((el) => {
     const s = getComputedStyle(el);
     return el.getBoundingClientRect().left + parseFloat(s.paddingLeft);
   });
@@ -129,7 +129,7 @@ test("AC-010: at 1280 order, nav link type, hover underline, icon sizes and badg
   const header = page.locator("header");
   const nav = header.locator("nav a");
   const all = await nav.all();
-  expect(all).toHaveLength(5);
+  expect(all).toHaveLength(6);
   const logo = await page.locator("#site-logo").boundingBox();
   const navBoxes = await Promise.all(all.map((a) => a.boundingBox()));
   let prev = logo!.x + logo!.width;
@@ -167,9 +167,9 @@ test("AC-010: at 1280 order, nav link type, hover underline, icon sizes and badg
   }
 });
 
-const footerHeadings = ["ช่องทางการติดต่อ", "บริการลูกค้า", "ติดตามโปรโมชั่นพิเศษ"];
+const footerHeadings = ["ช่องทางการติดต่อ", "ผ่านการรับรองโดย", "บริการลูกค้า", "1577 Infinite", "ติดตามโปรโมชั่นพิเศษ"];
 
-test("AC-012: at 1280 footer is flat, three columns, headings Prompt 600 navy, links and copyright row", async ({ page }) => {
+test("AC-012: at 1280 footer is flat, four columns, headings Prompt 600 navy, links and copyright row", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/nothing/");
   await page.evaluate(() => document.fonts.ready);
@@ -192,46 +192,60 @@ test("AC-012: at 1280 footer is flat, three columns, headings Prompt 600 navy, l
     expect(h.family, name).toMatch(/^"?Prompt/);
     boxes.push(await heading.boundingBox());
   }
-  expect(boxes[1]!.x).toBeGreaterThan(boxes[0]!.x + 100);
-  expect(boxes[2]!.x).toBeGreaterThan(boxes[1]!.x + 100);
+  // contact, service, infinite and follow are side by side; "ผ่านการรับรองโดย" sits under the contact heading
+  expect(boxes[2]!.x).toBeGreaterThan(boxes[0]!.x + 100);
+  expect(boxes[3]!.x).toBeGreaterThan(boxes[2]!.x + 100);
+  expect(boxes[4]!.x).toBeGreaterThan(boxes[3]!.x + 100);
   expect(Math.abs(boxes[0]!.y - boxes[2]!.y)).toBeLessThanOrEqual(1);
-  await expect(footer.getByRole("heading")).toHaveCount(3);
-  const link = footer.getByRole("link", { name: "การจัดส่ง", exact: true });
+  expect(Math.abs(boxes[0]!.y - boxes[4]!.y)).toBeLessThanOrEqual(1);
+  await expect(footer.getByRole("heading")).toHaveCount(5);
+  const link = footer.getByRole("link", { name: "การจัดส่งสินค้า", exact: true });
   expect(await link.evaluate((el) => ({ size: getComputedStyle(el).fontSize, color: getComputedStyle(el).color }))).toEqual({
     size: "14px",
     color: "rgb(68, 68, 68)",
   });
   await link.hover();
   await expect(link).toHaveCSS("text-decoration-line", "underline");
+  // the copyright row: a 1 px rule above the copyright and the payment logos
   const copyright = footer.locator("p", { hasText: "สงวนลิขสิทธิ์" });
   expect(
-    await copyright.evaluate((el) => {
+    await copyright.locator("..").evaluate((el) => {
       const s = getComputedStyle(el);
-      return { size: s.fontSize, width: s.borderTopWidth, color: s.borderTopColor };
+      return { width: s.borderTopWidth, color: s.borderTopColor };
     }),
-  ).toEqual({ size: "14px", width: "1px", color: "rgb(230, 232, 235)" });
+  ).toEqual({ width: "1px", color: "rgb(230, 232, 235)" });
   const all = footer.getByRole("link");
   for (const a of await all.all()) {
+    if ((await a.getAttribute("data-inline")) !== null) continue; // inside a sentence: exempt (WCAG 2.5.8)
     const box = await a.boundingBox();
     expect(box!.width).toBeGreaterThanOrEqual(24);
     expect(box!.height).toBeGreaterThanOrEqual(24);
   }
 });
 
-test("AC-013: at 360 footer is one column, groups stacked in order, 30 px apart; links 44 px high", async ({ page }) => {
+test("AC-013: at 360 footer is one column, groups stacked in order, service columns are closed accordions; links 44 px high", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/nothing/");
   const footer = page.locator("footer");
   const groups = footer.locator("section");
-  await expect(groups).toHaveCount(3);
+  await expect(groups).toHaveCount(4);
   const rects = await groups.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.x, top: r.top, bottom: r.bottom })));
-  expect(rects[1].x).toBe(rects[0].x);
-  expect(rects[2].x).toBe(rects[0].x);
-  expect(Math.abs(rects[1].top - rects[0].bottom - 30)).toBeLessThanOrEqual(1);
-  expect(Math.abs(rects[2].top - rects[1].bottom - 30)).toBeLessThanOrEqual(1);
+  for (let i = 1; i < rects.length; i++) {
+    expect(rects[i].x).toBe(rects[0].x);
+    expect(rects[i].top).toBeGreaterThanOrEqual(rects[i - 1].bottom - 1);
+  }
   const order = await footer.getByRole("heading").allTextContents();
   expect(order).toEqual(footerHeadings);
-  for (const a of await footer.locator("section a").all()) {
+  // closed: the service links are not on screen; opening shows them
+  const service = footer.getByRole("button", { name: "บริการลูกค้า" });
+  await expect(service).toHaveAttribute("aria-expanded", "false");
+  await expect(footer.getByRole("link", { name: "ติดต่อเรา", exact: true })).toBeHidden();
+  await service.click();
+  await expect(service).toHaveAttribute("aria-expanded", "true");
+  await expect(footer.getByRole("link", { name: "ติดต่อเรา", exact: true })).toBeVisible();
+  for (const a of await footer.locator("a").all()) {
+    if (!(await a.isVisible())) continue;
+    if ((await a.getAttribute("data-inline")) !== null) continue; // inside a sentence: exempt (WCAG 2.5.8)
     expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
 });

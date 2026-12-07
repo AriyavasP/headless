@@ -1,17 +1,16 @@
-import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import images from "./home-images.json";
-import { banners, categorySections, categoryTiles, faqs, usps } from "./home";
+import { categorySections, categoryTiles, faqs, heroSlides, usps } from "./home";
 
 const files = new Set(images.map((i) => i.file));
 const allImages = [
-  ...banners.map((b) => b.image),
+  ...heroSlides.map((c) => c.image),
   ...categoryTiles.map((t) => t.image),
 ];
 
 describe("home config", () => {
   it("has the expected counts", () => {
-    expect(banners.length).toBe(7);
+    expect(heroSlides).toHaveLength(7);
     expect(categoryTiles).toHaveLength(3);
     expect(categorySections).toHaveLength(3);
     expect(faqs).toHaveLength(4);
@@ -19,33 +18,11 @@ describe("home config", () => {
   });
 
   it("gives every banner a non-empty alt", () => {
-    for (const b of banners) expect(b.image.alt.trim()).not.toBe("");
-  });
-
-  it("lists the seven banners in the reference order with hrefs and alts", () => {
-    expect(banners.map((b) => b.image.file)).toEqual([
-      "hero-1.webp",
-      "hero-2.webp",
-      "banner-1.webp",
-      "banner-3.webp",
-      "banner-4.webp",
-      "hero-3.webp",
-      "banner-5.webp",
-    ]);
-    for (const b of banners) expect(b.href).toBe("/products/");
-    expect(banners.map((b) => b.image.alt)).toEqual([
-      "แบนเนอร์โปรโมชั่น 1577shop 1",
-      "แบนเนอร์โปรโมชั่น 1577shop 2",
-      "แบนเนอร์โปรโมชั่น 1577shop 3",
-      "แบนเนอร์โปรโมชั่น 1577shop 4",
-      "แบนเนอร์โปรโมชั่น 1577shop 5",
-      "แบนเนอร์โปรโมชั่น 1577shop 6",
-      "แบนเนอร์โปรโมชั่น 1577shop 7",
-    ]);
+    for (const b of heroSlides) expect(b.image.alt.trim()).not.toBe("");
   });
 
   it("keeps every banner square so it fits its box whole", () => {
-    for (const b of banners) expect(b.image.width).toBe(b.image.height);
+    for (const b of heroSlides) expect(b.image.width).toBe(b.image.height);
   });
 
   it("uses only files listed in home-images.json with positive integer sizes", () => {
@@ -68,10 +45,6 @@ describe("home config", () => {
   });
 
   it("keeps hero and banner links inside the site", () => {
-    for (const b of banners) expect(b.href.startsWith("/")).toBe(true);
-  });
-
-  it("HeroCards.tsx is gone", () => {
-    expect(existsSync("src/components/home/HeroCards.tsx")).toBe(false);
+    for (const c of heroSlides) expect(c.href.startsWith("/")).toBe(true);
   });
 });

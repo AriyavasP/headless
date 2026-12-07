@@ -46,7 +46,7 @@ describe("AC-025/AC-026 whole page", () => {
     expect(html).toMatch(/href="\/products\/?"/);
   });
 
-  it("AC-025: every product section empty still renders banners, tiles and static blocks, no product sections", async () => {
+  it("AC-025: every product section empty still renders hero, banners, tiles and static blocks, no product sections", async () => {
     client.listBestSellers.mockResolvedValue([]);
     client.listProducts.mockResolvedValue(page([]));
     const html = await render();

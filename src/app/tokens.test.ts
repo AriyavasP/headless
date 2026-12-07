@@ -66,15 +66,3 @@ describe("UX-014: token contrast (ux section 7)", () => {
     expect(contrast(token(outline![1]), WHITE)).toBeGreaterThanOrEqual(3);
   });
 });
-
-describe("shell tokens (D-1..D-4)", () => {
-  it("defines the banner radius and the nav breakpoint", () => {
-    expect(css).toMatch(/--radius-banner:\s*12px/);
-    expect(css).toMatch(/--breakpoint-nav:\s*75rem/);
-  });
-
-  it("pads anchor and focus scrolling below the sticky header", () => {
-    expect(css).toMatch(/html\s*\{[^}]*scroll-padding-top:\s*64px/);
-    expect(css).toMatch(/@media \(min-width: 75rem\)\s*\{\s*html\s*\{[^}]*scroll-padding-top:\s*70px/);
-  });
-});

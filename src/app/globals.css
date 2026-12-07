@@ -17,14 +17,18 @@
   --color-muted: #666666;
   --color-body: #444444;
   --color-link: #001633;
-  --color-sky-soft: #f1f5f9;
+  --color-sky-soft: #f0f8ff;
+  --color-ink: #111111;
+  --color-coupon: #64ccdb;
+  --color-coupon-ink: #0f2942;
+  --color-notch: #f0f4f8;
+  --color-dim: #8a9ba8;
   --radius-media: 5px;
-  --radius-banner: 12px;
-  --breakpoint-nav: 75rem;
   --radius-pill: 9999px;
   --font-sans: var(--font-body-loaded), ui-sans-serif, system-ui, sans-serif;
   --font-head: var(--font-head-loaded), ui-sans-serif, system-ui, sans-serif;
   --font-footer: var(--font-footer-loaded), ui-sans-serif, system-ui, sans-serif;
+  --font-anuphan: var(--font-anuphan-loaded), ui-sans-serif, system-ui, sans-serif;
   --text-xs: 13px;
   --text-xs--line-height: 1.6;
   --text-sm: 14px;
@@ -44,26 +48,34 @@
 }
 
 @utility container-page {
+  margin-inline: auto;
+  max-width: 1260px;
   padding-inline: 15px;
   @media (width >= 64rem) {
     padding-inline: 30px;
   }
 }
 
+/* Home and header as live: 15 px gutter, 30 px from 1200, content up to 1410 wide (1470 box). */
+@utility container-home {
+  margin-inline: auto;
+  max-width: 1470px;
+  padding-inline: 15px;
+  @media (width >= 75rem) {
+    padding-inline: 30px;
+  }
+}
+
 @layer base {
+  /* The coupon band is as wide as the window; 100vw counts a classic scrollbar, so clip the few pixels it adds. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     font-size: 15px;
     line-height: 1.714;
-  }
-
-  html {
-    scroll-padding-top: 64px;
-  }
-
-  @media (min-width: 75rem) {
-    html {
-      scroll-padding-top: 70px;
-    }
   }
 
   h1,
@@ -93,4 +105,71 @@
     animation: none !important;
     transition-duration: 0s !important;
   }
+}
+
+/* Dots under the deal carousels: a small dot, the current one ringed, as on the live page. Not clickable. */
+.deal-carousel .swiper-pagination {
+  display: flex;
+  justify-content: center;
+  margin-top: 15px;
+  flex-wrap: wrap;
+  pointer-events: none;
+}
+
+.deal-carousel .swiper-pagination-bullet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 9999px;
+}
+
+.deal-carousel .swiper-pagination-bullet::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--color-muted);
+}
+
+.deal-carousel .swiper-pagination-bullet-active {
+  border: 1px solid var(--color-navy);
+}
+
+.deal-carousel .swiper-pagination-bullet-active::before {
+  background: var(--color-navy);
+}
+
+.deal-carousel .swiper-pagination-lock {
+  display: none;
+}
+
+/* The brand-name strip: each copy of the list slides one full width to the left, so two copies loop without a jump. */
+@keyframes marquee {
+  to {
+    transform: translateX(-100%);
+  }
+}
+.marquee-track {
+  animation: marquee 17.4592s linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
+
+/* The coupon tickets and their tab are lifted off the pale band by a soft shadow, as on the live site. */
+.coupon-ticket {
+  box-shadow: 0 4px 20px -2px rgb(15 41 66 / 0.08);
+}
+.coupon-tab {
+  box-shadow: 0 2px 8px 0 rgb(15 41 66 / 0.05);
+}
+.coupon-tab-active {
+  box-shadow: 0 4px 14px 0 rgb(100 204 219 / 0.35);
 }

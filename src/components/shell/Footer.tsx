@@ -1,43 +1,36 @@
-import { FacebookIcon, LineIcon } from "@/components/icons";
-import { company, legalLinks, socialLinks } from "@/config/footer";
+import { FacebookIcon, InstagramIcon, LineIcon, TiktokIcon } from "@/components/icons";
+import { certifications, company, infiniteLinks, paymentsImage, phoneHref, serviceLinks, socialLinks } from "@/config/footer";
 import { strings } from "@/config/strings";
+import { FooterColumn } from "./FooterColumn";
+import { Newsletter } from "./Newsletter";
 
-const icons = { facebook: FacebookIcon, line: LineIcon };
+const icons = { facebook: FacebookIcon, line: LineIcon, instagram: InstagramIcon, tiktok: TiktokIcon };
 
 const linkClass = "inline-flex min-h-11 items-center text-sm text-body hover:underline lg:min-h-6";
 const headingClass = "font-footer text-md font-semibold leading-[1.4] text-navy";
+const contactLinkClass = "inline-flex min-h-11 items-center text-base text-body hover:underline lg:min-h-6";
 
 export function Footer() {
   return (
-    <footer className="bg-white">
-      <div className="container-page grid grid-cols-1 gap-[30px] pt-[65px] pb-6 md:pt-20 md:pb-[55px] lg:grid-cols-3">
-        <section>
+    <footer>
+      {/* As live: same container as the home page, columns 2.35 : 1 : 1 : 2.4 with a 50 px gap, 64 px (80 px) above the headings. */}
+      <div className="container-home grid grid-cols-1 gap-x-[50px] pt-16 lg:grid-cols-[2.35fr_1fr_1fr_2.4fr] lg:pt-20">
+        <section className="pb-6 lg:pb-0">
           <h2 className={headingClass}>{strings.footerContactHeading}</h2>
-          <p className="mt-2.5 text-sm font-semibold text-body">{company.name}</p>
-          <p className="text-sm text-body">{company.address}</p>
-          <p>
-            <a href={`tel:${company.phone.replace(/-/g, "")}`} className={linkClass}>{company.phone}</a>
+          <p className="mt-[25px] text-sm text-body">
+            {company.name}
+            <br />
+            {company.address}{" "}
+            <a data-inline href={company.mapHref} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy hover:underline">
+              {company.mapLabel}
+            </a>
           </p>
-          <p>
-            <a href={`mailto:${company.email}`} className={linkClass}>{company.email}</a>
+          <p className="mt-5">
+            <a href={phoneHref} className={contactLinkClass}>{company.phoneLabel}</a>
+            <br />
+            <a href={`mailto:${company.email}`} className={contactLinkClass}>{company.email}</a>
           </p>
-        </section>
-        <section>
-          <h2 className={headingClass}>{strings.footerServiceHeading}</h2>
-          <ul className="mt-2.5">
-            {legalLinks.map((l) => (
-              <li key={l.href}>
-                {/* plain <a>: next/link adds the trailing slash AC-013 forbids on /privacy/information */}
-                <a href={l.href} className={linkClass}>
-                  {l.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section>
-          <h2 className={headingClass}>{strings.footerFollowHeading}</h2>
-          <ul className="mt-2.5 flex gap-3">
+          <ul className="mt-5 flex gap-2.5">
             {socialLinks.map((s) => {
               const Icon = icons[s.icon];
               return (
@@ -47,18 +40,59 @@ export function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={s.label}
-                    className="flex h-11 w-11 items-center justify-center text-navy lg:h-8 lg:w-8"
+                    className="flex size-11 items-center justify-center rounded-pill border border-navy text-navy lg:size-10"
                   >
-                    <Icon className="h-6 w-6" />
+                    <Icon className="size-3.5" />
                   </a>
                 </li>
               );
             })}
           </ul>
+          <h2 className={`${headingClass} mt-8`}>{strings.footerCertifiedHeading}</h2>
+          <ul className="mt-5 flex items-center gap-[20px]">
+            {certifications.map((c) => (
+              <li key={c.href}>
+                <a href={c.href} target="_blank" rel="noopener noreferrer" aria-label={c.label} className="flex min-h-11 items-center lg:min-h-6">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- fixed small badge, as the home images */}
+                  <img src={c.image} alt="" width={c.width} height={c.height} loading="lazy" />
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
+        <FooterColumn title={strings.footerServiceHeading}>
+          <ul className="flex flex-col lg:gap-4">
+            {serviceLinks.map((l) => (
+              <li key={l.label}>
+                {/* plain <a>: next/link adds a trailing slash, the live paths have none */}
+                <a href={l.href} className={linkClass}>
+                  {l.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </FooterColumn>
+        <FooterColumn title={strings.footerInfiniteHeading}>
+          <ul className="flex flex-col lg:gap-4">
+            {infiniteLinks.map((l) => (
+              <li key={l.label}>
+                <a href={l.href} className={linkClass}>
+                  {l.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </FooterColumn>
+        <FooterColumn title={strings.footerFollowHeading}>
+          <Newsletter />
+        </FooterColumn>
       </div>
-      <div className="container-page">
-        <p className="border-t border-border pt-[15px] pb-[30px] md:pt-[17px] md:pb-8 text-sm text-body">{company.copyright}</p>
+      <div className="container-home">
+        <div className="flex flex-col items-center gap-5 border-t border-border py-5 lg:mt-20 lg:flex-row lg:justify-between lg:py-[30px]">
+          <p className="text-base text-navy">{company.copyright}</p>
+          {/* eslint-disable-next-line @next/next/no-img-element -- fixed strip of payment logos */}
+          <img src={paymentsImage.src} alt="" width={paymentsImage.width} height={paymentsImage.height} loading="lazy" className="h-auto max-w-full" />
+        </div>
       </div>
     </footer>
   );
