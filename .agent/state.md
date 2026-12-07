@@ -1,6 +1,6 @@
 feature: landing-page
-phase: TRIAGE
-gate: awaiting-pm
+phase: FIX-done (retest ok)
+gate: awaiting-gate-3
 outline: -
 part: -
 base: 8fbfccdb979b988bcd8d5bb33e26e497d6eaacba
