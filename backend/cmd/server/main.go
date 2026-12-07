@@ -10,8 +10,12 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/redis/go-redis/v9"
+
 	"headless/backend/internal/api"
+	"headless/backend/internal/cache"
 	"headless/backend/internal/config"
+	"headless/backend/internal/db"
 	"headless/backend/internal/mock"
 	"headless/backend/internal/woo"
 )
@@ -29,26 +33,68 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	var checks []api.Check
+
+	// Redis is optional and never fatal: without it (or when it goes down) the memory cache serves.
+	var store cache.Store = cache.NewMemory(cfg.MaxCacheKeys)
+	if cfg.RedisURL != "" {
+		opts, err := redis.ParseURL(cfg.RedisURL)
+		if err != nil {
+			return errors.New("REDIS_URL is not a valid redis:// URL")
+		}
+		opts.DialTimeout = 300 * time.Millisecond // fail fast: the memory cache covers for Redis
+		opts.MaxRetries = 0
+		rdb := redis.NewClient(opts)
+		defer rdb.Close()
+		// the key prefix includes the upstream so switching between mock, local and production never serves the wrong data
+		upstreamID := cfg.WooBaseURL
+		if upstreamID == "" {
+			upstreamID = "mock"
+		}
+		shared := cache.NewRedis(rdb, "rea:cache:"+upstreamID+":", log)
+		if err := shared.Ping(ctx); err != nil {
+			log.Warn("redis unreachable at startup, continuing; it is retried on every request", "err", err)
+		}
+		store = cache.Tiered{L1: store, L2: shared}
+		checks = append(checks, api.Check{Name: "redis", Fn: shared.Ping})
+	} else {
+		log.Info("REDIS_URL is empty, caching in memory only")
+	}
+
+	// Postgres holds our own data. If it is configured it must work, so failures here are fatal.
+	if cfg.DatabaseURL != "" {
+		pool, err := db.Open(ctx, cfg.DatabaseURL)
+		if err != nil {
+			return err
+		}
+		defer pool.Close()
+		if err := db.Migrate(ctx, pool, log); err != nil {
+			return err
+		}
+		checks = append(checks, api.Check{Name: "postgres", Critical: true, Fn: pool.Ping})
+	} else {
+		log.Info("DATABASE_URL is empty, running without a database")
+	}
 
 	var up api.Fetcher
 	if cfg.WooBaseURL == "" {
 		log.Info("WOOCOMMERCE_BASE_URL is empty, serving mock data")
-		up = mock.NewUpstream(cfg)
+		up = mock.NewUpstream(cfg, store)
 	} else {
 		log.Info("proxying WooCommerce", "upstream", cfg.WooBaseURL)
-		up = woo.New(cfg, nil)
+		up = woo.New(cfg, nil, store)
 	}
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           api.New(up, cfg.APIKey, log).Routes(),
+		Handler:           api.New(up, cfg.APIKey, log).WithChecks(checks...).Routes(),
 		ReadHeaderTimeout: 5 * time.Second,
 		WriteTimeout:      cfg.Timeout + 5*time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	go func() {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)

@@ -27,6 +27,21 @@ type Server struct {
 	up     Fetcher
 	apiKey string
 	log    *slog.Logger
+	checks []Check
+}
+
+// Check is a dependency probe for /readyz. A failing critical check makes the service
+// not ready; a failing non-critical one is reported as degraded and still serves traffic.
+type Check struct {
+	Name     string
+	Critical bool
+	Fn       func(ctx context.Context) error
+}
+
+// WithChecks registers dependency probes for /readyz.
+func (s *Server) WithChecks(c ...Check) *Server {
+	s.checks = append(s.checks, c...)
+	return s
 }
 
 func New(up Fetcher, apiKey string, log *slog.Logger) *Server {
@@ -50,6 +65,7 @@ var (
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
+	mux.HandleFunc("GET /readyz", s.readyz)
 	mux.HandleFunc("GET /api/products", s.listProducts)
 	mux.HandleFunc("GET /api/products/{slug}", s.getProduct)
 	mux.HandleFunc("GET /api/best-sellers", s.bestSellers)
@@ -81,7 +97,7 @@ func (s *Server) accessLog(next http.Handler) http.Handler {
 		sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
 		start := time.Now()
 		next.ServeHTTP(sw, r)
-		if r.URL.Path != "/healthz" {
+		if r.URL.Path != "/healthz" && r.URL.Path != "/readyz" {
 			s.log.Info("request", "id", id, "method", r.Method, "path", r.URL.Path, "query", r.URL.RawQuery,
 				"status", sw.status, "ms", time.Since(start).Milliseconds())
 		}
@@ -90,7 +106,7 @@ func (s *Server) accessLog(next http.Handler) http.Handler {
 
 func (s *Server) auth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if s.apiKey != "" && r.URL.Path != "/healthz" {
+		if s.apiKey != "" && r.URL.Path != "/healthz" && r.URL.Path != "/readyz" {
 			got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 			if subtle.ConstantTimeCompare([]byte(got), []byte(s.apiKey)) != 1 {
 				writeError(w, http.StatusUnauthorized, "unauthorized")
@@ -99,6 +115,30 @@ func (s *Server) auth(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// readyz reports dependency health without leaking error details.
+func (s *Server) readyz(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	status, ready := map[string]string{}, true
+	for _, c := range s.checks {
+		if err := c.Fn(ctx); err != nil {
+			s.log.Warn("readiness check failed", "check", c.Name, "err", err)
+			if c.Critical {
+				status[c.Name], ready = "down", false
+			} else {
+				status[c.Name] = "degraded"
+			}
+			continue
+		}
+		status[c.Name] = "ok"
+	}
+	code := http.StatusOK
+	if !ready {
+		code = http.StatusServiceUnavailable
+	}
+	writeJSON(w, code, status)
 }
 
 // GET /api/products?category=<slug>&brand=<slug>&page=1&per_page=12&orderby=date&order=desc

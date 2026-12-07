@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"headless/backend/internal/cache"
 	"headless/backend/internal/config"
 	"headless/backend/internal/woo"
 )
@@ -67,10 +68,10 @@ type mockShop struct {
 	bestSellers []int
 }
 
-func NewUpstream(cfg config.Config) *woo.Upstream {
+func NewUpstream(cfg config.Config, store cache.Store) *woo.Upstream {
 	shop := loadMockShop()
 	cfg.WooBaseURL = "http://mock.invalid"
-	return woo.New(cfg, handlerTransport{shop})
+	return woo.New(cfg, handlerTransport{shop}, store)
 }
 
 func loadMockShop() *mockShop {

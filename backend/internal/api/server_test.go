@@ -1,7 +1,9 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -42,7 +44,7 @@ func newTestServer(t *testing.T, apiKey string) *httptest.Server {
 	t.Helper()
 	cfg := config.Config{WooBaseURL: fakeWoo(t).URL, CacheTTL: time.Minute, StaleTTL: time.Hour, Timeout: 2 * time.Second, MaxCacheKeys: 100}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	api := httptest.NewServer(New(woo.New(cfg, nil), apiKey, log).Routes())
+	api := httptest.NewServer(New(woo.New(cfg, nil, nil), apiKey, log).Routes())
 	t.Cleanup(api.Close)
 	return api
 }
@@ -123,10 +125,32 @@ func TestUpstreamFailureIs502(t *testing.T) {
 	}))
 	defer srv.Close()
 	cfg := config.Config{WooBaseURL: srv.URL, CacheTTL: time.Minute, StaleTTL: time.Hour, Timeout: 2 * time.Second, MaxCacheKeys: 10}
-	api := httptest.NewServer(New(woo.New(cfg, nil), "", slog.New(slog.NewTextHandler(io.Discard, nil))).Routes())
+	api := httptest.NewServer(New(woo.New(cfg, nil, nil), "", slog.New(slog.NewTextHandler(io.Discard, nil))).Routes())
 	defer api.Close()
 	if code, body := get(t, api.URL+"/api/products", ""); code != 502 || strings.Contains(string(body), "boom") {
 		t.Errorf("got %d %s", code, body)
+	}
+}
+
+func TestReadyz(t *testing.T) {
+	down := func(context.Context) error { return errors.New("connection refused to 10.0.0.5") }
+	up := func(context.Context) error { return nil }
+	serve := func(checks ...Check) *httptest.Server {
+		log := slog.New(slog.NewTextHandler(io.Discard, nil))
+		srv := httptest.NewServer(New(nil, "secret", log).WithChecks(checks...).Routes())
+		t.Cleanup(srv.Close)
+		return srv
+	}
+
+	if code, body := get(t, serve(Check{"redis", false, up}, Check{"postgres", true, up}).URL+"/readyz", ""); code != 200 || !strings.Contains(string(body), `"postgres":"ok"`) {
+		t.Errorf("all up: %d %s", code, body) // also proves /readyz needs no API key
+	}
+	if code, body := get(t, serve(Check{"redis", false, down}).URL+"/readyz", ""); code != 200 || !strings.Contains(string(body), "degraded") {
+		t.Errorf("redis down should only degrade: %d %s", code, body)
+	}
+	code, body := get(t, serve(Check{"postgres", true, down}).URL+"/readyz", "")
+	if code != 503 || strings.Contains(string(body), "10.0.0.5") {
+		t.Errorf("postgres down should be 503 without leaking details: %d %s", code, body)
 	}
 }
 

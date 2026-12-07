@@ -15,6 +15,8 @@ type Config struct {
 	StaleTTL     time.Duration // how long an expired response may still be served when upstream fails
 	Timeout      time.Duration // per upstream request
 	APIKey       string        // optional bearer token required from callers
+	RedisURL     string        // optional, shared cache; empty means memory only
+	DatabaseURL  string        // optional, Postgres for our own data; empty means no database
 	MaxCacheKeys int
 }
 
@@ -23,6 +25,8 @@ func Load() (Config, error) {
 		Addr:         ":" + getenv("PORT", "8080"),
 		WooBaseURL:   strings.TrimRight(os.Getenv("WOOCOMMERCE_BASE_URL"), "/"),
 		APIKey:       os.Getenv("BACKEND_API_KEY"),
+		RedisURL:     os.Getenv("REDIS_URL"),
+		DatabaseURL:  os.Getenv("DATABASE_URL"),
 		MaxCacheKeys: 1000,
 	}
 	var err error

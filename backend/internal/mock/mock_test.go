@@ -20,7 +20,7 @@ func newMockAPI(t *testing.T) *httptest.Server {
 	t.Helper()
 	cfg := config.Config{CacheTTL: time.Minute, StaleTTL: time.Hour, Timeout: 5 * time.Second, MaxCacheKeys: 100}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(api.New(mock.NewUpstream(cfg), "", log).Routes())
+	srv := httptest.NewServer(api.New(mock.NewUpstream(cfg, nil), "", log).Routes())
 	t.Cleanup(srv.Close)
 	return srv
 }

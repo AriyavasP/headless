@@ -28,13 +28,16 @@ Next.js เรียก `http://localhost:8080` เป็นค่าเริ�
 | `CACHE_TTL` | `60s` | ระยะเวลาที่ cache ถือว่าสด |
 | `CACHE_STALE_TTL` | `10m` | ถ้า WordPress ล่ม ยังตอบ cache เก่าได้อีกเท่านี้ |
 | `UPSTREAM_TIMEOUT` | `8s` | timeout ต่อ request ไป WordPress |
-| `BACKEND_API_KEY` | ว่าง | ถ้าตั้ง ต้องส่ง `Authorization: Bearer <key>` (ยกเว้น `/healthz`) |
+| `BACKEND_API_KEY` | ว่าง | ถ้าตั้ง ต้องส่ง `Authorization: Bearer <key>` (ยกเว้น `/healthz` และ `/readyz`) |
+| `REDIS_URL` | ว่าง | ถ้าตั้ง ใช้ Redis เป็น cache กลางต่อจาก cache ในหน่วยความจำ ล่มแล้วข้ามไปใช้หน่วยความจำ (ไม่ทำให้ request ช้าหรือพัง) |
+| `DATABASE_URL` | ว่าง | ถ้าตั้ง เชื่อม Postgres และรัน migration ตอนเริ่ม ต่อไม่ได้ = ไม่เริ่ม |
 
 ## Endpoints
 
 | Path | ผลลัพธ์ |
 | --- | --- |
-| `GET /healthz` | `ok` |
+| `GET /healthz` | `ok` (liveness) |
+| `GET /readyz` | สถานะ `redis` และ `postgres` Postgres ล่ม = 503, Redis ล่ม = 200 พร้อม `degraded` |
 | `GET /api/products?category=&brand=&page=&per_page=&orderby=&order=` | `{items, total, totalPages}` (category และ brand เป็น slug) |
 | `GET /api/products/{slug}` | สินค้า 1 ชิ้น หรือ 404 |
 | `GET /api/best-sellers?limit=` | `{items, total, totalPages}` เรียงตามความนิยม |
@@ -42,6 +45,12 @@ Next.js เรียก `http://localhost:8080` เป็นค่าเริ�
 | `GET /api/categories/{slug}` | หมวดหมู่เดียว หรือ 404 |
 
 `items` เป็น JSON ของ Store API แบบเดิม ไม่แปลงรูป ให้ `src/lib/woocommerce/mappers.ts` ฝั่ง Next.js จัดการต่อ
+
+## Redis และ Postgres
+
+- **cache** (`internal/cache`): memory เป็นชั้นแรก Redis เป็นชั้นที่สอง key ขึ้นต้นด้วย `rea:cache:<upstream>:` เพื่อไม่ให้ข้อมูล mock, local และ production ปนกัน ถ้า Redis error จะข้ามไป 10 วินาทีก่อนลองใหม่
+- **migration** (`internal/db/migrations/NNNN_ชื่อ.sql`): ฝังในไบนารี รันตามลำดับ ครั้งละ 1 transaction และใช้ advisory lock กันหลาย instance รันซ้อนกัน บันทึกใน `rea_schema_migrations`
+- ตาราง `rea_identities` (migration 0001) เก็บแค่ `provider`, `subject`, `wp_user_id` ไม่ก๊อปข้อมูลลูกค้าจาก WooCommerce
 
 ## พฤติกรรม
 

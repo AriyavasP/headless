@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"headless/backend/internal/cache"
 	"headless/backend/internal/config"
 )
 
@@ -25,7 +26,7 @@ func TestCacheAndStaleOnError(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	u := New(config.Config{WooBaseURL: srv.URL, CacheTTL: time.Minute, StaleTTL: time.Hour, Timeout: 2 * time.Second, MaxCacheKeys: 10}, nil)
+	u := New(config.Config{WooBaseURL: srv.URL, CacheTTL: time.Minute, StaleTTL: time.Hour, Timeout: 2 * time.Second, MaxCacheKeys: 10}, nil, nil)
 	now := time.Now()
 	u.now = func() time.Time { return now }
 	ctx := t.Context()
@@ -53,13 +54,14 @@ func TestCacheAndStaleOnError(t *testing.T) {
 func TestCacheStaysBounded(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`[]`)) }))
 	defer srv.Close()
-	u := New(config.Config{WooBaseURL: srv.URL, CacheTTL: time.Minute, StaleTTL: time.Hour, Timeout: 2 * time.Second, MaxCacheKeys: 5}, nil)
+	mem := cache.NewMemory(5)
+	u := New(config.Config{WooBaseURL: srv.URL, CacheTTL: time.Minute, StaleTTL: time.Hour, Timeout: 2 * time.Second}, nil, mem)
 	for i := range 20 {
 		if _, err := u.Get(t.Context(), "/p"+string(rune('a'+i)), nil); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if n := len(u.cache); n > 5 {
+	if n := mem.Len(); n > 5 {
 		t.Fatalf("cache grew to %d keys, limit 5", n)
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"headless/backend/internal/cache"
 	"headless/backend/internal/config"
 )
 
@@ -25,12 +26,6 @@ type Result struct {
 	TotalPages int
 }
 
-type entry struct {
-	res     Result
-	fresh   time.Time // serve without refetching until here
-	expires time.Time // serve only as a fallback until here
-}
-
 type call struct {
 	wg  sync.WaitGroup
 	res Result
@@ -42,23 +37,24 @@ type Upstream struct {
 	hc       *http.Client
 	ttl      time.Duration
 	stale    time.Duration
-	maxKeys  int
-	mu       sync.Mutex
-	cache    map[string]entry
+	store    cache.Store
+	mu       sync.Mutex // guards inflight
 	inflight map[string]*call
 	now      func() time.Time
 }
 
 // New builds an Upstream for cfg.WooBaseURL. A non-nil rt replaces the network transport
-// (the mock uses this to serve the Store API in-process).
-func New(cfg config.Config, rt http.RoundTripper) *Upstream {
+// (the mock uses this to serve the Store API in-process). A nil store means an in-memory one.
+func New(cfg config.Config, rt http.RoundTripper, store cache.Store) *Upstream {
+	if store == nil {
+		store = cache.NewMemory(cfg.MaxCacheKeys)
+	}
 	return &Upstream{
 		base:     cfg.WooBaseURL,
 		hc:       &http.Client{Timeout: cfg.Timeout, Transport: rt},
 		ttl:      cfg.CacheTTL,
 		stale:    cfg.StaleTTL,
-		maxKeys:  cfg.MaxCacheKeys,
-		cache:    map[string]entry{},
+		store:    store,
 		inflight: map[string]*call{},
 		now:      time.Now,
 	}
@@ -68,11 +64,11 @@ func New(cfg config.Config, rt http.RoundTripper) *Upstream {
 func (u *Upstream) Get(ctx context.Context, path string, q url.Values) (Result, error) {
 	key := path + "?" + q.Encode() // Encode sorts keys, so equal queries share a key
 
-	u.mu.Lock()
-	if e, ok := u.cache[key]; ok && u.now().Before(e.fresh) {
-		u.mu.Unlock()
-		return e.res, nil
+	if e, ok := u.store.Get(ctx, key); ok && u.now().Before(e.Fresh) {
+		return Result{Body: e.Body, Total: e.Total, TotalPages: e.TotalPages}, nil
 	}
+
+	u.mu.Lock()
 	if c, ok := u.inflight[key]; ok {
 		u.mu.Unlock()
 		c.wg.Wait()
@@ -95,30 +91,17 @@ func (u *Upstream) Get(ctx context.Context, path string, q url.Values) (Result, 
 
 func (u *Upstream) fetch(ctx context.Context, key, path string, q url.Values) (Result, error) {
 	res, err := u.request(ctx, path, q)
-
-	u.mu.Lock()
-	defer u.mu.Unlock()
 	now := u.now()
 	if err != nil {
-		if e, ok := u.cache[key]; ok && now.Before(e.expires) {
-			return e.res, nil // stale beats an error page
+		if e, ok := u.store.Get(ctx, key); ok && now.Before(e.Expires) {
+			return Result{Body: e.Body, Total: e.Total, TotalPages: e.TotalPages}, nil // stale beats an error page
 		}
 		return Result{}, err
 	}
-	if len(u.cache) >= u.maxKeys {
-		for k, e := range u.cache { // drop expired entries, then anything, to stay bounded
-			if now.After(e.expires) {
-				delete(u.cache, k)
-			}
-		}
-		for k := range u.cache {
-			if len(u.cache) < u.maxKeys {
-				break
-			}
-			delete(u.cache, k)
-		}
-	}
-	u.cache[key] = entry{res: res, fresh: now.Add(u.ttl), expires: now.Add(u.ttl + u.stale)}
+	u.store.Set(ctx, key, cache.Entry{
+		Body: res.Body, Total: res.Total, TotalPages: res.TotalPages,
+		Fresh: now.Add(u.ttl), Expires: now.Add(u.ttl + u.stale),
+	})
 	return res, nil
 }
 
