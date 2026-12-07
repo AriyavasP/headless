@@ -1,13 +1,13 @@
-feature: landing-page-redesign/p01-shell-hero
-phase: BUILD (complete — all tasks done or waived)
-gate: awaiting-pm
+feature: landing-page-redesign/p02-product-sections
+phase: UX
+gate: open
 outline: docs/features/landing-page-redesign/00-outline.md
-part: P-01
-base: 69ce0fa5e86f19c996e53e5a44bcfa88e8d13771
-current_task: - (BUILD finished 2026-12-03 at 8d62619; owner visual check next, then ship/extras decision)
+part: P-02
+base: -
+current_task: - (sa SPEC done — 01-requirements.md + 02-design.md written, 29 ACs, UI: yes; ux DESIGN call hung and was stopped by owner before writing anything — retry when the owner says go)
 checkpoint: npm run typecheck && npm run build   (pnpm not installed; package-lock.json in use — 03-tasks.md says pnpm, translate: npx vitest run / npx playwright test)
-branch: feat/landing-page (from main, which merged feat/match-live-site)
-note: BUILD COMPLETE 2026-12-03 under the owner's speed-mode ruling (see below) — 11 commits 91745c3..8d62619, final full check green (npm test, qa unit config, typecheck+build). Next: owner eyeballs the UI on localhost:3000, then decides ship / fix list / whether to amend the now-stale e2e specs. OWNER RULING 2026-12-03 — speed mode for the rest of P-01: implement per 03-tasks "Exact change" only; NO e2e authoring or Playwright runs (owner verifies UI visually); DoD per task = targeted vitest + npm run typecheck && npm run build. T-013/T-014/T-015 (new e2e specs) SKIPPED; T-016 done (2 edits); T-017 reduced to unit+build green. Consequence accepted by owner: existing e2e specs asserting old UI (shell-bar, shell-header, shell-menu, home*, design-shell, home-carousels) are STALE/RED until amended later. VERIFY reduced to owner visual check (+ optional review). Uncommitted on purpose: pnpm-lock deletion + package-lock.json, .agent/*, old feature's 05/07 artifacts, .claude/, docs/example/. OWNER RULING 2026-12-03 (coupon request): coupon block stays in P-03 per outline order (not pulled forward); scope amended — 3 reference cards + rules modal, เก็บ inert; recorded in outline section 5. P-01 gate still awaiting owner visual check.
+branch: main (feat/landing-page merged at ff1384f, HEAD 6362539, tree clean)
+note: P-01 SHIPPED 2026-12-03 at GATE 3 — owner visual check on localhost:3000 passed, no fix list, optional tech-lead-review declined. BUILD was 11 commits 91745c3..8d62619 under the owner's speed-mode ruling (implement-only per 03-tasks "Exact change", no e2e authoring/Playwright; T-013/14/15 skipped, T-017 reduced to unit+build green; final full check green: npm test, qa unit, typecheck+build). Stale e2e specs (shell-bar, shell-header, shell-menu, home*, design-shell, home-carousels) remain red against the new shell — deferral recorded in outline section 5 and project.md "Stale e2e specs"; never change src to satisfy them. Prior ruling (coupon): block stays in P-03, 3 reference cards + rules modal, เก็บ inert (outline section 5). Next: owner decides whether to start P-02 (product-sections) per outline order.
 
 ## Task board
 | id | status | note |
