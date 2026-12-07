@@ -1,0 +1,62 @@
+// Server-only: talks to the Go backend (backend/), which fronts the WooCommerce Store API.
+import type { WooClient } from "./client";
+import { mapCategory, mapProduct } from "./mappers";
+import { WooError, type StoreApiCategory, type StoreApiProduct } from "./types";
+
+interface Page {
+  items: StoreApiProduct[];
+  total: number;
+  totalPages: number;
+}
+
+export function createBackendClient(baseUrl: string, apiKey?: string): WooClient {
+  const base = baseUrl.replace(/\/+$/, "");
+
+  async function request<T>(path: string, params: Record<string, string | number | undefined> = {}): Promise<T | null> {
+    const url = new URL(base + path);
+    for (const [k, v] of Object.entries(params)) if (v !== undefined) url.searchParams.set(k, String(v));
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : undefined,
+        next: { revalidate: 60 },
+      });
+    } catch (e) {
+      throw new WooError(`backend unreachable: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    if (res.status === 404) return null;
+    if (!res.ok) throw new WooError(`backend responded ${res.status}`);
+    return (await res.json()) as T;
+  }
+
+  async function page(path: string, params: Record<string, string | number | undefined>) {
+    const data = await request<Page>(path, params);
+    if (!data) throw new WooError("backend returned no page");
+    return {
+      products: data.items.map(mapProduct),
+      total: data.total,
+      totalPages: data.totalPages,
+    };
+  }
+
+  return {
+    listProducts: ({ categorySlug, brandSlug, page: p, perPage }) =>
+      page("/api/products", { category: categorySlug, brand: brandSlug, page: p, per_page: perPage }),
+    async getProductBySlug(slug) {
+      const raw = await request<StoreApiProduct>(`/api/products/${encodeURIComponent(slug)}`);
+      return raw ? mapProduct(raw) : null;
+    },
+    async getCategoryBySlug(slug) {
+      const raw = await request<StoreApiCategory>(`/api/categories/${encodeURIComponent(slug)}`);
+      return raw ? mapCategory(raw) : null;
+    },
+    async listCategories() {
+      const raw = await request<StoreApiCategory[]>("/api/categories");
+      return (raw ?? []).map(mapCategory);
+    },
+    async listBestSellers(limit) {
+      const data = await page("/api/best-sellers", { limit });
+      return data.products;
+    },
+  };
+}
