@@ -10,9 +10,9 @@ Browser -> Next.js (server) -> backend (Go) -> WordPress /wp-json/wc/store/v1
 
 ```bash
 cd backend
-go run .                                              # mock data ในตัว
-WOOCOMMERCE_BASE_URL=http://localhost:8081 go run .   # WordPress ในเครื่อง (docker ใน ../wordpress)
-WOOCOMMERCE_BASE_URL=https://www.1577shop.co.th go run .  # production (อ่านอย่างเดียว)
+go run ./cmd/server                                              # mock data ในตัว
+WOOCOMMERCE_BASE_URL=http://localhost:8081 go run ./cmd/server   # WordPress ในเครื่อง (docker ใน ../wordpress)
+WOOCOMMERCE_BASE_URL=https://www.1577shop.co.th go run ./cmd/server  # production (อ่านอย่างเดียว)
 ```
 
 ถ้าไม่ตั้ง `WOOCOMMERCE_BASE_URL` backend จะตอบด้วย mock data ที่ฝังอยู่ใน `mock/*.json` โดยจำลอง Store API ในโปรเซสเดียวกัน ชั้น handler, cache และ envelope ทำงานเหมือนของจริงทุกอย่าง

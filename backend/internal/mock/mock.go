@@ -1,4 +1,5 @@
-package main
+// Package mock serves an in-process fake of the WooCommerce Store API from embedded fixtures.
+package mock
 
 import (
 	"embed"
@@ -9,13 +10,16 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"headless/backend/internal/config"
+	"headless/backend/internal/woo"
 )
 
 // Mock mode: when WOOCOMMERCE_BASE_URL is empty the backend serves an in-process fake of the
 // WooCommerce Store API from the embedded fixtures. Everything above it (slug resolution,
 // caching, envelopes, auth) runs exactly as it does against a real shop.
 
-//go:embed mock/*.json
+//go:embed data/*.json
 var mockFS embed.FS
 
 const (
@@ -63,17 +67,15 @@ type mockShop struct {
 	bestSellers []int
 }
 
-func newMockUpstream(cfg Config) *Upstream {
+func NewUpstream(cfg config.Config) *woo.Upstream {
 	shop := loadMockShop()
-	u := NewUpstream(cfg)
-	u.base = "http://mock.invalid"
-	u.hc = &http.Client{Transport: handlerTransport{shop}}
-	return u
+	cfg.WooBaseURL = "http://mock.invalid"
+	return woo.New(cfg, handlerTransport{shop})
 }
 
 func loadMockShop() *mockShop {
 	read := func(name string) []byte {
-		b, err := mockFS.ReadFile("mock/" + name)
+		b, err := mockFS.ReadFile("data/" + name)
 		if err != nil {
 			panic(err)
 		}
@@ -110,7 +112,7 @@ func (t handlerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 }
 
 func (s *mockShop) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	path := strings.TrimPrefix(r.URL.Path, storeAPI)
+	path := strings.TrimPrefix(r.URL.Path, woo.StoreAPI)
 	q := r.URL.Query()
 	switch path {
 	case "/products/categories":

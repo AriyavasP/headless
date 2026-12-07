@@ -1,25 +1,36 @@
-package main
+// Package api is the HTTP surface of the backend.
+package api
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"log"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
+
+	"headless/backend/internal/woo"
 )
 
 // Fetcher is what the handlers need from the upstream.
 type Fetcher interface {
-	Get(ctx context.Context, path string, q url.Values) (result, error)
+	Get(ctx context.Context, path string, q url.Values) (woo.Result, error)
 }
 
 type Server struct {
 	up     Fetcher
 	apiKey string
+	log    *slog.Logger
+}
+
+func New(up Fetcher, apiKey string, log *slog.Logger) *Server {
+	return &Server{up: up, apiKey: apiKey, log: log}
 }
 
 type taxonomy struct {
@@ -31,6 +42,11 @@ var allowedOrderBy = map[string]bool{
 	"date": true, "price": true, "popularity": true, "rating": true, "title": true, "menu_order": true,
 }
 
+var (
+	errNotFound   = errors.New("not found")
+	categoryQuery = url.Values{"per_page": {"100"}}
+)
+
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
@@ -39,7 +55,37 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/best-sellers", s.bestSellers)
 	mux.HandleFunc("GET /api/categories", s.listCategories)
 	mux.HandleFunc("GET /api/categories/{slug}", s.getCategory)
-	return s.auth(mux)
+	return s.accessLog(s.auth(mux))
+}
+
+type statusWriter struct {
+	http.ResponseWriter
+	status int
+}
+
+func (w *statusWriter) WriteHeader(code int) {
+	w.status = code
+	w.ResponseWriter.WriteHeader(code)
+}
+
+// accessLog tags every request with an id (taken from X-Request-Id or generated) and logs it.
+func (s *Server) accessLog(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id := r.Header.Get("X-Request-Id")
+		if id == "" {
+			b := make([]byte, 8)
+			rand.Read(b)
+			id = hex.EncodeToString(b)
+		}
+		w.Header().Set("X-Request-Id", id)
+		sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
+		start := time.Now()
+		next.ServeHTTP(sw, r)
+		if r.URL.Path != "/healthz" {
+			s.log.Info("request", "id", id, "method", r.Method, "path", r.URL.Path, "query", r.URL.RawQuery,
+				"status", sw.status, "ms", time.Since(start).Milliseconds())
+		}
+	})
 }
 
 func (s *Server) auth(next http.Handler) http.Handler {
@@ -76,11 +122,11 @@ func (s *Server) listProducts(w http.ResponseWriter, r *http.Request) {
 		}
 		t, err := s.findBySlug(r.Context(), path, slug)
 		if errors.Is(err, errNotFound) {
-			writePage(w, result{Body: []byte("[]")}) // unknown category or brand: empty listing
+			writePage(w, woo.Result{Body: []byte("[]")}) // unknown category or brand: empty listing
 			return
 		}
 		if err != nil {
-			writeUpstreamError(w, err)
+			s.upstreamError(w, err)
 			return
 		}
 		q.Set(param, strconv.Itoa(t.ID))
@@ -100,12 +146,12 @@ func (s *Server) getProduct(w http.ResponseWriter, r *http.Request) {
 	q := url.Values{"slug": {r.PathValue("slug")}, "per_page": {"1"}}
 	res, err := s.up.Get(r.Context(), "/products", q)
 	if err != nil {
-		writeUpstreamError(w, err)
+		s.upstreamError(w, err)
 		return
 	}
 	var items []json.RawMessage
 	if err := json.Unmarshal(res.Body, &items); err != nil {
-		writeUpstreamError(w, err)
+		s.upstreamError(w, err)
 		return
 	}
 	if len(items) == 0 {
@@ -118,7 +164,7 @@ func (s *Server) getProduct(w http.ResponseWriter, r *http.Request) {
 func (s *Server) listCategories(w http.ResponseWriter, r *http.Request) {
 	res, err := s.up.Get(r.Context(), "/products/categories", categoryQuery)
 	if err != nil {
-		writeUpstreamError(w, err)
+		s.upstreamError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, res.Body)
@@ -127,12 +173,12 @@ func (s *Server) listCategories(w http.ResponseWriter, r *http.Request) {
 func (s *Server) getCategory(w http.ResponseWriter, r *http.Request) {
 	res, err := s.up.Get(r.Context(), "/products/categories", categoryQuery)
 	if err != nil {
-		writeUpstreamError(w, err)
+		s.upstreamError(w, err)
 		return
 	}
 	var items []json.RawMessage
 	if err := json.Unmarshal(res.Body, &items); err != nil {
-		writeUpstreamError(w, err)
+		s.upstreamError(w, err)
 		return
 	}
 	slug := r.PathValue("slug")
@@ -145,10 +191,6 @@ func (s *Server) getCategory(w http.ResponseWriter, r *http.Request) {
 	}
 	writeError(w, http.StatusNotFound, "category not found")
 }
-
-var categoryQuery = url.Values{"per_page": {"100"}}
-
-var errNotFound = errors.New("not found")
 
 func (s *Server) findBySlug(ctx context.Context, path, slug string) (taxonomy, error) {
 	res, err := s.up.Get(ctx, path, categoryQuery)
@@ -171,13 +213,18 @@ func (s *Server) findBySlug(ctx context.Context, path, slug string) (taxonomy, e
 func (s *Server) page(w http.ResponseWriter, r *http.Request, path string, q url.Values) {
 	res, err := s.up.Get(r.Context(), path, q)
 	if err != nil {
-		writeUpstreamError(w, err)
+		s.upstreamError(w, err)
 		return
 	}
 	writePage(w, res)
 }
 
-func writePage(w http.ResponseWriter, res result) {
+func (s *Server) upstreamError(w http.ResponseWriter, err error) {
+	s.log.Error("upstream failure", "err", err)
+	writeError(w, http.StatusBadGateway, "upstream failure")
+}
+
+func writePage(w http.ResponseWriter, res woo.Result) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"items":      json.RawMessage(res.Body),
 		"total":      res.Total,
@@ -202,17 +249,10 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	case json.RawMessage:
 		w.Write(b)
 	default:
-		if err := json.NewEncoder(w).Encode(v); err != nil {
-			log.Printf("encode: %v", err)
-		}
+		json.NewEncoder(w).Encode(v)
 	}
 }
 
 func writeError(w http.ResponseWriter, status int, msg string) {
 	writeJSON(w, status, map[string]string{"error": msg})
-}
-
-func writeUpstreamError(w http.ResponseWriter, err error) {
-	log.Printf("upstream error: %v", err)
-	writeError(w, http.StatusBadGateway, "upstream failure")
 }

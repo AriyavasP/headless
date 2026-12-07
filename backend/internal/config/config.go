@@ -1,4 +1,5 @@
-package main
+// Package config reads the service configuration from the environment.
+package config
 
 import (
 	"fmt"
@@ -7,7 +8,6 @@ import (
 	"time"
 )
 
-// Config is read from the environment once at startup.
 type Config struct {
 	Addr         string        // listen address, from PORT
 	WooBaseURL   string        // WordPress site root, e.g. http://localhost:8081; empty means mock data
@@ -18,7 +18,7 @@ type Config struct {
 	MaxCacheKeys int
 }
 
-func loadConfig() (Config, error) {
+func Load() (Config, error) {
 	c := Config{
 		Addr:         ":" + getenv("PORT", "8080"),
 		WooBaseURL:   strings.TrimRight(os.Getenv("WOOCOMMERCE_BASE_URL"), "/"),
@@ -26,13 +26,13 @@ func loadConfig() (Config, error) {
 		MaxCacheKeys: 1000,
 	}
 	var err error
-	if c.CacheTTL, err = getduration("CACHE_TTL", 60*time.Second); err != nil {
+	if c.CacheTTL, err = duration("CACHE_TTL", 60*time.Second); err != nil {
 		return c, err
 	}
-	if c.StaleTTL, err = getduration("CACHE_STALE_TTL", 10*time.Minute); err != nil {
+	if c.StaleTTL, err = duration("CACHE_STALE_TTL", 10*time.Minute); err != nil {
 		return c, err
 	}
-	if c.Timeout, err = getduration("UPSTREAM_TIMEOUT", 8*time.Second); err != nil {
+	if c.Timeout, err = duration("UPSTREAM_TIMEOUT", 8*time.Second); err != nil {
 		return c, err
 	}
 	return c, nil
@@ -45,7 +45,7 @@ func getenv(key, def string) string {
 	return def
 }
 
-func getduration(key string, def time.Duration) (time.Duration, error) {
+func duration(key string, def time.Duration) (time.Duration, error) {
 	v := os.Getenv(key)
 	if v == "" {
 		return def, nil

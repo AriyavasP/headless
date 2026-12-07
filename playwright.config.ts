@@ -7,7 +7,7 @@ export default defineConfig({
   use: { baseURL },
   webServer: [
     {
-      command: "cd backend && go run .",
+      command: "cd backend && go run ./cmd/server",
       url: "http://localhost:8080/healthz",
       reuseExistingServer: !process.env.CI,
       timeout: 120000,

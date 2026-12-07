@@ -1,4 +1,6 @@
-package main
+// Package woo fetches from the WooCommerce Store API with an in-memory TTL cache,
+// request coalescing and stale-on-error fallback.
+package woo
 
 import (
 	"context"
@@ -9,31 +11,32 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"headless/backend/internal/config"
 )
 
-const storeAPI = "/wp-json/wc/store/v1"
+// StoreAPI is the Store API path prefix on a WordPress site.
+const StoreAPI = "/wp-json/wc/store/v1"
 
-// result is one cached upstream response.
-type result struct {
+// Result is one upstream response.
+type Result struct {
 	Body       []byte
 	Total      int
 	TotalPages int
 }
 
 type entry struct {
-	res     result
+	res     Result
 	fresh   time.Time // serve without refetching until here
 	expires time.Time // serve only as a fallback until here
 }
 
 type call struct {
 	wg  sync.WaitGroup
-	res result
+	res Result
 	err error
 }
 
-// Upstream fetches from the WooCommerce Store API with an in-memory TTL cache,
-// request coalescing and stale-on-error fallback.
 type Upstream struct {
 	base     string
 	hc       *http.Client
@@ -46,10 +49,12 @@ type Upstream struct {
 	now      func() time.Time
 }
 
-func NewUpstream(cfg Config) *Upstream {
+// New builds an Upstream for cfg.WooBaseURL. A non-nil rt replaces the network transport
+// (the mock uses this to serve the Store API in-process).
+func New(cfg config.Config, rt http.RoundTripper) *Upstream {
 	return &Upstream{
 		base:     cfg.WooBaseURL,
-		hc:       &http.Client{Timeout: cfg.Timeout},
+		hc:       &http.Client{Timeout: cfg.Timeout, Transport: rt},
 		ttl:      cfg.CacheTTL,
 		stale:    cfg.StaleTTL,
 		maxKeys:  cfg.MaxCacheKeys,
@@ -59,8 +64,8 @@ func NewUpstream(cfg Config) *Upstream {
 	}
 }
 
-// Get fetches a Store API path (relative to /wp-json/wc/store/v1) with the given query.
-func (u *Upstream) Get(ctx context.Context, path string, q url.Values) (result, error) {
+// Get fetches a Store API path (relative to StoreAPI) with the given query.
+func (u *Upstream) Get(ctx context.Context, path string, q url.Values) (Result, error) {
 	key := path + "?" + q.Encode() // Encode sorts keys, so equal queries share a key
 
 	u.mu.Lock()
@@ -88,7 +93,7 @@ func (u *Upstream) Get(ctx context.Context, path string, q url.Values) (result, 
 	return c.res, c.err
 }
 
-func (u *Upstream) fetch(ctx context.Context, key, path string, q url.Values) (result, error) {
+func (u *Upstream) fetch(ctx context.Context, key, path string, q url.Values) (Result, error) {
 	res, err := u.request(ctx, path, q)
 
 	u.mu.Lock()
@@ -98,7 +103,7 @@ func (u *Upstream) fetch(ctx context.Context, key, path string, q url.Values) (r
 		if e, ok := u.cache[key]; ok && now.Before(e.expires) {
 			return e.res, nil // stale beats an error page
 		}
-		return result{}, err
+		return Result{}, err
 	}
 	if len(u.cache) >= u.maxKeys {
 		for k, e := range u.cache { // drop expired entries, then anything, to stay bounded
@@ -117,29 +122,29 @@ func (u *Upstream) fetch(ctx context.Context, key, path string, q url.Values) (r
 	return res, nil
 }
 
-func (u *Upstream) request(ctx context.Context, path string, q url.Values) (result, error) {
-	target := u.base + storeAPI + path
+func (u *Upstream) request(ctx context.Context, path string, q url.Values) (Result, error) {
+	target := u.base + StoreAPI + path
 	if len(q) > 0 {
 		target += "?" + q.Encode()
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {
-		return result{}, err
+		return Result{}, err
 	}
 	req.Header.Set("Accept", "application/json")
 	resp, err := u.hc.Do(req)
 	if err != nil {
-		return result{}, fmt.Errorf("upstream: %w", err)
+		return Result{}, fmt.Errorf("upstream: %w", err)
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
 	if err != nil {
-		return result{}, fmt.Errorf("upstream: %w", err)
+		return Result{}, fmt.Errorf("upstream: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return result{}, fmt.Errorf("upstream: status %d", resp.StatusCode)
+		return Result{}, fmt.Errorf("upstream: status %d", resp.StatusCode)
 	}
 	total, _ := strconv.Atoi(resp.Header.Get("X-WP-Total"))
 	pages, _ := strconv.Atoi(resp.Header.Get("X-WP-TotalPages"))
-	return result{Body: body, Total: total, TotalPages: pages}, nil
+	return Result{Body: body, Total: total, TotalPages: pages}, nil
 }
