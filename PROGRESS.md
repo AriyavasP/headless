@@ -20,7 +20,8 @@
 
 ## L0 (บางส่วน)
 - plugin PHP `wordpress-plugin/rea-auth/` เขียนโดย DeepSeek ตรวจโดย Claude แล้ว แต่ยังไม่ได้ `php -l` (เครื่องไม่มี PHP) และยังไม่ทดสอบกับ WordPress จริง
-- ยังขาด: interface + ตัวจำลองฝั่ง Go และเทสต์ครอบคลุมทุก response
+- ฝั่ง Go: `backend/internal/wpauth/` (interface, HTTP client, Mock, เทสต์ครอบคลุมทุก response) เขียนโดย DeepSeek `go vet`/`go test ./...` ผ่าน
+- ยังไม่ได้ต่อเข้า config/main (`REA_AUTH_SECRET`) ทำพร้อม L1
 
 ## ถัดไป
 1. เจ้าของทดสอบตะกร้า
