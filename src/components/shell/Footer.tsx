@@ -10,7 +10,8 @@ const headingClass = "font-footer text-md font-semibold leading-[1.4] text-navy"
 export function Footer() {
   return (
     <footer>
-      <div className="container-page grid grid-cols-1 gap-[30px] py-10 lg:grid-cols-3">
+      {/* As live: same container as the home page, columns 2.35 : 1 : 1 : 2.4 with a 50 px gap, 64 px (80 px) above the headings. */}
+      <div className="container-home grid grid-cols-1 gap-[30px] pb-10 pt-16 lg:grid-cols-[2.35fr_1fr_1fr_2.4fr] lg:gap-x-[50px] lg:pt-20">
         <section>
           <h2 className={headingClass}>{strings.footerContactHeading}</h2>
           <p className="mt-2.5 text-sm font-semibold text-body">{company.name}</p>
@@ -35,7 +36,7 @@ export function Footer() {
             ))}
           </ul>
         </section>
-        <section>
+        <section className="lg:col-span-2">
           <h2 className={headingClass}>{strings.footerFollowHeading}</h2>
           <ul className="mt-2.5 flex gap-3">
             {socialLinks.map((s) => {
@@ -57,7 +58,7 @@ export function Footer() {
           </ul>
         </section>
       </div>
-      <div className="container-page">
+      <div className="container-home">
         <p className="border-t border-border py-5 text-sm text-body">{company.copyright}</p>
       </div>
     </footer>

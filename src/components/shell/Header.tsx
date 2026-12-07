@@ -16,7 +16,7 @@ export function Header() {
           <MobileMenu items={menuItems} />
         </div>
         <Logo />
-        <nav className="hidden items-center gap-6 justify-self-center lg:flex">
+        <nav className="hidden items-center gap-[34px] justify-self-center lg:flex">
           {menuItems.map((item) => (
             <NavLink key={item.href} href={item.href}>
               {item.label}

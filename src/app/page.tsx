@@ -37,7 +37,7 @@ export default function HomePage() {
         <HeroCarousel slides={heroSlides} />
       </div>
       {/* A section that renders null leaves no element behind, so the flex gap never doubles. */}
-      <div className="container-home flex flex-col gap-[30px] pt-[30px] pb-[30px] lg:gap-10 lg:pt-[106px] lg:pb-10">
+      <div className="container-home flex flex-col gap-[30px] pt-[30px] pb-[30px] lg:gap-10 lg:pt-[106px] lg:pb-[90px]">
         <PromoSection />
         <CouponSection />
         <Suspense
