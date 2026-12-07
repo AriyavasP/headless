@@ -39,7 +39,7 @@ export function ProductDetail({ product }: { product: Product }) {
             )}
           </div>
 
-          <ProductActions />
+          <ProductActions productId={product.id} inStock={product.inStock} />
 
           {product.shortDescription.trim() !== "" && (
             <div data-testid="short-description">

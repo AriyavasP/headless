@@ -1,0 +1,166 @@
+import type { Cart, CartCoupon, CartItem } from "./cart-types";
+import { MappingError, type Money } from "./types";
+
+type Fields = Record<string, unknown>;
+
+const MINOR_UNITS = /^\d+$/;
+
+function isFields(value: unknown): value is Fields {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function fail(subject: string, path: string): never {
+  throw new MappingError(`${subject}: ${path}`);
+}
+
+function requireFields(value: unknown, subject: string, path: string): Fields {
+  if (!isFields(value)) fail(subject, path);
+  return value;
+}
+
+function requireList(value: unknown, subject: string, path: string): unknown[] {
+  if (!Array.isArray(value)) fail(subject, path);
+  return value;
+}
+
+function requireId(value: unknown, subject: string, path: string): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) fail(subject, path);
+  return value;
+}
+
+function requirePositiveInt(value: unknown, subject: string, path: string): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) fail(subject, path);
+  return value;
+}
+
+function requireNonNegativeInt(value: unknown, subject: string, path: string): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) fail(subject, path);
+  return value;
+}
+
+function requireString(value: unknown, subject: string, path: string): string {
+  if (typeof value !== "string") fail(subject, path);
+  return value;
+}
+
+function requireText(value: unknown, subject: string, path: string): string {
+  if (typeof value !== "string" || value === "") fail(subject, path);
+  return value;
+}
+
+function toMoney(value: unknown, currency: string, minorUnit: number, subject: string, path: string): Money {
+  if (typeof value !== "string" || !MINOR_UNITS.test(value)) fail(subject, path);
+  const amount = parseInt(value, 10);
+  if (!Number.isSafeInteger(amount)) fail(subject, path);
+  return { amount, currency, minorUnit };
+}
+
+function requireMoneyConfig(fields: Fields, subject: string, prefix: string): { currency: string; minorUnit: number } {
+  return {
+    currency: requireText(fields.currency_code, subject, `${prefix}currency_code`),
+    minorUnit: requireNonNegativeInt(fields.currency_minor_unit, subject, `${prefix}currency_minor_unit`),
+  };
+}
+
+function slugFromPermalink(permalink: string, subject: string, path: string): string {
+  const url = (() => {
+    try {
+      // Woo sends an absolute URL, the mock a path; only the path is used.
+      return new URL(permalink, "http://relative.invalid");
+    } catch {
+      return fail(subject, path);
+    }
+  })();
+
+  const segments = url.pathname.split("/").filter((segment) => segment !== "");
+  const last = segments[segments.length - 1];
+  if (last === undefined) fail(subject, path);
+  return last;
+}
+
+function toCartItem(value: unknown, index: number): CartItem {
+  const subject = "cart";
+  const prefix = `items[${index}]`;
+  const item = requireFields(value, subject, prefix);
+
+  const key = requireText(item.key, subject, `${prefix}.key`);
+  const id = requireId(item.id, subject, `${prefix}.id`);
+  const quantity = requirePositiveInt(item.quantity, subject, `${prefix}.quantity`);
+  const name = requireText(item.name, subject, `${prefix}.name`);
+  const permalink = requireText(item.permalink, subject, `${prefix}.permalink`);
+  const slug = slugFromPermalink(permalink, subject, `${prefix}.permalink`);
+
+  const images = requireList(item.images, subject, `${prefix}.images`);
+  const firstImage = images[0];
+  let image: CartItem["image"] = null;
+  if (firstImage !== undefined) {
+    const imagePrefix = `${prefix}.images[0]`;
+    const imageFields = requireFields(firstImage, subject, imagePrefix);
+    image = {
+      src: requireText(imageFields.src, subject, `${imagePrefix}.src`),
+      alt: requireString(imageFields.alt, subject, `${imagePrefix}.alt`),
+    };
+  }
+
+  const prices = requireFields(item.prices, subject, `${prefix}.prices`);
+  const priceConfig = requireMoneyConfig(prices, subject, `${prefix}.prices.`);
+  const price = toMoney(prices.price, priceConfig.currency, priceConfig.minorUnit, subject, `${prefix}.prices.price`);
+
+  const totals = requireFields(item.totals, subject, `${prefix}.totals`);
+  const totalsConfig = requireMoneyConfig(totals, subject, `${prefix}.totals.`);
+  const lineTotal = toMoney(
+    totals.line_total,
+    totalsConfig.currency,
+    totalsConfig.minorUnit,
+    subject,
+    `${prefix}.totals.line_total`,
+  );
+
+  return { key, id, quantity, name, slug, image, price, lineTotal };
+}
+
+function toCoupon(value: unknown, index: number): CartCoupon {
+  const subject = "cart";
+  const prefix = `coupons[${index}]`;
+  const coupon = requireFields(value, subject, prefix);
+  const code = requireText(coupon.code, subject, `${prefix}.code`);
+  const totals = requireFields(coupon.totals, subject, `${prefix}.totals`);
+  const config = requireMoneyConfig(totals, subject, `${prefix}.totals.`);
+  const discount = toMoney(
+    totals.total_discount,
+    config.currency,
+    config.minorUnit,
+    subject,
+    `${prefix}.totals.total_discount`,
+  );
+  return { code, discount };
+}
+
+export function mapCart(raw: unknown): Cart {
+  const subject = "cart";
+  const fields = requireFields(raw, subject, "response");
+
+  const items = requireList(fields.items, subject, "items").map((value, index) => toCartItem(value, index));
+  const coupons = requireList(fields.coupons, subject, "coupons").map((value, index) => toCoupon(value, index));
+  const itemsCount = requireNonNegativeInt(fields.items_count, subject, "items_count");
+
+  const totals = requireFields(fields.totals, subject, "totals");
+  const totalsConfig = requireMoneyConfig(totals, subject, "totals.");
+
+  return {
+    items,
+    coupons,
+    itemsCount,
+    totals: {
+      items: toMoney(totals.total_items, totalsConfig.currency, totalsConfig.minorUnit, subject, "totals.total_items"),
+      discount: toMoney(
+        totals.total_discount,
+        totalsConfig.currency,
+        totalsConfig.minorUnit,
+        subject,
+        "totals.total_discount",
+      ),
+      total: toMoney(totals.total_price, totalsConfig.currency, totalsConfig.minorUnit, subject, "totals.total_price"),
+    },
+  };
+}

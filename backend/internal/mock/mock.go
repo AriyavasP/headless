@@ -115,6 +115,10 @@ func (t handlerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 func (s *mockShop) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, woo.StoreAPI)
 	q := r.URL.Query()
+	if path == "/cart" || strings.HasPrefix(path, "/cart/") {
+		s.serveCart(w, r, path)
+		return
+	}
 	switch path {
 	case "/products/categories":
 		s.writeList(w, q, jsonItems(s.categories))

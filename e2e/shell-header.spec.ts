@@ -8,7 +8,8 @@ const links = [
   ["ผลิตภัณฑ์อาหารเสริม", "/product-category/healthy/"],
   ["บทความ / รีวิวผลิตภัณฑ์", "https://www.1577shop.co.th/blogs"],
 ];
-const icons = ["ค้นหา", "บัญชีของฉัน", "รายการโปรด", "ตะกร้าสินค้า"];
+// the cart is a real link (see cart.spec.ts); these are still inert
+const icons = ["ค้นหา", "บัญชีของฉัน", "รายการโปรด"];
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/nothing/");
@@ -25,9 +26,10 @@ test("AC-008: logo, menu order and targets, icons, badges", async ({ page }) => 
   for (const name of icons) {
     await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   }
-  for (const name of ["รายการโปรด", "ตะกร้าสินค้า"]) {
-    await expect(page.getByRole("button", { name, exact: true })).toContainText("0");
-  }
+  await expect(page.getByRole("button", { name: "รายการโปรด", exact: true })).toContainText("0");
+  const cart = page.getByRole("link", { name: "ตะกร้าสินค้า 0 ชิ้น", exact: true });
+  await expect(cart).toHaveAttribute("href", "/cart/");
+  await expect(cart).toContainText("0");
 });
 
 test("AC-012 and UX-010: icons are inert, focusable, default cursor", async ({ page }) => {

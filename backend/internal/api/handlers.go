@@ -28,6 +28,7 @@ type Server struct {
 	apiKey string
 	log    *slog.Logger
 	checks []Check
+	cart   Carter
 }
 
 // Check is a dependency probe for /readyz. A failing critical check makes the service
@@ -71,6 +72,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/best-sellers", s.bestSellers)
 	mux.HandleFunc("GET /api/categories", s.listCategories)
 	mux.HandleFunc("GET /api/categories/{slug}", s.getCategory)
+	s.cartRoutes(mux)
 	return s.accessLog(s.auth(mux))
 }
 

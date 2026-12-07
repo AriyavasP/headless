@@ -123,11 +123,13 @@ for (const width of [360, 1280]) {
       await expect(btn).toHaveCSS("font-weight", "600");
       await expect(btn).toHaveCSS("opacity", "1");
       await expect(btn).toHaveCSS("cursor", "default");
-      await expect(btn).toHaveAttribute("aria-disabled", "true");
-      const id = await btn.getAttribute("aria-describedby");
-      await expect(page.locator(`#${id}`)).toHaveText("ยังสั่งซื้อออนไลน์ไม่ได้ในตอนนี้");
-      await expect(page.locator(`#${id}`)).toBeVisible();
     }
+    // add-to-cart works; buy-now stays inert and says why
+    await expect(addBtn(page)).toHaveAttribute("aria-disabled", "false");
+    await expect(buyBtn(page)).toHaveAttribute("aria-disabled", "true");
+    const id = await buyBtn(page).getAttribute("aria-describedby");
+    await expect(page.locator(`#${id}`)).toHaveText("ยังสั่งซื้อออนไลน์ไม่ได้ในตอนนี้");
+    await expect(page.locator(`#${id}`)).toBeVisible();
     await expect(addBtn(page)).toHaveCSS("background-color", "rgb(0, 30, 69)");
     await expect(addBtn(page)).toHaveCSS("color", "rgb(255, 255, 255)");
     await expect(buyBtn(page)).toHaveCSS("background-color", "rgb(116, 206, 226)");

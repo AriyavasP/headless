@@ -101,7 +101,7 @@ test("AC-009: at 360 menu is left, logo centred, search and wishlist hidden, con
     await expect(header.locator(`button[aria-label="${name}"]`)).toHaveCSS("display", "none");
   }
   const account = await header.getByRole("button", { name: "บัญชีของฉัน", exact: true }).boundingBox();
-  const cart = await header.getByRole("button", { name: "ตะกร้าสินค้า", exact: true }).boundingBox();
+  const cart = await header.getByRole("link", { name: "ตะกร้าสินค้า 0 ชิ้น", exact: true }).boundingBox();
   expect(account!.x).toBeGreaterThan(logo!.x + logo!.width);
   expect(cart!.x).toBeGreaterThan(account!.x);
   for (const box of [menu, account, cart]) {
@@ -138,7 +138,11 @@ test("AC-010: at 1280 order, nav link type, hover underline, icon sizes and badg
     prev = box!.x + box!.width;
   }
   for (const name of ["ค้นหา", "บัญชีของฉัน", "รายการโปรด", "ตะกร้าสินค้า"]) {
-    const box = await header.getByRole("button", { name, exact: true }).boundingBox();
+    const control =
+      name === "ตะกร้าสินค้า"
+        ? header.getByRole("link", { name: "ตะกร้าสินค้า 0 ชิ้น", exact: true })
+        : header.getByRole("button", { name, exact: true });
+    const box = await control.boundingBox();
     expect(box!.x, name).toBeGreaterThanOrEqual(prev);
     prev = box!.x + box!.width;
     expect(box!.width, name).toBeGreaterThanOrEqual(40);
@@ -156,7 +160,11 @@ test("AC-010: at 1280 order, nav link type, hover underline, icon sizes and badg
   expect(style.color).toBe("rgb(0, 30, 69)");
   expect(style.line).toBe("underline");
   for (const name of ["รายการโปรด", "ตะกร้าสินค้า"]) {
-    const badge = header.getByRole("button", { name, exact: true }).locator("span");
+    const badge = (
+      name === "ตะกร้าสินค้า"
+        ? header.getByRole("link", { name: "ตะกร้าสินค้า 0 ชิ้น", exact: true })
+        : header.getByRole("button", { name, exact: true })
+    ).locator("span");
     const box = await badge.boundingBox();
     expect([box!.width, box!.height]).toEqual([18, 18]);
     const b = await badge.evaluate((el) => {

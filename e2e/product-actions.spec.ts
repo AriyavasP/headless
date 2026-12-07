@@ -6,20 +6,10 @@ const add = (page: Page) => page.getByRole("button", { name: "หยิบใส
 const buy = (page: Page) => page.getByRole("button", { name: "ซื้อเลย", exact: true });
 const area = (page: Page) => page.locator("main");
 
-test("AC-005: sample-001 buttons are inert and nothing else buy-related appears", async ({ page }) => {
-  const requests: string[] = [];
-  await page.goto("/product/sample-001/", { waitUntil: "networkidle" }); // let link prefetches finish
-  const url = page.url();
-  const before = await area(page).innerText();
-  page.on("request", (r) => requests.push(r.url()));
-
-  for (const b of [add(page), buy(page)]) {
-    await expect(b).toHaveAttribute("aria-disabled", "true");
-    await b.click({ force: true }); // Playwright treats aria-disabled as not enabled
-  }
-  expect(requests).toEqual([]);
-  expect(page.url()).toBe(url);
-  expect(await area(page).innerText()).toBe(before);
+test("AC-005: sample-001 can be added to the cart, buy-now is inert and nothing else buy-related appears", async ({ page }) => {
+  await gotoProduct(page, "/product/sample-001/");
+  await expect(add(page)).toHaveAttribute("aria-disabled", "false");
+  await expect(buy(page)).toHaveAttribute("aria-disabled", "true");
 
   await expect(area(page).getByText("สินค้าหมด")).toHaveCount(0);
   await expect(area(page).getByRole("button", { name: /รายการโปรด|wishlist/i })).toHaveCount(0);
@@ -28,7 +18,7 @@ test("AC-005: sample-001 buttons are inert and nothing else buy-related appears"
   await expect(area(page).locator("input[type=number]")).toHaveCount(0);
 });
 
-test("AC-006: sample-006 out of stock still shows both inert buttons, label and price", async ({ page }) => {
+test("AC-006: sample-006 out of stock shows both buttons disabled, label and price", async ({ page }) => {
   await gotoProduct(page, "/product/sample-006/");
   await expect(add(page)).toHaveAttribute("aria-disabled", "true");
   await expect(buy(page)).toHaveAttribute("aria-disabled", "true");
@@ -46,10 +36,10 @@ test("UX-009: keyboard, sizes, describedby and cursor at 360 px", async ({ page 
     expect(box!.height).toBeGreaterThanOrEqual(50);
     expect(box!.width).toBeGreaterThanOrEqual(360 - 32 - 1);
     expect(await b.evaluate((el) => getComputedStyle(el).cursor)).toBe("default");
-    const id = await b.getAttribute("aria-describedby");
-    await expect(page.locator(`#${id}`)).toHaveText(NOTE);
-    await expect(page.locator(`#${id}`)).toBeVisible();
   }
+  const id = await buy(page).getAttribute("aria-describedby");
+  await expect(page.locator(`#${id}`)).toHaveText(NOTE);
+  await expect(page.locator(`#${id}`)).toBeVisible();
 
   await add(page).focus();
   await page.keyboard.press("Enter");

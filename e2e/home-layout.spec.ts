@@ -228,7 +228,7 @@ test("hover on a product card at 1280 fades in the heart and the add-to-cart pil
   const h = (await heart.boundingBox())!;
   expect(Math.round(h.width)).toBe(45);
   expect(h.x + h.width).toBeLessThanOrEqual(photo!.x + photo!.width);
-  await expect(add).toHaveAttribute("aria-disabled", "true");
+  await expect(add).toHaveAttribute("aria-disabled", "false");
 });
 
 test("at 360 the add-to-cart pill and heart sit under the price, always visible", async ({ page }) => {

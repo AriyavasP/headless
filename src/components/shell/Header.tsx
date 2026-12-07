@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { BagIcon, HeartIcon, SearchIcon, UserIcon } from "@/components/icons";
 import { menuItems } from "@/config/menu";
 import { strings } from "@/config/strings";
+import { CartLink, CartLinkFallback } from "./CartLink";
 import { IconButton } from "./IconButton";
 import { Logo } from "./Logo";
 import { MobileMenu } from "./MobileMenu";
@@ -27,7 +29,9 @@ export function Header() {
           <IconButton hideBelowLg label={strings.iconSearch} icon={<SearchIcon className={iconClass} />} />
           <IconButton label={strings.iconAccount} icon={<UserIcon className={iconClass} />} />
           <IconButton hideBelowLg label={strings.iconWishlist} icon={<HeartIcon className={iconClass} />} badge="0" />
-          <IconButton label={strings.iconCart} icon={<BagIcon className={iconClass} />} badge="0" />
+          <Suspense fallback={<CartLinkFallback />}>
+            <CartLink />
+          </Suspense>
         </div>
       </div>
     </header>

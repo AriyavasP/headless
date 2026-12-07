@@ -88,17 +88,20 @@ func run(log *slog.Logger) error {
 	}
 
 	var up api.Fetcher
+	var cart api.Carter
 	if cfg.WooBaseURL == "" {
 		log.Info("WOOCOMMERCE_BASE_URL is empty, serving mock data")
 		up = mock.NewUpstream(cfg, store)
+		cart = mock.NewCartClient(cfg)
 	} else {
 		log.Info("proxying WooCommerce", "upstream", cfg.WooBaseURL)
 		up = woo.New(cfg, nil, store)
+		cart = woo.NewCartClient(cfg, nil)
 	}
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           api.New(up, cfg.APIKey, log).WithChecks(checks...).Routes(),
+		Handler:           api.New(up, cfg.APIKey, log).WithChecks(checks...).WithCart(cart).Routes(),
 		ReadHeaderTimeout: 5 * time.Second,
 		WriteTimeout:      cfg.Timeout + 5*time.Second,
 		IdleTimeout:       60 * time.Second,

@@ -45,6 +45,13 @@ Next.js เรียก `http://localhost:8080` เป็นค่าเริ�
 | `GET /api/best-sellers?limit=` | `{items, total, totalPages}` เรียงตามความนิยม |
 | `GET /api/categories` | รายการหมวดหมู่ |
 | `GET /api/categories/{slug}` | หมวดหมู่เดียว หรือ 404 |
+| `GET /api/cart` | ตะกร้าของ header `Cart-Token` (ไม่ส่งมา = ตะกร้าใหม่) response ส่ง `Cart-Token` กลับ |
+| `POST /api/cart/add-item` | `{id, quantity}` |
+| `POST /api/cart/update-item` | `{key, quantity}` |
+| `POST /api/cart/remove-item` | `{key}` |
+| `POST /api/cart/apply-coupon`, `/remove-coupon` | `{code}` (mock รับเฉพาะ `MOCK10`) |
+
+ตะกร้าไม่ถูก cache ข้อผิดพลาดที่ผู้ใช้ต้องรู้ตอบเป็น `{"error": "<รหัสของ Woo>"}`
 
 `items` เป็น JSON ของ Store API แบบเดิม ไม่แปลงรูป ให้ `src/lib/woocommerce/mappers.ts` ฝั่ง Next.js จัดการต่อ
 
