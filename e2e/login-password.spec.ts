@@ -12,6 +12,7 @@ function expectNoCredentialsInUrl(
 }
 
 async function signOut(page: Page): Promise<void> {
+  await page.goto("/account/");
   const button = page
     .getByRole("button", { name: /ออกจากระบบ|logout|sign out/i })
     .first();
@@ -33,9 +34,9 @@ test("password registration and login flow", async ({ page }) => {
   const password = "password123";
 
   await page.goto("/register/");
-  await page.getByLabel("อีเมล").fill(email);
-  await page.getByLabel("รหัสผ่าน").fill(password);
-  await page.getByRole("button", { name: "สมัครสมาชิก" }).click();
+  await page.locator("main").getByLabel("อีเมล").fill(email);
+  await page.locator("main").getByLabel("รหัสผ่าน").fill(password);
+  await page.getByRole("button", { name: "สมัครสมาชิก", exact: true }).click();
 
   await expect(page.locator('a[href="/account/"]').first()).toBeVisible();
   expectNoCredentialsInUrl(page.url(), email, password);
@@ -43,9 +44,9 @@ test("password registration and login flow", async ({ page }) => {
   await signOut(page);
 
   await page.goto("/login/");
-  await page.getByLabel("อีเมล").fill(email);
-  await page.getByLabel("รหัสผ่าน").fill(password);
-  await page.getByRole("button", { name: "เข้าสู่ระบบ" }).click();
+  await page.locator("main").getByLabel("อีเมล").fill(email);
+  await page.locator("main").getByLabel("รหัสผ่าน").fill(password);
+  await page.getByRole("button", { name: "เข้าสู่ระบบ", exact: true }).click();
 
   await expect(page.locator('a[href="/account/"]').first()).toBeVisible();
   expectNoCredentialsInUrl(page.url(), email, password);
@@ -53,21 +54,21 @@ test("password registration and login flow", async ({ page }) => {
   await signOut(page);
 
   await page.goto("/login/");
-  await page.getByLabel("อีเมล").fill(email);
-  await page.getByLabel("รหัสผ่าน").fill("wrong-password");
-  await page.getByRole("button", { name: "เข้าสู่ระบบ" }).click();
+  await page.locator("main").getByLabel("อีเมล").fill(email);
+  await page.locator("main").getByLabel("รหัสผ่าน").fill("wrong-password");
+  await page.getByRole("button", { name: "เข้าสู่ระบบ", exact: true }).click();
 
-  await expect(page.getByRole("alert")).toContainText(
+  await expect(page.locator("main").getByRole("alert")).toContainText(
     "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
   );
   expectNoCredentialsInUrl(page.url(), email, "wrong-password");
 
   await page.goto("/register/");
-  await page.getByLabel("อีเมล").fill(email);
-  await page.getByLabel("รหัสผ่าน").fill(password);
-  await page.getByRole("button", { name: "สมัครสมาชิก" }).click();
+  await page.locator("main").getByLabel("อีเมล").fill(email);
+  await page.locator("main").getByLabel("รหัสผ่าน").fill(password);
+  await page.getByRole("button", { name: "สมัครสมาชิก", exact: true }).click();
 
-  await expect(page.getByRole("alert")).toContainText(
+  await expect(page.locator("main").getByRole("alert")).toContainText(
     "สมัครสมาชิกไม่สำเร็จ",
   );
   expectNoCredentialsInUrl(page.url(), email, password);

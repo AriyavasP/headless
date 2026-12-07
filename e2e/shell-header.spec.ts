@@ -9,7 +9,7 @@ const links = [
   ["บทความ / รีวิวผลิตภัณฑ์", "https://www.1577shop.co.th/blogs"],
 ];
 // the cart is a real link (see cart.spec.ts); these are still inert
-const icons = ["ค้นหา", "บัญชีของฉัน", "รายการโปรด"];
+const icons = ["ค้นหา", "รายการโปรด"];
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/nothing/");
@@ -26,6 +26,8 @@ test("AC-008: logo, menu order and targets, icons, badges", async ({ page }) => 
   for (const name of icons) {
     await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   }
+  // The account icon is a live link now: it goes to the login page while signed out.
+  await expect(page.getByRole("banner").getByRole("link", { name: "เข้าสู่ระบบ", exact: true })).toHaveAttribute("href", "/login/");
   await expect(page.getByRole("button", { name: "รายการโปรด", exact: true })).toContainText("0");
   const cart = page.getByRole("link", { name: "ตะกร้าสินค้า 0 ชิ้น", exact: true });
   await expect(cart).toHaveAttribute("href", "/cart/");

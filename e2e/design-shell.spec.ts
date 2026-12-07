@@ -100,7 +100,7 @@ test("AC-009: at 360 menu is left, logo centred, search and wishlist hidden, con
     await expect(button).toHaveCount(0);
     await expect(header.locator(`button[aria-label="${name}"]`)).toHaveCSS("display", "none");
   }
-  const account = await header.getByRole("button", { name: "บัญชีของฉัน", exact: true }).boundingBox();
+  const account = await header.getByRole("link", { name: "เข้าสู่ระบบ", exact: true }).boundingBox();
   const cart = await header.getByRole("link", { name: "ตะกร้าสินค้า 0 ชิ้น", exact: true }).boundingBox();
   expect(account!.x).toBeGreaterThan(logo!.x + logo!.width);
   expect(cart!.x).toBeGreaterThan(account!.x);
@@ -141,7 +141,9 @@ test("AC-010: at 1280 order, nav link type, hover underline, icon sizes and badg
     const control =
       name === "ตะกร้าสินค้า"
         ? header.getByRole("link", { name: "ตะกร้าสินค้า 0 ชิ้น", exact: true })
-        : header.getByRole("button", { name, exact: true });
+        : name === "บัญชีของฉัน"
+          ? header.getByRole("link", { name: "เข้าสู่ระบบ", exact: true })
+          : header.getByRole("button", { name, exact: true });
     const box = await control.boundingBox();
     expect(box!.x, name).toBeGreaterThanOrEqual(prev);
     prev = box!.x + box!.width;
