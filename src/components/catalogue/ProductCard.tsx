@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Product } from "@/lib/woocommerce/types";
+import { CardActions } from "./CardActions";
 import { PriceView } from "./PriceView";
 
 const PLACEHOLDER = "/mock/placeholder.svg";
@@ -17,7 +18,7 @@ export function toCardProduct(product: Product): CardProduct {
 export function ProductCard({ product, flush = false }: { product: CardProduct; flush?: boolean }) {
   const image = product.images[0];
 
-  return (
+  const link = (
     <Link
       href={`/product/${product.slug}/`}
       className={`flex h-full flex-col focus-visible:-outline-offset-2 ${flush ? "" : "px-[7.5px] lg:px-[15px]"}`}
@@ -40,5 +41,13 @@ export function ProductCard({ product, flush = false }: { product: CardProduct; 
         <PriceView product={product} />
       </span>
     </Link>
+  );
+
+  if (!flush) return link;
+  return (
+    <div className="group/card relative flex h-full flex-col">
+      <div className="flex flex-1 flex-col">{link}</div>
+      <CardActions name={product.name} />
+    </div>
   );
 }

@@ -98,7 +98,9 @@ for (const size of SIZES) {
         const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
         const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
         // As live, the round arrows sit over the edge of a product card photo.
-        const arrowOverCard = (x: typeof a, y: typeof a) => /^(ก่อนหน้า|ถัดไป) /.test(x.name) && !/^(ก่อนหน้า|ถัดไป) /.test(y.name);
+        // The hover heart and "หยิบใส่ตะกร้า" pill sit over the card photo too (live), hidden until hover from 1024 px.
+        const overlay = /^(ก่อนหน้า|ถัดไป|หยิบใส่ตะกร้า|เพิ่ม .* ในรายการโปรด)/;
+        const arrowOverCard = (x: typeof a, y: typeof a) => overlay.test(x.name) && !overlay.test(y.name);
         if (w > 0.5 && h > 0.5 && !arrowOverCard(a, b) && !arrowOverCard(b, a)) overlaps.push(`${a.name} | ${b.name}`);
       }
     }
@@ -203,4 +205,52 @@ test("UX-012: why-us is a navy rounded block with plain items in one row (a swip
     expect(boxes[1].x).toBeGreaterThan(boxes[0].x + boxes[0].width - 1);
     expect(boxes[2].x).toBeGreaterThan(boxes[1].x + boxes[1].width - 1);
   }
+});
+
+// ---------------------------------------------------------------------------------------------
+// Hover behaviour as on the live site.
+
+test("hover on a product card at 1280 fades in the heart and the add-to-cart pill over the photo", async ({ page }) => {
+  await gotoHome(page, SIZES[1]);
+  const card = page.locator("main .group\\/card").first();
+  await card.scrollIntoViewIfNeeded();
+  const add = card.getByRole("button", { name: /^หยิบใส่ตะกร้า / });
+  const heart = card.getByRole("button", { name: /^เพิ่ม .* ในรายการโปรด/ });
+  await expect(add).toHaveCSS("opacity", "0");
+  const photo = await card.locator("img").first().boundingBox();
+  await card.hover();
+  await expect(add).toHaveCSS("opacity", "1");
+  await expect(heart.locator("..")).toHaveCSS("opacity", "1");
+  const a = (await add.boundingBox())!;
+  expect(a.height).toBeGreaterThanOrEqual(44);
+  expect(a.y + a.height).toBeLessThanOrEqual(photo!.y + photo!.height);
+  expect(a.x).toBeGreaterThan(photo!.x);
+  const h = (await heart.boundingBox())!;
+  expect(Math.round(h.width)).toBe(45);
+  expect(h.x + h.width).toBeLessThanOrEqual(photo!.x + photo!.width);
+  await expect(add).toHaveAttribute("aria-disabled", "true");
+});
+
+test("at 360 the add-to-cart pill and heart sit under the price, always visible", async ({ page }) => {
+  await gotoHome(page, SIZES[0]);
+  const card = page.locator("main .group\\/card").first();
+  await card.scrollIntoViewIfNeeded();
+  const add = card.getByRole("button", { name: /^หยิบใส่ตะกร้า / });
+  await expect(add).toBeVisible();
+  const price = (await card.locator("span.text-center").first().boundingBox())!;
+  const a = (await add.boundingBox())!;
+  expect(a.y).toBeGreaterThanOrEqual(price.y + price.height);
+  expect(a.height).toBeGreaterThanOrEqual(44);
+});
+
+test("the brand marquee scrolls and stops while hovered", async ({ page }) => {
+  await gotoHome(page, SIZES[1]);
+  const marquee = page.getByRole("region", { name: "แบรนด์ของเรา" });
+  await marquee.scrollIntoViewIfNeeded();
+  const track = marquee.locator(".marquee-track").first();
+  await expect(track).toHaveCSS("animation-play-state", "running");
+  await marquee.hover();
+  await expect(track).toHaveCSS("animation-play-state", "paused");
+  await page.mouse.move(0, 0);
+  await expect(track).toHaveCSS("animation-play-state", "running");
 });

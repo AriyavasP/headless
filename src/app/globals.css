@@ -150,6 +150,9 @@
 .marquee-track {
   animation: marquee 17.4592s linear infinite;
 }
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
 @media (prefers-reduced-motion: reduce) {
   .marquee-track {
     animation: none;

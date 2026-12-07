@@ -206,7 +206,8 @@ test("UX-004: keyboard Tab reaches card 3 then card 10 at 360, fully inside, rin
   async function tabTo(index: number) {
     const target = cardLink(section, BEST_SELLER_SLUGS[index]);
     let reached = false;
-    for (let i = 0; i < 12 && !reached; i++) {
+    // each card has three tab stops now: the link and the inert cart and heart buttons
+    for (let i = 0; i < 40 && !reached; i++) {
       await page.keyboard.press("Tab");
       reached = await target.evaluate((el) => el === document.activeElement);
     }

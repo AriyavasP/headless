@@ -87,3 +87,6 @@ export function carouselNextLabel(title: string): string {
 export function carouselCounter(n: number, total: number): string {
   return `${n} จาก ${total}`;
 }
+
+export const addToCartLabel = (name: string) => `หยิบใส่ตะกร้า ${name}`;
+export const addToWishlistLabel = (name: string) => `เพิ่ม ${name} ในรายการโปรด`;

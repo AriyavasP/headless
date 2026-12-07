@@ -16,7 +16,7 @@ export function BrandMarquee({ names }: { names: readonly string[] }) {
   return (
     <section
       aria-label="แบรนด์ของเรา"
-      className="ml-[calc(50%-50vw)] w-screen overflow-hidden border-y border-border py-[27px]"
+      className="marquee ml-[calc(50%-50vw)] w-screen overflow-hidden border-y border-border py-[27px]"
     >
       <div className="flex w-max">
         {list(false)}

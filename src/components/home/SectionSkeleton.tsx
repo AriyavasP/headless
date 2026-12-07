@@ -32,6 +32,7 @@ export function SectionSkeleton({ title, count, subtitle, align = "center" }: Pr
             <div className="mt-[10px] flex h-[26px] items-center justify-center">
               <div className="h-4 w-1/3 bg-border" />
             </div>
+            <div className="mt-[15px] h-[54px] lg:hidden" />
           </li>
         ))}
       </ul>
