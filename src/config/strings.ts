@@ -134,3 +134,22 @@ export const cartStrings = {
   errorTitle: "โหลดตะกร้าไม่สำเร็จ",
   errorMessage: "ระบบโหลดตะกร้าสินค้าไม่ได้ในตอนนี้ ลองอีกครั้งได้เลย",
 } as const;
+export const authStrings = {
+  loginTitle: "เข้าสู่ระบบ",
+  accountTitle: "บัญชีของฉัน",
+  accountSignIn: "เข้าสู่ระบบ",
+  accountSignedIn: "บัญชีของฉัน",
+  logout: "ออกจากระบบ",
+  greetingPrefix: "สวัสดี",
+  errorCancelled: "การเข้าสู่ระบบถูกยกเลิก",
+  errorInvalidState: "สถานะการเข้าสู่ระบบไม่ถูกต้อง",
+  errorPasswordRequired: "บัญชีนี้ต้องใช้รหัสผ่าน",
+  errorEmailRequired: "จำเป็นต้องใช้อีเมล",
+  errorFailed: "เข้าสู่ระบบไม่สำเร็จ",
+  errorUnavailable: "ไม่สามารถเข้าสู่ระบบได้ในขณะนี้",
+  noProviders: "ยังไม่มีผู้ให้บริการเข้าสู่ระบบ",
+  providerGoogle: "เข้าสู่ระบบด้วย Google",
+  providerLine: "เข้าสู่ระบบด้วย LINE",
+  providerFacebook: "เข้าสู่ระบบด้วย Facebook",
+  providerMock: "เข้าสู่ระบบด้วยบัญชีทดสอบ",
+} as const;

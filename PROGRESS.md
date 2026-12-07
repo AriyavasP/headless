@@ -30,6 +30,15 @@
 - เปิดเฉพาะตอน `WOOCOMMERCE_BASE_URL` ว่าง (โหมด mock) บน WooCommerce จริงยังปิด จนกว่าจะมี identities แบบ PG (L3)
 - ยังไม่ได้ทดสอบ: migration 0002 กับ Postgres จริง, `session.PG`, การต่อสายใน `main.go` (ไม่มีเทสต์)
 
+## L2 (UI เขียนแล้ว e2e ยังไม่ผ่านครบ)
+- `src/lib/auth/`, `src/app/login/`, `src/app/auth/callback/route.ts`, `src/app/account/`, `AccountLink` ใน header, `authStrings`, `e2e/login.spec.ts` (DeepSeek เขียน Claude แก้)
+- typecheck และ Vitest 192 ผ่าน e2e login: 5 ผ่าน 1 ที่แก้แล้วแต่ยังไม่ได้รันซ้ำ (คาดว่าผ่าน)
+- ฟอร์มอีเมล + รหัสผ่านและสมัครสมาชิกยังไม่ทำ (ต้องมี endpoint ฝั่ง backend ใน L4)
+- `.env` มี `WOOCOMMERCE_BASE_URL` แล้ว: e2e ต้องรัน backend ด้วย `WOOCOMMERCE_BASE_URL=` (ว่าง) เพื่อให้เป็นโหมด mock และ login จำลองถึงจะเปิด
+
+## กติกาการทดสอบ (เจ้าของสั่ง)
+- **ไม่รัน e2e เองระหว่างพัฒนา** รันเฉพาะ typecheck, Vitest และ `go test` ส่วน e2e รันเมื่อเจ้าของสั่งเท่านั้น (ตอนสั่งให้รันทั้งชุด)
+
 ## ถัดไป
 1. เจ้าของทดสอบตะกร้า
 2. Login: L2 (UI) -> L3 -> L4 -> L5 ใน `TASKS-cart-login.md` (L0 = plugin WordPress `rea-auth`)

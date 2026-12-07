@@ -1,7 +1,8 @@
 import { Suspense } from "react";
-import { BagIcon, HeartIcon, SearchIcon, UserIcon } from "@/components/icons";
+import { BagIcon, HeartIcon, SearchIcon } from "@/components/icons";
 import { menuItems } from "@/config/menu";
 import { strings } from "@/config/strings";
+import { AccountLink, AccountLinkFallback } from "./AccountLink";
 import { CartLink, CartLinkFallback } from "./CartLink";
 import { IconButton } from "./IconButton";
 import { Logo } from "./Logo";
@@ -27,7 +28,9 @@ export function Header() {
         </nav>
         <div className="flex items-center justify-self-end">
           <IconButton hideBelowLg label={strings.iconSearch} icon={<SearchIcon className={iconClass} />} />
-          <IconButton label={strings.iconAccount} icon={<UserIcon className={iconClass} />} />
+          <Suspense fallback={<AccountLinkFallback />}>
+            <AccountLink />
+          </Suspense>
           <IconButton hideBelowLg label={strings.iconWishlist} icon={<HeartIcon className={iconClass} />} badge="0" />
           <Suspense fallback={<CartLinkFallback />}>
             <CartLink />
