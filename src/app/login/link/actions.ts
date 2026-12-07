@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { getClientIp } from "@/lib/auth/client-ip";
 import { linkAccount, safeRedirect } from "@/lib/auth/auth-backend";
 import {
   clearPendingToken,
@@ -25,12 +26,16 @@ export async function confirmLink(formData: FormData): Promise<void> {
     redirect("/login/link/?error=invalid_request");
   }
 
-  const result = await linkAccount(pending, passwordValue);
+  const result = await linkAccount(pending, passwordValue, await getClientIp());
   await clearPendingToken();
 
   if (result.ok) {
     await writeSessionToken(result.token);
     redirect(safeRedirect(result.redirect));
+  }
+
+  if (result.code === "too_many_attempts") {
+    redirect("/login/?error=too_many_attempts");
   }
 
   if (result.code === "bad_password") {

@@ -14,6 +14,7 @@ import (
 
 	"headless/backend/internal/authprov"
 	"headless/backend/internal/linker"
+	"headless/backend/internal/ratelimit"
 	"headless/backend/internal/session"
 	"headless/backend/internal/wpauth"
 )
@@ -67,6 +68,7 @@ func newLinkEnv(t *testing.T) *linkEnv {
 		States:       states,
 		Linker:       l,
 		Pending:      pending,
+		Limiter:      ratelimit.New(clock, 1000),
 		RedirectBase: "http://localhost",
 	}
 	s := New(fakeFetcher{}, "", slog.New(slog.NewTextHandler(io.Discard, nil)))
@@ -241,4 +243,38 @@ func TestAuthLinkPendingExpired(t *testing.T) {
 		t.Fatalf("expired: expected 400, got %d", resp.StatusCode)
 	}
 	resp.Body.Close()
+}
+
+// Guessing the password through the link path must be limited per account, like the login form.
+func TestAuthLinkWrongPasswordIsRateLimited(t *testing.T) {
+	e := newLinkEnv(t)
+	e.wp.Add("victim@example.com", "correct-password", "Victim", false)
+
+	attempt := func(password string) int {
+		resp := e.postJSON(t, "/api/auth/oauth/start", map[string]string{"provider": "mock", "redirect": "/"})
+		var sr struct{ State string }
+		linkDecode(t, resp, &sr)
+		resp = e.postJSON(t, "/api/auth/oauth/callback", map[string]string{"state": sr.State, "code": "ok:attacker:victim@example.com:true"})
+		var cb struct{ Pending string }
+		linkDecode(t, resp, &cb)
+		if cb.Pending == "" {
+			t.Fatal("no pending token")
+		}
+		resp = e.postJSON(t, "/api/auth/oauth/link", map[string]string{"pending": cb.Pending, "password": password})
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+
+	for i := 0; i < 8; i++ {
+		if got := attempt("guess"); got != http.StatusUnauthorized {
+			t.Fatalf("attempt %d: status %d, want 401", i+1, got)
+		}
+	}
+	if got := attempt("correct-password"); got != http.StatusTooManyRequests {
+		t.Fatalf("after 8 failures: status %d, want 429 even with the right password", got)
+	}
+	e.advance(16 * time.Minute)
+	if got := attempt("correct-password"); got != http.StatusOK {
+		t.Fatalf("after the window: status %d, want 200", got)
+	}
 }

@@ -70,3 +70,33 @@ export async function getCurrentUser(): Promise<
 
   return { status: "signed-in", user };
 }
+
+// Binds the OAuth round trip to the browser that started it, so a callback link made by
+// someone else (login CSRF) is refused.
+const OAUTH_STATE_COOKIE = "rea_oauth_state";
+
+function oauthStateOptions(maxAge: number) {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/auth/callback",
+    maxAge,
+  };
+}
+
+export async function writeOAuthState(state: string): Promise<void> {
+  const store = await cookies();
+  store.set(OAUTH_STATE_COOKIE, state, oauthStateOptions(600));
+}
+
+export async function readOAuthState(): Promise<string | undefined> {
+  const store = await cookies();
+  const value = store.get(OAUTH_STATE_COOKIE)?.value;
+  return value && value.length > 0 ? value : undefined;
+}
+
+export async function clearOAuthState(): Promise<void> {
+  const store = await cookies();
+  store.set(OAUTH_STATE_COOKIE, "", oauthStateOptions(0));
+}

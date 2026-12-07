@@ -8,6 +8,7 @@ import (
 	"headless/backend/internal/ratelimit"
 	"net/http"
 	"strings"
+	"time"
 
 	"headless/backend/internal/authprov"
 	"headless/backend/internal/linker"
@@ -194,10 +195,26 @@ func (s *Server) authRoutes(mux *http.ServeMux) {
 			writeError(w, http.StatusBadRequest, "invalid request")
 			return
 		}
+		// Guessing a customer's password through this path must cost the same as guessing it
+		// at the login form, so it shares the per-account and per-IP counters.
+		var ipKey, accountKey string
+		if d.Limiter != nil {
+			ipKey = "login:ip:" + pwClientIP(r)
+			accountKey = "login:acct:" + pwSHA256Hex(strings.ToLower(strings.TrimSpace(id.Email)))
+			if d.Limiter.Blocked(ipKey, 20, 15*time.Minute) || d.Limiter.Blocked(accountKey, 8, 15*time.Minute) {
+				w.Header().Set("Retry-After", "900")
+				writeError(w, http.StatusTooManyRequests, "too many attempts")
+				return
+			}
+		}
 		uid, err := d.Linker.LinkWithPassword(r.Context(), provider, id, req.Password)
 		if err != nil {
 			switch {
 			case errors.Is(err, linker.ErrBadPassword):
+				if d.Limiter != nil {
+					d.Limiter.Record(ipKey, 15*time.Minute)
+					d.Limiter.Record(accountKey, 15*time.Minute)
+				}
 				writeError(w, http.StatusUnauthorized, "invalid credentials")
 			case errors.Is(err, linker.ErrUnavailable):
 				writeError(w, http.StatusBadGateway, "upstream error")

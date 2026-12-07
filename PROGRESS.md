@@ -51,13 +51,18 @@
 - ข้อจำกัด: rate limit อยู่ในหน่วยความจำ ถ้ารันหลาย instance ต้องย้ายไป Redis; mock `wpauth` ตั้งชื่อผู้ใช้ใหม่จากส่วนหน้า `@` ของอีเมล
 - ผล: `go vet`/`go test -race ./...` ผ่าน (รอบ L4), typecheck ผ่าน, Vitest 206 ผ่าน
 
+## L5 (ทบทวนแล้ว) ดู `docs/login-security-review.md`
+- พบและแก้ 4 เรื่อง: login CSRF (ผูก state กับ cookie), เดารหัสผ่านผ่าน `/oauth/link` (ใส่ rate limit), ส่ง secret ผ่าน http (ปฏิเสธ), redirect ผิดโดเมนหลัง proxy (ใช้ `PUBLIC_URL`)
+- **ห้ามเปิดจริงจนกว่าคนหรือโมเดลอื่นตรวจโค้ด login ซ้ำ**
+- รอเจ้าของตัดสินใจ: LINE/Facebook สมัครใหม่ไม่ได้จนกว่าจะมีวิธียืนยันอีเมล
+
 ## กติกาการทดสอบ (เจ้าของสั่ง)
 - **ไม่รัน e2e เองระหว่างพัฒนา** รันเฉพาะ typecheck, Vitest และ `go test` ส่วน e2e รันเมื่อเจ้าของสั่งเท่านั้น (ตอนสั่งให้รันทั้งชุด)
 
 ## ถัดไป
 1. เจ้าของทดสอบตะกร้า
-2. L5 ตรวจความปลอดภัย แล้วให้คนหรือโมเดลอื่นตรวจโค้ด login ซ้ำก่อนเปิดจริง
-3. เจ้าของสั่งรัน e2e ทั้งชุด ใน `TASKS-cart-login.md` (L0 = plugin WordPress `rea-auth`)
+2. เจ้าของสั่งรัน e2e ทั้งชุด (ตั้ง `WOOCOMMERCE_BASE_URL=` ว่างตอนรัน backend)
+3. ให้คนหรือโมเดลอื่นตรวจโค้ด login ซ้ำก่อนเปิดจริง ใน `TASKS-cart-login.md` (L0 = plugin WordPress `rea-auth`)
 
 ## วิธีทำงานรอบนี้
 - Claude สั่ง DeepSeek ผ่าน Ollama API (`localhost:11434`, `deepseek-v4.1-flash:cloud`) ส่งเฉพาะไฟล์ที่เกี่ยว แล้ว Claude ตรวจ แก้ และรันเทสต์ (เจ้าของอนุญาตให้ส่งโค้ดไป ollama.com สำหรับงานนี้ ไม่ส่ง `.env`)

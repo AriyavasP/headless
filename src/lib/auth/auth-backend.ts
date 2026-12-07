@@ -237,14 +237,19 @@ export async function finishLogin(input: {
 export async function linkAccount(
   pending: string,
   password: string,
+  clientIp?: string,
 ): Promise<
   | { ok: true; token: string; redirect: string }
-  | { ok: false; code: "bad_password" | "invalid_request" | "unavailable" }
+  | { ok: false; code: "bad_password" | "invalid_request" | "too_many_attempts" | "unavailable" }
 > {
   try {
     const response = await fetch(backendUrl("/api/auth/oauth/link"), {
       method: "POST",
-      headers: buildHeaders({ "Content-Type": "application/json" }),
+      headers: buildHeaders(
+        clientIp
+          ? { "Content-Type": "application/json", "X-Client-IP": clientIp }
+          : { "Content-Type": "application/json" },
+      ),
       body: JSON.stringify({ pending, password }),
       cache: "no-store",
       signal: AbortSignal.timeout(10000),
@@ -261,6 +266,10 @@ export async function linkAccount(
       }
 
       return { ok: true, token: data.token, redirect: data.redirect };
+    }
+
+    if (response.status === 429) {
+      return { ok: false, code: "too_many_attempts" };
     }
 
     if (response.status === 401) {

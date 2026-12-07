@@ -7,6 +7,7 @@ import (
 	"headless/backend/internal/ratelimit"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"syscall"
@@ -123,6 +124,8 @@ func run(log *slog.Logger) error {
 		log.Info("login: mock providers enabled (development only)")
 	} else if pool == nil || cfg.APIKey == "" || cfg.AuthSecret == "" || cfg.PublicURL == "" {
 		log.Info("login is off: it needs DATABASE_URL, BACKEND_API_KEY, REA_AUTH_SECRET and PUBLIC_URL")
+	} else if !secureTransport(cfg.WooBaseURL) {
+		log.Warn("login is off: WOOCOMMERCE_BASE_URL must be https (or localhost) because it carries passwords and the shared secret")
 	} else {
 		var provs []authprov.Provider
 		trusted := map[string]bool{} // only Google confirms the email address is verified
@@ -173,4 +176,20 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	return nil
+}
+
+// secureTransport reports whether secrets may be sent to base: https, or a loopback address for development.
+func secureTransport(base string) bool {
+	u, err := url.Parse(base)
+	if err != nil {
+		return false
+	}
+	if u.Scheme == "https" {
+		return true
+	}
+	switch u.Hostname() {
+	case "localhost", "127.0.0.1", "::1":
+		return u.Scheme == "http"
+	}
+	return false
 }

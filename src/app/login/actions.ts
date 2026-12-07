@@ -10,6 +10,7 @@ import {
 import {
   clearSessionToken,
   readSessionToken,
+  writeOAuthState,
   writeSessionToken,
 } from "@/lib/auth/auth-session";
 
@@ -45,6 +46,7 @@ export async function beginLogin(formData: FormData): Promise<void> {
     redirect(safeRedirect(done.redirect));
   }
 
+  await writeOAuthState(result.state);
   redirect(result.url);
 }
 
