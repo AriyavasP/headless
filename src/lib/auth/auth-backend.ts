@@ -161,6 +161,7 @@ export async function finishLogin(input: {
         | "email_required"
         | "failed"
         | "unavailable";
+      pending?: string;
     }
 > {
   try {
@@ -196,6 +197,15 @@ export async function finishLogin(input: {
     }
 
     if (response.status === 409) {
+      const data = await readJson(response);
+      if (
+        isRecord(data) &&
+        typeof data.pending === "string" &&
+        data.pending.length >= 1 &&
+        data.pending.length <= 128
+      ) {
+        return { ok: false, code: "password_required", pending: data.pending };
+      }
       return { ok: false, code: "password_required" };
     }
 
@@ -219,6 +229,49 @@ export async function finishLogin(input: {
     }
 
     return { ok: false, code: "failed" };
+  } catch {
+    return { ok: false, code: "unavailable" };
+  }
+}
+
+export async function linkAccount(
+  pending: string,
+  password: string,
+): Promise<
+  | { ok: true; token: string; redirect: string }
+  | { ok: false; code: "bad_password" | "invalid_request" | "unavailable" }
+> {
+  try {
+    const response = await fetch(backendUrl("/api/auth/oauth/link"), {
+      method: "POST",
+      headers: buildHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ pending, password }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (response.ok) {
+      const data = await readJson(response);
+      if (
+        !isRecord(data) ||
+        !isNonEmptyString(data.token) ||
+        typeof data.redirect !== "string"
+      ) {
+        return { ok: false, code: "unavailable" };
+      }
+
+      return { ok: true, token: data.token, redirect: data.redirect };
+    }
+
+    if (response.status === 401) {
+      return { ok: false, code: "bad_password" };
+    }
+
+    if (response.status === 400) {
+      return { ok: false, code: "invalid_request" };
+    }
+
+    return { ok: false, code: "unavailable" };
   } catch {
     return { ok: false, code: "unavailable" };
   }

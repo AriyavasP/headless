@@ -3,9 +3,11 @@ package linker
 import (
 	"context"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"sync"
+	"time"
 
 	"headless/backend/internal/authprov"
 	"headless/backend/internal/wpauth"
@@ -16,6 +18,7 @@ var (
 	ErrNoEmail         = errors.New("linker: email required")
 	ErrUnverifiedEmail = errors.New("linker: unverified email")
 	ErrUnavailable     = errors.New("linker: unavailable")
+	ErrBadPassword     = errors.New("linker: bad password")
 )
 
 type Identities interface {
@@ -114,10 +117,114 @@ func (l *Linker) Resolve(ctx context.Context, provider string, id authprov.Ident
 	return int64(user.ID), nil
 }
 
+func (l *Linker) LinkWithPassword(ctx context.Context, provider string, id authprov.Identity, password string) (int64, error) {
+	if l == nil || l.ids == nil || l.wp == nil {
+		return 0, ErrUnavailable
+	}
+	if id.Email == "" {
+		return 0, ErrNoEmail
+	}
+	user, err := l.wp.Login(ctx, id.Email, password)
+	if err != nil {
+		if errors.Is(err, wpauth.ErrInvalidCredentials) {
+			return 0, ErrBadPassword
+		}
+		if errors.Is(err, wpauth.ErrUnavailable) {
+			return 0, ErrUnavailable
+		}
+		return 0, err
+	}
+	if err := l.ids.Save(ctx, provider, id.Subject, int64(user.ID)); err != nil {
+		return 0, err
+	}
+	return int64(user.ID), nil
+}
+
 func randomPassword() (string, error) {
 	var b [32]byte
 	if _, err := rand.Read(b[:]); err != nil {
 		return "", err
 	}
 	return hex.EncodeToString(b[:]), nil
+}
+
+type pendingEntry struct {
+	provider string
+	id       authprov.Identity
+	expires  time.Time
+}
+
+type Pending struct {
+	mu  sync.Mutex
+	m   map[string]pendingEntry
+	ttl time.Duration
+	now func() time.Time
+}
+
+func NewPending(ttl time.Duration, now func() time.Time) *Pending {
+	if now == nil {
+		now = time.Now
+	}
+	if ttl <= 0 {
+		ttl = 10 * time.Minute
+	}
+	return &Pending{
+		m:   make(map[string]pendingEntry),
+		ttl: ttl,
+		now: now,
+	}
+}
+
+func (p *Pending) Put(provider string, id authprov.Identity) (string, error) {
+	var b [32]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", err
+	}
+	token := base64.RawURLEncoding.EncodeToString(b[:])
+
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	now := p.now()
+	for k, e := range p.m {
+		if now.After(e.expires) {
+			delete(p.m, k)
+		}
+	}
+	if len(p.m) >= 1000 {
+		var oldestKey string
+		var oldest time.Time
+		first := true
+		for k, e := range p.m {
+			if first || e.expires.Before(oldest) {
+				first = false
+				oldest = e.expires
+				oldestKey = k
+			}
+		}
+		if oldestKey != "" {
+			delete(p.m, oldestKey)
+		}
+	}
+
+	p.m[token] = pendingEntry{
+		provider: provider,
+		id:       id,
+		expires:  now.Add(p.ttl),
+	}
+	return token, nil
+}
+
+func (p *Pending) Take(token string) (string, authprov.Identity, bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	e, ok := p.m[token]
+	if !ok {
+		return "", authprov.Identity{}, false
+	}
+	delete(p.m, token)
+	if p.now().After(e.expires) {
+		return "", authprov.Identity{}, false
+	}
+	return e.provider, e.id, true
 }

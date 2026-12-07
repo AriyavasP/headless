@@ -4,6 +4,9 @@ import { fetchMe } from "@/lib/auth/auth-backend";
 const COOKIE_NAME = "rea_session";
 const MAX_AGE = 60 * 60 * 24 * 30;
 
+const PENDING_COOKIE_NAME = "rea_pending";
+const PENDING_MAX_AGE = 60 * 10;
+
 function cookieOptions() {
   return {
     httpOnly: true,
@@ -11,6 +14,16 @@ function cookieOptions() {
     secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: MAX_AGE,
+  };
+}
+
+function pendingCookieOptions() {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/login/link",
+    maxAge: PENDING_MAX_AGE,
   };
 }
 
@@ -28,6 +41,17 @@ export async function writeSessionToken(token: string): Promise<void> {
 export async function clearSessionToken(): Promise<void> {
   const store = await cookies();
   store.set(COOKIE_NAME, "", { ...cookieOptions(), maxAge: 0 });
+}
+
+export async function readPendingToken(): Promise<string | undefined> {
+  const store = await cookies();
+  const token = store.get(PENDING_COOKIE_NAME)?.value;
+  return token && token.length > 0 ? token : undefined;
+}
+
+export async function clearPendingToken(): Promise<void> {
+  const store = await cookies();
+  store.set(PENDING_COOKIE_NAME, "", { ...pendingCookieOptions(), maxAge: 0 });
 }
 
 export async function getCurrentUser(): Promise<

@@ -21,6 +21,7 @@ type AuthDeps struct {
 	Providers    *authprov.Registry
 	States       *session.States
 	Linker       *linker.Linker
+	Pending      *linker.Pending
 	RedirectBase string
 }
 
@@ -138,7 +139,17 @@ func (s *Server) authRoutes(mux *http.ServeMux) {
 		if err != nil {
 			switch {
 			case errors.Is(err, linker.ErrNeedsPassword):
-				writeError(w, http.StatusConflict, "password required")
+				if d.Pending != nil {
+					token, perr := d.Pending.Put(flow.Provider, id)
+					if perr != nil {
+						writeError(w, http.StatusInternalServerError, "internal error")
+						return
+					}
+					b, _ := json.Marshal(map[string]string{"error": "password required", "pending": token})
+					writeJSON(w, http.StatusConflict, b)
+				} else {
+					writeError(w, http.StatusConflict, "password required")
+				}
 			case errors.Is(err, linker.ErrNoEmail), errors.Is(err, linker.ErrUnverifiedEmail):
 				writeError(w, http.StatusUnprocessableEntity, "email required")
 			case errors.Is(err, linker.ErrUnavailable):
@@ -154,6 +165,55 @@ func (s *Server) authRoutes(mux *http.ServeMux) {
 			return
 		}
 		b, _ := json.Marshal(map[string]string{"token": token, "redirect": flow.Redirect})
+		writeJSON(w, http.StatusOK, b)
+	})
+
+	mux.HandleFunc("/api/auth/oauth/link", func(w http.ResponseWriter, r *http.Request) {
+		noStore(w)
+		if r.Method != http.MethodPost {
+			writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+			return
+		}
+		if d.Pending == nil {
+			writeError(w, http.StatusBadRequest, "invalid request")
+			return
+		}
+		var req struct {
+			Pending  string `json:"pending"`
+			Password string `json:"password"`
+		}
+		if !cartDecodeJSON(w, r, &req) {
+			return
+		}
+		if len(req.Password) > 256 {
+			writeError(w, http.StatusBadRequest, "invalid request")
+			return
+		}
+		provider, id, ok := d.Pending.Take(req.Pending)
+		if !ok {
+			writeError(w, http.StatusBadRequest, "invalid request")
+			return
+		}
+		uid, err := d.Linker.LinkWithPassword(r.Context(), provider, id, req.Password)
+		if err != nil {
+			switch {
+			case errors.Is(err, linker.ErrBadPassword):
+				writeError(w, http.StatusUnauthorized, "invalid credentials")
+			case errors.Is(err, linker.ErrUnavailable):
+				writeError(w, http.StatusBadGateway, "upstream error")
+			case errors.Is(err, linker.ErrNoEmail):
+				writeError(w, http.StatusUnprocessableEntity, "email required")
+			default:
+				writeError(w, http.StatusBadGateway, "upstream error")
+			}
+			return
+		}
+		token, err := d.Sessions.Create(r.Context(), uid)
+		if err != nil {
+			writeError(w, http.StatusBadGateway, "upstream error")
+			return
+		}
+		b, _ := json.Marshal(map[string]string{"token": token, "redirect": "/"})
 		writeJSON(w, http.StatusOK, b)
 	})
 
@@ -205,7 +265,7 @@ func noStore(w http.ResponseWriter) {
 }
 
 func redirectURI(base string) string {
-	return strings.TrimRight(base, "/") + "/api/auth/oauth/callback"
+	return strings.TrimRight(base, "/") + "/auth/callback/"
 }
 
 func randomHex(n int) (string, error) {

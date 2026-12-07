@@ -153,3 +153,14 @@ export const authStrings = {
   providerFacebook: "เข้าสู่ระบบด้วย Facebook",
   providerMock: "เข้าสู่ระบบด้วยบัญชีทดสอบ",
 } as const;
+export const linkStrings = {
+  title: "เชื่อมต่อบัญชี",
+  heading: "เชื่อมต่อบัญชี",
+  explanation: "อีเมลนี้มีบัญชีอยู่แล้ว กรุณากรอกรหัสผ่านเพื่อเชื่อมต่อบัญชีนี้เพียงครั้งเดียว",
+  passwordLabel: "รหัสผ่าน",
+  submit: "เชื่อมต่อบัญชี",
+  cancel: "ยกเลิกและกลับไปเข้าสู่ระบบ",
+  errorBadPassword: "รหัสผ่านไม่ถูกต้อง กรุณาเริ่มเข้าสู่ระบบใหม่",
+  errorInvalidRequest: "คำขอไม่ถูกต้อง กรุณาลองอีกครั้ง",
+  errorUnavailable: "ระบบไม่พร้อมใช้งานในขณะนี้ กรุณาลองอีกครั้งภายหลัง",
+};

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"log/slog"
 	"net/http"
 	"os"
@@ -77,8 +78,10 @@ func run(log *slog.Logger) error {
 	}
 
 	// Postgres holds our own data. If it is configured it must work, so failures here are fatal.
+	var pool *pgxpool.Pool
 	if cfg.DatabaseURL != "" {
-		pool, err := db.Open(ctx, cfg.DatabaseURL)
+		var err error
+		pool, err = db.Open(ctx, cfg.DatabaseURL)
 		if err != nil {
 			return err
 		}
@@ -113,10 +116,39 @@ func run(log *slog.Logger) error {
 			Providers: authprov.NewRegistry(authprov.NewMock()),
 			States:    session.NewStates(10*time.Minute, time.Now),
 			Linker:    linker.New(linker.NewMemoryIdentities(), wp, map[string]bool{"mock": true}),
+			Pending:   linker.NewPending(10*time.Minute, time.Now),
 		})
 		log.Info("login: mock providers enabled (development only)")
+	} else if pool == nil || cfg.APIKey == "" || cfg.AuthSecret == "" || cfg.PublicURL == "" {
+		log.Info("login is off: it needs DATABASE_URL, BACKEND_API_KEY, REA_AUTH_SECRET and PUBLIC_URL")
 	} else {
-		log.Info("login is not enabled yet against WooCommerce (needs L3 persistent identities)")
+		var provs []authprov.Provider
+		trusted := map[string]bool{} // only Google confirms the email address is verified
+		if cfg.GoogleID != "" && cfg.GoogleSecret != "" {
+			provs = append(provs, authprov.NewGoogle(cfg.GoogleID, cfg.GoogleSecret))
+			trusted["google"] = true
+		}
+		if cfg.LineID != "" && cfg.LineSecret != "" {
+			provs = append(provs, authprov.NewLINE(cfg.LineID, cfg.LineSecret))
+		}
+		if cfg.FacebookID != "" && cfg.FacebookSecret != "" {
+			provs = append(provs, authprov.NewFacebook(cfg.FacebookID, cfg.FacebookSecret, cfg.FacebookGraphVersion))
+		}
+		if len(provs) == 0 {
+			log.Info("login is off: no provider is configured")
+		} else {
+			wp := wpauth.NewHTTPClient(cfg.WooBaseURL, cfg.AuthSecret, cfg.Timeout, nil)
+			apiSrv.WithAuth(api.AuthDeps{
+				Sessions:     session.NewPG(pool, 30*24*time.Hour),
+				WP:           wp,
+				Providers:    authprov.NewRegistry(provs...),
+				States:       session.NewStates(10*time.Minute, time.Now),
+				Linker:       linker.New(linker.NewPGIdentities(pool), wp, trusted),
+				Pending:      linker.NewPending(10*time.Minute, time.Now),
+				RedirectBase: cfg.PublicURL,
+			})
+			log.Info("login enabled", "providers", len(provs))
+		}
 	}
 
 	srv := &http.Server{

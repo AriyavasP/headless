@@ -36,6 +36,14 @@
 - ฟอร์มอีเมล + รหัสผ่านและสมัครสมาชิกยังไม่ทำ (ต้องมี endpoint ฝั่ง backend ใน L4)
 - `.env` มี `WOOCOMMERCE_BASE_URL` แล้ว: e2e ต้องรัน backend ด้วย `WOOCOMMERCE_BASE_URL=` (ว่าง) เพื่อให้เป็นโหมด mock และ login จำลองถึงจะเปิด
 
+## L3 (โค้ดเสร็จ ยังไม่ได้ลองกับผู้ให้บริการจริง)
+- `backend/internal/authprov/{google,line,facebook}.go` (DeepSeek เขียน) Google ตรวจ ID token เอง (RS256, JWKS, iss/aud/exp/nonce), LINE ตรวจผ่าน verify endpoint, Facebook ใช้ `/me` พร้อม `appsecret_proof` (Graph เริ่มต้น v26.0 ปรับด้วย `FACEBOOK_GRAPH_VERSION`) ทดสอบกับ server จำลองเท่านั้น
+- ไว้ใจอีเมลเฉพาะ Google; LINE/Facebook ถ้าอีเมลตรงลูกค้าเดิมต้องใส่รหัสผ่านครั้งเดียว (`/api/auth/oauth/link`, หน้า `/login/link/`, token ชั่วคราวอยู่ใน cookie ไม่อยู่ใน URL, ใช้ได้ครั้งเดียว)
+- `linker.NewPGIdentities` ใช้ตาราง `rea_identities`; redirect URI ที่ต้องลงทะเบียนกับผู้ให้บริการคือ `<PUBLIC_URL>/auth/callback/`
+- เปิดบน WooCommerce จริงเมื่อมีครบ: `DATABASE_URL`, `BACKEND_API_KEY`, `REA_AUTH_SECRET`, `PUBLIC_URL` และคู่ key ของอย่างน้อยหนึ่งผู้ให้บริการ (ดู `.env.example`)
+- ผล: `go vet`/`go test ./...` ผ่าน, typecheck ผ่าน, Vitest 198 ผ่าน
+- ยังไม่ได้ทดสอบ: `linker.PG`, ผู้ให้บริการจริง, หน้า `/login/link/` (ไม่มี e2e), rate limit (L4)
+
 ## กติกาการทดสอบ (เจ้าของสั่ง)
 - **ไม่รัน e2e เองระหว่างพัฒนา** รันเฉพาะ typecheck, Vitest และ `go test` ส่วน e2e รันเมื่อเจ้าของสั่งเท่านั้น (ตอนสั่งให้รันทั้งชุด)
 
