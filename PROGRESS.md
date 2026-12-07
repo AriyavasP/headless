@@ -44,12 +44,20 @@
 - ผล: `go vet`/`go test ./...` ผ่าน, typecheck ผ่าน, Vitest 198 ผ่าน
 - ยังไม่ได้ทดสอบ: `linker.PG`, ผู้ให้บริการจริง, หน้า `/login/link/` (ไม่มี e2e), rate limit (L4)
 
+## L4 (โค้ดเสร็จ e2e ยังไม่ได้รัน)
+- backend: `POST /api/auth/login` และ `/register`, `internal/ratelimit` (ในหน่วยความจำ ต่อ instance), login ผิด 8 ครั้ง/15 นาทีต่อบัญชี และ 20 ครั้งต่อ IP, สมัคร 5 ครั้ง/ชม. ต่อ IP, ตอบ error เหมือนกันทั้งอีเมลไม่มีและรหัสผ่านผิด, key ของบัญชีเป็น sha256 ไม่เก็บอีเมลดิบ
+- เว็บ: ฟอร์มอีเมลในหน้า `/login/`, หน้า `/register/`, ลิงก์ลืมรหัสผ่านไปหน้าเดิมของ WordPress (แสดงเมื่อตั้ง `WOOCOMMERCE_BASE_URL`), `e2e/login-password.spec.ts` (ยังไม่เคยรัน)
+- IP จริงของผู้ใช้: Next อ่านจาก `cf-connecting-ip` แล้วส่ง `X-Client-IP` ให้ backend เชื่อถือได้เมื่อ origin รับทราฟฟิกจาก Cloudflare เท่านั้น
+- ข้อจำกัด: rate limit อยู่ในหน่วยความจำ ถ้ารันหลาย instance ต้องย้ายไป Redis; mock `wpauth` ตั้งชื่อผู้ใช้ใหม่จากส่วนหน้า `@` ของอีเมล
+- ผล: `go vet`/`go test -race ./...` ผ่าน (รอบ L4), typecheck ผ่าน, Vitest 206 ผ่าน
+
 ## กติกาการทดสอบ (เจ้าของสั่ง)
 - **ไม่รัน e2e เองระหว่างพัฒนา** รันเฉพาะ typecheck, Vitest และ `go test` ส่วน e2e รันเมื่อเจ้าของสั่งเท่านั้น (ตอนสั่งให้รันทั้งชุด)
 
 ## ถัดไป
 1. เจ้าของทดสอบตะกร้า
-2. Login: L2 (UI) -> L3 -> L4 -> L5 ใน `TASKS-cart-login.md` (L0 = plugin WordPress `rea-auth`)
+2. L5 ตรวจความปลอดภัย แล้วให้คนหรือโมเดลอื่นตรวจโค้ด login ซ้ำก่อนเปิดจริง
+3. เจ้าของสั่งรัน e2e ทั้งชุด ใน `TASKS-cart-login.md` (L0 = plugin WordPress `rea-auth`)
 
 ## วิธีทำงานรอบนี้
 - Claude สั่ง DeepSeek ผ่าน Ollama API (`localhost:11434`, `deepseek-v4.1-flash:cloud`) ส่งเฉพาะไฟล์ที่เกี่ยว แล้ว Claude ตรวจ แก้ และรันเทสต์ (เจ้าของอนุญาตให้ส่งโค้ดไป ollama.com สำหรับงานนี้ ไม่ส่ง `.env`)

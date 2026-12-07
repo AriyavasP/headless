@@ -277,6 +277,110 @@ export async function linkAccount(
   }
 }
 
+type PasswordAuthResult =
+  | { ok: true; token: string; redirect: string }
+  | {
+      ok: false;
+      code:
+        | "invalid_credentials"
+        | "register_failed"
+        | "invalid_request"
+        | "too_many_attempts"
+        | "unavailable";
+    };
+
+function passwordHeaders(clientIp?: string): Record<string, string> {
+  const extra: Record<string, string> = { "Content-Type": "application/json" };
+  if (typeof clientIp === "string" && clientIp.length > 0) {
+    extra["X-Client-IP"] = clientIp;
+  }
+  return buildHeaders(extra);
+}
+
+async function readPasswordAuthResponse(
+  response: Response,
+  kind: "login" | "register",
+): Promise<PasswordAuthResult> {
+  if (response.ok) {
+    const data = await readJson(response);
+    if (
+      !isRecord(data) ||
+      !isNonEmptyString(data.token) ||
+      typeof data.redirect !== "string"
+    ) {
+      return { ok: false, code: "unavailable" };
+    }
+
+    return { ok: true, token: data.token, redirect: data.redirect };
+  }
+
+  if (response.status === 401) {
+    return { ok: false, code: "invalid_credentials" };
+  }
+
+  if (response.status === 400) {
+    if (kind === "register") {
+      const message = (await readErrorMessage(response))?.toLowerCase() ?? "";
+      if (message.includes("invalid request") || message.includes("invalid_request")) {
+        return { ok: false, code: "invalid_request" };
+      }
+      return { ok: false, code: "register_failed" };
+    }
+
+    return { ok: false, code: "invalid_request" };
+  }
+
+  if (response.status === 429) {
+    return { ok: false, code: "too_many_attempts" };
+  }
+
+  if (response.status === 502) {
+    return { ok: false, code: "unavailable" };
+  }
+
+  return { ok: false, code: "unavailable" };
+}
+
+export async function passwordLogin(input: {
+  email: string;
+  password: string;
+  clientIp?: string;
+}): Promise<PasswordAuthResult> {
+  try {
+    const response = await fetch(backendUrl("/api/auth/login"), {
+      method: "POST",
+      headers: passwordHeaders(input.clientIp),
+      body: JSON.stringify({ email: input.email, password: input.password }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+    });
+
+    return await readPasswordAuthResponse(response, "login");
+  } catch {
+    return { ok: false, code: "unavailable" };
+  }
+}
+
+export async function passwordRegister(input: {
+  email: string;
+  password: string;
+  clientIp?: string;
+}): Promise<PasswordAuthResult> {
+  try {
+    const response = await fetch(backendUrl("/api/auth/register"), {
+      method: "POST",
+      headers: passwordHeaders(input.clientIp),
+      body: JSON.stringify({ email: input.email, password: input.password }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+    });
+
+    return await readPasswordAuthResponse(response, "register");
+  } catch {
+    return { ok: false, code: "unavailable" };
+  }
+}
+
 export async function fetchMe(
   token: string,
 ): Promise<{ id: number; displayName: string } | null> {

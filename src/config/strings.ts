@@ -164,3 +164,21 @@ export const linkStrings = {
   errorInvalidRequest: "คำขอไม่ถูกต้อง กรุณาลองอีกครั้ง",
   errorUnavailable: "ระบบไม่พร้อมใช้งานในขณะนี้ กรุณาลองอีกครั้งภายหลัง",
 };
+export const emailAuthStrings = {
+  emailLabel: "อีเมล",
+  passwordLabel: "รหัสผ่าน",
+  signInButton: "เข้าสู่ระบบ",
+  signUpButton: "สมัครสมาชิก",
+  registerTitle: "สมัครสมาชิก",
+  registerLink: "สมัครสมาชิก",
+  loginLink: "เข้าสู่ระบบ",
+  forgotPasswordLink: "ลืมรหัสผ่าน",
+  orContinueWith: "หรือดำเนินการต่อด้วย",
+  passwordRequirement: "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร",
+  errorInvalidCredentials: "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
+  errorRegisterFailed: "สมัครสมาชิกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง",
+  errorInvalidRequest: "คำขอไม่ถูกต้อง กรุณาตรวจสอบข้อมูลและลองใหม่",
+  errorTooManyAttempts: "พยายามทำรายการบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่",
+  errorUnavailable: "ระบบไม่พร้อมใช้งาน กรุณาลองใหม่อีกครั้ง",
+  errorFailed: "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง",
+} as const;
