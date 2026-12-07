@@ -41,10 +41,10 @@ describe("ContactSection", () => {
   const html = renderToStaticMarkup(<ContactSection />);
 
   it("shows the company data with tel: and mailto: links", () => {
-    expect(html).toContain("บริษัท ตัวอย่าง จำกัด");
-    expect(html).toContain("123 ถนนตัวอย่าง แขวงตัวอย่าง เขตตัวอย่าง กรุงเทพมหานคร 10000");
-    expect(html).toContain('href="tel:020000000"');
-    expect(html).toContain('href="mailto:contact@example.com"');
+    expect(html).toContain("บริษัท 1577 อินฟินิท จำกัด");
+    expect(html).toContain("เลขที่ 111 ถนนประเสริฐมนูกิจ แขวงคลองกุ่ม เขตบึงกุ่ม กรุงเทพมหานคร 10240");
+    expect(html).toContain('href="tel:1577"');
+    expect(html).toContain('href="mailto:info@1577shop.co.th"');
   });
 
   it("has one link per social entry with the footer href", () => {

@@ -16,7 +16,7 @@ export function ContactSection() {
         </div>
         <ul>
           <li>
-            <a href={phoneHref} className={linkClass}>{company.phone}</a>
+            <a href={phoneHref} className={linkClass}>{company.phoneLabel}</a>
           </li>
           <li>
             <a href={`mailto:${company.email}`} className={linkClass}>{company.email}</a>

@@ -110,6 +110,8 @@ test("AC-011: footer, breadcrumb, show-more and pagination links at 360 and 1280
     await waitForShell(page);
     for (const loc of [page.locator("footer a"), page.getByRole("navigation", { name: /หน้า|page/i }).locator("a")]) {
       for (const link of await loc.all()) {
+        // At 360 the footer columns are closed accordions: their links are not on screen.
+        if (!(await link.isVisible())) continue;
         const box = await link.boundingBox();
         expect(box?.height, `height at ${width}`).toBeGreaterThanOrEqual(min - 0.5);
         expect(box?.width, `width at ${width}`).toBeGreaterThanOrEqual(min === 44 ? 0 : min - 0.5);

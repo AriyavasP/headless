@@ -134,13 +134,13 @@ for (const [name, size] of [["360", PHONE], ["1280", DESKTOP]] as const) {
 test("AC-021: company name, address, tel and mailto links and social links equal the footer data", async ({ page }) => {
   await gotoHome(page, DESKTOP);
   const contact = region(page, "ติดต่อเรา");
-  await expect(contact.getByText("บริษัท ตัวอย่าง จำกัด", { exact: true })).toBeVisible();
-  await expect(contact.getByText("123 ถนนตัวอย่าง แขวงตัวอย่าง เขตตัวอย่าง กรุงเทพมหานคร 10000", { exact: true })).toBeVisible();
-  const phone = contact.getByRole("link", { name: "02-000-0000", exact: true });
-  await expect(phone).toHaveAttribute("href", "tel:020000000");
-  const mail = contact.getByRole("link", { name: "contact@example.com", exact: true });
-  await expect(mail).toHaveAttribute("href", "mailto:contact@example.com");
-  await expect(contact.getByRole("link", { name: "Facebook", exact: true })).toHaveAttribute("href", "https://example.com/facebook");
-  await expect(contact.getByRole("link", { name: "LINE", exact: true })).toHaveAttribute("href", "https://example.com/line");
-  await expect(contact.getByRole("link")).toHaveCount(4);
+  await expect(contact.getByText("บริษัท 1577 อินฟินิท จำกัด", { exact: true })).toBeVisible();
+  await expect(contact.getByText("เลขที่ 111 ถนนประเสริฐมนูกิจ แขวงคลองกุ่ม เขตบึงกุ่ม กรุงเทพมหานคร 10240", { exact: true })).toBeVisible();
+  await expect(contact.getByRole("link", { name: "Contact Center Number 1577", exact: true })).toHaveAttribute("href", "tel:1577");
+  await expect(contact.getByRole("link", { name: "info@1577shop.co.th", exact: true })).toHaveAttribute("href", "mailto:info@1577shop.co.th");
+  await expect(contact.getByRole("link", { name: "LINE", exact: true })).toHaveAttribute("href", "https://lin.ee/lIky2zN");
+  await expect(contact.getByRole("link", { name: "Facebook", exact: true })).toHaveAttribute("href", "https://www.facebook.com/1577shop");
+  await expect(contact.getByRole("link", { name: "Instagram", exact: true })).toHaveAttribute("href", "https://www.instagram.com/1577shop_official");
+  await expect(contact.getByRole("link", { name: "TikTok", exact: true })).toHaveAttribute("href", "https://www.tiktok.com/@1577shop");
+  await expect(contact.getByRole("link")).toHaveCount(6);
 });

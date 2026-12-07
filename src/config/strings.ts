@@ -43,6 +43,8 @@ export const strings = {
   footerContactHeading: "ช่องทางการติดต่อ",
   footerServiceHeading: "บริการลูกค้า",
   footerFollowHeading: "ติดตามโปรโมชั่นพิเศษ",
+  footerInfiniteHeading: "1577 Infinite",
+  footerCertifiedHeading: "ผ่านการรับรองโดย",
   homeTitle: "1577shop | ผลิตภัณฑ์เพื่อสุขภาพและความงาม",
   homeH1: "1577shop",
   heroShop: "ช้อปเลย",
