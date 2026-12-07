@@ -158,6 +158,10 @@ func (s *Server) listProducts(w http.ResponseWriter, r *http.Request) {
 		} else {
 			q.Set("order", "desc")
 		}
+	} else {
+		// Store order, like the mock: WooCommerce's own default is newest first, which reshuffles on every edit.
+		q.Set("orderby", "menu_order")
+		q.Set("order", "asc")
 	}
 	for param, path := range map[string]string{"category": "/products/categories", "brand": "/products/brands"} {
 		slug := in.Get(param)
