@@ -1,6 +1,7 @@
 package woo
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -20,6 +21,7 @@ func TestCacheAndStaleOnError(t *testing.T) {
 			http.Error(w, "boom", http.StatusInternalServerError)
 			return
 		}
+		w.Header().Set("Content-Type", "application/json; charset=UTF-8")
 		w.Header().Set("X-WP-Total", "25")
 		w.Header().Set("X-WP-TotalPages", "3")
 		w.Write([]byte(`[]`))
@@ -52,7 +54,10 @@ func TestCacheAndStaleOnError(t *testing.T) {
 }
 
 func TestCacheStaysBounded(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`[]`)) }))
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`[]`))
+	}))
 	defer srv.Close()
 	mem := cache.NewMemory(5)
 	u := New(config.Config{WooBaseURL: srv.URL, CacheTTL: time.Minute, StaleTTL: time.Hour, Timeout: 2 * time.Second}, nil, mem)
@@ -63,5 +68,17 @@ func TestCacheStaysBounded(t *testing.T) {
 	}
 	if n := mem.Len(); n > 5 {
 		t.Fatalf("cache grew to %d keys, limit 5", n)
+	}
+}
+
+func TestHTMLFromUpstreamIsAnError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=UTF-8")
+		w.Write([]byte("<!DOCTYPE html><html></html>"))
+	}))
+	defer srv.Close()
+	u := New(config.Config{WooBaseURL: srv.URL, CacheTTL: time.Minute, StaleTTL: time.Hour, Timeout: 2 * time.Second, MaxCacheKeys: 10}, nil, nil)
+	if _, err := u.Get(context.Background(), "/products", nil); err == nil {
+		t.Fatal("an HTML page must not be served as product data")
 	}
 }

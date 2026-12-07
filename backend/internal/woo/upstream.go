@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -126,6 +127,11 @@ func (u *Upstream) request(ctx context.Context, path string, q url.Values) (Resu
 	}
 	if resp.StatusCode != http.StatusOK {
 		return Result{}, fmt.Errorf("upstream: status %d", resp.StatusCode)
+	}
+	// A site without working pretty permalinks answers /wp-json/ with its HTML front page.
+	// Fail loudly instead of passing HTML on as if it were data.
+	if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+		return Result{}, fmt.Errorf("upstream: expected JSON, got %q (check WordPress permalinks)", ct)
 	}
 	total, _ := strconv.Atoi(resp.Header.Get("X-WP-Total"))
 	pages, _ := strconv.Atoi(resp.Header.Get("X-WP-TotalPages"))

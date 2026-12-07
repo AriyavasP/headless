@@ -35,7 +35,7 @@ func fakeWoo(t *testing.T) *httptest.Server {
 		w.Header().Set("X-WP-TotalPages", "3")
 		w.Write([]byte(`[{"id":1,"slug":"serum","query":"` + r.URL.RawQuery + `"}]`))
 	})
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewServer(asJSON(mux))
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -173,4 +173,12 @@ func TestAPIKeyAndRequestID(t *testing.T) {
 	if resp.Header.Get("X-Request-Id") == "" {
 		t.Error("missing X-Request-Id")
 	}
+}
+
+// asJSON labels the fake upstream's answers the way WordPress does.
+func asJSON(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json; charset=UTF-8")
+		next.ServeHTTP(w, r)
+	})
 }
