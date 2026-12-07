@@ -16,7 +16,14 @@ func main() {
 	if err != nil {
 		log.Fatalf("config: %v", err)
 	}
-	s := &Server{up: NewUpstream(cfg), apiKey: cfg.APIKey}
+	var up *Upstream
+	if cfg.WooBaseURL == "" {
+		log.Printf("WOOCOMMERCE_BASE_URL is empty: serving mock data")
+		up = newMockUpstream(cfg)
+	} else {
+		up = NewUpstream(cfg)
+	}
+	s := &Server{up: up, apiKey: cfg.APIKey}
 	srv := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           s.Routes(),
@@ -34,7 +41,7 @@ func main() {
 		srv.Shutdown(shutdown)
 	}()
 
-	log.Printf("listening on %s, upstream %s", cfg.Addr, cfg.WooBaseURL)
+	log.Printf("listening on %s", cfg.Addr)
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}

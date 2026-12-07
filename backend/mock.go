@@ -1,0 +1,261 @@
+package main
+
+import (
+	"embed"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Mock mode: when WOOCOMMERCE_BASE_URL is empty the backend serves an in-process fake of the
+// WooCommerce Store API from the embedded fixtures. Everything above it (slug resolution,
+// caching, envelopes, auth) runs exactly as it does against a real shop.
+
+//go:embed mock/*.json
+var mockFS embed.FS
+
+const (
+	mockSlowCategoryID      = 25
+	mockErrorCategoryID     = 26
+	mockMalformedCategoryID = 27
+	mockSlowDelay           = 1500 * time.Millisecond
+	mockSlowCount           = 3
+)
+
+type mockCategoryRef struct {
+	ID   int    `json:"id"`
+	Slug string `json:"slug"`
+}
+
+type mockProduct struct {
+	ID         int               `json:"id"`
+	Slug       string            `json:"slug"`
+	Categories []mockCategoryRef `json:"categories"`
+	raw        json.RawMessage
+}
+
+type mockBrand struct {
+	ID        int    `json:"id"`
+	Name      string `json:"name"`
+	Slug      string `json:"slug"`
+	Positions []int  `json:"-"` // catalogue positions (1-30) in display order, product id = 100 + position
+}
+
+// Positions in the catalogue, in display order, with the counts the live shop shows per brand.
+var mockBrands = []mockBrand{
+	{ID: 301, Name: "แบรนด์ตัวอย่าง", Slug: "sample-brand", Positions: seq(1, 30)},
+	{ID: 302, Name: "Trylagina", Slug: "trylagina", Positions: seq(1, 10)},
+	{ID: 303, Name: "Minus20", Slug: "minus20", Positions: seq(11, 20)},
+	{ID: 304, Name: "Trylagina HYA", Slug: "trylagina-hya", Positions: seq(21, 30)},
+	{ID: 305, Name: "Trylagina Bright", Slug: "trylagina-bright", Positions: desc(10, 1)},
+	{ID: 306, Name: "Collakenko", Slug: "collakenko", Positions: desc(20, 13)},
+	{ID: 307, Name: "Laura", Slug: "laura", Positions: desc(30, 27)},
+}
+
+type mockShop struct {
+	products    []mockProduct
+	categories  json.RawMessage
+	malformed   json.RawMessage
+	bestSellers []int
+}
+
+func newMockUpstream(cfg Config) *Upstream {
+	shop := loadMockShop()
+	u := NewUpstream(cfg)
+	u.base = "http://mock.invalid"
+	u.hc = &http.Client{Transport: handlerTransport{shop}}
+	return u
+}
+
+func loadMockShop() *mockShop {
+	read := func(name string) []byte {
+		b, err := mockFS.ReadFile("mock/" + name)
+		if err != nil {
+			panic(err)
+		}
+		return b
+	}
+	var raws []json.RawMessage
+	must(json.Unmarshal(read("products.json"), &raws))
+	s := &mockShop{categories: read("categories.json"), malformed: read("malformed.json")}
+	must(json.Unmarshal(read("best_sellers.json"), &s.bestSellers))
+	for _, r := range raws {
+		var p mockProduct
+		must(json.Unmarshal(r, &p))
+		p.raw = r
+		s.products = append(s.products, p)
+	}
+	return s
+}
+
+func must(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+
+// handlerTransport lets the Upstream call the fake in-process, with no socket.
+type handlerTransport struct{ h http.Handler }
+
+func (t handlerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	rec := httptest.NewRecorder()
+	t.h.ServeHTTP(rec, r)
+	resp := rec.Result()
+	resp.Request = r
+	return resp, nil
+}
+
+func (s *mockShop) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	path := strings.TrimPrefix(r.URL.Path, storeAPI)
+	q := r.URL.Query()
+	switch path {
+	case "/products/categories":
+		s.writeList(w, q, jsonItems(s.categories))
+	case "/products/brands":
+		items := make([]json.RawMessage, len(mockBrands))
+		for i, b := range mockBrands {
+			items[i], _ = json.Marshal(b)
+		}
+		s.writeList(w, q, items)
+	case "/products":
+		s.listProducts(w, q)
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+func (s *mockShop) listProducts(w http.ResponseWriter, q map[string][]string) {
+	get := func(k string) string {
+		if v := q[k]; len(v) > 0 {
+			return v[0]
+		}
+		return ""
+	}
+	if slug := get("slug"); slug != "" {
+		switch slug {
+		case "mock-error":
+			http.Error(w, "mock upstream failure", http.StatusInternalServerError)
+			return
+		case "mock-malformed":
+			s.writeList(w, q, []json.RawMessage{s.malformed})
+			return
+		case "mock-slow":
+			time.Sleep(mockSlowDelay)
+			s.writeList(w, q, []json.RawMessage{s.products[0].raw})
+			return
+		}
+		var out []json.RawMessage
+		for _, p := range s.products {
+			if p.Slug == slug {
+				out = append(out, p.raw)
+			}
+		}
+		s.writeList(w, q, out)
+		return
+	}
+
+	matching := s.products
+	if b := get("brand"); b != "" {
+		id, _ := strconv.Atoi(b)
+		matching = nil
+		for _, br := range mockBrands {
+			if br.ID == id {
+				for _, pos := range br.Positions {
+					matching = append(matching, s.products[pos-1])
+				}
+			}
+		}
+	}
+	if c := get("category"); c != "" {
+		id, _ := strconv.Atoi(c)
+		switch id {
+		case mockErrorCategoryID:
+			http.Error(w, "mock upstream failure", http.StatusInternalServerError)
+			return
+		case mockMalformedCategoryID:
+			s.writeList(w, q, []json.RawMessage{s.malformed})
+			return
+		case mockSlowCategoryID:
+			time.Sleep(mockSlowDelay)
+			matching = s.firstInCategory("skincare", mockSlowCount)
+		default:
+			matching = slices.DeleteFunc(slices.Clone(matching), func(p mockProduct) bool {
+				return !slices.ContainsFunc(p.Categories, func(c mockCategoryRef) bool { return c.ID == id })
+			})
+		}
+	}
+	if get("orderby") == "popularity" {
+		rank := func(p mockProduct) int {
+			if i := slices.Index(s.bestSellers, p.ID); i >= 0 {
+				return i
+			}
+			return len(s.bestSellers)
+		}
+		matching = slices.Clone(matching)
+		slices.SortStableFunc(matching, func(a, b mockProduct) int { return rank(a) - rank(b) })
+	}
+	items := make([]json.RawMessage, len(matching))
+	for i, p := range matching {
+		items[i] = p.raw
+	}
+	s.writeList(w, q, items)
+}
+
+func (s *mockShop) firstInCategory(slug string, n int) []mockProduct {
+	var out []mockProduct
+	for _, p := range s.products {
+		if len(p.Categories) > 0 && p.Categories[0].Slug == slug && len(out) < n {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// writeList paginates like WordPress does and sets the X-WP-Total headers.
+func (s *mockShop) writeList(w http.ResponseWriter, q map[string][]string, items []json.RawMessage) {
+	num := func(k string, def int) int {
+		if v := q[k]; len(v) > 0 {
+			if n, err := strconv.Atoi(v[0]); err == nil && n > 0 {
+				return n
+			}
+		}
+		return def
+	}
+	page, per := num("page", 1), num("per_page", 10)
+	start := min((page-1)*per, len(items))
+	end := min(start+per, len(items))
+	out := items[start:end]
+	if out == nil {
+		out = []json.RawMessage{}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("X-WP-Total", strconv.Itoa(len(items)))
+	w.Header().Set("X-WP-TotalPages", strconv.Itoa((len(items)+per-1)/per))
+	json.NewEncoder(w).Encode(out)
+}
+
+func jsonItems(b json.RawMessage) []json.RawMessage {
+	var items []json.RawMessage
+	must(json.Unmarshal(b, &items))
+	return items
+}
+
+func seq(from, to int) []int {
+	var out []int
+	for i := from; i <= to; i++ {
+		out = append(out, i)
+	}
+	return out
+}
+
+func desc(from, to int) []int {
+	var out []int
+	for i := from; i >= to; i-- {
+		out = append(out, i)
+	}
+	return out
+}

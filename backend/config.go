@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -11,7 +10,7 @@ import (
 // Config is read from the environment once at startup.
 type Config struct {
 	Addr         string        // listen address, from PORT
-	WooBaseURL   string        // WordPress site root, e.g. http://localhost:8081
+	WooBaseURL   string        // WordPress site root, e.g. http://localhost:8081; empty means mock data
 	CacheTTL     time.Duration // how long a successful upstream response is fresh
 	StaleTTL     time.Duration // how long an expired response may still be served when upstream fails
 	Timeout      time.Duration // per upstream request
@@ -25,9 +24,6 @@ func loadConfig() (Config, error) {
 		WooBaseURL:   strings.TrimRight(os.Getenv("WOOCOMMERCE_BASE_URL"), "/"),
 		APIKey:       os.Getenv("BACKEND_API_KEY"),
 		MaxCacheKeys: 1000,
-	}
-	if c.WooBaseURL == "" {
-		return c, errors.New("WOOCOMMERCE_BASE_URL is required")
 	}
 	var err error
 	if c.CacheTTL, err = getduration("CACHE_TTL", 60*time.Second); err != nil {

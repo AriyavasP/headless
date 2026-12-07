@@ -5,12 +5,21 @@ const baseURL = "http://localhost:3100";
 export default defineConfig({
   testDir: "e2e",
   use: { baseURL },
-  webServer: {
-    command: "pnpm build && pnpm start -p 3100",
-    port: 3100,
-    reuseExistingServer: !process.env.CI,
-    timeout: 240000,
-  },
+  webServer: [
+    {
+      command: "cd backend && go run .",
+      url: "http://localhost:8080/healthz",
+      reuseExistingServer: !process.env.CI,
+      timeout: 120000,
+    },
+    {
+      command: "npm run build && npm run start -- -p 3100",
+      port: 3100,
+      env: { BACKEND_URL: "http://localhost:8080" },
+      reuseExistingServer: !process.env.CI,
+      timeout: 240000,
+    },
+  ],
   projects: [
     {
       name: "desktop",

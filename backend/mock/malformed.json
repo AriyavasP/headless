@@ -1,0 +1,12 @@
+{
+ "id": 9001,
+ "name": "Malformed sample",
+ "slug": "malformed-sample",
+ "sku": "MOCK-BAD",
+ "short_description": "",
+ "description": "",
+ "on_sale": false,
+ "is_in_stock": true,
+ "images": [],
+ "categories": []
+}

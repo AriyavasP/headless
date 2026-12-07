@@ -151,14 +151,25 @@ describe("mock categories and products", () => {
 });
 
 describe("getWooClient", () => {
-  it("returns a client when WOOCOMMERCE_BASE_URL is unset", () => {
-    vi.stubEnv("WOOCOMMERCE_BASE_URL", "");
-    expect(getWooClient().listProducts).toBeTypeOf("function");
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("calls the backend at BACKEND_URL with the bearer key", async () => {
+    vi.stubEnv("BACKEND_URL", "http://backend.test/");
+    vi.stubEnv("BACKEND_API_KEY", "k");
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ items: [], total: 0, totalPages: 0 })));
+    vi.stubGlobal("fetch", fetchMock);
+    await getWooClient().listProducts({ categorySlug: "skincare", page: 2, perPage: 12 });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(url.toString()).toBe("http://backend.test/api/products?category=skincare&page=2&per_page=12");
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer k");
   });
 
-  it("throws when WOOCOMMERCE_BASE_URL is set", () => {
-    vi.stubEnv("WOOCOMMERCE_BASE_URL", "staging.invalid");
-    expect(() => getWooClient()).toThrow("real WooCommerce client not implemented");
+  it("turns a 404 into null and a 5xx into WooError", async () => {
+    vi.stubEnv("BACKEND_URL", "http://backend.test");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+    expect(await getWooClient().getProductBySlug("x")).toBeNull();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 502 })));
+    await expect(getWooClient().getProductBySlug("x")).rejects.toThrow("backend responded 502");
   });
 });
 

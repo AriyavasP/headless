@@ -11,7 +11,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "backend": "cd backend && go run ."
   },
   "dependencies": {
     "@tailwindcss/postcss": "4.3.5",

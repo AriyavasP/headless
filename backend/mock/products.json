@@ -1,0 +1,1144 @@
+[
+ {
+  "id": 101,
+  "name": "สินค้าตัวอย่าง 1",
+  "slug": "sample-001",
+  "sku": "MOCK-001",
+  "short_description": "<p>ครีมบำรุงผิวหน้า <strong>สูตรเข้มข้น</strong> ซึมไว ไม่เหนียวเหนอะหนะ</p>",
+  "description": "<h3>วิธีใช้</h3><ul><li>ล้างหน้าให้สะอาด</li><li>ทาครีมบางๆ ทั่วใบหน้า</li><li>ใช้เช้าและเย็น</li></ul><p>เก็บในที่แห้งและไม่โดนแสงแดดโดยตรง</p>",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "179000",
+   "regular_price": "179000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1001,
+    "src": "/mock/products/sample-001.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 21,
+    "name": "บำรุงผิว",
+    "slug": "skincare"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 102,
+  "name": "สินค้าตัวอย่าง 2",
+  "slug": "sample-002",
+  "sku": "MOCK-002",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": true,
+  "is_in_stock": true,
+  "prices": {
+   "price": "99000",
+   "regular_price": "129000",
+   "sale_price": "99000",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1002,
+    "src": "/mock/products/sample-002.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 21,
+    "name": "บำรุงผิว",
+    "slug": "skincare"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 103,
+  "name": "ผลิตภัณฑ์บำรุงผิวสูตรเข้มข้นพิเศษ ผลิตภัณฑ์บำรุงผิวสูตรเข้มข้นพิเศษ ผลิตภัณฑ์บำรุงผิวสูตรเข้มข้นพิเศษ ผลิตภัณฑ์บำรุงผิวส",
+  "slug": "sample-003",
+  "sku": "MOCK-003",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": true,
+  "is_in_stock": true,
+  "prices": {
+   "price": "79000",
+   "regular_price": "89000",
+   "sale_price": "79000",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1003,
+    "src": "/mock/products/sample-003.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 21,
+    "name": "บำรุงผิว",
+    "slug": "skincare"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 104,
+  "name": "สินค้าตัวอย่าง 4",
+  "slug": "sample-004",
+  "sku": "MOCK-004",
+  "short_description": "",
+  "description": "",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "99000",
+   "regular_price": "99000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [],
+  "categories": [
+   {
+    "id": 21,
+    "name": "บำรุงผิว",
+    "slug": "skincare"
+   }
+  ]
+ },
+ {
+  "id": 105,
+  "name": "สินค้าตัวอย่าง 5",
+  "slug": "sample-005",
+  "sku": "MOCK-005",
+  "short_description": "<p>ผลิตภัณฑ์บำรุงผิวสูตรอ่อนโยนสำหรับทุกสภาพผิว ผลิตภัณฑ์บำรุงผิวสูตรอ่อนโยนสำหรับทุกสภาพผิว ผลิตภัณฑ์บำรุงผิวสูตรอ่อนโยนสำหรับทุกสภาพผิว </p><p>ช่วยให้ผิวกระจ่างใสและชุ่มชื้นยาวนานตลอดวัน ช่วยให้ผิวกระจ่างใสและชุ่มชื้นยาวนานตลอดวัน </p><ul><li>เนื้อบางเบาซึมไว</li><li>ไม่เหนียวเหนอะหนะ</li><li>เหมาะกับการใช้ทุกวัน</li></ul>",
+  "description": "<table><tbody><tr><td>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA</td><td>BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB</td><td>CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC</td><td>DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD</td><td>EEEEEEEEEEEEEEEEEEEEEEEEEEEEEE</td><td>FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF</td><td>GGGGGGGGGGGGGGGGGGGGGGGGGGGGGG</td><td>HHHHHHHHHHHHHHHHHHHHHHHHHHHHHH</td></tr></tbody></table><img src=\"/mock/products/sample-005-2.webp\" width=\"1200\" height=\"1200\" alt=\"\">",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "109000",
+   "regular_price": "109000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1005,
+    "src": "/mock/products/sample-005.webp",
+    "alt": ""
+   },
+   {
+    "id": 2005,
+    "src": "/mock/products/sample-005-2.webp",
+    "alt": ""
+   },
+   {
+    "id": 3005,
+    "src": "/mock/products/sample-005-3.webp",
+    "alt": ""
+   },
+   {
+    "id": 4005,
+    "src": "/mock/products/sample-005-4.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 21,
+    "name": "บำรุงผิว",
+    "slug": "skincare"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 106,
+  "name": "สินค้าตัวอย่าง 6",
+  "slug": "sample-006",
+  "sku": "MOCK-006",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": true,
+  "is_in_stock": false,
+  "prices": {
+   "price": "109000",
+   "regular_price": "119000",
+   "sale_price": "109000",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1006,
+    "src": "/mock/products/sample-006.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 21,
+    "name": "บำรุงผิว",
+    "slug": "skincare"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 107,
+  "name": "สินค้าตัวอย่าง 7",
+  "slug": "sample-007",
+  "sku": "MOCK-007",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "59000",
+   "regular_price": "59000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1007,
+    "src": "/mock/products/sample-007.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 21,
+    "name": "บำรุงผิว",
+    "slug": "skincare"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 108,
+  "name": "สินค้าตัวอย่าง 8",
+  "slug": "sample-008",
+  "sku": "MOCK-008",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "69000",
+   "regular_price": "69000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1008,
+    "src": "/mock/products/sample-008.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 21,
+    "name": "บำรุงผิว",
+    "slug": "skincare"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 109,
+  "name": "สินค้าตัวอย่าง 9",
+  "slug": "sample-009",
+  "sku": "MOCK-009",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": true,
+  "is_in_stock": true,
+  "prices": {
+   "price": "69000",
+   "regular_price": "79000",
+   "sale_price": "69000",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1009,
+    "src": "/mock/products/sample-009.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 21,
+    "name": "บำรุงผิว",
+    "slug": "skincare"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 110,
+  "name": "สินค้าตัวอย่าง 10",
+  "slug": "sample-010",
+  "sku": "MOCK-010",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "89000",
+   "regular_price": "89000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1010,
+    "src": "/mock/products/sample-010.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 21,
+    "name": "บำรุงผิว",
+    "slug": "skincare"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 111,
+  "name": "สินค้าตัวอย่าง 11",
+  "slug": "sample-011",
+  "sku": "MOCK-011",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "99000",
+   "regular_price": "99000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1011,
+    "src": "/mock/products/sample-011.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 21,
+    "name": "บำรุงผิว",
+    "slug": "skincare"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 112,
+  "name": "สินค้าตัวอย่าง 12",
+  "slug": "sample-012",
+  "sku": "MOCK-012",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": true,
+  "is_in_stock": true,
+  "prices": {
+   "price": "99000",
+   "regular_price": "109000",
+   "sale_price": "99000",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1012,
+    "src": "/mock/products/sample-012.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 21,
+    "name": "บำรุงผิว",
+    "slug": "skincare"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 113,
+  "name": "สินค้าตัวอย่าง 13",
+  "slug": "sample-013",
+  "sku": "MOCK-013",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "119000",
+   "regular_price": "119000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1013,
+    "src": "/mock/products/sample-013.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 21,
+    "name": "บำรุงผิว",
+    "slug": "skincare"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 114,
+  "name": "สินค้าตัวอย่าง 14",
+  "slug": "sample-014",
+  "sku": "MOCK-014",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "59000",
+   "regular_price": "59000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1014,
+    "src": "/mock/products/sample-014.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 21,
+    "name": "บำรุงผิว",
+    "slug": "skincare"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 115,
+  "name": "สินค้าตัวอย่าง 15",
+  "slug": "sample-015",
+  "sku": "MOCK-015",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": true,
+  "is_in_stock": true,
+  "prices": {
+   "price": "59000",
+   "regular_price": "69000",
+   "sale_price": "59000",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1015,
+    "src": "/mock/products/sample-015.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 21,
+    "name": "บำรุงผิว",
+    "slug": "skincare"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 116,
+  "name": "สินค้าตัวอย่าง 16",
+  "slug": "sample-016",
+  "sku": "MOCK-016",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "79000",
+   "regular_price": "79000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1016,
+    "src": "/mock/products/sample-016.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 22,
+    "name": "เพื่อสุขภาพ",
+    "slug": "product-health"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 117,
+  "name": "สินค้าตัวอย่าง 17",
+  "slug": "sample-017",
+  "sku": "MOCK-017",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "89000",
+   "regular_price": "89000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1017,
+    "src": "/mock/products/sample-017.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 22,
+    "name": "เพื่อสุขภาพ",
+    "slug": "product-health"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 118,
+  "name": "สินค้าตัวอย่าง 18",
+  "slug": "sample-018",
+  "sku": "MOCK-018",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": true,
+  "is_in_stock": true,
+  "prices": {
+   "price": "89000",
+   "regular_price": "99000",
+   "sale_price": "89000",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1018,
+    "src": "/mock/products/sample-018.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 22,
+    "name": "เพื่อสุขภาพ",
+    "slug": "product-health"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 119,
+  "name": "สินค้าตัวอย่าง 19",
+  "slug": "sample-019",
+  "sku": "MOCK-019",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "109000",
+   "regular_price": "109000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1019,
+    "src": "/mock/products/sample-019.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 22,
+    "name": "เพื่อสุขภาพ",
+    "slug": "product-health"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 120,
+  "name": "สินค้าตัวอย่าง 20",
+  "slug": "sample-020",
+  "sku": "MOCK-020",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "119000",
+   "regular_price": "119000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1020,
+    "src": "/mock/products/sample-020.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 22,
+    "name": "เพื่อสุขภาพ",
+    "slug": "product-health"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 121,
+  "name": "สินค้าตัวอย่าง 21",
+  "slug": "sample-021",
+  "sku": "MOCK-021",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": true,
+  "is_in_stock": true,
+  "prices": {
+   "price": "49000",
+   "regular_price": "59000",
+   "sale_price": "49000",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1021,
+    "src": "/mock/products/sample-021.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 23,
+    "name": "อาหารเสริม",
+    "slug": "healthy"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 122,
+  "name": "สินค้าตัวอย่าง 22",
+  "slug": "sample-022",
+  "sku": "MOCK-022",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "69000",
+   "regular_price": "69000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1022,
+    "src": "/mock/products/sample-022.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 23,
+    "name": "อาหารเสริม",
+    "slug": "healthy"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 123,
+  "name": "สินค้าตัวอย่าง 23",
+  "slug": "sample-023",
+  "sku": "MOCK-023",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "79000",
+   "regular_price": "79000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1023,
+    "src": "/mock/products/sample-023.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 23,
+    "name": "อาหารเสริม",
+    "slug": "healthy"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 124,
+  "name": "สินค้าตัวอย่าง 24",
+  "slug": "sample-024",
+  "sku": "MOCK-024",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": true,
+  "is_in_stock": true,
+  "prices": {
+   "price": "79000",
+   "regular_price": "89000",
+   "sale_price": "79000",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1024,
+    "src": "/mock/products/sample-024.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 23,
+    "name": "อาหารเสริม",
+    "slug": "healthy"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 125,
+  "name": "สินค้าตัวอย่าง 25",
+  "slug": "sample-025",
+  "sku": "MOCK-025",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "99000",
+   "regular_price": "99000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1025,
+    "src": "/mock/products/sample-025.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 23,
+    "name": "อาหารเสริม",
+    "slug": "healthy"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 126,
+  "name": "สินค้าตัวอย่าง 26",
+  "slug": "sample-026",
+  "sku": "MOCK-026",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "109000",
+   "regular_price": "109000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1026,
+    "src": "/mock/products/sample-026.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 23,
+    "name": "อาหารเสริม",
+    "slug": "healthy"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 127,
+  "name": "สินค้าตัวอย่าง 27",
+  "slug": "sample-027",
+  "sku": "MOCK-027",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": true,
+  "is_in_stock": true,
+  "prices": {
+   "price": "109000",
+   "regular_price": "119000",
+   "sale_price": "109000",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1027,
+    "src": "/mock/products/sample-027.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 23,
+    "name": "อาหารเสริม",
+    "slug": "healthy"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 128,
+  "name": "สินค้าตัวอย่าง 28",
+  "slug": "sample-028",
+  "sku": "MOCK-028",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "59000",
+   "regular_price": "59000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1028,
+    "src": "/mock/products/sample-028.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 23,
+    "name": "อาหารเสริม",
+    "slug": "healthy"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 129,
+  "name": "สินค้าตัวอย่าง 29",
+  "slug": "sample-029",
+  "sku": "MOCK-029",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": false,
+  "is_in_stock": true,
+  "prices": {
+   "price": "69000",
+   "regular_price": "69000",
+   "sale_price": "",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1029,
+    "src": "/mock/products/sample-029.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 23,
+    "name": "อาหารเสริม",
+    "slug": "healthy"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ },
+ {
+  "id": 130,
+  "name": "สินค้าตัวอย่าง 30",
+  "slug": "sample-030",
+  "sku": "MOCK-030",
+  "short_description": "<p>คำอธิบายสั้นของสินค้าตัวอย่าง</p>",
+  "description": "<p>รายละเอียดสินค้าตัวอย่าง</p>",
+  "on_sale": true,
+  "is_in_stock": true,
+  "prices": {
+   "price": "69000",
+   "regular_price": "79000",
+   "sale_price": "69000",
+   "currency_code": "THB",
+   "currency_minor_unit": 2
+  },
+  "images": [
+   {
+    "id": 1030,
+    "src": "/mock/products/sample-030.webp",
+    "alt": ""
+   }
+  ],
+  "categories": [
+   {
+    "id": 23,
+    "name": "อาหารเสริม",
+    "slug": "healthy"
+   }
+  ],
+  "brands": [
+   {
+    "id": 301,
+    "name": "แบรนด์ตัวอย่าง",
+    "slug": "sample-brand"
+   }
+  ]
+ }
+]
