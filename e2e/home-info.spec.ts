@@ -28,7 +28,7 @@ async function gotoHome(page: Page, size: Size = DESKTOP) {
   await page.setViewportSize(size);
   await page.goto("/");
   await expect(page.getByRole("link", { name: /^ช้อปเลย/ }).first()).toBeVisible();
-  await expect(page.locator("#contact-heading")).toBeVisible();
+  await expect(page.locator("#why-us-heading")).toBeVisible();
   await expect(page.getByTestId("skeleton-card")).toHaveCount(0);
   await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(7);
   await page.waitForLoadState("load");
@@ -131,16 +131,3 @@ for (const [name, size] of [["360", PHONE], ["1280", DESKTOP]] as const) {
   });
 }
 
-test("AC-021: company name, address, tel and mailto links and social links equal the footer data", async ({ page }) => {
-  await gotoHome(page, DESKTOP);
-  const contact = region(page, "ติดต่อเรา");
-  await expect(contact.getByText("บริษัท 1577 อินฟินิท จำกัด", { exact: true })).toBeVisible();
-  await expect(contact.getByText("เลขที่ 111 ถนนประเสริฐมนูกิจ แขวงคลองกุ่ม เขตบึงกุ่ม กรุงเทพมหานคร 10240", { exact: true })).toBeVisible();
-  await expect(contact.getByRole("link", { name: "Contact Center Number 1577", exact: true })).toHaveAttribute("href", "tel:1577");
-  await expect(contact.getByRole("link", { name: "info@1577shop.co.th", exact: true })).toHaveAttribute("href", "mailto:info@1577shop.co.th");
-  await expect(contact.getByRole("link", { name: "LINE", exact: true })).toHaveAttribute("href", "https://lin.ee/lIky2zN");
-  await expect(contact.getByRole("link", { name: "Facebook", exact: true })).toHaveAttribute("href", "https://www.facebook.com/1577shop");
-  await expect(contact.getByRole("link", { name: "Instagram", exact: true })).toHaveAttribute("href", "https://www.instagram.com/1577shop_official");
-  await expect(contact.getByRole("link", { name: "TikTok", exact: true })).toHaveAttribute("href", "https://www.tiktok.com/@1577shop");
-  await expect(contact.getByRole("link")).toHaveCount(6);
-});

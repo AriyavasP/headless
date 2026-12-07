@@ -14,13 +14,13 @@ export function toCardProduct(product: Product): CardProduct {
   return { id, slug, name, price, regularPrice, salePrice, onSale, images: images.slice(0, 1).map(({ src, alt }) => ({ src, alt })) };
 }
 
-export function ProductCard({ product }: { product: CardProduct }) {
+export function ProductCard({ product, flush = false }: { product: CardProduct; flush?: boolean }) {
   const image = product.images[0];
 
   return (
     <Link
       href={`/product/${product.slug}/`}
-      className="flex h-full flex-col px-[7.5px] focus-visible:-outline-offset-2 lg:px-[15px]"
+      className={`flex h-full flex-col focus-visible:-outline-offset-2 ${flush ? "" : "px-[7.5px] lg:px-[15px]"}`}
     >
       <img
         src={image?.src ?? PLACEHOLDER}
@@ -28,15 +28,15 @@ export function ProductCard({ product }: { product: CardProduct }) {
         width={600}
         height={600}
         loading="lazy"
-        className="aspect-square w-full bg-white object-cover"
+        className={`aspect-square w-full bg-white object-cover ${flush ? "rounded-2xl" : ""}`}
       />
       {/* The title sits at the bottom of a two-line box: price tops align in a row and the price stays 10px under the text. */}
-      <span className="mt-[10px] flex min-h-[45px] items-end">
+      <span className={`flex items-end ${flush ? "mt-[15px] min-h-[48px]" : "mt-[10px] min-h-[45px]"}`}>
         <span className="line-clamp-2 w-full text-center font-head text-card-title font-semibold [overflow-wrap:anywhere]">
           {product.name}
         </span>
       </span>
-      <span className="mt-[10px] text-center">
+      <span className={`text-center ${flush ? "mt-[11px] min-h-[25px]" : "mt-[10px]"}`}>
         <PriceView product={product} />
       </span>
     </Link>

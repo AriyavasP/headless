@@ -12,5 +12,5 @@ export async function BestSellersSection() {
   const result = await loadSection(() => getWooClient().listBestSellers(BEST_SELLER_COUNT));
   if (result.status === "empty") return null;
   if (result.status === "error") return <SectionError title={strings.bestSellers} headingId={HEADING_ID} />;
-  return <ProductCarousel title={strings.bestSellers} products={result.items.map(toCardProduct)} headingId={HEADING_ID} />;
+  return <ProductCarousel title={strings.bestSellers} subtitle={strings.bestSellersText} products={result.items.map(toCardProduct)} headingId={HEADING_ID} />;
 }

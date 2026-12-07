@@ -8,12 +8,12 @@ import { SalesTile } from "./SalesTile";
 
 /** Holds a deal carousel's size while its products load: one card (two at 360), then the 15 px + 25 px dots row. */
 function DealSkeleton() {
-  const card = "w-1/2 shrink-0 px-[7.5px] md:w-full lg:px-[15px]";
+  const card = "w-[calc((100%-15px)/2)] shrink-0 md:w-full";
   return (
-    <div aria-hidden="true" className="flex min-w-0 animate-pulse overflow-hidden motion-reduce:animate-none">
+    <div aria-hidden="true" className="flex min-w-0 animate-pulse gap-[15px] overflow-hidden motion-reduce:animate-none md:gap-0">
       {[0, 1].map((i) => (
         <div key={i} className={`${card} ${i === 1 ? "md:hidden" : ""}`}>
-          <div className="aspect-square bg-border" />
+          <div className="aspect-square rounded-2xl bg-border" />
           <div className="mt-[10px] h-[45px]" />
           <div className="mt-[10px] h-[26px]" />
           <div className="h-10" />

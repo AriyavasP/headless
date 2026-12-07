@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ArticlesSection } from "@/components/home/ArticlesSection";
 import { BestSellersSection } from "@/components/home/BestSellersSection";
+import { BrandMarquee } from "@/components/home/BrandMarquee";
 import { BrandSection } from "@/components/home/BrandSection";
 import { CategoryTiles } from "@/components/home/CategoryTiles";
 import { CouponSection } from "@/components/home/CouponSection";
-import { ContactSection } from "@/components/home/ContactSection";
 import { Faq } from "@/components/home/Faq";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
 import { PromoSection } from "@/components/home/PromoSection";
@@ -19,6 +19,7 @@ import {
   categoryTiles,
   faqs,
   heroSlides,
+  marqueeBrands,
   usps,
 } from "@/config/home";
 import { strings } from "@/config/strings";
@@ -37,19 +38,21 @@ export default function HomePage() {
         <HeroCarousel slides={heroSlides} />
       </div>
       {/* A section that renders null leaves no element behind, so the flex gap never doubles. */}
-      <div className="container-home flex flex-col gap-[30px] pt-[30px] pb-[30px] lg:gap-10 lg:pt-[106px] lg:pb-[90px]">
+      <div className="container-home flex flex-col gap-[60px] pt-4 pb-[60px] md:gap-[90px] md:pt-[106px] md:pb-[90px]">
         <PromoSection />
         <CouponSection />
         <Suspense
           fallback={
             <SectionSkeleton
               title={strings.bestSellers}
+              subtitle={strings.bestSellersText}
               count={BEST_SELLER_COUNT}
             />
           }
         >
           <BestSellersSection />
         </Suspense>
+        <BrandMarquee names={marqueeBrands} />
         {brandSections.map((config) => (
           <BrandSection key={config.slug} config={config} />
         ))}
@@ -61,7 +64,6 @@ export default function HomePage() {
         />
         <Faq faqs={faqs} />
         <WhyUs usps={usps} />
-        <ContactSection />
       </div>
     </>
   );

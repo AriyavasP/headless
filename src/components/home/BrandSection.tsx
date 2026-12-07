@@ -17,14 +17,14 @@ async function BrandProducts({ config }: { config: BrandConfig }) {
   });
   if (result.status === "empty") return null;
   if (result.status === "error") return <SectionError title={title} headingId={headingId} />;
-  return <ProductCarousel title={title} products={result.items.map(toCardProduct)} headingId={headingId} />;
+  return <ProductCarousel title={title} align="left" products={result.items.map(toCardProduct)} headingId={headingId} />;
 }
 
 /** One brand as on the live home page: a wide banner, then the brand's heading and product carousel. */
 export function BrandSection({ config }: { config: BrandConfig }) {
   const { banner, href, title } = config;
   return (
-    <div className="flex flex-col gap-[30px] lg:gap-10">
+    <div className="flex flex-col gap-[21px]">
       <Link href={href} aria-label={`ช้อปเลย ${title}`} className="block">
         {/* eslint-disable-next-line @next/next/no-img-element -- plain img with width/height, as ShopCard */}
         <img
@@ -33,10 +33,10 @@ export function BrandSection({ config }: { config: BrandConfig }) {
           width={banner.width}
           height={banner.height}
           loading="lazy"
-          className="aspect-[2560/850] w-full rounded-[10px] object-cover"
+          className="aspect-[2560/850] w-full rounded-xl object-cover"
         />
       </Link>
-      <Suspense fallback={<SectionSkeleton title={title} count={BRAND_SECTION_COUNT} />}>
+      <Suspense fallback={<SectionSkeleton title={title} align="left" count={BRAND_SECTION_COUNT} />}>
         <BrandProducts config={config} />
       </Suspense>
     </div>

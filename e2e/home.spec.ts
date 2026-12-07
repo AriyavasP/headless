@@ -16,14 +16,13 @@ const H2_ORDER = [
   "บทความล่าสุด",
   "คำถามที่พบบ่อย",
   "ทำไมต้องซื้อกับเรา ?",
-  "ติดต่อเรา",
 ];
 
 // The home page has no h1 to wait for (it is hidden): the first hero link marks the page as rendered.
 async function gotoHome(page: Page, path = "/") {
   await page.goto(path);
   await expect(page.getByRole("link", { name: /^ช้อปเลย/ }).first()).toBeVisible();
-  await expect(page.locator("#contact-heading")).toBeVisible();
+  await expect(page.locator("#why-us-heading")).toBeVisible();
 }
 
 async function h2Texts(page: Page) {

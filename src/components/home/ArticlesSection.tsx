@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Pagination } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperInstance } from "swiper/types";
 import "swiper/css";
+import { SectionHeading } from "./SectionHeading";
 import type { Article } from "@/config/home";
 
 type Props = { title: string; subtitle: string; articles: Article[] };
@@ -33,21 +33,13 @@ export function ArticlesSection({ title, subtitle, articles }: Props) {
   }
 
   return (
-    <section aria-labelledby="articles-heading" className="deal-carousel">
-      <h2
-        id="articles-heading"
-        className="text-center font-footer text-[30px] leading-[1.5] font-semibold text-navy lg:text-[34px]"
-      >
-        {title}
-      </h2>
-      <p className="mt-[10px] text-center text-base text-navy">{subtitle}</p>
+    <section aria-labelledby="articles-heading" className="deal-carousel pb-5">
+      <SectionHeading id="articles-heading" title={title} subtitle={subtitle} />
       <Swiper
-        className={`mt-[30px] touch-pan-y ${WIDTH_VARS}`}
-        modules={[Pagination]}
+        className={`mt-8 touch-pan-y ${WIDTH_VARS}`}
         slidesPerView={1}
         breakpoints={breakpoints}
         speed={400}
-        pagination={{ clickable: false }}
         onSwiper={setSwiper}
       >
         {articles.map((article, i) => (

@@ -6,7 +6,7 @@ export type Article = { title: string; excerpt: string; href: string; image: Hom
 export type CategoryTile = { label: string; image: HomeImage; href: string };
 export type CategorySectionConfig = { slug: string; title: string; href: string };
 export type Faq = { question: string; answer: string };
-export type Usp = { title: string; text: string };
+export type Usp = { title: string; text: string; icon: "truck" | "medkit" | "badge" };
 
 export const BEST_SELLER_COUNT = 10;
 export const CATEGORY_SECTION_COUNT = 8;
@@ -59,9 +59,9 @@ export const faqs: Faq[] = [
 ];
 
 export const usps: Usp[] = [
-  { title: "ส่งฟรีทั่วประเทศไทย", text: "ส่งฟรีทุกคำสั่งซื้อในประเทศ" },
-  { title: "ปลอดภัยทุกขั้นตอน", text: "สินค้าสะอาดจนถึงมือคุณ" },
-  { title: "ของแท้ 100%", text: "มั่นใจได้สินค้าคุณภาพ" },
+  { title: "ส่งฟรีทั่วประเทศไทย", text: "ส่งฟรีทุกคำสั่งซื้อในประเทศ", icon: "truck" },
+  { title: "ปลอดภัยทุกขั้นตอน", text: "สินค้าสะอาดจนถึงมือคุณ", icon: "medkit" },
+  { title: "ของแท้ 100%", text: "มั่นใจได้สินค้าคุณภาพ", icon: "badge" },
 ];
 
 // Copied from the live home page (2026-12-07). The "collect" buttons there open the account page of the live shop;
@@ -120,3 +120,6 @@ export const articles: Article[] = [
   { title: "คอลลาเจนกับกระดูก เกี่ยวข้องกันยังไง?", excerpt: "ก่อนอื่นเรามาทำความเข้าใ…", href: "https://www.1577shop.co.th/blogs/colagen-and-stingy", image: { file: "article-5.jpg", alt: "คอลลาเจนกับกระดูก เกี่ยวข้องกันยังไง?", width: 1024, height: 1024 } },
   { title: "ไขข้อสงสัย กับอาการปวดเข่า", excerpt: "สวัสดีเพื่อนๆ คลับคอลลาเ…", href: "https://www.1577shop.co.th/blogs/%e0%b9%84%e0%b8%82%e0%b8%82%e0%b9%89%e0%b8%ad%e0%b8%aa%e0%b8%87%e0%b8%aa%e0%b8%b1%e0%b8%a2-%e0%b8%81%e0%b8%b1%e0%b8%9a%e0%b8%ad%e0%b8%b2%e0%b8%81%e0%b8%b2%e0%b8%a3%e0%b8%9b%e0%b8%a7%e0%b8%94%e0%b9%80", image: { file: "article-6.jpg", alt: "ไขข้อสงสัย กับอาการปวดเข่า", width: 1024, height: 576 } },
 ];
+
+// The brand names that scroll under the best sellers on the live home page (plain text there, no links).
+export const marqueeBrands = ["Trylagina", "Minus 20", "Collakenko", "Trylagina Bright", "Dee Coffee", "Trylagina Hya", "G2X", "Linhzhimin", "Promys", "Theramis"];

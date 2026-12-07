@@ -1,10 +1,9 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useRef } from "react";
 import { flushSync } from "react-dom";
 import { NextIcon, PrevIcon } from "@/components/icons";
 import { carouselNextLabel, carouselPreviousLabel } from "@/config/strings";
-import { CONTROLS_ROW_CLASS } from "./carouselLayout";
 
 type Props = {
   title: string;
@@ -12,13 +11,14 @@ type Props = {
   canNext: boolean;
   onPrevious(): void;
   onNext(): void;
-  children?: ReactNode;
 };
 
+// As live: 50 px white circles over the photos, 10 px inside the carousel, level with the middle of a card's image.
+// `100cqw` is the carousel's width (its wrapper is a size container), `--per` and `--gap` come from SLIDE_WIDTH_VARS.
 const arrowClass =
-  "flex h-11 w-11 shrink-0 items-center justify-center rounded-pill border border-border text-navy disabled:opacity-50 lg:h-10 lg:w-10";
+  "absolute top-[calc((100cqw-(var(--per)-1)*var(--gap))/var(--per)/2-25px)] z-10 flex size-[50px] items-center justify-center rounded-pill border border-border bg-white text-navy disabled:opacity-50";
 
-export function CarouselControls({ title, canPrevious, canNext, onPrevious, onNext, children }: Props) {
+export function CarouselControls({ title, canPrevious, canNext, onPrevious, onNext }: Props) {
   const previousRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
 
@@ -34,28 +34,27 @@ export function CarouselControls({ title, canPrevious, canNext, onPrevious, onNe
   }
 
   return (
-    <div className={`flex items-center justify-center gap-[10px] ${CONTROLS_ROW_CLASS}`}>
+    <>
       <button
         ref={previousRef}
         type="button"
         aria-label={carouselPreviousLabel(title)}
         disabled={!canPrevious}
-        className={arrowClass}
+        className={`${arrowClass} left-2.5`}
         onClick={previous}
       >
         <PrevIcon className="h-5 w-5" />
       </button>
-      {children}
       <button
         ref={nextRef}
         type="button"
         aria-label={carouselNextLabel(title)}
         disabled={!canNext}
-        className={arrowClass}
+        className={`${arrowClass} right-2.5`}
         onClick={next}
       >
         <NextIcon className="h-5 w-5" />
       </button>
-    </div>
+    </>
   );
 }

@@ -17,7 +17,9 @@
   --color-muted: #666666;
   --color-body: #444444;
   --color-link: #001633;
-  --color-sky-soft: #f1f5f9;
+  --color-sky-soft: #f0f8ff;
+  --color-ink: #111111;
+  --color-dim: #8a9ba8;
   --radius-media: 5px;
   --radius-pill: 9999px;
   --font-sans: var(--font-body-loaded), ui-sans-serif, system-ui, sans-serif;
@@ -137,4 +139,19 @@
 
 .deal-carousel .swiper-pagination-lock {
   display: none;
+}
+
+/* The brand-name strip: each copy of the list slides one full width to the left, so two copies loop without a jump. */
+@keyframes marquee {
+  to {
+    transform: translateX(-100%);
+  }
+}
+.marquee-track {
+  animation: marquee 17.4592s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
 }

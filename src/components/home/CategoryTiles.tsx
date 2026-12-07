@@ -8,6 +8,7 @@ import type { Swiper as SwiperInstance } from "swiper/types";
 import "swiper/css";
 import type { CategoryTile } from "@/config/home";
 import { strings } from "@/config/strings";
+import { SectionHeading } from "./SectionHeading";
 
 /** As live: one tile at 360, two from 768, three from 1024, 20 px apart, moving one at a time, not looping. */
 const breakpoints = {
@@ -34,15 +35,9 @@ export function CategoryTiles({ tiles }: { tiles: CategoryTile[] }) {
 
   return (
     <section aria-labelledby="category-tiles-heading" className="deal-carousel">
-      <h2
-        id="category-tiles-heading"
-        className="text-center font-footer text-[30px] leading-[1.5] font-semibold text-navy lg:text-[34px]"
-      >
-        {strings.shopByCategory}
-      </h2>
-      <p className="mt-[10px] text-center text-base text-navy">{strings.shopByCategoryText}</p>
+      <SectionHeading id="category-tiles-heading" title={strings.shopByCategory} subtitle={strings.shopByCategoryText} />
       <Swiper
-        className={`mt-[30px] touch-pan-y ${WIDTH_VARS}`}
+        className={`mt-8 touch-pan-y ${WIDTH_VARS}`}
         modules={[Pagination]}
         slidesPerView={1}
         breakpoints={breakpoints}
@@ -61,14 +56,20 @@ export function CategoryTiles({ tiles }: { tiles: CategoryTile[] }) {
                   width={tile.image.width}
                   height={tile.image.height}
                   loading="lazy"
-                  className="aspect-square w-full rounded-[10px] object-cover"
+                  className="aspect-square w-full rounded-[15px] object-cover"
                 />
-                {/* The only text over the photo: a white pill, so contrast never depends on the image. */}
-                <span className="absolute bottom-[30px] left-1/2 inline-flex h-[50px] w-[200px] max-w-[calc(100%-30px)] -translate-x-1/2 items-center justify-center rounded-pill bg-white text-base font-semibold text-navy">
-                  {strings.heroShop}
+                {/* As live: the white label sits straight on the photo, above the white pill; a soft scrim keeps it readable. */}
+                <span aria-hidden="true" className="absolute inset-0 rounded-[15px] bg-linear-to-t from-black/40 via-black/10 to-transparent" />
+                <span data-photo-label className="absolute inset-x-[30px] bottom-10 flex flex-col items-center text-center text-white">
+                  <span className="mb-2.5 text-xs font-semibold">{strings.categoryEyebrow}</span>
+                  <span className="mb-[25px] font-head text-[28px] leading-[1.3] font-semibold">
+                    {tile.label.replace(/^ผลิตภัณฑ์/, "")}
+                  </span>
+                  <span className="inline-flex h-[50px] w-[200px] max-w-full items-center justify-center rounded-pill bg-white text-base font-semibold text-ink">
+                    {strings.heroShop}
+                  </span>
                 </span>
               </span>
-              <span className="mt-[10px] block text-center font-head text-md font-semibold text-navy">{tile.label}</span>
             </Link>
           </SwiperSlide>
         ))}

@@ -32,7 +32,7 @@ async function gotoHome(page: Page, size: Size = DESKTOP) {
   await page.setViewportSize(size);
   await page.goto("/");
   await expect(page.getByRole("link", { name: /^ช้อปเลย/ }).first()).toBeVisible();
-  await expect(page.locator("#contact-heading")).toBeVisible();
+  await expect(page.locator("#why-us-heading")).toBeVisible();
   await expect(page.getByTestId("skeleton-card")).toHaveCount(0);
   await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(7);
   await page.waitForLoadState("load");
@@ -283,8 +283,10 @@ for (const [width, count] of [[360, 2], [768, 3], [1024, 4], [1280, 4]] as const
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const listingWidth = (await box(page.locator('main a[href="/product/sample-001/"]'))).width;
     // The home container is wider than the listing's (15 px gutter below 1200, 30 px from 1200, as live): same card, different column.
+    // Cards touch the carousel edges and only the gap (15 px at 360, 30 px from 768) separates them, as live.
     const gutter = width >= 1200 ? 30 : 15;
-    expect(Math.abs(homeWidth - (width - 2 * gutter) / count)).toBeLessThanOrEqual(2);
+    const gap = width >= 768 ? 30 : 15;
+    expect(Math.abs(homeWidth - (width - 2 * gutter - (count - 1) * gap) / count)).toBeLessThanOrEqual(2);
     expect(listingWidth).toBeGreaterThan(0);
   });
 }

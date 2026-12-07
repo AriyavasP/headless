@@ -18,7 +18,7 @@ async function gotoHome(page: Page, size = { width: 1280, height: 800 }) {
   await page.setViewportSize(size);
   await page.goto("/");
   await expect(page.getByRole("link", { name: /^ช้อปเลย/ }).first()).toBeVisible();
-  await expect(page.locator("#contact-heading")).toBeVisible();
+  await expect(page.locator("#why-us-heading")).toBeVisible();
   // The product sections stream in behind skeletons: best sellers + 6 brands = 7 carousels.
   await expect(page.getByTestId("skeleton-card")).toHaveCount(0);
   await expect(page.locator("main").getByRole("button", { name: /^ถัดไป/ })).toHaveCount(7);
@@ -97,7 +97,9 @@ for (const size of SIZES) {
         const b = list[j];
         const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
         const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
-        if (w > 0.5 && h > 0.5) overlaps.push(`${a.name} | ${b.name}`);
+        // As live, the round arrows sit over the edge of a product card photo.
+        const arrowOverCard = (x: typeof a, y: typeof a) => /^(ก่อนหน้า|ถัดไป) /.test(x.name) && !/^(ก่อนหน้า|ถัดไป) /.test(y.name);
+        if (w > 0.5 && h > 0.5 && !arrowOverCard(a, b) && !arrowOverCard(b, a)) overlaps.push(`${a.name} | ${b.name}`);
       }
     }
     expect(overlaps).toEqual([]);
@@ -177,45 +179,28 @@ for (const size of SIZES) {
   });
 }
 
-test("UX-012: why-us items are plain rules, stacked at 360 and one row at 1280", async ({ page }) => {
+test("UX-012: why-us is a navy rounded block with plain items in one row (a swipe row at 360)", async ({ page }) => {
   for (const size of SIZES) {
     await gotoHome(page, size);
-    const items = page.locator("main section[aria-labelledby='why-us-heading'] li");
+    const section = page.locator("main section[aria-labelledby='why-us-heading']");
+    const block = await section.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { bg: s.backgroundColor, radius: s.borderRadius };
+    });
+    expect(block).toEqual({ bg: "rgb(0, 30, 69)", radius: "16px" });
+    const items = section.locator("li");
     await expect(items).toHaveCount(3);
     const styles = await items.evaluateAll((els) =>
       els.map((el) => {
         const s = getComputedStyle(el);
-        const sides = ["Top", "Right", "Bottom", "Left"].map((side) => ({
-          width: s.getPropertyValue(`border-${side.toLowerCase()}-width`),
-          color: s.getPropertyValue(`border-${side.toLowerCase()}-color`),
-        }));
-        return {
-          bg: s.backgroundColor,
-          radius: s.borderRadius,
-          shadow: s.boxShadow,
-          sides,
-        };
+        return { bg: s.backgroundColor, radius: s.borderRadius, shadow: s.boxShadow, border: s.borderTopWidth + s.borderRightWidth + s.borderBottomWidth + s.borderLeftWidth };
       }),
     );
-    for (const s of styles) {
-      expect(s.bg).toBe("rgba(0, 0, 0, 0)");
-      expect(s.radius).toBe("0px");
-      expect(s.shadow).toBe("none");
-      for (const side of s.sides) {
-        expect(["0px", "1px"]).toContain(side.width);
-        if (side.width === "1px") expect(side.color).toBe(BORDER);
-      }
-    }
+    for (const s of styles) expect(s).toEqual({ bg: "rgba(0, 0, 0, 0)", radius: "0px", shadow: "none", border: "0px0px0px0px" });
     const boxes = [await box(items.nth(0)), await box(items.nth(1)), await box(items.nth(2))];
-    if (size.width === 360) {
-      expect(boxes[1].y).toBeGreaterThan(boxes[0].y + boxes[0].height - 1);
-      expect(boxes[2].y).toBeGreaterThan(boxes[1].y + boxes[1].height - 1);
-      expect(Math.abs(boxes[1].x - boxes[0].x)).toBeLessThan(1);
-    } else {
-      expect(Math.abs(boxes[1].y - boxes[0].y)).toBeLessThan(1);
-      expect(Math.abs(boxes[2].y - boxes[0].y)).toBeLessThan(1);
-      expect(boxes[1].x).toBeGreaterThan(boxes[0].x + boxes[0].width - 1);
-      expect(boxes[2].x).toBeGreaterThan(boxes[1].x + boxes[1].width - 1);
-    }
+    expect(Math.abs(boxes[1].y - boxes[0].y)).toBeLessThan(1);
+    expect(Math.abs(boxes[2].y - boxes[0].y)).toBeLessThan(1);
+    expect(boxes[1].x).toBeGreaterThan(boxes[0].x + boxes[0].width - 1);
+    expect(boxes[2].x).toBeGreaterThan(boxes[1].x + boxes[1].width - 1);
   }
 });

@@ -8,12 +8,7 @@ const health = MOCK_PRODUCTS.map(mapProduct).filter((p) => p.categories.some((c)
 
 describe("ProductCarousel", () => {
   const html = renderToStaticMarkup(
-    <ProductCarousel
-      title="สินค้าเพื่อสุขภาพ"
-      products={health}
-      viewAllHref="/product-category/product-health/"
-      headingId="health-h"
-    />,
+    <ProductCarousel title="สินค้าเพื่อสุขภาพ" products={health} headingId="health-h" />,
   );
 
   it("uses a category with exactly 5 products", () => {
@@ -32,12 +27,6 @@ describe("ProductCarousel", () => {
     expect(html.match(/href="\/product\//g)).toHaveLength(5);
   });
 
-  it("puts the view-all pill between the arrows", () => {
-    expect(html).toMatch(
-      /aria-label="ก่อนหน้า สินค้าเพื่อสุขภาพ"[\s\S]*<a [^>]*href="\/product-category\/product-health\/?"[^>]*>ดูทั้งหมด<\/a>[\s\S]*aria-label="ถัดไป สินค้าเพื่อสุขภาพ"/,
-    );
-  });
-
   it("starts with previous disabled", () => {
     expect(html).toMatch(/<button [^>]*aria-label="ก่อนหน้า สินค้าเพื่อสุขภาพ"[^>]*disabled=""/);
     expect(html).not.toMatch(/<button [^>]*aria-label="ถัดไป สินค้าเพื่อสุขภาพ"[^>]*disabled=""/);
@@ -48,9 +37,13 @@ describe("ProductCarousel", () => {
     expect(html).toMatch(/<h2 id="health-h"[^>]*>สินค้าเพื่อสุขภาพ<\/h2>/);
   });
 
-  it("leaves out the view-all pill without a href", () => {
-    const bare = renderToStaticMarkup(<ProductCarousel title="สินค้าขายดี" products={health} />);
-    expect(bare).not.toContain("ดูทั้งหมด");
-    expect(bare).toContain('aria-label="ถัดไป สินค้าขายดี"');
+  it("has no view-all pill and puts both arrows over the carousel", () => {
+    expect(html).not.toContain("ดูทั้งหมด");
+    expect(html).toContain('aria-label="ถัดไป สินค้าเพื่อสุขภาพ"');
+  });
+
+  it("shows an optional subtitle under the heading", () => {
+    const sub = renderToStaticMarkup(<ProductCarousel title="สินค้าขายดี" subtitle="ซับไตเติ้ล" products={health} />);
+    expect(sub).toMatch(/<\/h2><p[^>]*>ซับไตเติ้ล<\/p>/);
   });
 });

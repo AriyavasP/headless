@@ -1,3 +1,4 @@
+import { SectionHeading } from "./SectionHeading";
 import { COUPON_COLLECT_URL, couponSection, coupons } from "@/config/home";
 
 const NOTCH = "absolute left-[calc(112px-8px+0.5px)] size-4 rounded-full bg-sky-soft";
@@ -17,12 +18,9 @@ export function CouponSection() {
   return (
     <section
       aria-labelledby="coupon-heading"
-      className="ml-[calc(50%-50vw)] w-screen bg-sky-soft px-[15px] py-[60px] text-center lg:px-[30px]"
+      className="ml-[calc(50%-50vw)] w-screen bg-sky-soft px-[15px] pt-[64px] pb-[92px] text-center lg:px-[30px]"
     >
-      <h2 id="coupon-heading" className="font-footer text-[30px] leading-[1.5] font-semibold text-navy lg:text-[34px]">
-        {title}
-      </h2>
-      <p className="mt-[10px] text-base text-navy">{subtitle}</p>
+      <SectionHeading id="coupon-heading" title={title} subtitle={subtitle} />
       <div className="mt-[50px] flex justify-center">
         <span className="inline-flex rounded-pill border border-border bg-white/85 p-[6px]">
           <span className="inline-flex h-[42px] items-center gap-2 rounded-pill bg-sky px-8 font-head text-sm font-semibold text-link">
@@ -31,9 +29,9 @@ export function CouponSection() {
           </span>
         </span>
       </div>
-      <ul className="mx-auto mt-[50px] grid max-w-[1000px] grid-cols-1 gap-4 text-left lg:grid-cols-3">
+      <ul className="mx-auto mt-[58px] grid max-w-[1000px] grid-cols-1 gap-4 text-left lg:grid-cols-3">
         {coupons.map((coupon) => (
-          <li key={coupon.title} className="relative flex overflow-hidden rounded-[20px] border border-border bg-white">
+          <li key={coupon.title} className="relative flex min-h-[112px] overflow-hidden rounded-[20px] border border-border bg-white">
             <div className="flex w-[112px] shrink-0 flex-col items-center justify-center bg-sky px-2 text-center text-link">
               <span className="text-[30px] leading-[1.7] font-semibold">{coupon.value}</span>
               <span className="mt-1 text-xs">{coupon.minSpend}</span>
