@@ -24,11 +24,12 @@ type Fetcher interface {
 }
 
 type Server struct {
-	up     Fetcher
-	apiKey string
-	log    *slog.Logger
-	checks []Check
-	cart   Carter
+	up       Fetcher
+	apiKey   string
+	log      *slog.Logger
+	checks   []Check
+	cart     Carter
+	authDeps *AuthDeps
 }
 
 // Check is a dependency probe for /readyz. A failing critical check makes the service

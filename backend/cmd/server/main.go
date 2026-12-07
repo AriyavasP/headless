@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"headless/backend/internal/ratelimit"
 	"log/slog"
 	"net/http"
 	"os"
@@ -117,6 +118,7 @@ func run(log *slog.Logger) error {
 			States:    session.NewStates(10*time.Minute, time.Now),
 			Linker:    linker.New(linker.NewMemoryIdentities(), wp, map[string]bool{"mock": true}),
 			Pending:   linker.NewPending(10*time.Minute, time.Now),
+			Limiter:   ratelimit.New(time.Now, 50000),
 		})
 		log.Info("login: mock providers enabled (development only)")
 	} else if pool == nil || cfg.APIKey == "" || cfg.AuthSecret == "" || cfg.PublicURL == "" {
@@ -145,6 +147,7 @@ func run(log *slog.Logger) error {
 				States:       session.NewStates(10*time.Minute, time.Now),
 				Linker:       linker.New(linker.NewPGIdentities(pool), wp, trusted),
 				Pending:      linker.NewPending(10*time.Minute, time.Now),
+				Limiter:      ratelimit.New(time.Now, 50000),
 				RedirectBase: cfg.PublicURL,
 			})
 			log.Info("login enabled", "providers", len(provs))

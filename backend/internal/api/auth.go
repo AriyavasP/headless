@@ -5,9 +5,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"headless/backend/internal/ratelimit"
 	"net/http"
 	"strings"
-	"sync"
 
 	"headless/backend/internal/authprov"
 	"headless/backend/internal/linker"
@@ -22,25 +22,25 @@ type AuthDeps struct {
 	States       *session.States
 	Linker       *linker.Linker
 	Pending      *linker.Pending
+	Limiter      *ratelimit.Limiter
 	RedirectBase string
 }
 
-var authDeps sync.Map // map[*Server]AuthDeps
-
 func (s *Server) WithAuth(d AuthDeps) *Server {
-	authDeps.Store(s, d)
+	s.authDeps = &d
 	return s
 }
 
 func (s *Server) authRoutes(mux *http.ServeMux) {
-	v, ok := authDeps.Load(s)
-	if !ok {
+	if s.authDeps == nil {
 		return
 	}
-	d := v.(AuthDeps)
+	d := *s.authDeps
 	if d.Sessions == nil || d.WP == nil || d.Providers == nil || d.States == nil || d.Linker == nil {
 		return
 	}
+
+	s.authPasswordRoutes(mux, d)
 
 	mux.HandleFunc("/api/auth/providers", func(w http.ResponseWriter, r *http.Request) {
 		noStore(w)

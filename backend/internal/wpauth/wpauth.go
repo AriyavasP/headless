@@ -307,12 +307,12 @@ func (m *Mock) Register(ctx context.Context, email, password string) (User, erro
 		id:          id,
 		email:       email,
 		password:    password,
-		displayName: email,
+		displayName: localPart(email),
 		autoLink:    false,
 	}
 	m.users[key] = u
 	m.byID[id] = u
-	return User{ID: id, DisplayName: email}, nil
+	return User{ID: id, DisplayName: localPart(email)}, nil
 }
 
 func (m *Mock) Lookup(ctx context.Context, email string) (Lookup, error) {
@@ -347,3 +347,11 @@ func (m *Mock) User(ctx context.Context, id int) (User, error) {
 
 var _ Client = (*HTTPClient)(nil)
 var _ Client = (*Mock)(nil)
+
+// localPart is the part of an address before "@", like the name WooCommerce gives a new customer.
+func localPart(email string) string {
+	if i := strings.IndexByte(email, '@'); i > 0 {
+		return email[:i]
+	}
+	return email
+}
