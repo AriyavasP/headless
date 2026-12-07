@@ -17,11 +17,11 @@ export function Footer() {
       <div className="container-home grid grid-cols-1 gap-x-[50px] pt-16 lg:grid-cols-[2.35fr_1fr_1fr_2.4fr] lg:pt-20">
         <section className="pb-6 lg:pb-0">
           <h2 className={headingClass}>{strings.footerContactHeading}</h2>
-          <p className="mt-[25px] text-base text-body">
+          <p className="mt-[25px] text-sm text-body">
             {company.name}
             <br />
             {company.address}{" "}
-            <a href={company.mapHref} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy hover:underline">
+            <a data-inline href={company.mapHref} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy hover:underline">
               {company.mapLabel}
             </a>
           </p>
@@ -89,7 +89,7 @@ export function Footer() {
       </div>
       <div className="container-home">
         <div className="flex flex-col items-center gap-5 border-t border-border py-5 lg:mt-20 lg:flex-row lg:justify-between lg:py-[30px]">
-          <p className="text-base text-body">{company.copyright}</p>
+          <p className="text-base text-navy">{company.copyright}</p>
           {/* eslint-disable-next-line @next/next/no-img-element -- fixed strip of payment logos */}
           <img src={paymentsImage.src} alt="" width={paymentsImage.width} height={paymentsImage.height} loading="lazy" className="h-auto max-w-full" />
         </div>

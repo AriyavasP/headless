@@ -61,11 +61,11 @@ export function CategoryTiles({ tiles }: { tiles: CategoryTile[] }) {
                 {/* As live: the white label sits straight on the photo, above the white pill; a soft scrim keeps it readable. */}
                 <span aria-hidden="true" className="absolute inset-0 rounded-[15px] bg-linear-to-t from-black/40 via-black/10 to-transparent" />
                 <span data-photo-label className="absolute inset-x-[30px] bottom-10 flex flex-col items-center text-center text-white">
-                  <span className="mb-2.5 text-xs font-semibold">{strings.categoryEyebrow}</span>
-                  <span className="mb-[25px] font-head text-[28px] leading-[1.3] font-semibold">
+                  <span className="mb-2.5 font-anuphan text-xs font-semibold">{strings.categoryEyebrow}</span>
+                  <span className="mb-[25px] font-anuphan text-[28px] leading-[1.3] font-semibold">
                     {tile.label.replace(/^ผลิตภัณฑ์/, "")}
                   </span>
-                  <span className="inline-flex h-[50px] w-[200px] max-w-full items-center justify-center rounded-pill bg-white text-base font-semibold text-ink">
+                  <span className="inline-flex h-[50px] w-[200px] max-w-full items-center justify-center rounded-pill bg-white font-anuphan text-base font-semibold text-ink">
                     {strings.heroShop}
                   </span>
                 </span>

@@ -66,7 +66,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                   fetchPriority={i === 0 ? "high" : undefined}
                   className="aspect-square w-full rounded-media object-cover"
                 />
-                <span className="absolute bottom-[25px] left-[25px] inline-flex h-[50px] items-center rounded-pill bg-white px-6 text-base text-navy">
+                <span className="absolute bottom-[25px] left-[25px] inline-flex h-[50px] items-center rounded-pill bg-white px-6 font-anuphan text-base text-navy">
                   {strings.heroShop}
                 </span>
               </span>

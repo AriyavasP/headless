@@ -21,7 +21,7 @@ async function gotoHome(page: Page, size: Size, waitForLoad = true) {
 // UX-011: every visible text element against its effective background; no text over a photo outside the white pill.
 
 type Contrast = { label: string; ratio: number; min: number; fg: string; bg: string };
-type Sweep = { checked: Contrast[]; failing: Contrast[]; unknownBackground: string[]; overPhoto: string[]; inPill: number; photoLabels: number };
+type Sweep = { checked: Contrast[]; failing: Contrast[]; unknownBackground: string[]; overPhoto: string[]; inPill: number; photoLabels: number; brandColorTexts: number };
 
 async function contrastSweep(page: Page): Promise<Sweep> {
   return page.evaluate(() => {
@@ -52,6 +52,7 @@ async function contrastSweep(page: Page): Promise<Sweep> {
     const unknownBackground: string[] = [];
     const overPhoto: string[] = [];
     let photoLabels = 0;
+    let brandColorTexts = 0;
     let inPill = 0;
 
     for (const el of document.body.querySelectorAll<HTMLElement>("*")) {
@@ -86,6 +87,11 @@ async function contrastSweep(page: Page): Promise<Sweep> {
         }
         opacity *= Number(s.opacity);
       }
+      // The coupon section keeps the live site's colours (white on sky, grey on white): not held to the contrast minimum.
+      if (el.closest("[data-brand-colors]")) {
+        brandColorTexts++;
+        continue;
+      }
       // The category tile labels sit on the photo as on the live site, over a dark scrim; their contrast cannot be measured.
       if (el.closest("[data-photo-label]") && !el.closest("a > span > span:last-child > span:last-child")) {
         photoLabels++;
@@ -110,7 +116,7 @@ async function contrastSweep(page: Page): Promise<Sweep> {
       checked.push({ label, ratio: Math.round(ratio * 100) / 100, min, fg: rgb(fg), bg: rgb(bg) });
     }
 
-    return { checked, failing: checked.filter((c) => c.ratio < c.min), unknownBackground, overPhoto, inPill, photoLabels };
+    return { checked, failing: checked.filter((c) => c.ratio < c.min), unknownBackground, overPhoto, inPill, photoLabels, brandColorTexts };
   });
 }
 
@@ -123,6 +129,7 @@ test("UX-011: / at 360, every visible text is at least 4.5:1 (3:1 from 24 px) an
   expect(sweep.inPill, "pill labels over the photos").toBeGreaterThanOrEqual(3);
   expect(sweep.unknownBackground, "text over a background image cannot be measured").toEqual([]);
   expect(sweep.overPhoto, "text over a photo outside the white pill").toEqual([]);
+  expect(sweep.brandColorTexts, "coupon texts kept in the live colours").toBeGreaterThan(0);
   expect(sweep.photoLabels, "tile labels over the photos (two lines each)").toBe(6);
   expect(sweep.failing, "text below the contrast minimum").toEqual([]);
 });

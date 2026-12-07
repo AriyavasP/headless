@@ -19,7 +19,7 @@ export function SalesTile() {
         <source src="/media/sales-bg.mp4" type="video/mp4" />
       </video>
       <div className="relative flex flex-col items-center px-5 py-[30px] lg:px-[30px]">
-        <p className="mb-5 text-sm font-semibold">{eyebrow}</p>
+        <p className="mb-5 text-[12px] font-semibold">{eyebrow}</p>
         <h2 className="mb-[10px] font-head text-[30px] leading-[1.21] font-semibold lg:text-[34px]">{title}</h2>
         <p className="mb-[25px] text-sm">{text}</p>
         <Link

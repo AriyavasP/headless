@@ -112,6 +112,8 @@ test("AC-011: footer, breadcrumb, show-more and pagination links at 360 and 1280
       for (const link of await loc.all()) {
         // At 360 the footer columns are closed accordions: their links are not on screen.
         if (!(await link.isVisible())) continue;
+        // Links inside a sentence are exempt from the target size rule (WCAG 2.5.8 inline exception).
+        if ((await link.getAttribute("data-inline")) !== null) continue;
         const box = await link.boundingBox();
         expect(box?.height, `height at ${width}`).toBeGreaterThanOrEqual(min - 0.5);
         expect(box?.width, `width at ${width}`).toBeGreaterThanOrEqual(min === 44 ? 0 : min - 0.5);

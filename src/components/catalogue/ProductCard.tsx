@@ -33,7 +33,7 @@ export function ProductCard({ product, flush = false }: { product: CardProduct; 
       />
       {/* The title sits at the bottom of a two-line box: price tops align in a row and the price stays 10px under the text. */}
       <span className={`flex items-end ${flush ? "mt-[15px] min-h-[48px]" : "mt-[10px] min-h-[45px]"}`}>
-        <span className="line-clamp-2 w-full text-center font-head text-card-title font-semibold [overflow-wrap:anywhere]">
+        <span className={`line-clamp-2 w-full text-center text-card-title font-semibold [overflow-wrap:anywhere] ${flush ? "font-footer" : "font-head"}`}>
           {product.name}
         </span>
       </span>

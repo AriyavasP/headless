@@ -19,12 +19,16 @@
   --color-link: #001633;
   --color-sky-soft: #f0f8ff;
   --color-ink: #111111;
+  --color-coupon: #64ccdb;
+  --color-coupon-ink: #0f2942;
+  --color-notch: #f0f4f8;
   --color-dim: #8a9ba8;
   --radius-media: 5px;
   --radius-pill: 9999px;
   --font-sans: var(--font-body-loaded), ui-sans-serif, system-ui, sans-serif;
   --font-head: var(--font-head-loaded), ui-sans-serif, system-ui, sans-serif;
   --font-footer: var(--font-footer-loaded), ui-sans-serif, system-ui, sans-serif;
+  --font-anuphan: var(--font-anuphan-loaded), ui-sans-serif, system-ui, sans-serif;
   --text-xs: 13px;
   --text-xs--line-height: 1.6;
   --text-sm: 14px;
@@ -157,4 +161,15 @@
   .marquee-track {
     animation: none;
   }
+}
+
+/* The coupon tickets and their tab are lifted off the pale band by a soft shadow, as on the live site. */
+.coupon-ticket {
+  box-shadow: 0 4px 20px -2px rgb(15 41 66 / 0.08);
+}
+.coupon-tab {
+  box-shadow: 0 2px 8px 0 rgb(15 41 66 / 0.05);
+}
+.coupon-tab-active {
+  box-shadow: 0 4px 14px 0 rgb(100 204 219 / 0.35);
 }

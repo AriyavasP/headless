@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { IBM_Plex_Sans_Thai_Looped, Noto_Sans_Thai, Prompt } from "next/font/google";
+import { Anuphan, IBM_Plex_Sans_Thai_Looped, Noto_Sans_Thai, Prompt } from "next/font/google";
 import { AnnouncementBar } from "@/components/shell/AnnouncementBar";
 import { Footer } from "@/components/shell/Footer";
 import { Header } from "@/components/shell/Header";
@@ -9,7 +9,7 @@ import "./globals.css";
 
 const body = IBM_Plex_Sans_Thai_Looped({
   subsets: ["thai", "latin"],
-  weight: ["400", "600"],
+  weight: ["300", "400", "600", "700"],
   variable: "--font-body-loaded",
   display: "swap",
 });
@@ -27,9 +27,16 @@ const footer = Prompt({
   display: "swap",
 });
 
+const anuphan = Anuphan({
+  subsets: ["thai", "latin"],
+  weight: ["600"],
+  variable: "--font-anuphan-loaded",
+  display: "swap",
+});
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="th" className={`${body.variable} ${head.variable} ${footer.variable}`}>
+    <html lang="th" className={`${body.variable} ${head.variable} ${footer.variable} ${anuphan.variable}`}>
       <body className="bg-page font-sans text-navy">
         <a
           href="#main"

@@ -32,7 +32,7 @@ export function CardActions({ name }: { name: string }) {
           aria-disabled="true"
           aria-label={add}
           title={strings.purchaseUnavailable}
-          className="pointer-events-auto absolute inset-x-[15px] bottom-4 flex h-11 translate-y-2 cursor-default items-center justify-center rounded-pill border border-border bg-white text-sm font-semibold text-ink opacity-0 transition duration-250 group-focus-within/card:translate-y-0 group-focus-within/card:opacity-100 group-hover/card:translate-y-0 group-hover/card:opacity-100"
+          className="pointer-events-auto absolute inset-x-[15px] bottom-4 flex h-11 translate-y-2 cursor-default items-center justify-center rounded-pill border border-border bg-white font-head text-sm font-semibold text-ink opacity-0 transition duration-250 group-focus-within/card:translate-y-0 group-focus-within/card:opacity-100 group-hover/card:translate-y-0 group-hover/card:opacity-100"
         >
           {strings.addToCart}
         </button>
@@ -43,7 +43,7 @@ export function CardActions({ name }: { name: string }) {
           aria-disabled="true"
           aria-label={add}
           title={strings.purchaseUnavailable}
-          className="inline-flex min-h-[54px] w-[92px] cursor-default items-center justify-center rounded-pill bg-navy px-3 text-center text-sm leading-[1.2] font-semibold text-white"
+          className="inline-flex min-h-[54px] w-[92px] cursor-default items-center justify-center rounded-pill bg-navy px-3 text-center font-head text-sm leading-[1.2] font-semibold text-white"
         >
           {strings.addToCart}
         </button>

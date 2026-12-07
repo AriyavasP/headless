@@ -216,6 +216,7 @@ test("AC-012: at 1280 footer is flat, four columns, headings Prompt 600 navy, li
   ).toEqual({ width: "1px", color: "rgb(230, 232, 235)" });
   const all = footer.getByRole("link");
   for (const a of await all.all()) {
+    if ((await a.getAttribute("data-inline")) !== null) continue; // inside a sentence: exempt (WCAG 2.5.8)
     const box = await a.boundingBox();
     expect(box!.width).toBeGreaterThanOrEqual(24);
     expect(box!.height).toBeGreaterThanOrEqual(24);
@@ -244,6 +245,7 @@ test("AC-013: at 360 footer is one column, groups stacked in order, service colu
   await expect(footer.getByRole("link", { name: "ติดต่อเรา", exact: true })).toBeVisible();
   for (const a of await footer.locator("a").all()) {
     if (!(await a.isVisible())) continue;
+    if ((await a.getAttribute("data-inline")) !== null) continue; // inside a sentence: exempt (WCAG 2.5.8)
     expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
 });

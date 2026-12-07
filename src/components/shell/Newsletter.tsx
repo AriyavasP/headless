@@ -20,7 +20,7 @@ export function Newsletter() {
         />
         <button
           type="submit"
-          className="inline-flex h-[47px] w-full items-center justify-center gap-2 rounded-pill bg-navy px-[30px] text-md font-semibold leading-[1.5] text-white hover:opacity-90"
+          className="inline-flex h-[47px] w-full items-center justify-center gap-2 rounded-pill bg-navy px-[30px] font-head text-md font-semibold leading-[1.5] text-white hover:opacity-90"
         >
           <SendIcon className="size-4" />
           {newsletter.submit}
@@ -28,8 +28,8 @@ export function Newsletter() {
       </form>
       <p className="mt-[18px] text-base text-body">
         {newsletter.agreePrefix}{" "}
-        <a href={newsletter.terms.href} className={boldLink}>{newsletter.terms.label}</a> {newsletter.and}{" "}
-        <a href={newsletter.privacy.href} className={boldLink}>{newsletter.privacy.label}</a>
+        <a data-inline href={newsletter.terms.href} className={boldLink}>{newsletter.terms.label}</a> {newsletter.and}{" "}
+        <a data-inline href={newsletter.privacy.href} className={boldLink}>{newsletter.privacy.label}</a>
       </p>
     </div>
   );
