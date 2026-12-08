@@ -23,6 +23,7 @@
   --color-coupon-ink: #0f2942;
   --color-notch: #f0f4f8;
   --color-dim: #8a9ba8;
+  --color-total-red: #dd524c; /* rgb(221 82 76), the live drawer total */
   --color-success: #55b685; /* rgb(85 182 133), measured on the live discount rows */
   /* the live mini-cart footer and coupon cards (theme CSS: light-grey and the slate / emerald coupon states) */
   --color-light-grey: #f5f5f5;

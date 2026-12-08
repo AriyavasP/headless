@@ -366,7 +366,7 @@ export function CartDrawer() {
               )}
               <div className="mt-2 flex justify-between text-[16px] leading-[26px] font-semibold text-navy">
                 <dt className="font-head">{cartStrings.drawerNetTotal}</dt>
-                <dd className="text-sale">{cart && formatMoney(cart.totals.total)}</dd>
+                <dd className="text-total-red">{cart && formatMoney(cart.totals.total)}</dd>
               </div>
             </dl>
             <div className="px-5 pt-3 pb-5">
