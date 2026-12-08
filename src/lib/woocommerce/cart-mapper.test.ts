@@ -61,6 +61,7 @@ describe("mapCart", () => {
     expect(item.image).toEqual({ src: "https://cdn.example.com/a.jpg", alt: "A" });
     expect(item.price).toEqual({ amount: 19900, currency: "THB", minorUnit: 2 });
     expect(item.lineTotal).toEqual({ amount: 39800, currency: "THB", minorUnit: 2 });
+    expect(item.regularPrice).toEqual({ amount: 19900, currency: "THB", minorUnit: 2 });
 
     expect(cart.coupons[0]?.discount).toEqual({ amount: 1000, currency: "THB", minorUnit: 2 });
     expect(cart.totals.items.amount).toBe(39800);

@@ -116,7 +116,7 @@ export async function removeCoupon(code: string): Promise<ActionResult> {
   return perform("remove-coupon", token, { code });
 }
 
-export type DrawerCoupon = { id: number; code: string; value: string; name: string; minSpend: string; expiry: string };
+export type DrawerCoupon = { id: number; code: string; value: string; name: string; minSpend: string; minSpendAmount: number; expiry: string };
 
 /** Coupons for the cart drawer: not expired, formatted like the home page. Empty when the shop cannot be reached. */
 export async function loadDrawerCoupons(): Promise<DrawerCoupon[]> {
@@ -124,7 +124,7 @@ export async function loadDrawerCoupons(): Promise<DrawerCoupon[]> {
     const list = stillValid(await getWooClient().listCoupons());
     return list.map((c) => {
       const card = toCouponCard(c, "");
-      return { id: c.id, code: c.code, value: card.value, name: card.title, minSpend: card.minSpend, expiry: card.expiry };
+      return { id: c.id, code: c.code, value: card.value, name: card.title, minSpend: card.minSpend, minSpendAmount: c.minSpend, expiry: card.expiry };
     });
   } catch {
     return [];

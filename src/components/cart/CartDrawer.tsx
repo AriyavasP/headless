@@ -57,14 +57,19 @@ function ItemRow({ item, busy, onRemove }: { item: CartItem; busy: boolean; onRe
   const name = decodeHtmlEntities(item.name);
   const free = item.lineTotal.amount === 0; // free gifts come from WooCommerce as zero-priced lines
   return (
-    <li aria-busy={busy} className={`flex gap-4 border-b border-border/70 py-4 transition-opacity last:border-b-0 ${busy ? "opacity-50" : ""}`}>
+    <li aria-busy={busy} className={`flex gap-4 border-b border-dashed border-border py-5 transition-opacity last:border-b-0 ${busy ? "opacity-50" : ""}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={item.image?.src ?? PLACEHOLDER} alt={item.image?.alt || name} width={100} height={100} className="size-[100px] shrink-0 rounded-[8px] object-cover" />
+      <img src={item.image?.src ?? PLACEHOLDER} alt={item.image?.alt || name} width={80} height={90} className="h-[90px] w-20 shrink-0 object-contain" />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Link href={`/product/${item.slug}/`} onClick={closeDrawer} className="text-[18px] leading-[1.4] font-medium text-navy">
+        <Link href={`/product/${item.slug}/`} onClick={closeDrawer} className="text-[18px] leading-[1.5] font-medium text-navy">
           {name}
         </Link>
-        <p className={`mt-1 text-[18px] ${free ? "text-navy" : "font-medium text-sale"}`}>{formatMoney(free ? item.lineTotal : item.price)}</p>
+        <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[18px]">
+          <span className={free ? "text-navy" : "font-medium text-sale"}>{formatMoney(free ? item.lineTotal : item.price)}</span>
+          {!free && item.regularPrice.amount > item.price.amount && (
+            <del className="text-muted">{formatMoney(item.regularPrice)}</del>
+          )}
+        </p>
         {(free || item.quantity > 1) && (
           <p className="text-[18px] text-navy">
             {cartStrings.drawerQuantity} {item.quantity}
@@ -93,8 +98,10 @@ function CouponStrip({ coupons, cart, pending, onApply }: { coupons: DrawerCoupo
       <ul className="flex snap-x gap-3 overflow-x-auto pb-1">
         {coupons.map((c) => {
           const isUsed = used.has(c.code.toLowerCase());
+          // as live: a coupon whose minimum spend is not reached stays visible but greyed out
+          const locked = !isUsed && c.minSpendAmount * 100 > (cart?.totals.items.amount ?? 0);
           return (
-            <li key={c.id} className="flex w-[300px] shrink-0 snap-start items-center gap-3 rounded-[12px] border border-border bg-white p-3">
+            <li key={c.id} className={`flex w-[300px] shrink-0 snap-start items-center gap-3 rounded-[12px] border border-border bg-white p-3 ${locked ? "opacity-50" : ""}`}>
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-2">
                   <span className="rounded-[6px] bg-sky-soft px-2 py-0.5 font-head text-[15px] font-semibold text-navy">ลด {c.value}</span>
@@ -107,7 +114,7 @@ function CouponStrip({ coupons, cart, pending, onApply }: { coupons: DrawerCoupo
               </div>
               <button
                 type="button"
-                disabled={isUsed || pending !== null}
+                disabled={isUsed || locked || pending !== null}
                 onClick={() => onApply(c.code)}
                 aria-label={`${cartStrings.drawerUseCoupon} ${c.name}`}
                 className="inline-flex h-11 shrink-0 items-center justify-center rounded-pill bg-navy px-4 font-head text-[13px] font-semibold text-white disabled:opacity-50"
@@ -221,7 +228,10 @@ export function CartDrawer() {
   }
 
   const items = cart?.items ?? [];
-  const discount = cart?.totals.discount.amount ?? 0;
+  // as live: everything saved against the regular prices (sale prices, free gifts and coupons)
+  const regularTotal = items.reduce((sum, i) => sum + i.regularPrice.amount * i.quantity, 0);
+  const saved = cart ? Math.max(regularTotal - cart.totals.total.amount, cart.totals.discount.amount) : 0;
+  const hasGifts = items.some((i) => i.lineTotal.amount === 0);
 
   return (
     <div data-open={open} className="group/drawer">
@@ -264,6 +274,11 @@ export function CartDrawer() {
             </div>
           )}
           {status === "ready" && items.length > 0 && (
+            <div className="px-5 pt-5">
+              {hasGifts && <p className="rounded-[12px] bg-page px-4 py-4 text-center text-[17px] text-navy">{cartStrings.drawerCongrats}</p>}
+            </div>
+          )}
+          {status === "ready" && items.length > 0 && (
             <ul className="px-5">
               {items.map((item) => (
                 <ItemRow key={item.key} item={item} busy={busyKey === item.key} onRemove={(k) => void remove(k)} />
@@ -280,16 +295,16 @@ export function CartDrawer() {
               </p>
             )}
             {coupons && coupons.length > 0 && <CouponStrip coupons={coupons} cart={cart} pending={applying} onApply={(c) => void apply(c)} />}
-            <dl className="border-t border-dashed border-border px-5 py-3 text-[18px]">
-              {discount > 0 && cart && (
+            <dl className="mx-0 border-y border-dashed border-border px-5 py-4 text-[18px]">
+              {saved > 0 && cart && (
                 <div className="flex justify-between text-success">
                   <dt>{cartStrings.drawerDiscount}</dt>
-                  <dd>-{formatMoney(cart.totals.discount)}</dd>
+                  <dd>-{formatMoney({ ...cart.totals.total, amount: saved })}</dd>
                 </div>
               )}
-              <div className="mt-1 flex justify-between font-semibold text-navy">
+              <div className="mt-2 flex justify-between font-semibold text-navy">
                 <dt>{cartStrings.drawerNetTotal}</dt>
-                <dd className="text-[22px] text-sale">{cart && formatMoney(cart.totals.total)}</dd>
+                <dd className="text-sale">{cart && formatMoney(cart.totals.total)}</dd>
               </div>
             </dl>
             <div className="px-5 pb-5">

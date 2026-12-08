@@ -13,6 +13,7 @@ export interface CartItem {
   slug: string;
   image: CartItemImage | null;
   price: Money;
+  regularPrice: Money; // before any sale; equals price when the item is not on sale
   lineTotal: Money;
 }
 

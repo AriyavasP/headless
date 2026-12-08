@@ -106,6 +106,11 @@ function toCartItem(value: unknown, index: number): CartItem {
   const priceConfig = requireMoneyConfig(prices, subject, `${prefix}.prices.`);
   const price = toMoney(prices.price, priceConfig.currency, priceConfig.minorUnit, subject, `${prefix}.prices.price`);
 
+  const regularPrice =
+    prices.regular_price === undefined
+      ? price
+      : toMoney(prices.regular_price, priceConfig.currency, priceConfig.minorUnit, subject, `${prefix}.prices.regular_price`);
+
   const totals = requireFields(item.totals, subject, `${prefix}.totals`);
   const totalsConfig = requireMoneyConfig(totals, subject, `${prefix}.totals.`);
   const lineTotal = toMoney(
@@ -116,7 +121,7 @@ function toCartItem(value: unknown, index: number): CartItem {
     `${prefix}.totals.line_total`,
   );
 
-  return { key, id, quantity, name, slug, image, price, lineTotal };
+  return { key, id, quantity, name, slug, image, price, regularPrice, lineTotal };
 }
 
 function toCoupon(value: unknown, index: number): CartCoupon {
