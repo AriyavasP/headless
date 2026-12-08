@@ -64,7 +64,7 @@ func New(cfg config.Config, rt http.RoundTripper, store cache.Store) *Upstream {
 	}
 }
 
-// Get fetches a Store API path (relative to StoreAPI) with the given query.
+// Get fetches a Store API path (relative to StoreAPI), or a full /wp-json/... path, with the given query.
 func (u *Upstream) Get(ctx context.Context, path string, q url.Values) (Result, error) {
 	key := path + "?" + q.Encode() // Encode sorts keys, so equal queries share a key
 
@@ -115,6 +115,9 @@ func (u *Upstream) fetch(ctx context.Context, key, path string, q url.Values) (R
 
 func (u *Upstream) request(ctx context.Context, path string, q url.Values) (Result, error) {
 	target := u.base + StoreAPI + path
+	if strings.HasPrefix(path, "/wp-json/") {
+		target = u.base + path // a non Store API route, e.g. the rea/v1 plugin
+	}
 	if len(q) > 0 {
 		target += "?" + q.Encode()
 	}

@@ -1,6 +1,6 @@
 export type HomeImage = { file: string; alt: string; width: number; height: number };
 export type HeroSlide = { label: string; image: HomeImage; href: string };
-export type Coupon = { title: string; subtitle: string; value: string; minSpend: string; expiry: string; expiresOn: string };
+export type Coupon = { title: string; subtitle: string; value: string; minSpend: string; expiry: string };
 export type BrandSection = { slug: string; title: string; banner: HomeImage; href: string };
 export type Article = { title: string; excerpt: string; href: string; image: HomeImage };
 export type CategoryTile = { label: string; image: HomeImage; href: string };
@@ -75,11 +75,8 @@ export const couponSection = {
   collect: "เก็บ",
 };
 
-export const coupons: Coupon[] = [
-  { title: "คูปองลูกค้าเก่า", subtitle: "ใช้กับสินค้าทั้งหมด", value: "฿300", minSpend: "ขั้นต่ำ ฿2,500", expiry: "ใช้ได้ถึง 31 ธ.ค. 26", expiresOn: "2026-12-31" },
-  { title: "คูปองลูกค้าใหม่", subtitle: "ใช้กับสินค้าทั้งหมด", value: "฿150", minSpend: "ขั้นต่ำ ฿2,500", expiry: "ใช้ได้ถึง 31 ธ.ค. 26", expiresOn: "2026-12-31" },
-  { title: "คูปอง 1577shop", subtitle: "ใช้กับสินค้าทั้งหมด", value: "฿99", minSpend: "ขั้นต่ำ ฿0", expiry: "ใช้ได้ถึง 31 ธ.ค. 26", expiresOn: "2026-12-31" },
-];
+// Coupons come from WooCommerce (see src/lib/woocommerce/coupons.ts); only the shared line below is copy.
+export const COUPON_SUBTITLE = "ใช้กับสินค้าทั้งหมด";
 
 export const salesTile = {
   eyebrow: "อย่าพลาดโอกาสนี้...",
@@ -123,8 +120,3 @@ export const articles: Article[] = [
 
 // The brand names that scroll under the best sellers on the live home page (plain text there, no links).
 export const marqueeBrands = ["Trylagina", "Minus 20", "Collakenko", "Trylagina Bright", "Dee Coffee", "Trylagina Hya", "G2X", "Linhzhimin", "Promys", "Theramis"];
-
-/** Coupons still valid on `now`. `expiresOn` is the last valid day (YYYY-MM-DD) in Bangkok time, so it counts until midnight there. */
-export function activeCoupons(list: Coupon[], now: Date = new Date()): Coupon[] {
-  return list.filter((c) => now.getTime() <= new Date(`${c.expiresOn}T23:59:59.999+07:00`).getTime());
-}

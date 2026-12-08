@@ -67,6 +67,17 @@ final class REA_Auth {
 			)
 		);
 
+		// Public on purpose: the same data the shop shows every visitor. Never returns coupon codes.
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/coupons',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'handle_coupons' ),
+				'permission_callback' => '__return_true',
+			)
+		);
+
 		register_rest_route(
 			self::REST_NAMESPACE,
 			'/users/(?P<id>\d+)',
@@ -106,6 +117,76 @@ final class REA_Auth {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Handle GET /coupons: published coupons that are not expired, not used up and not restricted to
+	 * specific emails (the same "global" definition the 1577shop theme uses). Codes are never returned.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function handle_coupons() {
+		if ( ! class_exists( 'WC_Coupon' ) ) {
+			return new WP_REST_Response( array( 'items' => array() ), 200 );
+		}
+
+		$ids = get_posts(
+			array(
+				'post_type'      => 'shop_coupon',
+				'post_status'    => 'publish',
+				'posts_per_page' => 50,
+				'fields'         => 'ids',
+				'orderby'        => 'date',
+				'order'          => 'DESC',
+			)
+		);
+
+		$now   = time();
+		$items = array();
+
+		foreach ( $ids as $id ) {
+			$coupon = new WC_Coupon( $id );
+
+			if ( count( array_filter( (array) $coupon->get_email_restrictions() ) ) > 0 ) {
+				continue;
+			}
+
+			$expires = $coupon->get_date_expires();
+			if ( $expires && $expires->getTimestamp() < $now ) {
+				continue;
+			}
+
+			$limit = (int) $coupon->get_usage_limit();
+			if ( $limit > 0 && (int) $coupon->get_usage_count() >= $limit ) {
+				continue;
+			}
+
+			$name = $coupon->get_meta( 'coupon_name' );
+			if ( ! is_string( $name ) || '' === $name ) {
+				$name = (string) $coupon->get_description();
+			}
+			if ( '' === $name ) {
+				// Never fall back to the code: it must not leave the server.
+				continue;
+			}
+
+			$items[] = array(
+				'id'           => (int) $id,
+				'name'         => $name,
+				'discountType' => (string) $coupon->get_discount_type(),
+				'amount'       => (float) $coupon->get_amount(),
+				'minSpend'     => (float) $coupon->get_minimum_amount(),
+				'expiresAt'    => $expires ? gmdate( 'c', $expires->getTimestamp() ) : null,
+			);
+
+			if ( count( $items ) >= 12 ) {
+				break;
+			}
+		}
+
+		$response = new WP_REST_Response( array( 'items' => $items ), 200 );
+		$response->header( 'Cache-Control', 'public, max-age=60' );
+		return $response;
 	}
 
 	/**

@@ -92,3 +92,13 @@ export class MappingError extends Error {
     this.name = "MappingError";
   }
 }
+
+// A coupon the shop offers every visitor (rea-auth plugin, GET /api/coupons). The code is never sent.
+export interface OfferedCoupon {
+  id: number;
+  name: string;
+  discountType: string;
+  amount: number;
+  minSpend: number;
+  expiresAt: string | null; // ISO 8601, null = never expires
+}

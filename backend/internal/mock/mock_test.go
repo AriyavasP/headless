@@ -124,3 +124,20 @@ func TestSlowCategoryIsNeverCached(t *testing.T) {
 		}
 	}
 }
+
+func TestCoupons(t *testing.T) {
+	srv := newMockAPI(t)
+	code, body := status(t, srv.URL+"/api/coupons")
+	if code != 200 {
+		t.Fatalf("status %d", code)
+	}
+	var got struct {
+		Items []struct {
+			Name      string `json:"name"`
+			ExpiresAt string `json:"expiresAt"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(body, &got); err != nil || len(got.Items) != 3 || got.Items[0].Name == "" {
+		t.Fatalf("bad body %s (%v)", body, err)
+	}
+}

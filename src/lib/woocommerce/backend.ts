@@ -1,5 +1,6 @@
 // Server-only: talks to the Go backend (backend/), which fronts the WooCommerce Store API.
 import type { WooClient } from "./client";
+import { mapOfferedCoupon } from "./coupons";
 import { mapCategory, mapProduct } from "./mappers";
 import { WooError, type StoreApiCategory, type StoreApiProduct } from "./types";
 
@@ -63,6 +64,10 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
     async listCategories() {
       const raw = await request<StoreApiCategory[]>("/api/categories");
       return (raw ?? []).map(mapCategory);
+    },
+    async listCoupons() {
+      const data = await request<{ items: unknown[] }>("/api/coupons");
+      return (data?.items ?? []).map(mapOfferedCoupon);
     },
     async listBestSellers(limit) {
       const data = await page("/api/best-sellers", { limit });

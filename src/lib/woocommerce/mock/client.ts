@@ -57,6 +57,14 @@ export function createMockClient(): WooClient {
     async listCategories() {
       return categories.filter((c) => LISTED_CATEGORY_IDS.includes(c.id));
     },
+    async listCoupons() {
+      const expiresAt = new Date(Date.now() + 30 * 86400000).toISOString();
+      return [
+        { id: 1, name: "คูปองลูกค้าเก่า", discountType: "fixed_cart", amount: 300, minSpend: 2500, expiresAt },
+        { id: 2, name: "คูปองลูกค้าใหม่", discountType: "fixed_cart", amount: 150, minSpend: 2500, expiresAt },
+        { id: 3, name: "คูปอง 1577shop", discountType: "fixed_cart", amount: 99, minSpend: 0, expiresAt },
+      ];
+    },
     async listBestSellers(limit) {
       return BEST_SELLER_IDS.map((id) => products.find((p) => p.id === id)!).slice(0, limit);
     },

@@ -119,6 +119,10 @@ func (t handlerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 }
 
 func (s *mockShop) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/wp-json/rea/v1/coupons" {
+		s.serveCoupons(w)
+		return
+	}
 	path := strings.TrimPrefix(r.URL.Path, woo.StoreAPI)
 	q := r.URL.Query()
 	if path == "/cart" || strings.HasPrefix(path, "/cart/") {
@@ -271,4 +275,15 @@ func desc(from, to int) []int {
 		out = append(out, i)
 	}
 	return out
+}
+
+// serveCoupons mimics the rea-auth plugin. Expiry is relative to now so the mock never goes stale.
+func (s *mockShop) serveCoupons(w http.ResponseWriter) {
+	expires := time.Now().AddDate(0, 0, 30).UTC().Format(time.RFC3339)
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{"items": []map[string]any{
+		{"id": 1, "name": "คูปองลูกค้าเก่า", "discountType": "fixed_cart", "amount": 300, "minSpend": 2500, "expiresAt": expires},
+		{"id": 2, "name": "คูปองลูกค้าใหม่", "discountType": "fixed_cart", "amount": 150, "minSpend": 2500, "expiresAt": expires},
+		{"id": 3, "name": "คูปอง 1577shop", "discountType": "fixed_cart", "amount": 99, "minSpend": 0, "expiresAt": expires},
+	}})
 }

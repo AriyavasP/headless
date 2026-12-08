@@ -85,6 +85,12 @@
 - ล้ม 3 ข้อ `design-states` AC-024, `product-states` UX-007, `states-loading` AC-023: ยืนยันสาเหตุแล้วว่าเกิดจาก cache ไม่ใช่ UI พัง สเปกหลายไฟล์ใช้หมวด `mock-slow` (หน่วง 1.5 วินาที) เหมือนกัน แต่ `src/lib/woocommerce/backend.ts` ใช้ `next: { revalidate: 60 }` และ backend cache 60 วินาที จึงมีแค่ request แรกที่ช้า ข้อที่รันทีหลังไม่เห็น skeleton `states-loading` รันเดี่ยวผ่านทั้ง 2 รอบ
 - แก้แล้ว (เจ้าของเลือกทางแก้ ก): `mock-slow` ไม่ถูก cache ทั้งสองฝั่ง ฝั่ง Go ใช้ `Upstream.NoCache` (ตั้งใน `mock.NewUpstream`) ฝั่ง Next ใช้ `cache: "no-store"` ใน `backend.ts` เพิ่มเทสต์ Go `TestSlowCategoryIsNeverCached` ผล: `go test ./...` ผ่าน, Vitest 206 ผ่าน, e2e ทั้งชุด (desktop + mobile) 265 ผ่าน 3 ข้าม 0 ล้ม
 
+## คูปองหน้าแรกดึงจาก WooCommerce (2026-12-08)
+- plugin `rea-auth` เพิ่ม `GET /wp-json/rea/v1/coupons` (เปิดสาธารณะ ไม่ส่งรหัสคูปอง) คืนเฉพาะคูปอง publish ที่ไม่หมดอายุ ไม่ใช้ครบจำนวน และไม่ผูกอีเมล (นิยามเดียวกับ "global coupon" ของธีม) `php -l` ผ่าน (รันใน docker php:8.2)
+- Go: `GET /api/coupons` (404 จาก WordPress = ไม่มีคูปอง), mock คืน 3 ใบที่หมดอายุอีก 30 วันเสมอ Next: `listCoupons()` ใน `WooClient`, `src/lib/woocommerce/coupons.ts` (ตรวจ shape, กรองหมดอายุซ้ำ, จัดรูปแบบไทย) `CouponSection` เป็น server component ซ่อนทั้งส่วนเมื่อไม่มีคูปองหรือเรียกไม่สำเร็จ ลบรายการคูปองที่ฝังในโค้ดแล้ว
+- ทดสอบกับ WordPress dev จริง (localhost:8081): ติดตั้งและเปิดใช้ `rea-auth` แล้ว สร้างคูปองทดสอบ 4 ใบ ได้เฉพาะใบที่ถูกต้อง (ตัดใบหมดอายุกับใบผูกอีเมล) ผ่าน backend ได้ผลเดียวกัน แล้วลบคูปองทดสอบทิ้ง
+- ยังไม่ได้ทำ: ติดตั้ง plugin บน production, ข้อสันนิษฐานว่าคูปอง "global" ทุกใบเป็นของที่ควรโชว์หน้าแรก (ถ้าไม่ใช่ ต้องมี flag หรือรายการรหัส), ปุ่มเก็บยังพาไปหน้าบัญชีของร้านจริง
+
 ## กติกาการทดสอบ (เจ้าของสั่ง)
 - **ไม่รัน e2e เองระหว่างพัฒนา** รันเฉพาะ typecheck, Vitest และ `go test` ส่วน e2e รันเมื่อเจ้าของสั่งเท่านั้น (ตอนสั่งให้รันทั้งชุด)
 

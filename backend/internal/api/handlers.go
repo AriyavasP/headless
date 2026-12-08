@@ -72,6 +72,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/products/{slug}", s.getProduct)
 	mux.HandleFunc("GET /api/best-sellers", s.bestSellers)
 	mux.HandleFunc("GET /api/categories", s.listCategories)
+	mux.HandleFunc("GET /api/coupons", s.listCoupons)
 	mux.HandleFunc("GET /api/categories/{slug}", s.getCategory)
 	s.cartRoutes(mux)
 	s.authRoutes(mux)
@@ -207,6 +208,24 @@ func (s *Server) getProduct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, items[0])
+}
+
+// CouponsPath is the rea-auth plugin route that lists the coupons the shop offers every visitor.
+const CouponsPath = "/wp-json/rea/v1/coupons"
+
+// listCoupons returns {items:[...]} from the WordPress plugin. A site without the plugin answers 404,
+// which means "no coupons", not an error, so the storefront simply hides the section.
+func (s *Server) listCoupons(w http.ResponseWriter, r *http.Request) {
+	res, err := s.up.Get(r.Context(), CouponsPath, url.Values{})
+	if err != nil {
+		if strings.Contains(err.Error(), "status 404") {
+			writeJSON(w, http.StatusOK, map[string]any{"items": []any{}})
+			return
+		}
+		s.upstreamError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, json.RawMessage(res.Body))
 }
 
 func (s *Server) listCategories(w http.ResponseWriter, r *http.Request) {

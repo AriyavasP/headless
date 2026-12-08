@@ -17,7 +17,10 @@ Plugin WordPress ให้ backend (Go) เรียกเพื่อ login/ส
 | POST /login | email, password | id, display_name (401 invalid_credentials) |
 | POST /register | email, password | id, display_name (400 register_failed) |
 | POST /lookup | email | id หรือ null, auto_link_allowed |
+| GET /coupons | | `{items:[{id,name,discountType,amount,minSpend,expiresAt}]}` คูปองที่ไม่หมดอายุ ไม่ผูกอีเมล ไม่ใช้ครบ ไม่มีรหัสคูปอง **เปิดสาธารณะ ไม่ต้องใช้ secret** (route อื่นต้องใช้) |
 | GET /users/{id} | | display_name (404 ถ้าไม่พบหรือเป็น admin/shop manager) |
 
 ## สถานะการทดสอบ
-**ยังไม่ได้ทดสอบกับ WordPress จริง และยังไม่ได้รัน `php -l`** (เครื่องนี้ไม่มี PHP) ต้องรัน `php -l rea-auth.php` และทดสอบบน WordPress จริงก่อนใช้
+- `php -l` ผ่าน (docker `php:8.2-cli`, 2026-12-08)
+- `GET /coupons` ทดสอบกับ WordPress dev จริงแล้ว (คูปองปกติ, หมดอายุ, ผูกอีเมล, ไม่มีวันหมดอายุ) และผ่าน backend Go
+- route `/login` `/register` `/lookup` `/users/{id}` **ยังไม่ได้ทดสอบกับ WordPress จริง** ต้องทดสอบก่อนเปิดระบบ login

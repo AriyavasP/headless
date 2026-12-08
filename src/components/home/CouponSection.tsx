@@ -1,5 +1,8 @@
 import { SectionHeading } from "./SectionHeading";
-import { COUPON_COLLECT_URL, activeCoupons, couponSection, coupons } from "@/config/home";
+import { COUPON_COLLECT_URL, COUPON_SUBTITLE, couponSection } from "@/config/home";
+import { loadSection } from "@/lib/loadSection";
+import { getWooClient } from "@/lib/woocommerce";
+import { stillValid, toCouponCard } from "@/lib/woocommerce/coupons";
 
 const NOTCH = "absolute left-[calc(112px-8px+0.5px)] size-4 rounded-full bg-notch";
 
@@ -26,11 +29,13 @@ function ClockIcon() {
  * white text, a dark title, grey detail lines. Those are the live site's values, so some pairs sit below 4.5:1
  * (marked data-brand-colors).
  */
-export function CouponSection() {
+export async function CouponSection() {
   const { title, subtitle, tab, collect } = couponSection;
-  // expired coupons are hidden; with none left the whole section is left out
-  const valid = activeCoupons(coupons);
-  if (valid.length === 0) return null;
+  // Coupons come from WooCommerce. Expired ones are dropped; with none left (or if the shop cannot be reached)
+  // the whole section is left out, so a coupon strip never shows stale or placeholder offers.
+  const result = await loadSection(async () => stillValid(await getWooClient().listCoupons()));
+  if (result.status !== "ok") return null;
+  const valid = result.items.map((c) => toCouponCard(c, COUPON_SUBTITLE));
   return (
     <section
       aria-labelledby="coupon-heading"
@@ -62,10 +67,14 @@ export function CouponSection() {
                 <p className="text-sm text-dim">{coupon.subtitle}</p>
               </div>
               <div className="mt-1 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1 text-[12px] text-dim">
-                  <ClockIcon />
-                  {coupon.expiry}
-                </span>
+                {coupon.expiry ? (
+                  <span className="inline-flex items-center gap-1 text-[12px] text-dim">
+                    <ClockIcon />
+                    {coupon.expiry}
+                  </span>
+                ) : (
+                  <span />
+                )}
                 <a
                   href={COUPON_COLLECT_URL}
                   aria-label={`${collect} ${coupon.title}`}
