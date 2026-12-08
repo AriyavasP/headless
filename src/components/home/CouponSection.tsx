@@ -1,5 +1,5 @@
 import { SectionHeading } from "./SectionHeading";
-import { COUPON_COLLECT_URL, couponSection, coupons } from "@/config/home";
+import { COUPON_COLLECT_URL, activeCoupons, couponSection, coupons } from "@/config/home";
 
 const NOTCH = "absolute left-[calc(112px-8px+0.5px)] size-4 rounded-full bg-notch";
 
@@ -28,6 +28,9 @@ function ClockIcon() {
  */
 export function CouponSection() {
   const { title, subtitle, tab, collect } = couponSection;
+  // expired coupons are hidden; with none left the whole section is left out
+  const valid = activeCoupons(coupons);
+  if (valid.length === 0) return null;
   return (
     <section
       aria-labelledby="coupon-heading"
@@ -44,7 +47,7 @@ export function CouponSection() {
         </span>
       </div>
       <ul className="mx-auto mt-[58px] grid max-w-[1000px] grid-cols-1 gap-4 text-left lg:grid-cols-3">
-        {coupons.map((coupon) => (
+        {valid.map((coupon) => (
           <li key={coupon.title} className="coupon-ticket relative flex min-h-[112px] overflow-hidden rounded-[20px] border border-[rgb(15_41_66/0.03)] bg-white">
             <div className="flex w-[112px] shrink-0 flex-col items-center justify-center bg-coupon px-2 text-center text-white">
               <span className="text-[30px] leading-[1.7] font-bold">{coupon.value}</span>
