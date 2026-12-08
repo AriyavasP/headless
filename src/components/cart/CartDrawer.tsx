@@ -43,7 +43,7 @@ function Skeleton() {
 
 function TrashIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
     </svg>
   );
@@ -57,21 +57,21 @@ function ItemRow({ item, busy, onRemove }: { item: CartItem; busy: boolean; onRe
   const name = decodeHtmlEntities(item.name);
   const free = item.lineTotal.amount === 0; // free gifts come from WooCommerce as zero-priced lines
   return (
-    <li aria-busy={busy} className={`flex gap-3.5 border-b border-dashed border-border py-[18px] transition-opacity last:border-b-0 ${busy ? "opacity-50" : ""}`}>
+    <li aria-busy={busy} className={`flex gap-4 border-b border-dashed border-border py-5 transition-opacity last:border-b-0 ${busy ? "opacity-50" : ""}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={item.image?.src ?? PLACEHOLDER} alt={item.image?.alt || name} width={76} height={86} className="h-[86px] w-[76px] shrink-0 object-contain" />
+      <img src={item.image?.src ?? PLACEHOLDER} alt={item.image?.alt || name} width={80} height={90} className="h-[90px] w-20 shrink-0 object-contain" />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Link href={`/product/${item.slug}/`} onClick={closeDrawer} className="text-[16px] leading-[1.5] font-medium text-navy">
+        <Link href={`/product/${item.slug}/`} onClick={closeDrawer} className="text-[17px] leading-[1.5] font-medium text-navy">
           {name}
         </Link>
-        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[16px]">
+        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[17px]">
           <span className={free ? "text-navy" : "font-medium text-sale"}>{formatMoney(free ? item.lineTotal : item.price)}</span>
           {!free && item.regularPrice.amount > item.price.amount && (
             <del className="text-muted">{formatMoney(item.regularPrice)}</del>
           )}
         </p>
         {(free || item.quantity > 1) && (
-          <p className="text-[16px] text-navy">
+          <p className="text-[17px] text-navy">
             {cartStrings.drawerQuantity} {item.quantity}
           </p>
         )}
@@ -81,7 +81,7 @@ function ItemRow({ item, busy, onRemove }: { item: CartItem; busy: boolean; onRe
             onClick={() => onRemove(item.key)}
             disabled={busy}
             aria-label={`${cartStrings.removeItem} ${name}`}
-            className="mt-auto flex size-10 items-center justify-center self-end text-navy"
+            className="mt-auto flex size-11 items-center justify-center self-end text-navy"
           >
             {busy ? <Spinner /> : <TrashIcon />}
           </button>
@@ -101,13 +101,13 @@ function CouponStrip({ coupons, cart, pending, onApply }: { coupons: DrawerCoupo
           // as live: a coupon whose minimum spend is not reached stays visible but greyed out
           const locked = !isUsed && c.minSpendAmount * 100 > (cart?.totals.items.amount ?? 0);
           return (
-            <li key={c.id} className={`flex w-[310px] shrink-0 snap-start items-center gap-3 rounded-[11px] border border-border bg-white p-3 ${locked ? "opacity-50" : ""}`}>
+            <li key={c.id} className={`flex w-[330px] shrink-0 snap-start items-center gap-3 rounded-[12px] border border-border bg-white p-3 ${locked ? "opacity-50" : ""}`}>
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-2">
-                  <span className="rounded-[6px] bg-sky-soft px-2 py-0.5 font-head text-[14px] font-semibold text-navy">ลด {c.value}</span>
-                  <span className="truncate font-head text-[14px] font-semibold text-navy">{c.name}</span>
+                  <span className="rounded-[6px] bg-sky-soft px-2 py-0.5 font-head text-[15px] font-semibold text-navy">ลด {c.value}</span>
+                  <span className="truncate font-head text-[15px] font-semibold text-navy">{c.name}</span>
                 </p>
-                <p className="mt-1 text-[12px] text-dim">
+                <p className="mt-1 text-[13px] text-dim">
                   {c.minSpend === "ขั้นต่ำ ฿0.00" || c.minSpend === "ขั้นต่ำ ฿0" ? cartStrings.drawerCouponNoMin : c.minSpend}
                   {c.expiry ? ` · ${c.expiry}` : ""}
                 </p>
@@ -117,7 +117,7 @@ function CouponStrip({ coupons, cart, pending, onApply }: { coupons: DrawerCoupo
                 disabled={isUsed || locked || pending !== null}
                 onClick={() => onApply(c.code)}
                 aria-label={`${cartStrings.drawerUseCoupon} ${c.name}`}
-                className="inline-flex h-10 shrink-0 items-center justify-center rounded-pill bg-navy px-4 font-head text-[13px] font-semibold text-white disabled:opacity-50"
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-pill bg-navy px-4 font-head text-[14px] font-semibold text-white disabled:opacity-50"
               >
                 {pending === c.code ? <Spinner /> : isUsed ? cartStrings.drawerCouponUsed : cartStrings.drawerUseCoupon}
               </button>
@@ -246,12 +246,12 @@ export function CartDrawer() {
         aria-modal="true"
         aria-label={cartStrings.title}
         inert={!open}
-        className="fixed top-0 right-0 z-[61] flex h-dvh w-full max-w-[440px] translate-x-full flex-col bg-white border-l border-border transition-transform duration-300 ease-out motion-reduce:transition-none group-data-[open=true]/drawer:translate-x-0"
+        className="fixed top-0 right-0 z-[61] flex h-dvh w-full max-w-[460px] translate-x-full flex-col bg-white font-head border-l border-border transition-transform duration-300 ease-out motion-reduce:transition-none group-data-[open=true]/drawer:translate-x-0"
       >
-        <div className="flex h-[58px] shrink-0 items-center justify-between border-b border-border px-4">
-          <h2 className="font-head text-[19px] font-semibold text-navy">{cartStrings.title}</h2>
+        <div className="flex h-[62px] shrink-0 items-center justify-between border-b border-border px-4">
+          <h2 className="font-head text-[20px] font-semibold text-navy">{cartStrings.title}</h2>
           <button ref={closeButton} type="button" onClick={closeDrawer} aria-label={cartStrings.drawerClose} className="flex size-11 items-center justify-center text-navy">
-            <CloseIcon className="h-[22px] w-[22px]" />
+            <CloseIcon className="h-6 w-6" />
           </button>
         </div>
 
@@ -275,7 +275,7 @@ export function CartDrawer() {
           )}
           {status === "ready" && items.length > 0 && (
             <div className="px-4 pt-4">
-              {hasGifts && <p className="rounded-[10px] bg-page px-3 py-3 text-center text-[15px] text-navy">{cartStrings.drawerCongrats}</p>}
+              {hasGifts && <p className="rounded-[12px] bg-page px-3 py-3.5 text-center text-[16px] text-navy">{cartStrings.drawerCongrats}</p>}
             </div>
           )}
           {status === "ready" && items.length > 0 && (
@@ -295,20 +295,20 @@ export function CartDrawer() {
               </p>
             )}
             {coupons && coupons.length > 0 && <CouponStrip coupons={coupons} cart={cart} pending={applying} onApply={(c) => void apply(c)} />}
-            <dl className="mx-0 border-y border-dashed border-border px-4 py-3.5 text-[16px]">
+            <dl className="mx-0 border-y border-dashed border-border px-4 py-4 text-[17px]">
               {saved > 0 && cart && (
                 <div className="flex justify-between text-success">
                   <dt>{cartStrings.drawerDiscount}</dt>
                   <dd>-{formatMoney({ ...cart.totals.total, amount: saved })}</dd>
                 </div>
               )}
-              <div className="mt-2 flex justify-between text-[17px] font-semibold text-navy">
+              <div className="mt-2 flex justify-between text-[18px] font-semibold text-navy">
                 <dt>{cartStrings.drawerNetTotal}</dt>
                 <dd className="text-sale">{cart && formatMoney(cart.totals.total)}</dd>
               </div>
             </dl>
             <div className="px-4 pt-3 pb-4">
-              <Link href="/cart/" onClick={closeDrawer} className="flex h-[50px] items-center justify-center rounded-pill bg-navy font-head text-[16px] font-semibold text-white">
+              <Link href="/cart/" onClick={closeDrawer} className="flex h-[56px] items-center justify-center rounded-pill bg-navy font-head text-[17px] font-semibold text-white">
                 {cartStrings.drawerPay}
               </Link>
             </div>
