@@ -56,7 +56,7 @@ function TrashIcon() {
 /** The sad basket on the live empty cart: two handles crossing over a tilted basket with a small face. */
 function EmptyBasketIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 80 80" width="80" height="80" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-dim">
+    <svg aria-hidden="true" viewBox="0 0 80 80" width="140" height="140" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-dim">
       <path d="M25 33 L35 18" />
       <path d="M40 22 L56 31" />
       <path d="M12 38 Q11 33 16 33 H58 Q62 33 61 38 L58 64 Q57 68 53 68 H22 Q18 68 17.5 64 L15 52" />
@@ -319,7 +319,7 @@ export function CartDrawer() {
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           {status === "loading" && <Skeleton />}
           {status === "error" && (
             <div role="alert" className="flex flex-col items-center gap-4 px-6 py-16 text-center">
@@ -340,7 +340,7 @@ export function CartDrawer() {
             </div>
           )}
           {status === "ready" && items.length === 0 && (
-            <div className="flex flex-col items-center px-6 pt-[110px] pb-16 text-center">
+            <div className="flex flex-1 flex-col items-center justify-center px-6 pb-24 text-center">
               <EmptyBasketIcon />
               <p className="mt-10 font-head text-[18px] leading-[1.4] font-semibold text-navy">{cartStrings.drawerEmptyTitle}</p>
               <p className="mt-5 text-[15px] leading-[1.5] text-navy">{cartStrings.drawerEmptyText}</p>
