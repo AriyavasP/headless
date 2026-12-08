@@ -18,7 +18,7 @@ export function CollapsibleHtml({ html, id }: { html: string; id: string }) {
         aria-expanded={expanded}
         aria-controls={id}
         onClick={() => setExpanded((v) => !v)}
-        className="inline-flex min-h-11 items-center text-sm text-navy underline lg:min-h-6"
+        className="mt-2.5 inline-flex min-h-11 items-center text-base font-semibold text-ink no-underline lg:min-h-6"
       >
         {expanded ? strings.showLess : strings.showMore}
       </button>

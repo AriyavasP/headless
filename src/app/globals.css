@@ -72,6 +72,16 @@
   }
 }
 
+/* Product page as live: 1200 wide content (1280 box), 40 px gutter from 1024, 15 px below. */
+@utility container-product {
+  margin-inline: auto;
+  max-width: 1280px;
+  padding-inline: 15px;
+  @media (width >= 64rem) {
+    padding-inline: 40px;
+  }
+}
+
 /* Home and header as live: 15 px gutter, 30 px from 1200, content up to 1410 wide (1470 box). */
 @utility container-home {
   margin-inline: auto;
@@ -88,6 +98,13 @@
   padding-inline: 15px;
   @media (width >= 75rem) {
     padding-inline: 30px;
+  }
+}
+
+/* Product page on phones: the live shop drops the header for four floating round buttons (ProductMobileBar). */
+@media (width < 64rem) {
+  body:has([data-product-page]) > header {
+    display: none;
   }
 }
 

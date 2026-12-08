@@ -1,37 +1,120 @@
 import Link from "next/link";
 import { PriceView } from "@/components/catalogue/PriceView";
+import { NextIcon, PrevIcon } from "@/components/icons";
 import { strings } from "@/config/strings";
+import { getWooClient } from "@/lib/woocommerce";
 import type { Product } from "@/lib/woocommerce/types";
 import { needsShowMore } from "@/lib/richtext";
 import { Breadcrumb, type Crumb } from "./Breadcrumb";
 import { CollapsibleHtml } from "./CollapsibleHtml";
+import { ProductAccordion } from "./ProductAccordion";
 import { ProductActions } from "./ProductActions";
+import ProductCouponCard from "./ProductCouponCard";
 import { ProductGallery } from "./ProductGallery";
+import { ProductMobileBar } from "./ProductMobileBar";
+import { ProductWishlistFab } from "./ProductWishlistFab";
 import { RichText } from "./RichText";
 
-export function ProductDetail({ product }: { product: Product }) {
+export async function ProductDetail({ product }: { product: Product }) {
   const category = product.categories[0];
+  const categoryHref = category ? `/product-category/${category.slug}/` : "/products/";
   const crumbs: Crumb[] = [
     { label: strings.homeCrumb, href: "/" },
-    ...(category ? [{ label: category.name, href: `/product-category/${category.slug}/` }] : []),
+    { label: strings.allProducts, href: "/products/" },
     { label: product.name },
   ];
 
-  return (
-    <div className="container-page py-6">
-      <Breadcrumb items={crumbs} />
+  let previousProduct: Product | undefined;
+  let nextProduct: Product | undefined;
 
-      {/* Below 1024 px one column; from 1024 px gallery left, info right. DOM order is the visual order. */}
-      <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,600px)_minmax(0,570px)] lg:gap-[30px]">
+  try {
+    const result = (await getWooClient().listProducts({
+      categorySlug: category?.slug,
+      page: 1,
+      perPage: 100,
+    })) as unknown;
+    const products = Array.isArray(result)
+      ? (result as Product[])
+      : ((result as { products?: Product[] | null } | null)?.products ?? []);
+    const index = products.findIndex((item) => item.id === product.id);
+
+    if (index !== -1) {
+      previousProduct = products[index - 1];
+      nextProduct = products[index + 1];
+    }
+  } catch {
+    // no neighbours
+  }
+
+  return (
+    <div className="container-product pb-[90px] pt-0 lg:pt-5">
+      <ProductMobileBar backHref={categoryHref} />
+      <div data-product-page hidden />
+
+      <div className="hidden items-center justify-between md:flex">
+        <div className="min-w-0 flex-1">
+          <Breadcrumb items={crumbs} />
+        </div>
+
+        <div className="hidden h-[33px] w-[78px] shrink-0 items-center gap-[15px] text-navy md:flex">
+          {previousProduct ? (
+            <Link
+              href={`/product/${previousProduct.slug}/`}
+              aria-label="สินค้าก่อนหน้า"
+              className="inline-flex size-4 items-center justify-center"
+            >
+              <PrevIcon className="size-4" />
+            </Link>
+          ) : (
+            <span aria-hidden="true" className="inline-flex size-4 items-center justify-center opacity-40">
+              <PrevIcon className="size-4" />
+            </span>
+          )}
+
+          <Link
+            href={categoryHref}
+            aria-label="กลับไปหน้ารายการสินค้า"
+            className="inline-flex size-4 items-center justify-center"
+          >
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" className="size-4">
+              <rect x="1" y="1" width="6" height="6" rx="1" />
+              <rect x="9" y="1" width="6" height="6" rx="1" />
+              <rect x="1" y="9" width="6" height="6" rx="1" />
+              <rect x="9" y="9" width="6" height="6" rx="1" />
+            </svg>
+          </Link>
+
+          {nextProduct ? (
+            <Link
+              href={`/product/${nextProduct.slug}/`}
+              aria-label="สินค้าถัดไป"
+              className="inline-flex size-4 items-center justify-center"
+            >
+              <NextIcon className="size-4" />
+            </Link>
+          ) : (
+            <span aria-hidden="true" className="inline-flex size-4 items-center justify-center opacity-40">
+              <NextIcon className="size-4" />
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-0 grid grid-cols-1 gap-6 lg:mt-[23px] lg:grid-cols-[600px_minmax(0,570px)] lg:gap-[30px]">
         <div className="min-w-0">
-          <ProductGallery images={product.images} name={product.name} />
+          <div className="relative">
+            <ProductGallery images={product.images} name={product.name} />
+            <ProductWishlistFab productId={product.id} name={product.name} />
+          </div>
         </div>
 
         <div className="min-w-0">
-          <h1 className="min-w-0 text-title text-navy [overflow-wrap:anywhere]">{product.name}</h1>
+          <h1 className="mb-[11px] font-head text-title font-semibold leading-[1.21] text-navy">
+            {product.name}
+          </h1>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <PriceView product={product} size="detail" className="text-price leading-normal lg:text-price-lg" />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <PriceView product={product} size="detail" className="text-price-lg leading-normal" />
             {!product.inStock && (
               <span className="rounded-pill border border-navy px-3 py-0.5 text-sm font-medium text-navy">
                 {strings.outOfStock}
@@ -39,46 +122,52 @@ export function ProductDetail({ product }: { product: Product }) {
             )}
           </div>
 
-          <ProductActions productId={product.id} inStock={product.inStock} />
+          <ProductCouponCard />
 
           {product.shortDescription.trim() !== "" && (
-            <div data-testid="short-description">
+            <div data-testid="short-description" className="mt-5">
               {needsShowMore(product.shortDescription) ? (
                 <CollapsibleHtml html={product.shortDescription} id="short-description" />
               ) : (
-                <RichText html={product.shortDescription} className="mt-4" />
+                <RichText html={product.shortDescription} />
               )}
             </div>
           )}
 
-          <dl className="mt-6 flex flex-col gap-2 text-base">
+          <div className="mt-[30px]">
+            <ProductActions productId={product.id} inStock={product.inStock} name={product.name} />
+          </div>
+
+          <dl className="mt-[30px] text-base font-normal leading-[26px]">
             {product.sku !== "" && (
-              <div className="flex items-baseline gap-4">
-                <dt className="w-24 shrink-0 font-semibold text-muted">{strings.skuLabel}</dt>
+              <div className="flex gap-0">
+                <dt className="w-[90px] shrink-0 font-normal text-navy">SKU:</dt>
                 <dd className="min-w-0 [overflow-wrap:anywhere]">{product.sku}</dd>
               </div>
             )}
+
             {product.categories.length > 0 && (
-              <div className="flex items-baseline gap-4">
-                <dt className="w-24 shrink-0 font-semibold text-muted">{strings.categoriesLabel}</dt>
+              <div className="flex gap-0">
+                <dt className="w-[90px] shrink-0 font-normal text-navy">หมวดหมู่:</dt>
                 <dd className="min-w-0">
-                  {product.categories.map((c, i) => (
-                    <span key={c.id}>
+                  {product.categories.map((categoryItem, i) => (
+                    <span key={categoryItem.id}>
                       {i > 0 && ", "}
                       <Link
-                        href={`/product-category/${c.slug}/`}
-                        className="inline-flex min-h-11 items-center text-navy underline lg:min-h-0"
+                        href={`/product-category/${categoryItem.slug}/`}
+                        className="text-navy no-underline hover:underline"
                       >
-                        {c.name}
+                        {categoryItem.name}
                       </Link>
                     </span>
                   ))}
                 </dd>
               </div>
             )}
-            {product.brand !== null && (
-              <div className="flex items-baseline gap-4">
-                <dt className="w-24 shrink-0 font-semibold text-muted">{strings.brandLabel}</dt>
+
+            {product.brand != null && (
+              <div className="flex gap-0">
+                <dt className="w-[90px] shrink-0 font-normal text-navy">แบรนด์:</dt>
                 <dd className="min-w-0 [overflow-wrap:anywhere]">{product.brand.name}</dd>
               </div>
             )}
@@ -87,10 +176,11 @@ export function ProductDetail({ product }: { product: Product }) {
       </div>
 
       {product.description.trim() !== "" && (
-        <section className="mt-8 border-y border-border py-[15px]">
-          <h2 className="font-footer text-md leading-[1.4] text-navy">{strings.descriptionHeading}</h2>
-          <RichText html={product.description} className="mt-4" />
-        </section>
+        <div className="mt-[60px]">
+          <ProductAccordion title="คำอธิบาย">
+            <RichText html={product.description} />
+          </ProductAccordion>
+        </div>
       )}
     </div>
   );
