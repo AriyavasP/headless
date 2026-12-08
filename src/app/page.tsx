@@ -6,6 +6,7 @@ import { BrandMarquee } from "@/components/home/BrandMarquee";
 import { BrandSection } from "@/components/home/BrandSection";
 import { CategoryTiles } from "@/components/home/CategoryTiles";
 import { CouponSection } from "@/components/home/CouponSection";
+import { CouponSkeleton } from "@/components/home/CouponSkeleton";
 import { Faq } from "@/components/home/Faq";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
 import { PromoSection } from "@/components/home/PromoSection";
@@ -40,7 +41,10 @@ export default function HomePage() {
       {/* A section that renders null leaves no element behind, so the flex gap never doubles. */}
       <div className="container-home flex flex-col gap-[60px] pt-4 pb-[60px] md:gap-[90px] md:pt-[106px] md:pb-[90px]">
         <PromoSection />
-        <CouponSection />
+        {/* the coupon band waits for WooCommerce; it must not hold the rest of the page back */}
+        <Suspense fallback={<CouponSkeleton />}>
+          <CouponSection />
+        </Suspense>
         <Suspense
           fallback={
             <SectionSkeleton
