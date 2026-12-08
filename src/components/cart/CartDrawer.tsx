@@ -10,6 +10,7 @@ import { decodeHtmlEntities } from "@/lib/htmlEntities";
 import { formatMoney } from "@/lib/money";
 import type { Cart, CartItem } from "@/lib/woocommerce/cart-types";
 import { setCartCount } from "./cartCountStore";
+import { withQuantity, withoutItem } from "./optimistic";
 import {
   closeDrawer,
   getDrawerState,
@@ -186,28 +187,29 @@ export function CartDrawer() {
   const panel = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const opener = useRef<Element | null>(null);
-  const [busyKey, setBusyKey] = useState<string | null>(null);
   const [applying, setApplying] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    setDrawerLoading();
+  const refresh = useCallback(async (quiet = false) => {
+    if (!quiet) setDrawerLoading();
     try {
       const data = await loadDrawerCart();
-      if (data.error) setDrawerError();
-      else {
+      if (data.error) {
+        if (!quiet) setDrawerError();
+      } else {
         setDrawerCart(data.cart);
         setCartCount(data.cart?.itemsCount ?? 0);
       }
     } catch {
-      setDrawerError();
+      if (!quiet) setDrawerError();
     }
   }, []);
 
   // opening without a cart (the header icon) loads it; the coupon strip loads once per page view
   useEffect(() => {
     if (!open) return;
-    if (status === "loading" && mustFetch) void refresh();
+    // a cart shown before appears at once; it is refreshed quietly behind it
+    if (mustFetch) void refresh(status === "ready");
     if (coupons === null) void loadDrawerCoupons().then(setDrawerCoupons, () => setDrawerCoupons([]));
     if (redeem === null) void loadRedeemProducts().then(setDrawerRedeem, () => setDrawerRedeem([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -244,48 +246,96 @@ export function CartDrawer() {
     };
   }, [open]);
 
-  async function remove(key: string) {
-    if (busyKey) return;
-    setBusyKey(key);
-    setMessage(null);
-    try {
-      const result = await removeCartItem(key);
-      if (result.ok) {
-        setDrawerCart(result.cart);
-        setCartCount(result.cart.itemsCount);
-      } else if (result.cart) {
-        setDrawerCart(result.cart);
-        setCartCount(result.cart.itemsCount);
-        setMessage(cartErrorMessage(result.code));
-      } else setMessage(cartErrorMessage(result.code));
-    } catch {
-      setMessage(cartStrings.networkError);
-    } finally {
-      setBusyKey(null);
-    }
+  // Quantity taps and removals show their result at once. Taps on one line are merged into a single request
+  // (the last number wins) and requests run one after another, because WooCommerce keeps one cart per session.
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const wanted = useRef(new Map<string, number>());
+  const chain = useRef<Promise<void>>(Promise.resolve());
+  const inFlight = useRef(0);
+  const [removing, setRemoving] = useState<Set<string>>(new Set());
+
+  function enqueue(job: () => Promise<void>) {
+    inFlight.current += 1;
+    chain.current = chain.current.then(job).catch(() => undefined).finally(() => {
+      inFlight.current -= 1;
+    });
   }
 
-  async function changeQuantity(key: string, quantity: number) {
-    if (busyKey || quantity < 1) return;
-    setBusyKey(key);
-    setMessage(null);
-    try {
-      const result = await updateCartItem(key, quantity);
-      if (result.ok) {
-        setDrawerCart(result.cart);
-        setCartCount(result.cart.itemsCount);
-      } else {
-        if (result.cart) {
-          setDrawerCart(result.cart);
-          setCartCount(result.cart.itemsCount);
-        }
-        setMessage(cartErrorMessage(result.code));
-      }
-    } catch {
-      setMessage(cartStrings.networkError);
-    } finally {
-      setBusyKey(null);
+  function settle(result: Awaited<ReturnType<typeof updateCartItem>>) {
+    // while more changes are waiting, keep the local estimate instead of flashing an outdated server answer
+    const more = inFlight.current > 1 || timers.current.size > 0;
+    if (result.ok) {
+      if (!more) setDrawerCart(result.cart);
+      setCartCount(result.cart.itemsCount);
+      return;
     }
+    if (result.cart) {
+      setDrawerCart(result.cart);
+      setCartCount(result.cart.itemsCount);
+    } else void refresh(true);
+    setMessage(cartErrorMessage(result.code));
+  }
+
+  function remove(key: string) {
+    if (!cart || removing.has(key)) return;
+    const previous = cart;
+    clearTimeout(timers.current.get(key));
+    timers.current.delete(key);
+    wanted.current.delete(key);
+    setMessage(null);
+    setDrawerCart(withoutItem(cart, key));
+    setCartCount(withoutItem(cart, key).itemsCount);
+    setRemoving((s) => new Set(s).add(key));
+    enqueue(async () => {
+      try {
+        const result = await removeCartItem(key);
+        if (result.ok) settle(result);
+        else {
+          if (!result.cart) {
+            setDrawerCart(previous);
+            setCartCount(previous.itemsCount);
+          }
+          settle(result);
+        }
+      } catch {
+        setDrawerCart(previous);
+        setCartCount(previous.itemsCount);
+        setMessage(cartStrings.networkError);
+      } finally {
+        setRemoving((s) => {
+          const next = new Set(s);
+          next.delete(key);
+          return next;
+        });
+      }
+    });
+  }
+
+  function changeQuantity(key: string, quantity: number) {
+    if (!cart || quantity < 1 || quantity > 9999 || removing.has(key)) return;
+    setMessage(null);
+    const next = withQuantity(cart, key, quantity);
+    setDrawerCart(next);
+    setCartCount(next.itemsCount);
+    wanted.current.set(key, quantity);
+    clearTimeout(timers.current.get(key));
+    timers.current.set(
+      key,
+      setTimeout(() => {
+        timers.current.delete(key);
+        const target = wanted.current.get(key);
+        wanted.current.delete(key);
+        if (target === undefined) return;
+        enqueue(async () => {
+          try {
+            settle(await updateCartItem(key, target));
+          } catch {
+            setMessage(cartStrings.networkError);
+            void refresh(true);
+          }
+        });
+      }, 400),
+    );
   }
 
   async function apply(code: string) {
@@ -371,7 +421,7 @@ export function CartDrawer() {
           {status === "error" && (
             <div role="alert" className="flex flex-col items-center gap-4 px-6 py-16 text-center">
               <p className="text-navy">{cartStrings.errorMessage}</p>
-              <button type="button" onClick={() => void refresh()} className="inline-flex h-11 items-center rounded-pill bg-navy px-6 font-head font-semibold text-white">
+              <button type="button" onClick={() => void refresh(false)} className="inline-flex h-11 items-center rounded-pill bg-navy px-6 font-head font-semibold text-white">
                 {cartStrings.drawerRetry}
               </button>
             </div>
@@ -400,7 +450,7 @@ export function CartDrawer() {
             <>
               <ul className="px-[30px]">
                 {items.map((item) => (
-                  <ItemRow key={item.key} item={item} busy={busyKey === item.key} onRemove={(k) => void remove(k)} onQuantity={(k, q) => void changeQuantity(k, q)} />
+                  <ItemRow key={item.key} item={item} busy={false} onRemove={remove} onQuantity={changeQuantity} />
                 ))}
               </ul>
               {reached && redeem && redeem.length > 0 && (
