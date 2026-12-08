@@ -1,31 +1,38 @@
-import { notFound } from "next/navigation";
-import { PAGE_SIZE } from "@/config/site";
-import { resultsLine, strings } from "@/config/strings";
-import { parsePageParam } from "@/lib/pagination";
+import { strings } from "@/config/strings";
 import { getWooClient } from "@/lib/woocommerce";
+import ActiveFilters from "./ActiveFilters";
+import CatalogToolbar from "./CatalogToolbar";
 import { EmptyState } from "./EmptyState";
-import { Pagination } from "./Pagination";
-import { ProductCard } from "./ProductCard";
+import FilterSidebar from "./FilterSidebar";
+import ListingBreadcrumb from "./ListingBreadcrumb";
+import { ProductGrid } from "./ProductGrid";
+import { toCardProduct } from "./ProductCard";
+import { hasActiveFilters, LISTING_PAGE_SIZE, listingPath, parseListingState } from "./listing-params";
 
 type Props = {
   title: string;
-  basePath: string;
-  categorySlug?: string;
-  rawPage: string | string[] | undefined;
+  defaultCategories: string[];
+  searchParams: Record<string, string | string[] | undefined>;
+  trail: { label: string; href?: string }[];
 };
 
-export async function ListingPage({ title, basePath, categorySlug, rawPage }: Props) {
-  const page = parsePageParam(rawPage);
-  if (page === null) notFound();
-
+export async function ListingPage({ defaultCategories, searchParams, trail }: Props) {
+  const state = parseListingState(searchParams, defaultCategories);
   const client = getWooClient();
 
-  const { products, total, totalPages } = await client.listProducts({ categorySlug, page, perPage: PAGE_SIZE });
+  const [{ products, total }, categories, brands] = await Promise.all([
+    client.listProducts({
+      categorySlugs: state.categories.length ? state.categories : undefined,
+      brandSlugs: state.brands.length ? state.brands : undefined,
+      orderby: state.orderby,
+      page: 1,
+      perPage: LISTING_PAGE_SIZE,
+    }),
+    client.listCategories(),
+    client.listBrands().catch(() => []),
+  ]);
 
-  if (total === 0 && page > 1) notFound();
-  if (total > 0 && page > totalPages) notFound();
-
-  if (total === 0) {
+  if (total === 0 && !hasActiveFilters(state)) {
     return (
       <EmptyState
         title={strings.emptyHeading}
@@ -36,20 +43,46 @@ export async function ListingPage({ title, basePath, categorySlug, rawPage }: Pr
     );
   }
 
+  const sidebarCategories = categories
+    .filter((category) => category.slug !== "redeem" && category.slug !== "uncategorized" && category.name !== "Uncategorized")
+    .map((category) => ({ slug: category.slug, name: category.name }));
+
+  const names: Record<string, string> = {};
+  for (const category of categories) {
+    if (state.categories.includes(category.slug)) {
+      names[category.slug] = category.name;
+    }
+  }
+  for (const brand of brands) {
+    if (state.brands.includes(brand.slug)) {
+      names[brand.slug] = brand.name;
+    }
+  }
+
   return (
-    <div className="container-page">
-      <div className="pt-[60px] pb-2.5 text-center lg:pt-20">
-        <h1 className="text-title font-semibold text-navy">{title}</h1>
-        <p className="text-sm text-muted">{resultsLine(products.length, total)}</p>
+    <div>
+      <div className="pt-[60px] pb-2.5 lg:pt-20">
+        <ListingBreadcrumb trail={trail} />
       </div>
-      <ul className="grid grid-cols-2 gap-x-0 gap-y-[30px] md:grid-cols-3 lg:grid-cols-4">
-        {products.map((product) => (
-          <li key={product.id} className="min-w-0">
-            <ProductCard product={product} />
-          </li>
-        ))}
-      </ul>
-      <Pagination basePath={basePath} page={page} totalPages={totalPages} />
+      <div className="container-header pt-[54px] pb-[90px]">
+        <div className="flex">
+          <FilterSidebar state={state} categories={sidebarCategories} brands={brands} />
+          <div className="flex-1 min-w-0 lg:ml-[60px]">
+            <CatalogToolbar state={state} />
+            <ActiveFilters state={state} names={names} />
+            {products.length === 0 ? (
+              <div className="py-[60px] text-center text-muted">
+                <p>ไม่พบสินค้าที่ตรงกับตัวกรอง</p>
+                <a className="mt-3 inline-block text-navy underline" href={listingPath({ ...state, categories: [], brands: [] })}>
+                  ล้างตัวกรอง
+                </a>
+              </div>
+            ) : (
+              <ProductGrid state={state} initial={products.map(toCardProduct)} total={total} />
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

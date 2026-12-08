@@ -15,7 +15,7 @@ export function toCardProduct(product: Product): CardProduct {
   return { id, slug, name, price, regularPrice, salePrice, onSale, images: images.slice(0, 1).map(({ src, alt }) => ({ src, alt })) };
 }
 
-export function ProductCard({ product, flush = false }: { product: CardProduct; flush?: boolean }) {
+export function ProductCard({ product, flush = false, actions = false }: { product: CardProduct; flush?: boolean; actions?: boolean }) {
   const image = product.images[0];
 
   const link = (
@@ -43,7 +43,7 @@ export function ProductCard({ product, flush = false }: { product: CardProduct; 
     </Link>
   );
 
-  if (!flush) return link;
+  if (!flush && !actions) return link;
   return (
     <div className="group/card relative flex h-full flex-col">
       <div className="flex flex-1 flex-col">{link}</div>

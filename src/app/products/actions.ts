@@ -1,0 +1,34 @@
+"use server";
+
+import { LISTING_PAGE_SIZE, parseListingState } from "@/components/catalogue/listing-params";
+import { toCardProduct, type CardProduct } from "@/components/catalogue/ProductCard";
+import { getWooClient } from "@/lib/woocommerce";
+
+export async function loadMoreProducts(
+  input: { categories: string[]; brands: string[]; orderby: string },
+  page: number,
+): Promise<CardProduct[]> {
+  if (!Number.isInteger(page) || page < 2 || page > 500) {
+    return [];
+  }
+
+  try {
+    const state = parseListingState({
+      categories: input.categories.join(","),
+      brands: input.brands.join(","),
+      orderby: input.orderby,
+    });
+
+    const result = await getWooClient().listProducts({
+      categorySlugs: state.categories,
+      brandSlugs: state.brands,
+      orderby: state.orderby,
+      page,
+      perPage: LISTING_PAGE_SIZE,
+    });
+
+    return result.products.map(toCardProduct);
+  } catch {
+    return [];
+  }
+}
