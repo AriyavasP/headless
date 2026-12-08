@@ -124,7 +124,6 @@ export const cartStrings = {
   genericError: "เกิดข้อผิดพลาด กรุณาลองอีกครั้ง",
   networkError: "เชื่อมต่อไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง",
   addFailed: "ไม่สำเร็จ",
-  addingShort: "กำลังเพิ่ม...",
   addedShort: "เพิ่มแล้ว",
   added: "เพิ่มลงตะกร้าแล้ว",
   viewCart: "ดูตะกร้าสินค้า",

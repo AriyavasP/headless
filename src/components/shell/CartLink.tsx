@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BagIcon } from "@/components/icons";
 import { cartStrings, strings } from "@/config/strings";
+import { CartBadge } from "@/components/cart/CartBadge";
 import { getCart } from "@/lib/woocommerce/cart-session";
 
 function cartLabel(count: number): string {
@@ -22,7 +23,7 @@ export async function CartLink() {
         aria-hidden="true"
         className="absolute right-0 top-0 flex h-[18px] w-[18px] items-center justify-center rounded-pill bg-sky text-[10px] font-semibold text-link"
       >
-        {count}
+        <CartBadge serverCount={count} />
       </span>
     </Link>
   );

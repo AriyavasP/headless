@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { addToCart } from "@/app/cart/actions";
 import { cartStrings } from "@/config/strings";
+import { bumpCartCount, setCartCount } from "./cartCountStore";
 import { cartErrorMessage } from "./messages";
 
 type Feedback = { ok: boolean; message: string };
@@ -23,18 +24,23 @@ export function AddToCartButton({ productId, className, children, "aria-label": 
     if (inFlight.current) return;
 
     inFlight.current = true;
-    setFeedback(null);
+    // Optimistic: WordPress needs a few hundred ms per call, so the button and the header badge answer at once
+    // and are corrected when the server replies.
+    setFeedback({ ok: true, message: cartStrings.added });
+    bumpCartCount(1);
 
     startTransition(async () => {
       try {
         const result = await addToCart(productId, 1);
 
         if (result.ok) {
-          setFeedback({ ok: true, message: cartStrings.added });
+          setCartCount(result.cart.itemsCount);
         } else {
+          bumpCartCount(-1);
           setFeedback({ ok: false, message: cartErrorMessage(result.code) });
         }
       } catch {
+        bumpCartCount(-1);
         setFeedback({ ok: false, message: cartStrings.networkError });
       } finally {
         inFlight.current = false;
@@ -53,7 +59,7 @@ export function AddToCartButton({ productId, className, children, "aria-label": 
         aria-label={ariaLabel}
         className={className}
       >
-        {isPending ? cartStrings.addingShort : feedback ? (feedback.ok ? cartStrings.addedShort : cartStrings.addFailed) : children}
+        {feedback ? (feedback.ok ? cartStrings.addedShort : cartStrings.addFailed) : children}
       </button>
       <span role="status" className="sr-only">
         {feedback?.message}
