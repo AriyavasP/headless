@@ -26,9 +26,10 @@ export const cachedRedeemMinBaht = () => snapshot.minBaht;
 export function warmRedeemConfig(): Promise<Config> {
   if (held && Date.now() - held.at < TTL_MS) return Promise.resolve(held.config);
   pending ??= Promise.all([loadRedeemProducts(), loadRedeemMinBaht()])
-    .then(([products, minBaht]) => {
-      const config = { ids: products.map((p) => p.id), minBaht };
-      held = { at: Date.now(), config };
+    .then(([products, setting]) => {
+      const config = { ids: products.map((p) => p.id), minBaht: setting ?? snapshot.minBaht };
+      // an unreachable shop is not remembered, so the next call asks again
+      if (setting !== null) held = { at: Date.now(), config };
       if (config.minBaht !== snapshot.minBaht || config.ids.join() !== snapshot.ids.join()) {
         snapshot = config;
         listeners.forEach((l) => l());

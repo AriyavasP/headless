@@ -34,6 +34,7 @@ final class REA_Auth {
 		// WooCommerce > Settings > General gets the threshold field; WooCommerce saves it by its id.
 		add_filter( 'woocommerce_general_settings', array( __CLASS__, 'add_settings_fields' ) );
 		// The 1577shop theme reads this filter, so the old storefront and the new one use one number.
+		add_filter( 'woocommerce_admin_settings_sanitize_option_' . self::REDEEM_OPTION, array( __CLASS__, 'sanitize_redeem_min_amount' ) );
 		add_filter( 'glozin_child_marketing_bar_min_amount', array( __CLASS__, 'redeem_min_amount' ) );
 	}
 
@@ -71,6 +72,17 @@ final class REA_Auth {
 	}
 
 	/**
+	 * Keep only a finite, non-negative number when the owner saves the setting.
+	 *
+	 * @param mixed $value Submitted value.
+	 * @return float
+	 */
+	public static function sanitize_redeem_min_amount( $value ) {
+		$number = is_numeric( $value ) ? (float) $value : NAN;
+		return ( is_finite( $number ) && $number >= 0 ) ? $number : (float) self::REDEEM_DEFAULT;
+	}
+
+	/**
 	 * The configured redeem threshold in baht (falls back to the default for empty or invalid values).
 	 *
 	 * @param mixed $fallback Ignored; present so this can be used as a filter callback.
@@ -78,8 +90,11 @@ final class REA_Auth {
 	 */
 	public static function redeem_min_amount( $fallback = null ) {
 		$value = get_option( self::REDEEM_OPTION, '' );
-		if ( is_numeric( $value ) && (float) $value >= 0 ) {
-			return (float) $value;
+		if ( is_numeric( $value ) ) {
+			$number = (float) $value;
+			if ( is_finite( $number ) && $number >= 0 ) {
+				return $number;
+			}
 		}
 		return (float) self::REDEEM_DEFAULT;
 	}

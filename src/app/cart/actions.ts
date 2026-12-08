@@ -187,12 +187,12 @@ export async function loadRedeemProducts(): Promise<RedeemProduct[]> {
   }
 }
 
-/** The baht the cart must reach (without redeem products) to buy redeem products: the shop's setting, else the default. */
-export async function loadRedeemMinBaht(): Promise<number> {
+/** The baht the cart must reach (without redeem products) to buy redeem products: the shop's setting, the default when the shop has none, null when it could not be reached. */
+export async function loadRedeemMinBaht(): Promise<number | null> {
   try {
     const { redeemMinAmount } = await getWooClient().getSettings();
     return redeemMinAmount ?? REDEEM_MIN_BAHT;
   } catch {
-    return REDEEM_MIN_BAHT;
+    return null; // unreachable: the caller uses the default for now and asks again later
   }
 }
