@@ -38,6 +38,7 @@ name, logo, product data, images and copy. Structural reference of the current s
 # test (whole suite):  npm test                       (Vitest, src/**/*.test.ts and *.test.tsx)
 # test (single file):  npx vitest run <path>
 # e2e:                 npx playwright test            (desktop 1280x800 runs every spec; mobile 360x800 runs only *.mobile.spec.ts — set a 360 viewport inside a desktop spec for phone checks; webServer builds and serves on port 3100)
+# e2e on this machine: Playwright's bundled Chromium does not install (macOS 13) and the owner runs e2e themselves; if an agent must, use a temporary copy of playwright.config.ts with channel: "chrome" (delete it after) and start with WOOCOMMERCE_BASE_URL= REDIS_URL= DATABASE_URL= BACKEND_API_KEY= empty
 # qa e2e:              npm run build && npx next start -p 3100, then npx playwright test -c tests/playwright.qa.config.ts (and -c tests/playwright.qa.p02.config.ts, -c tests/playwright.qa.home.config.ts) — these configs have no webServer
 # lint:                none — npm run typecheck stands in (owner decision)
 # typecheck:           npm run typecheck  (tsc --noEmit)
@@ -61,6 +62,9 @@ name, logo, product data, images and copy. Structural reference of the current s
   - API/controller: none yet
   - frontend component: none yet
   - test: e2e assertions are scoped to the element under test (per card / per region, never a global count such as `main a`) and hard-code the AC's values instead of importing the config being checked; a route with `loading.tsx` streams its content hidden first, so after `goto` wait for the visible h1 (`gotoProduct` in `e2e/fixtures.ts`, or `getByRole("heading", { level: 1 })`) before measuring, never `page.locator("h1")`; after adding elements to a shared region or a `loading.tsx`, run the full e2e suite, not only the task's spec; every assertion must be able to fail — check "one row" by equal tops, never by a width the container caps; no check inside an `if` that can skip it; select by role, text or `data-testid`, never by a Tailwind class string; `renderToStaticMarkup` outside Next drops `next/link`'s trailing slash — assert the href with an optional slash (`href="/products/?"`); the browser still lands on `/products/`
+- Mock data that depends on time (coupon expiry, sales) must be relative to now, never a fixed date; a fixed date turns e2e red on that day
+- A mock endpoint built to be slow or to fail (mock-slow, mock-error) must bypass every cache layer (Next fetch cache and backend cache), or only the first spec that hits it sees the state
+- e2e must not assert a computed box-shadow as one exact string: Tailwind prepends empty ring layers, compare the visible (last) layer
 
 ## UI / UX
 > `ux` reads this on every UI feature. Skip only if the project has no UI.
