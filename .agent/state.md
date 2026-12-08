@@ -204,3 +204,10 @@ decision: pending | fix | wont-fix - set by the human at TRIAGE (GATE 2), never 
 -->
 
 GATE 3 owner answers (2026-12-08): (1) FAQ and why-us claims match real service: CONFIRMED. (2) footer contact: real data CONFIRMED (already real in footer.ts). (3) coupons hidden after expiry: DONE (activeCoupons). GATE 3 closed, pending retro.
+
+## Retro proposals (landing-page, 2026-12-08) - awaiting owner confirmation, write verbatim
+- Project conventions: ADD "mock data that depends on time (coupon expiry, sales) must be relative to now, never a fixed date; a fixed date turns e2e red on that day"
+- Project conventions: ADD "a mock endpoint that exists to be slow or to fail (mock-slow, mock-error) must bypass every cache layer (Next fetch cache and backend cache), or only the first spec that hits it sees the state"
+- Common commands (e2e): ADD "Playwright's bundled Chromium does not install on this macOS 13 machine: run e2e with a temporary copy of playwright.config.ts that adds channel: \"chrome\" and delete the copy afterwards; start with WOOCOMMERCE_BASE_URL= REDIS_URL= DATABASE_URL= BACKEND_API_KEY= empty"
+- Project conventions: ADD "e2e must not assert a computed box-shadow as one exact string: Tailwind prepends empty ring layers; compare the visible (last) layer"
+Plugin recommendation: before fixing a findings-board row, re-check it against current code (all of F-02..F-09 were already fixed by later redesign commits); the orchestrator should expire open findings when the feature is redesigned.
