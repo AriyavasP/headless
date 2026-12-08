@@ -18,7 +18,7 @@ describe("optimistic cart", () => {
     const next = withQuantity(cart, "a", 3);
     expect(next.itemsCount).toBe(4);
     expect(next.items[0]!.lineTotal.amount).toBe(30000);
-    expect(next.totals.total.amount).toBe(30000);
+    expect(next.totals.total.amount).toBe(35000);
   });
   it("removes an item", () => {
     const next = withoutItem(cart, "a");
