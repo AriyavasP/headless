@@ -1,4 +1,5 @@
 import type { DrawerCoupon } from "@/app/cart/actions";
+import type { RedeemProduct } from "./RedeemProducts";
 import type { Cart } from "@/lib/woocommerce/cart-types";
 
 export type DrawerState = {
@@ -7,10 +8,11 @@ export type DrawerState = {
   status: "loading" | "ready" | "error";
   cart: Cart | null;
   coupons: DrawerCoupon[] | null; // null until fetched
+  redeem: RedeemProduct[] | null; // null until fetched
   fetch: boolean; // true: the drawer must load the cart itself (header icon); false: a caller is already fetching it
 };
 
-let state: DrawerState = { open: false, status: "loading", cart: null, coupons: null, fetch: false };
+let state: DrawerState = { open: false, status: "loading", cart: null, coupons: null, redeem: null, fetch: false };
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<DrawerState>) {
@@ -25,7 +27,7 @@ export const subscribeDrawer = (l: () => void) => {
   };
 };
 export const getDrawerState = () => state;
-export const getServerDrawerState = (): DrawerState => ({ open: false, status: "loading", cart: null, coupons: null, fetch: false });
+export const getServerDrawerState = (): DrawerState => ({ open: false, status: "loading", cart: null, coupons: null, redeem: null, fetch: false });
 
 /** Open at once. With `cart` (the add-to-cart result) the list shows straight away; otherwise it shows a skeleton. */
 export function openDrawer(cart?: Cart | null) {
@@ -40,3 +42,4 @@ export const setDrawerCart = (cart: Cart | null) => set({ status: "ready", cart 
 export const setDrawerError = () => set({ status: "error" });
 export const setDrawerLoading = () => set({ status: "loading", fetch: false });
 export const setDrawerCoupons = (coupons: DrawerCoupon[]) => set({ coupons });
+export const setDrawerRedeem = (redeem: RedeemProduct[]) => set({ redeem });

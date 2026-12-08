@@ -5,6 +5,9 @@ import { cartRequest, type CartOperation } from "../../lib/woocommerce/cart-back
 import { clearCartToken, getCart, readCartToken, writeCartToken } from "../../lib/woocommerce/cart-session";
 import { getWooClient } from "../../lib/woocommerce";
 import { stillValid, toCouponCard } from "../../lib/woocommerce/coupons";
+import { REDEEM_CATEGORY_SLUG } from "../../config/home";
+import { formatMoney } from "../../lib/money";
+import type { RedeemProduct } from "../../components/cart/RedeemProducts";
 import type { Cart } from "../../lib/woocommerce/cart-types";
 
 const MAX_QUANTITY = 9999;
@@ -136,4 +139,22 @@ export async function loadDrawerCart(): Promise<{ cart: Cart | null; error: bool
   const result = await getCart();
   if (result.status === "ok") return { cart: result.cart, error: false };
   return { cart: null, error: result.status === "error" };
+}
+
+/** Products of the "redeem" category, offered in the drawer once the cart reaches the threshold. Empty on any failure. */
+export async function loadRedeemProducts(): Promise<RedeemProduct[]> {
+  try {
+    const page = await getWooClient().listProducts({ categorySlug: REDEEM_CATEGORY_SLUG, page: 1, perPage: 20 });
+    return page.products.map((p) => ({
+      id: p.id,
+      name: p.name,
+      imageSrc: p.images[0]?.src ?? "/mock/placeholder.svg",
+      imageAlt: p.images[0]?.alt ?? p.name,
+      price: formatMoney(p.price),
+      regularPrice: p.regularPrice.amount > p.price.amount ? formatMoney(p.regularPrice) : null,
+      inStock: p.inStock,
+    }));
+  } catch {
+    return [];
+  }
 }

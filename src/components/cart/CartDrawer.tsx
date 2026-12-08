@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { applyCoupon, loadDrawerCart, loadDrawerCoupons, removeCartItem, removeCoupon, type DrawerCoupon } from "@/app/cart/actions";
+import { addToCart, applyCoupon, loadDrawerCart, loadDrawerCoupons, loadRedeemProducts, removeCartItem, removeCoupon, type DrawerCoupon } from "@/app/cart/actions";
 import { CloseIcon } from "@/components/icons";
+import { REDEEM_MIN_BAHT } from "@/config/home";
 import { cartStrings } from "@/config/strings";
 import { decodeHtmlEntities } from "@/lib/htmlEntities";
 import { formatMoney } from "@/lib/money";
@@ -16,10 +17,13 @@ import {
   setDrawerCart,
   setDrawerCoupons,
   setDrawerError,
+  setDrawerRedeem,
   setDrawerLoading,
   subscribeDrawer,
 } from "./cartDrawerStore";
 import { cartErrorMessage } from "./messages";
+import { MarketingBar } from "./MarketingBar";
+import { RedeemProducts } from "./RedeemProducts";
 
 const PLACEHOLDER = "/mock/placeholder.svg";
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -139,7 +143,7 @@ function CouponStrip({ coupons, cart, pending, onApply, onRemove }: { coupons: D
 }
 
 export function CartDrawer() {
-  const { open, status, cart, coupons, fetch: mustFetch } = useSyncExternalStore(subscribeDrawer, getDrawerState, getServerDrawerState);
+  const { open, status, cart, coupons, redeem, fetch: mustFetch } = useSyncExternalStore(subscribeDrawer, getDrawerState, getServerDrawerState);
   const panel = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const opener = useRef<Element | null>(null);
@@ -166,6 +170,7 @@ export function CartDrawer() {
     if (!open) return;
     if (status === "loading" && mustFetch) void refresh();
     if (coupons === null) void loadDrawerCoupons().then(setDrawerCoupons, () => setDrawerCoupons([]));
+    if (redeem === null) void loadRedeemProducts().then(setDrawerRedeem, () => setDrawerRedeem([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -236,6 +241,24 @@ export function CartDrawer() {
     }
   }
 
+  const [addingId, setAddingId] = useState<number | null>(null);
+  async function addRedeem(id: number) {
+    if (addingId !== null) return;
+    setAddingId(id);
+    setMessage(null);
+    try {
+      const result = await addToCart(id, 1);
+      if (result.ok) {
+        setDrawerCart(result.cart);
+        setCartCount(result.cart.itemsCount);
+      } else setMessage(cartErrorMessage(result.code));
+    } catch {
+      setMessage(cartStrings.networkError);
+    } finally {
+      setAddingId(null);
+    }
+  }
+
   async function removeUsedCoupon(code: string) {
     if (applying) return;
     setApplying(code);
@@ -257,7 +280,7 @@ export function CartDrawer() {
   const regularTotal = items.reduce((sum, i) => sum + i.regularPrice.amount * i.quantity, 0);
   const couponDiscount = cart?.totals.discount.amount ?? 0;
   const saved = cart ? Math.max(regularTotal - (cart.totals.total.amount + couponDiscount), 0) : 0;
-  const hasGifts = items.some((i) => i.lineTotal.amount === 0);
+  const reached = (cart?.totals.total.amount ?? 0) >= REDEEM_MIN_BAHT * 100;
 
   return (
     <div data-open={open} className="group/drawer">
@@ -272,7 +295,7 @@ export function CartDrawer() {
         aria-modal="true"
         aria-label={cartStrings.title}
         inert={!open}
-        className="fixed top-0 right-0 z-[61] flex h-dvh w-full max-w-[480px] translate-x-full flex-col bg-white font-head border-l border-border transition-transform duration-[600ms] ease-[cubic-bezier(0.7,0,0.2,1)] motion-reduce:transition-none group-data-[open=true]/drawer:translate-x-0"
+        className="fixed top-0 right-0 z-[61] flex h-dvh w-full max-w-[480px] translate-x-full flex-col bg-white font-cart border-l border-border transition-transform duration-[600ms] ease-[cubic-bezier(0.7,0,0.2,1)] motion-reduce:transition-none group-data-[open=true]/drawer:translate-x-0"
       >
         <div className="flex shrink-0 items-center justify-between border-b border-border px-[30px] py-[15px]">
           <h2 className="font-head text-[18px] font-semibold text-navy">{cartStrings.title}</h2>
@@ -299,22 +322,29 @@ export function CartDrawer() {
               </Link>
             </div>
           )}
-          {status === "ready" && items.length > 0 && hasGifts && (
-            <div className="sticky top-0 z-10 bg-white px-[30px] pt-4">
-              <p className="rounded-[8px] bg-page px-3 py-3 text-center text-[15px] text-navy">{cartStrings.drawerCongrats}</p>
+          {status === "ready" && items.length > 0 && cart && (
+            <div className="sticky top-0 z-10 bg-white px-[30px] pb-1">
+              <MarketingBar total={cart.totals.total.amount} threshold={REDEEM_MIN_BAHT * 100} reached={reached} formatAmount={(n) => formatMoney({ ...cart.totals.total, amount: n })} />
             </div>
           )}
           {status === "ready" && items.length > 0 && (
-            <ul className="px-[30px]">
-              {items.map((item) => (
-                <ItemRow key={item.key} item={item} busy={busyKey === item.key} onRemove={(k) => void remove(k)} />
-              ))}
-            </ul>
+            <>
+              <ul className="px-[30px]">
+                {items.map((item) => (
+                  <ItemRow key={item.key} item={item} busy={busyKey === item.key} onRemove={(k) => void remove(k)} />
+                ))}
+              </ul>
+              {reached && redeem && redeem.length > 0 && (
+                <div className="px-[30px] pb-5">
+                  <RedeemProducts products={redeem} addingId={addingId} onAdd={(id) => void addRedeem(id)} />
+                </div>
+              )}
+            </>
           )}
         </div>
 
         {status === "ready" && items.length > 0 && (
-          <div className="shrink-0 bg-light-grey pt-3">
+          <div className="shrink-0 bg-page pt-3">
             {message && (
               <p role="alert" className="px-4 pb-2 text-[14px] text-sale">
                 {message}

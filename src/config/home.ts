@@ -68,6 +68,11 @@ export const usps: Usp[] = [
 // this storefront has no accounts yet, so they send the visitor to that same page.
 export const COUPON_COLLECT_URL = "https://www.1577shop.co.th/my-account?state=get_coupon";
 
+// The live theme shows the redeem products once the cart total (after coupons) reaches this many baht
+// (1577shop theme: glozin_child_marketing_bar_min_amount, default 2000). Keep it equal to the shop's value.
+export const REDEEM_MIN_BAHT = 2000;
+export const REDEEM_CATEGORY_SLUG = "redeem";
+
 export const couponSection = {
   title: "เก็บโค้ดส่วนลดที่นี่",
   subtitle: "รับสิทธิพิเศษมากมายที่เตรียมไว้ให้คุณ เลือกเก็บคูปองที่ตรงกับไลฟ์สไตล์การช้อปปิ้งของคุณได้เลย",
