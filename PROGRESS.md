@@ -185,3 +185,8 @@
 ## วิธีทำงานรอบนี้
 - Claude สั่ง DeepSeek ผ่าน Ollama API (`localhost:11434`, `deepseek-v4.1-flash:cloud`) ส่งเฉพาะไฟล์ที่เกี่ยว แล้ว Claude ตรวจ แก้ และรันเทสต์ (เจ้าของอนุญาตให้ส่งโค้ดไป ollama.com สำหรับงานนี้ ไม่ส่ง `.env`)
 - e2e บนเครื่องนี้: Playwright ติดตั้ง Chromium บน macOS 13 ไม่ได้ ให้ใช้ `channel: "chrome"` ใน config ชั่วคราว และใช้พอร์ตอื่นถ้าเจ้าของเปิด dev server อยู่
+
+## 2026-12-08 (ต่อ)
+- เสร็จ: หน้า cart/login ตาม live, หน้าเนื้อหา footer (HTML จาก live ใน `src/content/pages/`), ค้นหา (`/products/?q=`), wishlist (`/wishlist/`, localStorage), บทความ (`/blogs/`, Go `/api/posts`), UI checkout (ยังไม่ต่อ backend)
+- Go เพิ่ม: `search`, `include` ใน `/api/products`, `/api/posts`, `/api/posts/{slug}` (รีสตาร์ท backend หลังแก้)
+- ค้าง: ต่อ checkout กับ Go/Woo (ดู `TASKS-checkout.md`), `/privacy/cookies-policy` (live ไม่มีเนื้อหา), `/register/` และ `/account/` เทียบ live, ตัวกรองราคาและ "All Products" dropdown, wishlist ผูกบัญชี, e2e ที่ต้องเขียนใหม่
