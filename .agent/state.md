@@ -202,3 +202,5 @@ status:   todo | in-progress | implemented | verified | blocked | done
           (no per-task review status: review and qa run once over the whole feature, in VERIFY)
 decision: pending | fix | wont-fix - set by the human at TRIAGE (GATE 2), never by an agent
 -->
+
+GATE 3 owner answers (2026-12-08): (1) FAQ and why-us claims match real service: CONFIRMED. (2) footer contact real or placeholder: open. (3) home coupon after 31 Dec 26: open.
