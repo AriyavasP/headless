@@ -136,6 +136,8 @@ export const cartStrings = {
   drawerNetTotal: "ยอดรวมสุทธิ:",
   drawerPay: "ชำระเงิน",
   drawerRetry: "ลองอีกครั้ง",
+  drawerCouponRemove: "ลบออก",
+  drawerCouponDiscount: "ส่วนลดคูปอง:",
   drawerCongrats: "🎉 ยินดีด้วย! คุณได้รับสิทธิ์แลกซื้อในคำสั่งซื้อนี้",
   added: "เพิ่มลงตะกร้าแล้ว",
   viewCart: "ดูตะกร้าสินค้า",

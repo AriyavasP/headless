@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { applyCoupon, loadDrawerCart, loadDrawerCoupons, removeCartItem, type DrawerCoupon } from "@/app/cart/actions";
+import { applyCoupon, loadDrawerCart, loadDrawerCoupons, removeCartItem, removeCoupon, type DrawerCoupon } from "@/app/cart/actions";
 import { CloseIcon } from "@/components/icons";
 import { cartStrings } from "@/config/strings";
 import { decodeHtmlEntities } from "@/lib/htmlEntities";
@@ -91,35 +91,44 @@ function ItemRow({ item, busy, onRemove }: { item: CartItem; busy: boolean; onRe
   );
 }
 
-function CouponStrip({ coupons, cart, pending, onApply }: { coupons: DrawerCoupon[]; cart: Cart | null; pending: string | null; onApply: (code: string) => void }) {
+function CouponStrip({ coupons, cart, pending, onApply, onRemove }: { coupons: DrawerCoupon[]; cart: Cart | null; pending: string | null; onApply: (code: string) => void; onRemove: (code: string) => void }) {
   const used = new Set((cart?.coupons ?? []).map((c) => c.code.toLowerCase()));
+  // as the theme: one card fills the row, several show the next one peeking in
+  const basis = coupons.length === 1 ? "calc(100% - 12px)" : "calc(76.92308% - 9.23077px)";
   return (
-    <section aria-label={cartStrings.drawerCoupons} className="px-4 pb-2.5">
-      <ul className="flex snap-x gap-3 overflow-x-auto pb-1">
+    <section aria-label={cartStrings.drawerCoupons}>
+      <ul className="mb-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
         {coupons.map((c) => {
           const isUsed = used.has(c.code.toLowerCase());
-          // as live: a coupon whose minimum spend is not reached stays visible but greyed out
+          // a coupon whose minimum spend is not reached stays visible but greyed out
           const locked = !isUsed && c.minSpendAmount * 100 > (cart?.totals.items.amount ?? 0);
+          const card = isUsed ? "border-applied bg-page" : locked ? "border-slate-line bg-page opacity-65 grayscale" : "border-slate-line bg-white";
+          const badge = isUsed ? "bg-applied-soft text-applied-ink" : locked ? "bg-slate-line text-slate" : "bg-slate-bg text-navy";
+          const text = locked ? "text-slate-soft" : "text-slate";
           return (
-            <li key={c.id} className={`flex w-[76%] shrink-0 snap-start items-center justify-between gap-3 rounded-[8px] border border-border bg-white px-3.5 py-3 ${locked ? "opacity-50" : ""}`}>
-              <div className="min-w-0 flex-1">
+            <li
+              key={c.id}
+              style={{ flexBasis: basis }}
+              className={`flex shrink-0 grow-0 snap-start items-center justify-between gap-3 rounded-[8px] border px-3.5 py-3 ${card}`}
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <p className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-[4px] bg-page px-[7px] py-0.5 text-[14px] leading-[1.4] font-bold text-navy">ลด {c.value}</span>
-                  <span className="truncate text-[14px] leading-[1.3] font-semibold text-navy">{c.name}</span>
+                  <span className={`inline-flex rounded-[4px] px-[7px] py-0.5 text-[14px] leading-[1.4] font-bold whitespace-nowrap ${badge}`}>ลด {c.value}</span>
+                  <span className={`truncate text-[14px] leading-[1.3] font-semibold ${locked ? "text-slate-soft" : "text-navy"}`}>{c.name}</span>
                 </p>
-                <p className="mt-1 text-[11px] leading-[1.3] text-muted">
+                <p className={`text-[11px] leading-[1.3] ${text}`}>
                   {c.minSpend === "ขั้นต่ำ ฿0.00" || c.minSpend === "ขั้นต่ำ ฿0" ? cartStrings.drawerCouponNoMin : c.minSpend}
                   {c.expiry ? ` · ${c.expiry}` : ""}
                 </p>
               </div>
               <button
                 type="button"
-                disabled={isUsed || locked || pending !== null}
-                onClick={() => onApply(c.code)}
-                aria-label={`${cartStrings.drawerUseCoupon} ${c.name}`}
-                className="inline-flex shrink-0 items-center justify-center rounded-[6px] border border-navy bg-navy px-3.5 py-1.5 text-[12px] leading-[1.4] font-semibold text-white disabled:opacity-50"
+                disabled={locked || pending !== null}
+                onClick={() => (isUsed ? onRemove(c.code) : onApply(c.code))}
+                aria-label={`${isUsed ? cartStrings.removeCoupon : cartStrings.drawerUseCoupon} ${c.name}`}
+                className={`inline-flex shrink-0 items-center justify-center rounded-[6px] border px-3.5 py-1.5 text-[12px] leading-[1.4] font-semibold disabled:opacity-50 ${isUsed ? "border-slate-edge bg-white text-slate-ink" : "border-navy bg-navy text-white"}`}
               >
-                {pending === c.code ? <Spinner /> : isUsed ? cartStrings.drawerCouponUsed : cartStrings.drawerUseCoupon}
+                {pending === c.code ? <Spinner /> : isUsed ? cartStrings.drawerCouponRemove : cartStrings.drawerUseCoupon}
               </button>
             </li>
           );
@@ -227,10 +236,27 @@ export function CartDrawer() {
     }
   }
 
+  async function removeUsedCoupon(code: string) {
+    if (applying) return;
+    setApplying(code);
+    setMessage(null);
+    try {
+      const result = await removeCoupon(code);
+      if (result.ok) setDrawerCart(result.cart);
+      else setMessage(cartErrorMessage(result.code));
+    } catch {
+      setMessage(cartStrings.networkError);
+    } finally {
+      setApplying(null);
+    }
+  }
+
   const items = cart?.items ?? [];
-  // as live: everything saved against the regular prices (sale prices, free gifts and coupons)
+  // as live: "ส่วนลดสินค้า" is everything saved against regular prices (sale prices and free gifts) before the coupon,
+  // and the coupon has its own row
   const regularTotal = items.reduce((sum, i) => sum + i.regularPrice.amount * i.quantity, 0);
-  const saved = cart ? Math.max(regularTotal - cart.totals.total.amount, cart.totals.discount.amount) : 0;
+  const couponDiscount = cart?.totals.discount.amount ?? 0;
+  const saved = cart ? Math.max(regularTotal - (cart.totals.total.amount + couponDiscount), 0) : 0;
   const hasGifts = items.some((i) => i.lineTotal.amount === 0);
 
   return (
@@ -273,9 +299,9 @@ export function CartDrawer() {
               </Link>
             </div>
           )}
-          {status === "ready" && items.length > 0 && (
-            <div className="px-[30px] pt-4">
-              {hasGifts && <p className="rounded-[8px] bg-page px-3 py-3 text-center text-[15px] text-navy">{cartStrings.drawerCongrats}</p>}
+          {status === "ready" && items.length > 0 && hasGifts && (
+            <div className="sticky top-0 z-10 bg-white px-[30px] pt-4">
+              <p className="rounded-[8px] bg-page px-3 py-3 text-center text-[15px] text-navy">{cartStrings.drawerCongrats}</p>
             </div>
           )}
           {status === "ready" && items.length > 0 && (
@@ -288,18 +314,24 @@ export function CartDrawer() {
         </div>
 
         {status === "ready" && items.length > 0 && (
-          <div className="shrink-0 border-t border-border bg-page pt-2.5">
+          <div className="shrink-0 bg-light-grey pt-3">
             {message && (
               <p role="alert" className="px-4 pb-2 text-[14px] text-sale">
                 {message}
               </p>
             )}
-            {coupons && coupons.length > 0 && <CouponStrip coupons={coupons} cart={cart} pending={applying} onApply={(c) => void apply(c)} />}
+            {coupons && coupons.length > 0 && <CouponStrip coupons={coupons} cart={cart} pending={applying} onApply={(c) => void apply(c)} onRemove={(c) => void removeUsedCoupon(c)} />}
             <dl className="mx-0 border-y border-dashed border-border px-[15px] py-3 text-[15px]">
               {saved > 0 && cart && (
                 <div className="flex justify-between text-success">
                   <dt className="font-head">{cartStrings.drawerDiscount}</dt>
                   <dd>-{formatMoney({ ...cart.totals.total, amount: saved })}</dd>
+                </div>
+              )}
+              {couponDiscount > 0 && cart && (
+                <div className="mt-1 flex justify-between text-success">
+                  <dt className="font-head">{cartStrings.drawerCouponDiscount}</dt>
+                  <dd>-{formatMoney(cart.totals.discount)}</dd>
                 </div>
               )}
               <div className="mt-2 flex justify-between text-[18px] font-semibold text-navy">
