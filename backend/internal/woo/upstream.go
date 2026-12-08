@@ -42,6 +42,9 @@ type Upstream struct {
 	mu       sync.Mutex // guards inflight
 	inflight map[string]*call
 	now      func() time.Time
+	// NoCache, when set and true for a request, skips the cache so every call reaches the upstream
+	// (the mock uses it to keep its slow category slow).
+	NoCache func(path string, q url.Values) bool
 }
 
 // New builds an Upstream for cfg.WooBaseURL. A non-nil rt replaces the network transport
@@ -64,6 +67,10 @@ func New(cfg config.Config, rt http.RoundTripper, store cache.Store) *Upstream {
 // Get fetches a Store API path (relative to StoreAPI) with the given query.
 func (u *Upstream) Get(ctx context.Context, path string, q url.Values) (Result, error) {
 	key := path + "?" + q.Encode() // Encode sorts keys, so equal queries share a key
+
+	if u.NoCache != nil && u.NoCache(path, q) {
+		return u.request(ctx, path, q)
+	}
 
 	if e, ok := u.store.Get(ctx, key); ok && u.now().Before(e.Fresh) {
 		return Result{Body: e.Body, Total: e.Total, TotalPages: e.TotalPages}, nil

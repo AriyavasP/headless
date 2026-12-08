@@ -113,3 +113,14 @@ func TestErrorStates(t *testing.T) {
 		t.Errorf("mock-malformed: %+v", mal)
 	}
 }
+
+func TestSlowCategoryIsNeverCached(t *testing.T) {
+	srv := newMockAPI(t)
+	for i := 0; i < 2; i++ {
+		start := time.Now()
+		slow := fetchEnvelope(t, srv.URL+"/api/products?category=mock-slow")
+		if time.Since(start) < slowDelay || slow.Total != 3 {
+			t.Fatalf("request %d: took %v, %+v", i+1, time.Since(start), slow)
+		}
+	}
+}

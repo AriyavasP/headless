@@ -9,6 +9,10 @@ interface Page {
   totalPages: number;
 }
 
+function isMockSlow(path: string, params: Record<string, string | number | undefined>) {
+  return path.includes("mock-slow") || Object.values(params).includes("mock-slow");
+}
+
 export function createBackendClient(baseUrl: string, apiKey?: string): WooClient {
   const base = baseUrl.replace(/\/+$/, "");
 
@@ -19,7 +23,8 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
     try {
       res = await fetch(url, {
         headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : undefined,
-        next: { revalidate: 60 },
+        // the mock slow category must stay slow on every request, so loading states can be tested
+        ...(isMockSlow(path, params) ? { cache: "no-store" as const } : { next: { revalidate: 60 } }),
       });
     } catch (e) {
       throw new WooError(`backend unreachable: ${e instanceof Error ? e.message : String(e)}`);

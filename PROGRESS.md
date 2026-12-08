@@ -83,7 +83,7 @@
 - ผล: 260 ผ่าน, 3 ข้าม, 5 ล้ม (รอบเดียว)
 - ล้ม 2 ข้อ `design-shell` AC-008 (360 และ 1280): spec คาดค่า `box-shadow` เป๊ะ แต่ Tailwind เติม ring layer ว่างนำหน้า แก้ spec ให้เช็กเฉพาะ layer ที่เห็น รันซ้ำผ่าน 11/11
 - ล้ม 3 ข้อ `design-states` AC-024, `product-states` UX-007, `states-loading` AC-023: ยืนยันสาเหตุแล้วว่าเกิดจาก cache ไม่ใช่ UI พัง สเปกหลายไฟล์ใช้หมวด `mock-slow` (หน่วง 1.5 วินาที) เหมือนกัน แต่ `src/lib/woocommerce/backend.ts` ใช้ `next: { revalidate: 60 }` และ backend cache 60 วินาที จึงมีแค่ request แรกที่ช้า ข้อที่รันทีหลังไม่เห็น skeleton `states-loading` รันเดี่ยวผ่านทั้ง 2 รอบ
-- ทางแก้ที่เสนอ (ยังไม่ทำ ต้องให้เจ้าของเลือก): ให้ `mock-slow` ไม่ถูก cache ทั้งฝั่ง Next และ backend (ต้องแก้ใน `src/`) หรือให้แต่ละสเปกใช้หมวดช้าคนละตัว
+- แก้แล้ว (เจ้าของเลือกทางแก้ ก): `mock-slow` ไม่ถูก cache ทั้งสองฝั่ง ฝั่ง Go ใช้ `Upstream.NoCache` (ตั้งใน `mock.NewUpstream`) ฝั่ง Next ใช้ `cache: "no-store"` ใน `backend.ts` เพิ่มเทสต์ Go `TestSlowCategoryIsNeverCached` ผล: `go test ./...` ผ่าน, Vitest 206 ผ่าน, e2e ทั้งชุด (desktop + mobile) 265 ผ่าน 3 ข้าม 0 ล้ม
 
 ## กติกาการทดสอบ (เจ้าของสั่ง)
 - **ไม่รัน e2e เองระหว่างพัฒนา** รันเฉพาะ typecheck, Vitest และ `go test` ส่วน e2e รันเมื่อเจ้าของสั่งเท่านั้น (ตอนสั่งให้รันทั้งชุด)

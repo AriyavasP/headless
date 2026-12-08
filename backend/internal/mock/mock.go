@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -71,7 +72,12 @@ type mockShop struct {
 func NewUpstream(cfg config.Config, store cache.Store) *woo.Upstream {
 	shop := loadMockShop()
 	cfg.WooBaseURL = "http://mock.invalid"
-	return woo.New(cfg, handlerTransport{shop}, store)
+	u := woo.New(cfg, handlerTransport{shop}, store)
+	// the slow category exists to exercise loading states, so it must be slow on every request
+	u.NoCache = func(_ string, q url.Values) bool {
+		return q.Get("slug") == "mock-slow" || q.Get("category") == strconv.Itoa(mockSlowCategoryID)
+	}
+	return u
 }
 
 func loadMockShop() *mockShop {
