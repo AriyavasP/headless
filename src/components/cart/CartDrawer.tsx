@@ -57,11 +57,11 @@ function ItemRow({ item, busy, onRemove }: { item: CartItem; busy: boolean; onRe
   const name = decodeHtmlEntities(item.name);
   const free = item.lineTotal.amount === 0; // free gifts come from WooCommerce as zero-priced lines
   return (
-    <li aria-busy={busy} className={`flex gap-[15px] border-b border-dashed border-border py-[15px] transition-opacity last:border-b-0 ${busy ? "opacity-50" : ""}`}>
+    <li aria-busy={busy} className={`flex gap-[14px] border-b border-dashed border-border py-5 transition-opacity last:border-b-0 ${busy ? "opacity-50" : ""}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={item.image?.src ?? PLACEHOLDER} alt={item.image?.alt || name} width={90} height={90} className="size-[90px] shrink-0 object-contain" />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Link href={`/product/${item.slug}/`} onClick={closeDrawer} className="text-[15px] leading-[1.4] font-semibold text-navy">
+        <Link href={`/product/${item.slug}/`} onClick={closeDrawer} className="text-[15px] leading-[1.4] font-medium text-navy">
           {name}
         </Link>
         <p className="mt-[5px] flex flex-wrap items-baseline gap-x-[5px] text-[15px]">
@@ -71,7 +71,7 @@ function ItemRow({ item, busy, onRemove }: { item: CartItem; busy: boolean; onRe
           )}
         </p>
         {(free || item.quantity > 1) && (
-          <p className="mt-1.5 text-[15px] text-navy">
+          <p className="mt-1 text-[15px] leading-[1.4] text-navy">
             {cartStrings.drawerQuantity} {item.quantity}
           </p>
         )}
@@ -246,11 +246,11 @@ export function CartDrawer() {
         aria-modal="true"
         aria-label={cartStrings.title}
         inert={!open}
-        className="fixed top-0 right-0 z-[61] flex h-dvh w-full max-w-[480px] translate-x-full flex-col bg-white border-l border-border transition-transform duration-[600ms] ease-[cubic-bezier(0.7,0,0.2,1)] motion-reduce:transition-none group-data-[open=true]/drawer:translate-x-0"
+        className="fixed top-0 right-0 z-[61] flex h-dvh w-full max-w-[480px] translate-x-full flex-col bg-white font-head border-l border-border transition-transform duration-[600ms] ease-[cubic-bezier(0.7,0,0.2,1)] motion-reduce:transition-none group-data-[open=true]/drawer:translate-x-0"
       >
-        <div className="flex shrink-0 items-center justify-between border-b border-border py-[15px] pr-[18px] pl-[20px]">
+        <div className="flex shrink-0 items-center justify-between border-b border-border px-[30px] py-[15px]">
           <h2 className="font-head text-[18px] font-semibold text-navy">{cartStrings.title}</h2>
-          <button ref={closeButton} type="button" onClick={closeDrawer} aria-label={cartStrings.drawerClose} className="flex size-11 items-center justify-center text-navy">
+          <button ref={closeButton} type="button" onClick={closeDrawer} aria-label={cartStrings.drawerClose} className="-my-3 -mr-3 flex size-11 items-center justify-center text-navy">
             <CloseIcon className="h-5 w-5" />
           </button>
         </div>
@@ -274,12 +274,12 @@ export function CartDrawer() {
             </div>
           )}
           {status === "ready" && items.length > 0 && (
-            <div className="px-4 pt-4">
+            <div className="px-[30px] pt-4">
               {hasGifts && <p className="rounded-[8px] bg-page px-3 py-3 text-center text-[15px] text-navy">{cartStrings.drawerCongrats}</p>}
             </div>
           )}
           {status === "ready" && items.length > 0 && (
-            <ul className="px-4">
+            <ul className="px-[30px]">
               {items.map((item) => (
                 <ItemRow key={item.key} item={item} busy={busyKey === item.key} onRemove={(k) => void remove(k)} />
               ))}
@@ -288,14 +288,14 @@ export function CartDrawer() {
         </div>
 
         {status === "ready" && items.length > 0 && (
-          <div className="shrink-0 border-t border-border bg-white pt-2.5">
+          <div className="shrink-0 border-t border-border bg-page pt-2.5">
             {message && (
               <p role="alert" className="px-4 pb-2 text-[14px] text-sale">
                 {message}
               </p>
             )}
             {coupons && coupons.length > 0 && <CouponStrip coupons={coupons} cart={cart} pending={applying} onApply={(c) => void apply(c)} />}
-            <dl className="mx-0 border-y border-dashed border-border px-5 py-3 text-[15px]">
+            <dl className="mx-0 border-y border-dashed border-border px-[15px] py-3 text-[15px]">
               {saved > 0 && cart && (
                 <div className="flex justify-between text-success">
                   <dt className="font-head">{cartStrings.drawerDiscount}</dt>
