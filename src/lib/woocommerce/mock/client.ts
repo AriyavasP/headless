@@ -1,6 +1,6 @@
 import type { WooClient } from "../client";
 import { mapCategory, mapProduct } from "../mappers";
-import { WooError, type Brand } from "../types";
+import { WooError, type Brand, type Post } from "../types";
 import { BEST_SELLER_IDS, MALFORMED_PRODUCT, MOCK_CATEGORIES, MOCK_PRODUCTS } from "./fixtures";
 
 const SLOW_DELAY_MS = 1500;
@@ -17,6 +17,27 @@ const MOCK_BRAND_POSITIONS: Record<string, number[]> = {
   collakenko: [20, 19, 18, 17, 16, 15, 14, 13],
   laura: [30, 29, 28, 27],
 };
+
+const MOCK_POSTS: Post[] = [
+  {
+    id: 101,
+    slug: "thai-skincare-routine",
+    title: "สูตรผิวสวยประจำวัน",
+    excerpt: "ดูแลผิวให้เปล่งปลั่งด้วยขั้นตอนง่าย ๆ",
+    date: "2024-01-15T10:00:00",
+    image: null,
+    contentHtml: "<p>เริ่มต้นวันด้วยการทำความสะอาดผิวและบำรุงอย่างสม่ำเสมอ</p>",
+  },
+  {
+    id: 102,
+    slug: "summer-sunscreen",
+    title: "กันแดดสำหรับหน้าร้อน",
+    excerpt: "เลือกกันแดดให้เหมาะกับผิวของคุณ",
+    date: "2024-02-20T09:30:00",
+    image: null,
+    contentHtml: "<p>ปกป้องผิวจากแสงแดดด้วยกันแดดที่เหมาะกับสภาพผิว</p>",
+  },
+];
 
 export function createMockClient(): WooClient {
   const products = MOCK_PRODUCTS.map(mapProduct);
@@ -68,6 +89,17 @@ export function createMockClient(): WooClient {
         return products[0];
       }
       return products.find((p) => p.slug === slug) ?? null;
+    },
+    async listPosts({ page, perPage }) {
+      const start = (page - 1) * perPage;
+      return {
+        posts: MOCK_POSTS.slice(start, start + perPage),
+        total: MOCK_POSTS.length,
+        totalPages: Math.ceil(MOCK_POSTS.length / perPage),
+      };
+    },
+    async getPostBySlug(slug) {
+      return MOCK_POSTS.find((p) => p.slug === slug) ?? null;
     },
     async getCategoryBySlug(slug) {
       return categories.find((c) => c.slug === slug) ?? null;

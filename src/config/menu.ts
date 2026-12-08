@@ -7,5 +7,5 @@ export const menuItems: MenuItem[] = [
   { label: "ผลิตภัณฑ์บำรุงผิว", href: "/product-category/skincare/" },
   { label: "ผลิตภัณฑ์เพื่อสุขภาพ", href: "/product-category/product-health/" },
   { label: "ผลิตภัณฑ์อาหารเสริม", href: "/product-category/healthy/" },
-  { label: "บทความ / รีวิวผลิตภัณฑ์", href: "https://www.1577shop.co.th/blogs" },
+  { label: "บทความ / รีวิวผลิตภัณฑ์", href: "/blogs/" },
 ];

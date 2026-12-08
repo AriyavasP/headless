@@ -135,6 +135,10 @@ func (s *mockShop) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.serveCoupons(w)
 		return
 	}
+	if r.URL.Path == "/wp-json/wp/v2/posts" {
+		s.servePosts(w, r)
+		return
+	}
 	if r.URL.Path == "/wp-json/rea/v1/settings" {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{"redeemMinAmount": 2000})

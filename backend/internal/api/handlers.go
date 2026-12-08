@@ -73,6 +73,8 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/best-sellers", s.bestSellers)
 	mux.HandleFunc("GET /api/categories", s.listCategories)
 	mux.HandleFunc("GET /api/brands", s.listBrands)
+	mux.HandleFunc("GET /api/posts", s.listPosts)
+	mux.HandleFunc("GET /api/posts/{slug}", s.getPost)
 	mux.HandleFunc("GET /api/coupons", s.listCoupons)
 	mux.HandleFunc("GET /api/settings", s.getSettings)
 	mux.HandleFunc("GET /api/categories/{slug}", s.getCategory)
@@ -341,6 +343,37 @@ func (s *Server) listBrands(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, res.Body)
+}
+
+func (s *Server) listPosts(w http.ResponseWriter, r *http.Request) {
+	in := r.URL.Query()
+	q := url.Values{}
+	q.Set("page", strconv.Itoa(intParam(in.Get("page"), 1, 1, 10000)))
+	q.Set("per_page", strconv.Itoa(intParam(in.Get("per_page"), 12, 1, 50)))
+	q.Set("_embed", "wp:featuredmedia")
+	q.Set("_fields", "id,slug,date,title,excerpt,_links,_embedded")
+	q.Set("orderby", "date")
+	q.Set("order", "desc")
+	s.page(w, r, "/wp-json/wp/v2/posts", q)
+}
+
+func (s *Server) getPost(w http.ResponseWriter, r *http.Request) {
+	q := url.Values{"slug": {r.PathValue("slug")}, "_embed": {"wp:featuredmedia"}, "_fields": {"id,slug,date,title,excerpt,content,_links,_embedded"}}
+	res, err := s.up.Get(r.Context(), "/wp-json/wp/v2/posts", q)
+	if err != nil {
+		s.upstreamError(w, err)
+		return
+	}
+	var items []json.RawMessage
+	if err := json.Unmarshal(res.Body, &items); err != nil {
+		s.upstreamError(w, err)
+		return
+	}
+	if len(items) == 0 {
+		writeError(w, http.StatusNotFound, "not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, items[0])
 }
 
 func (s *Server) getCategory(w http.ResponseWriter, r *http.Request) {

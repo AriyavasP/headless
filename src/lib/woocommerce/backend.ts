@@ -2,6 +2,7 @@
 import type { WooClient } from "./client";
 import { mapOfferedCoupon } from "./coupons";
 import { mapCategory, mapProduct } from "./mappers";
+import { mapPost } from "./posts";
 import { WooError, type Brand, type StoreApiCategory, type StoreApiProduct } from "./types";
 
 interface Page {
@@ -65,6 +66,22 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
     async getProductBySlug(slug) {
       const raw = await request<StoreApiProduct>(`/api/products/${encodeURIComponent(slug)}`);
       return raw ? mapProduct(raw) : null;
+    },
+    async listPosts({ page: p, perPage }) {
+      const data = await request<{ items: unknown[]; total: number; totalPages: number }>("/api/posts", {
+        page: p,
+        per_page: perPage,
+      });
+      if (!data) throw new WooError("backend returned no page");
+      return {
+        posts: data.items.map(mapPost),
+        total: data.total,
+        totalPages: data.totalPages,
+      };
+    },
+    async getPostBySlug(slug) {
+      const raw = await request<unknown>(`/api/posts/${encodeURIComponent(slug)}`);
+      return raw === null ? null : mapPost(raw);
     },
     async getCategoryBySlug(slug) {
       const raw = await request<StoreApiCategory>(`/api/categories/${encodeURIComponent(slug)}`);

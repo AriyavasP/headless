@@ -77,6 +77,22 @@ export interface ProductPage {
   totalPages: number;
 }
 
+export interface Post {
+  id: number;
+  slug: string;
+  title: string;
+  excerpt: string;
+  date: string;
+  image: { src: string; alt: string } | null;
+  contentHtml: string;
+}
+
+export interface PostPage {
+  posts: Post[];
+  total: number;
+  totalPages: number;
+}
+
 // upstream failed
 export class WooError extends Error {
   constructor(message: string) {

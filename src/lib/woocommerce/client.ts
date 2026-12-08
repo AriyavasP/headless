@@ -1,4 +1,4 @@
-import type { ShopSettings, Category, OfferedCoupon, Product, ProductPage, Brand } from "./types";
+import type { ShopSettings, Category, OfferedCoupon, Product, ProductPage, Brand, Post, PostPage } from "./types";
 
 export interface WooClient {
   listProducts(q: {
@@ -12,7 +12,9 @@ export interface WooClient {
     page: number;
     perPage: number;
   }): Promise<ProductPage>;
+  listPosts(q: { page: number; perPage: number }): Promise<PostPage>;
   getProductBySlug(slug: string): Promise<Product | null>; // used by P-02; no P-01 AC
+  getPostBySlug(slug: string): Promise<Post | null>;
   getCategoryBySlug(slug: string): Promise<Category | null>;
   listCategories(): Promise<Category[]>; // not used by P-01 pages (menu is config)
   listBrands(): Promise<Brand[]>;
