@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { addToCart, applyCoupon, loadDrawerCart, loadDrawerCoupons, loadRedeemProducts, removeCartItem, removeCoupon, updateCartItem, type DrawerCoupon } from "@/app/cart/actions";
+import { addToCart, loadDrawerCart, loadRedeemProducts, type DrawerCoupon } from "@/app/cart/actions";
 import { CloseIcon } from "@/components/icons";
 import { REDEEM_MIN_BAHT } from "@/config/home";
 import { cartStrings } from "@/config/strings";
@@ -10,7 +10,8 @@ import { decodeHtmlEntities } from "@/lib/htmlEntities";
 import { formatMoney } from "@/lib/money";
 import type { Cart, CartItem } from "@/lib/woocommerce/cart-types";
 import { setCartCount } from "./cartCountStore";
-import { withQuantity, withoutItem } from "./optimistic";
+import { getCoupons } from "./couponCache";
+import { useCartEditor } from "./useCartEditor";
 import {
   closeDrawer,
   getDrawerState,
@@ -187,7 +188,6 @@ export function CartDrawer() {
   const panel = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const opener = useRef<Element | null>(null);
-  const [applying, setApplying] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   const refresh = useCallback(async (quiet = false) => {
@@ -210,7 +210,7 @@ export function CartDrawer() {
     if (!open) return;
     // a cart shown before appears at once; it is refreshed quietly behind it
     if (mustFetch) void refresh(status === "ready");
-    if (coupons === null) void loadDrawerCoupons().then(setDrawerCoupons, () => setDrawerCoupons([]));
+    if (coupons === null) void getCoupons().then(setDrawerCoupons, () => setDrawerCoupons([]));
     if (redeem === null) void loadRedeemProducts().then(setDrawerRedeem, () => setDrawerRedeem([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -246,112 +246,12 @@ export function CartDrawer() {
     };
   }, [open]);
 
-  // Quantity taps and removals show their result at once. Taps on one line are merged into a single request
-  // (the last number wins) and requests run one after another, because WooCommerce keeps one cart per session.
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  const wanted = useRef(new Map<string, number>());
-  const chain = useRef<Promise<void>>(Promise.resolve());
-  const inFlight = useRef(0);
-  const [removing, setRemoving] = useState<Set<string>>(new Set());
-
-  function enqueue(job: () => Promise<void>) {
-    inFlight.current += 1;
-    chain.current = chain.current.then(job).catch(() => undefined).finally(() => {
-      inFlight.current -= 1;
-    });
-  }
-
-  function settle(result: Awaited<ReturnType<typeof updateCartItem>>) {
-    // while more changes are waiting, keep the local estimate instead of flashing an outdated server answer
-    const more = inFlight.current > 1 || timers.current.size > 0;
-    if (result.ok) {
-      if (!more) setDrawerCart(result.cart);
-      setCartCount(result.cart.itemsCount);
-      return;
-    }
-    if (result.cart) {
-      setDrawerCart(result.cart);
-      setCartCount(result.cart.itemsCount);
-    } else void refresh(true);
-    setMessage(cartErrorMessage(result.code));
-  }
-
-  function remove(key: string) {
-    if (!cart || removing.has(key)) return;
-    const previous = cart;
-    clearTimeout(timers.current.get(key));
-    timers.current.delete(key);
-    wanted.current.delete(key);
-    setMessage(null);
-    setDrawerCart(withoutItem(cart, key));
-    setCartCount(withoutItem(cart, key).itemsCount);
-    setRemoving((s) => new Set(s).add(key));
-    enqueue(async () => {
-      try {
-        const result = await removeCartItem(key);
-        if (result.ok) settle(result);
-        else {
-          if (!result.cart) {
-            setDrawerCart(previous);
-            setCartCount(previous.itemsCount);
-          }
-          settle(result);
-        }
-      } catch {
-        setDrawerCart(previous);
-        setCartCount(previous.itemsCount);
-        setMessage(cartStrings.networkError);
-      } finally {
-        setRemoving((s) => {
-          const next = new Set(s);
-          next.delete(key);
-          return next;
-        });
-      }
-    });
-  }
-
-  function changeQuantity(key: string, quantity: number) {
-    if (!cart || quantity < 1 || quantity > 9999 || removing.has(key)) return;
-    setMessage(null);
-    const next = withQuantity(cart, key, quantity);
-    setDrawerCart(next);
-    setCartCount(next.itemsCount);
-    wanted.current.set(key, quantity);
-    clearTimeout(timers.current.get(key));
-    timers.current.set(
-      key,
-      setTimeout(() => {
-        timers.current.delete(key);
-        const target = wanted.current.get(key);
-        wanted.current.delete(key);
-        if (target === undefined) return;
-        enqueue(async () => {
-          try {
-            settle(await updateCartItem(key, target));
-          } catch {
-            setMessage(cartStrings.networkError);
-            void refresh(true);
-          }
-        });
-      }, 400),
-    );
-  }
-
-  async function apply(code: string) {
-    if (applying) return;
-    setApplying(code);
-    setMessage(null);
-    try {
-      const result = await applyCoupon(code);
-      if (result.ok) setDrawerCart(result.cart);
-      else setMessage(cartErrorMessage(result.code));
-    } catch {
-      setMessage(cartStrings.networkError);
-    } finally {
-      setApplying(null);
-    }
-  }
+  const editor = useCartEditor({
+    getCart: () => getDrawerState().cart,
+    setCart: setDrawerCart,
+    notify: (n) => setMessage(n?.kind === "alert" ? n.message : null),
+    onCount: setCartCount,
+  });
 
   const [addingId, setAddingId] = useState<number | null>(null);
   async function addRedeem(id: number) {
@@ -368,21 +268,6 @@ export function CartDrawer() {
       setMessage(cartStrings.networkError);
     } finally {
       setAddingId(null);
-    }
-  }
-
-  async function removeUsedCoupon(code: string) {
-    if (applying) return;
-    setApplying(code);
-    setMessage(null);
-    try {
-      const result = await removeCoupon(code);
-      if (result.ok) setDrawerCart(result.cart);
-      else setMessage(cartErrorMessage(result.code));
-    } catch {
-      setMessage(cartStrings.networkError);
-    } finally {
-      setApplying(null);
     }
   }
 
@@ -450,7 +335,7 @@ export function CartDrawer() {
             <>
               <ul className="px-[30px]">
                 {items.map((item) => (
-                  <ItemRow key={item.key} item={item} busy={false} onRemove={remove} onQuantity={changeQuantity} />
+                  <ItemRow key={item.key} item={item} busy={false} onRemove={editor.remove} onQuantity={editor.setQuantity} />
                 ))}
               </ul>
               {reached && redeem && redeem.length > 0 && (
@@ -469,7 +354,7 @@ export function CartDrawer() {
                 {message}
               </p>
             )}
-            {coupons && coupons.length > 0 && <CouponStrip coupons={coupons} cart={cart} pending={applying} onApply={(c) => void apply(c)} onRemove={(c) => void removeUsedCoupon(c)} />}
+            {coupons && coupons.length > 0 && <CouponStrip coupons={coupons} cart={cart} pending={editor.couponBusy} onApply={(c) => void editor.applyCoupon(c)} onRemove={editor.removeCoupon} />}
             <dl className="mx-0 border-y border-dashed border-border px-[15px] py-2.5 text-[14px] leading-[20px]">
               {saved > 0 && cart && (
                 <div className="flex justify-between font-semibold text-success">

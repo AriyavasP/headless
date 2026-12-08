@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ComponentProps, MouseEvent } from "react";
 import { loadDrawerCart } from "@/app/cart/actions";
+import { getCoupons } from "./couponCache";
 import { setCartCount } from "./cartCountStore";
 import { openDrawer, primeDrawer } from "./cartDrawerStore";
 
@@ -12,6 +13,7 @@ function prefetch() {
   const now = Date.now();
   if (now - lastPrefetch < 10_000) return;
   lastPrefetch = now;
+  void getCoupons().catch(() => undefined);
   loadDrawerCart().then(
     (data) => {
       if (data.error) return;

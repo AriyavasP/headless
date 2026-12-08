@@ -118,13 +118,35 @@ export async function applyCoupon(code: string): Promise<ActionResult> {
   return perform("apply-coupon", token, { code });
 }
 
+/** One coupon per cart: drop the coupons given in `remove`, then apply `code`, in one round trip from the browser. */
+export async function replaceCoupon(code: string, remove: string[]): Promise<ActionResult> {
+  if (!isValidCoupon(code) || remove.length > 5 || !remove.every(isValidCoupon)) return { ok: false, code: "invalid_input" };
+  let token = await readCartToken();
+  for (const old of remove) {
+    if (old.toLowerCase() === code.toLowerCase()) continue;
+    const dropped = await cartRequest("remove-coupon", token, { code: old });
+    if (dropped.ok) {
+      await persistToken(dropped.token);
+      token = dropped.token ?? token;
+    } else if (dropped.code === "invalid_token") {
+      await clearCartToken();
+      return { ok: false, code: dropped.code };
+    }
+  }
+  const result = await perform("apply-coupon", token, { code });
+  if (result.ok || result.cart) return result;
+  // the old coupon may already be gone: report the cart as it is now
+  const current = await cartRequest("get", token);
+  return current.ok ? { ok: false, code: result.code, cart: await remember(current.cart) } : result;
+}
+
 export async function removeCoupon(code: string): Promise<ActionResult> {
   if (!isValidCoupon(code)) return { ok: false, code: "invalid_input" };
   const token = await readCartToken();
   return perform("remove-coupon", token, { code });
 }
 
-export type DrawerCoupon = { id: number; code: string; value: string; name: string; minSpend: string; minSpendAmount: number; expiry: string };
+export type DrawerCoupon = { id: number; code: string; discountType: string; amount: number; value: string; name: string; minSpend: string; minSpendAmount: number; expiry: string };
 
 /** Coupons for the cart drawer: not expired, formatted like the home page. Empty when the shop cannot be reached. */
 export async function loadDrawerCoupons(): Promise<DrawerCoupon[]> {
@@ -132,7 +154,7 @@ export async function loadDrawerCoupons(): Promise<DrawerCoupon[]> {
     const list = stillValid(await getWooClient().listCoupons());
     return list.map((c) => {
       const card = toCouponCard(c, "");
-      return { id: c.id, code: c.code, value: card.value, name: card.title, minSpend: card.minSpend, minSpendAmount: c.minSpend, expiry: card.expiry };
+      return { id: c.id, code: c.code, discountType: c.discountType, amount: c.amount, value: card.value, name: card.title, minSpend: card.minSpend, minSpendAmount: c.minSpend, expiry: card.expiry };
     });
   } catch {
     return [];

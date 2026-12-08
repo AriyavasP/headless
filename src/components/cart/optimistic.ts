@@ -33,3 +33,49 @@ export function withoutItem(cart: Cart, key: string): Cart {
   if (!item) return cart;
   return shift(cart, cart.items.filter((i) => i.key !== key), -item.lineTotal.amount);
 }
+
+export interface CouponTerms {
+  discountType: string;
+  amount: number; // percent, or baht for the fixed types
+  minSpend: number; // baht
+}
+
+/** Whether the cart's item total reaches the coupon's minimum spend. */
+export function meetsMinSpend(cart: Cart, terms: CouponTerms): boolean {
+  const scale = 10 ** cart.totals.items.minorUnit;
+  return cart.totals.items.amount >= Math.round(terms.minSpend * scale);
+}
+
+/** The discount (in minor units) WooCommerce is expected to give. The server's number replaces it. */
+export function estimateDiscount(cart: Cart, terms: CouponTerms): number {
+  const scale = 10 ** cart.totals.items.minorUnit;
+  const base = cart.totals.items.amount;
+  let discount: number;
+  if (terms.discountType === "percent") discount = Math.round((base * terms.amount) / 100);
+  else if (terms.discountType === "fixed_product") discount = Math.round(terms.amount * scale) * cart.items.reduce((n, i) => n + (i.lineTotal.amount > 0 ? i.quantity : 0), 0);
+  else discount = Math.round(terms.amount * scale);
+  return Math.min(Math.max(discount, 0), base);
+}
+
+function withCoupons(cart: Cart, coupons: Cart["coupons"]): Cart {
+  const discount = coupons.reduce((sum, c) => sum + c.discount.amount, 0);
+  return {
+    ...cart,
+    coupons,
+    totals: {
+      ...cart.totals,
+      discount: { ...cart.totals.discount, amount: discount },
+      total: { ...cart.totals.total, amount: Math.max(cart.totals.items.amount - discount, 0) },
+    },
+  };
+}
+
+/** A cart takes one coupon: the new code replaces any other. */
+export function withCoupon(cart: Cart, code: string, terms: CouponTerms): Cart {
+  const discount = { ...cart.totals.discount, amount: estimateDiscount(cart, terms) };
+  return withCoupons(cart, [{ code, discount }]);
+}
+
+export function withoutCoupon(cart: Cart, code: string): Cart {
+  return withCoupons(cart, cart.coupons.filter((c) => c.code.toLowerCase() !== code.toLowerCase()));
+}

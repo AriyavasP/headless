@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Cart } from "@/lib/woocommerce/cart-types";
-import { withQuantity, withoutItem } from "./optimistic";
+import { estimateDiscount, meetsMinSpend, withCoupon, withoutCoupon, withQuantity, withoutItem } from "./optimistic";
 
 const money = (amount: number) => ({ amount, currency: "THB", minorUnit: 2 });
 const item = (key: string, quantity: number, unit: number) => ({
@@ -30,5 +30,25 @@ describe("optimistic cart", () => {
     expect(withQuantity(cart, "zzz", 2)).toBe(cart);
     expect(withQuantity(cart, "a", 0)).toBe(cart);
     expect(withoutItem(cart, "zzz")).toBe(cart);
+  });
+
+  it("estimates percent and fixed coupons, capped at the item total", () => {
+    expect(estimateDiscount(cart, { discountType: "percent", amount: 10, minSpend: 0 })).toBe(2500);
+    expect(estimateDiscount(cart, { discountType: "fixed_cart", amount: 100, minSpend: 0 })).toBe(10000);
+    expect(estimateDiscount(cart, { discountType: "fixed_cart", amount: 9999, minSpend: 0 })).toBe(25000);
+  });
+  it("checks the minimum spend", () => {
+    expect(meetsMinSpend(cart, { discountType: "percent", amount: 5, minSpend: 250 })).toBe(true);
+    expect(meetsMinSpend(cart, { discountType: "percent", amount: 5, minSpend: 251 })).toBe(false);
+  });
+  it("applies one coupon that replaces another, and removes it again", () => {
+    const first = withCoupon(cart, "A", { discountType: "percent", amount: 10, minSpend: 0 });
+    const second = withCoupon(first, "B", { discountType: "fixed_cart", amount: 50, minSpend: 0 });
+    expect(second.coupons.map((c) => c.code)).toEqual(["B"]);
+    expect(second.totals.discount.amount).toBe(5000);
+    expect(second.totals.total.amount).toBe(20000);
+    const back = withoutCoupon(second, "b");
+    expect(back.coupons).toEqual([]);
+    expect(back.totals.total.amount).toBe(25000);
   });
 });

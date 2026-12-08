@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
-import { applyCoupon, removeCartItem, removeCoupon, updateCartItem } from "@/app/cart/actions";
-import { cartErrorMessage } from "@/components/cart/messages";
+import { useEffect, useRef, useState } from "react";
+import { getCoupons } from "@/components/cart/couponCache";
+import { setCartCount } from "@/components/cart/cartCountStore";
+import { useCartEditor, type Notice } from "@/components/cart/useCartEditor";
 import { EmptyState } from "@/components/catalogue/EmptyState";
 import { cartStrings, strings } from "@/config/strings";
 import { decodeHtmlEntities } from "@/lib/htmlEntities";
@@ -13,9 +14,6 @@ import type { Cart } from "@/lib/woocommerce/cart-types";
 const PLACEHOLDER = "/mock/placeholder.svg";
 const MAX_QUANTITY = 9999;
 const CHECKOUT_NOTE_ID = "checkout-unavailable";
-
-type Notice = { kind: "status" | "alert"; message: string };
-type CartActionResult = { ok: true; cart: Cart } | { ok: false; code: string; cart?: Cart };
 
 function Spinner() {
   return (
@@ -28,27 +26,37 @@ function Spinner() {
 
 export function CartView({ cart: initialCart, error = false }: { cart: Cart | null; error?: boolean }) {
   const [cart, setCart] = useState<Cart | null>(initialCart);
-  // A new cart from the server (the action re-renders the route) replaces the one on screen.
-  const [serverCart, setServerCart] = useState(initialCart);
-  if (serverCart !== initialCart) {
-    setServerCart(initialCart);
-    setCart(initialCart);
-  }
+  const cartRef = useRef<Cart | null>(initialCart);
   const [couponCode, setCouponCode] = useState("");
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [isPending, startTransition] = useTransition();
-  const [activeTarget, setActiveTarget] = useState<string | null>(null);
-  const [activeAction, setActiveAction] = useState<string | null>(null);
-  const inFlight = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const couponInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!isPending) {
-      setActiveTarget(null);
-      setActiveAction(null);
+  const editor = useCartEditor({
+    getCart: () => cartRef.current,
+    setCart: (next) => {
+      cartRef.current = next;
+      setCart(next);
+    },
+    notify: setNotice,
+    onCount: setCartCount,
+  });
+
+  // A new cart from the server (an action re-renders the route) replaces the one on screen, unless edits are
+  // still on their way: their own answers will bring the final cart.
+  const [serverCart, setServerCart] = useState(initialCart);
+  if (serverCart !== initialCart) {
+    setServerCart(initialCart);
+    if (!editor.busy()) {
+      cartRef.current = initialCart;
+      setCart(initialCart);
     }
-  }, [isPending]);
+  }
+
+  // the coupons are cached for the whole session, so applying one of them can show its discount at once
+  useEffect(() => {
+    void getCoupons().catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     if (!notice || notice.kind !== "status") return;
@@ -57,42 +65,6 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
 
     return () => window.clearTimeout(timer);
   }, [notice]);
-
-  function runAction(
-    task: () => Promise<CartActionResult>,
-    successMessage?: string,
-    onSuccess?: (cart: Cart) => void,
-    target?: string,
-    action?: string,
-  ) {
-    if (inFlight.current) return;
-
-    inFlight.current = true;
-    setActiveTarget(target ?? null);
-    setActiveAction(action ?? null);
-    setNotice(null);
-
-    startTransition(async () => {
-      try {
-        const result = await task();
-
-        if (result.ok) {
-          setCart(result.cart);
-          if (successMessage) setNotice({ kind: "status", message: successMessage });
-          onSuccess?.(result.cart);
-        } else if (result.code === "woocommerce_rest_cart_invalid_key" && result.cart) {
-          setCart(result.cart);
-          setNotice({ kind: "alert", message: cartStrings.cartChanged });
-        } else {
-          setNotice({ kind: "alert", message: cartErrorMessage(result.code) });
-        }
-      } catch {
-        setNotice({ kind: "alert", message: cartStrings.networkError });
-      } finally {
-        inFlight.current = false;
-      }
-    });
-  }
 
   if (error) {
     return (
@@ -116,7 +88,7 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
     );
   }
 
-  const isApplyingCoupon = isPending && activeTarget === "coupon";
+  const isApplyingCoupon = editor.couponBusy !== null;
 
   return (
     <div className="container-page py-8 lg:py-10">
@@ -151,18 +123,13 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
           <ul className="divide-y divide-border">
             {cart.items.map((item) => {
               const name = decodeHtmlEntities(item.name);
-              const canDecrease = !isPending && item.quantity > 1;
-              const canIncrease = !isPending && item.quantity < MAX_QUANTITY;
-              const rowPending = isPending && activeTarget === item.key;
-              const isRemoving = isPending && activeTarget === item.key && activeAction === "remove";
-              const isDecreasing = isPending && activeTarget === item.key && activeAction === "decrease";
-              const isIncreasing = isPending && activeTarget === item.key && activeAction === "increase";
+              const canDecrease = item.quantity > 1;
+              const canIncrease = item.quantity < MAX_QUANTITY;
 
               return (
                 <li
                   key={item.key}
-                  aria-busy={rowPending ? true : undefined}
-                  className={`py-4 first:pt-0 last:pb-0${rowPending ? " opacity-60 transition-opacity" : ""}`}
+                  className="py-4 first:pt-0 last:pb-0"
                 >
                   <div className="flex gap-3">
                     <Link href={`/product/${item.slug}/`} className="shrink-0">
@@ -192,25 +159,14 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
 
                         <button
                           type="button"
-                          onClick={() =>
-                            runAction(
-                              () => removeCartItem(item.key),
-                              cartStrings.itemRemoved,
-                              (updatedCart) => {
-                                if (updatedCart.items.length > 0) headingRef.current?.focus();
-                              },
-                              item.key,
-                              "remove",
-                            )
-                          }
-                          aria-disabled={isPending}
+                          onClick={() => {
+                            editor.remove(item.key);
+                            headingRef.current?.focus();
+                          }}
                           aria-label={`${cartStrings.removeItem} ${name}`}
-                          className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-pill px-2 text-sm font-semibold text-muted lg:min-h-6 lg:min-w-6 ${
-                            isRemoving ? "gap-2" : ""
-                          }`}
+                          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-pill px-2 text-sm font-semibold text-muted lg:min-h-6 lg:min-w-6"
                         >
                           {cartStrings.remove}
-                          {isRemoving && <Spinner />}
                         </button>
                       </div>
 
@@ -218,24 +174,14 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => {
-                              if (item.quantity <= 1) return;
-                              runAction(
-                                () => updateCartItem(item.key, item.quantity - 1),
-                                cartStrings.quantityUpdated,
-                                undefined,
-                                item.key,
-                                "decrease",
-                              );
-                            }}
+                            onClick={() => editor.setQuantity(item.key, item.quantity - 1)}
                             aria-disabled={!canDecrease}
                             aria-label={`${cartStrings.decreaseQuantity} ${name}`}
                             className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-pill border border-border bg-white text-base font-semibold lg:min-h-6 lg:min-w-6 ${
                               canDecrease ? "text-ink" : "text-dim"
-                            } ${isDecreasing ? "gap-2" : ""}`}
+                            }`}
                           >
                             −
-                            {isDecreasing && <Spinner />}
                           </button>
 
                           <span aria-live="polite" className="min-w-8 text-center text-base font-semibold text-ink">
@@ -244,24 +190,14 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
 
                           <button
                             type="button"
-                            onClick={() => {
-                              if (item.quantity >= MAX_QUANTITY) return;
-                              runAction(
-                                () => updateCartItem(item.key, item.quantity + 1),
-                                cartStrings.quantityUpdated,
-                                undefined,
-                                item.key,
-                                "increase",
-                              );
-                            }}
+                            onClick={() => editor.setQuantity(item.key, item.quantity + 1)}
                             aria-disabled={!canIncrease}
                             aria-label={`${cartStrings.increaseQuantity} ${name}`}
                             className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-pill border border-border bg-white text-base font-semibold lg:min-h-6 lg:min-w-6 ${
                               canIncrease ? "text-ink" : "text-dim"
-                            } ${isIncreasing ? "gap-2" : ""}`}
+                            }`}
                           >
                             +
-                            {isIncreasing && <Spinner />}
                           </button>
                         </div>
 
@@ -289,16 +225,11 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
                   return;
                 }
 
-                runAction(
-                  () => applyCoupon(code),
-                  cartStrings.couponApplied,
-                  () => {
-                    setCouponCode("");
-                    couponInputRef.current?.focus();
-                  },
-                  "coupon",
-                  "coupon",
-                );
+                void editor.applyCoupon(code).then((ok) => {
+                  if (!ok) return;
+                  setCouponCode("");
+                  couponInputRef.current?.focus();
+                });
               }}
               className="mt-3 flex flex-col gap-2 sm:flex-row"
             >
@@ -317,7 +248,7 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
               />
               <button
                 type="submit"
-                aria-disabled={isPending}
+                aria-disabled={isApplyingCoupon}
                 className={`inline-flex min-h-11 w-full items-center justify-center rounded-pill bg-navy px-4 text-base font-semibold text-white sm:w-auto ${
                   isApplyingCoupon ? "gap-2" : ""
                 }`}
@@ -332,8 +263,6 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
                 <h3 className="text-sm font-semibold text-navy">{cartStrings.appliedCoupons}</h3>
                 <ul className="mt-2 space-y-2">
                   {cart.coupons.map((coupon) => {
-                    const isRemovingCoupon = isPending && activeTarget === `remove-coupon:${coupon.code}`;
-
                     return (
                       <li
                         key={coupon.code}
@@ -345,23 +274,11 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
                         </div>
                         <button
                           type="button"
-                          onClick={() =>
-                            runAction(
-                              () => removeCoupon(coupon.code),
-                              cartStrings.couponRemoved,
-                              undefined,
-                              `remove-coupon:${coupon.code}`,
-                              "remove-coupon",
-                            )
-                          }
-                          aria-disabled={isPending}
+                          onClick={() => editor.removeCoupon(coupon.code)}
                           aria-label={`${cartStrings.removeCoupon} ${coupon.code}`}
-                          className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-pill px-2 text-sm font-semibold text-muted lg:min-h-6 lg:min-w-6 ${
-                            isRemovingCoupon ? "gap-2" : ""
-                          }`}
+                          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-pill px-2 text-sm font-semibold text-muted lg:min-h-6 lg:min-w-6"
                         >
                           {cartStrings.remove}
-                          {isRemovingCoupon && <Spinner />}
                         </button>
                       </li>
                     );
@@ -371,18 +288,8 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
             )}
           </section>
 
-          <section
-            className={`rounded-media border border-border bg-white p-4 lg:p-6${
-              isPending ? " opacity-60 transition-opacity" : ""
-            }`}
-          >
+          <section className="rounded-media border border-border bg-white p-4 lg:p-6">
             <h2 className="text-md font-semibold text-navy">{cartStrings.totalsHeading}</h2>
-
-            {isPending && (
-              <p role="status" className="sr-only">
-                {cartStrings.updatingTotals}
-              </p>
-            )}
 
             <dl className="mt-3 space-y-2 text-base">
               <div className="flex justify-between gap-3">
