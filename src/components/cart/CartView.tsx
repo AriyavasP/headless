@@ -14,7 +14,15 @@ import type { Cart } from "@/lib/woocommerce/cart-types";
 
 const PLACEHOLDER = "/mock/placeholder.svg";
 const MAX_QUANTITY = 9999;
-const CHECKOUT_NOTE_ID = "checkout-unavailable";
+const ITEMS_LABEL = "สินค้า";
+const TOTAL_LABEL = "รวม";
+const SAVE_LABEL = "ประหยัด";
+const QUANTITY_LABEL = "จำนวน";
+const SUMMARY_HEADING = "ยอดรวม";
+const ADD_COUPON_LABEL = "เพิ่มคูปอง";
+const FREE_SHIPPING_LABEL = "จัดส่งฟรี";
+const FREE_LABEL = "ฟรี";
+const ESTIMATED_TOTAL_LABEL = "ยอดรวมโดยประมาณ";
 
 function Spinner() {
   return (
@@ -29,6 +37,7 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
   const [cart, setCart] = useState<Cart | null>(initialCart);
   const cartRef = useRef<Cart | null>(initialCart);
   const [couponCode, setCouponCode] = useState("");
+  const [couponOpen, setCouponOpen] = useState(Boolean(initialCart && initialCart.coupons.length > 0));
   const [notice, setNotice] = useState<Notice | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const couponInputRef = useRef<HTMLInputElement>(null);
@@ -93,15 +102,19 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
   const isApplyingCoupon = editor.couponBusy !== null;
 
   return (
-    <div className="container-page py-8 lg:py-10">
-      <h1 ref={headingRef} tabIndex={-1} className="text-title font-semibold text-navy">
+    <div className="container-home pb-[90px] lg:pb-0">
+      <h1
+        ref={headingRef}
+        tabIndex={-1}
+        className="pt-[60px] pb-[55px] text-center font-head text-[28px] font-semibold text-navy lg:pt-[70px]"
+      >
         {cartStrings.title}
       </h1>
 
       {notice && (
         <div
           role={notice.kind === "alert" ? "alert" : "status"}
-          className="mt-4 flex items-start justify-between gap-3 rounded-media border border-border bg-sky-soft px-3 py-2 text-sm text-body"
+          className="mt-4 flex items-start justify-between gap-3 rounded-pill border border-border bg-page px-4 py-2 text-sm text-body"
         >
           <p>{notice.message}</p>
 
@@ -118,69 +131,76 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
         </div>
       )}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px] lg:items-start">
-        <section aria-label={cartStrings.itemsHeading} className="rounded-media border border-border bg-white p-4 lg:p-6">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-[98px] lg:items-start">
+        <section aria-label={cartStrings.itemsHeading}>
           <h2 className="sr-only">{cartStrings.itemsHeading}</h2>
 
-          <ul className="divide-y divide-border">
+          <div className="flex items-center justify-between border-b border-border pb-[15px] font-head text-md font-semibold text-navy">
+            <span>{ITEMS_LABEL}</span>
+            <span>{TOTAL_LABEL}</span>
+          </div>
+
+          <ul>
             {cart.items.map((item) => {
               const name = decodeHtmlEntities(item.name);
+              const regularPrice = item.regularPrice ?? item.price;
+              const lineTotal = item.lineTotal;
+              const isGift = lineTotal.amount === 0;
               const canDecrease = item.quantity > 1;
               const canIncrease = item.quantity < MAX_QUANTITY;
+              const regularTotal = regularPrice.amount * item.quantity;
+              const saving = regularTotal - lineTotal.amount;
+              const hasSaving = saving > 0;
 
               return (
                 <li
                   key={item.key}
-                  className="py-4 first:pt-0 last:pb-0"
+                  className="grid grid-cols-[70px_minmax(0,1fr)_auto] gap-5 border-b border-dashed border-border pt-[30px] pb-[30px] last:border-solid"
                 >
-                  <div className="flex gap-3">
-                    <Link href={`/product/${item.slug}/`} className="shrink-0">
-                      <img
-                        src={item.image?.src ?? PLACEHOLDER}
-                        alt={item.image?.alt && item.image.alt !== name ? item.image.alt : ""}
-                        width={80}
-                        height={80}
-                        loading="lazy"
-                        className="h-20 w-20 rounded-media bg-white object-cover lg:h-24 lg:w-24"
-                      />
+                  <Link href={`/product/${item.slug}/`} className="block h-[70px] w-[70px]">
+                    <img
+                      src={item.image?.src ?? PLACEHOLDER}
+                      alt={item.image?.alt && item.image.alt !== name ? item.image.alt : ""}
+                      width={70}
+                      height={70}
+                      loading="lazy"
+                      className="h-[70px] w-[70px] object-contain"
+                    />
+                  </Link>
+
+                  <div className="min-w-0">
+                    <Link
+                      href={`/product/${item.slug}/`}
+                      className="text-sm font-semibold leading-[1.4] text-navy [overflow-wrap:anywhere]"
+                    >
+                      {name}
                     </Link>
 
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <Link
-                            href={`/product/${item.slug}/`}
-                            className="line-clamp-2 text-base font-semibold text-navy [overflow-wrap:anywhere]"
-                          >
-                            {name}
-                          </Link>
-                          <p className="mt-1 text-sm text-muted">
-                            {cartStrings.unitPrice}: <span className="text-body">{formatMoney(item.price)}</span>
-                          </p>
-                        </div>
+                    <p className="mt-1 text-sm">
+                      {regularPrice > item.price ? (
+                        <>
+                          <span className="text-muted line-through">{formatMoney(regularPrice)}</span>{" "}
+                          <span className="font-semibold text-sale">{formatMoney(item.price)}</span>
+                        </>
+                      ) : (
+                        <span className="text-navy">{formatMoney(item.price)}</span>
+                      )}
+                    </p>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            editor.remove(item.key);
-                            headingRef.current?.focus();
-                          }}
-                          aria-label={`${cartStrings.removeItem} ${name}`}
-                          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-pill px-2 text-sm font-semibold text-muted lg:min-h-6 lg:min-w-6"
-                        >
-                          {cartStrings.remove}
-                        </button>
-                      </div>
-
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
+                    {isGift ? (
+                      <p className="mt-3 text-sm text-body">
+                        {QUANTITY_LABEL}: {item.quantity}
+                      </p>
+                    ) : (
+                      <>
+                        <div className="mt-3 flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => editor.setQuantity(item.key, item.quantity - 1)}
                             aria-disabled={!canDecrease}
                             aria-label={`${cartStrings.decreaseQuantity} ${name}`}
-                            className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-pill border border-border bg-white text-base font-semibold lg:min-h-6 lg:min-w-6 ${
-                              canDecrease ? "text-ink" : "text-dim"
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-pill border border-border bg-white text-base font-semibold ${
+                              canDecrease ? "text-ink" : "text-muted"
                             }`}
                           >
                             −
@@ -195,17 +215,52 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
                             onClick={() => editor.setQuantity(item.key, item.quantity + 1)}
                             aria-disabled={!canIncrease}
                             aria-label={`${cartStrings.increaseQuantity} ${name}`}
-                            className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-pill border border-border bg-white text-base font-semibold lg:min-h-6 lg:min-w-6 ${
-                              canIncrease ? "text-ink" : "text-dim"
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-pill border border-border bg-white text-base font-semibold ${
+                              canIncrease ? "text-ink" : "text-muted"
                             }`}
                           >
                             +
                           </button>
                         </div>
 
-                        <p className="text-base font-semibold text-navy">{formatMoney(item.lineTotal)}</p>
-                      </div>
-                    </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            editor.remove(item.key);
+                            headingRef.current?.focus();
+                          }}
+                          aria-label={`${cartStrings.removeItem} ${name}`}
+                          className="mt-3 inline-flex items-center justify-center border-b border-navy pb-1 text-navy"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.75"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M3 6h18" />
+                            <path d="M8 6V4h8v2" />
+                            <path d="M19 6l-1 14H6L5 6" />
+                            <path d="M10 11v6" />
+                            <path d="M14 11v6" />
+                          </svg>
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="text-right">
+                    <p className="text-base font-semibold text-navy">{formatMoney(lineTotal)}</p>
+                    {hasSaving && (
+                      <span className="mt-2 inline-block rounded-[2px] bg-sale/10 px-[6px] py-0 text-[12px] text-sale">
+                        {SAVE_LABEL} <span className="font-semibold">{formatMoney({ ...lineTotal, amount: saving })}</span>
+                      </span>
+                    )}
                   </div>
                 </li>
               );
@@ -213,118 +268,138 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
           </ul>
         </section>
 
-        <aside className="space-y-6">
-          <section className="rounded-media border border-border bg-white p-4 lg:p-6">
-            <h2 className="text-md font-semibold text-navy">{cartStrings.couponHeading}</h2>
+        <aside className="bg-light-grey p-[30px]">
+          <h2 className="border-b border-border pb-[15px] font-head text-[20px] font-normal text-navy">
+            {SUMMARY_HEADING}
+          </h2>
 
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-
-                const code = couponCode.trim();
-                if (!code) {
-                  setNotice({ kind: "alert", message: cartStrings.couponEmpty });
-                  return;
-                }
-
-                void editor.applyCoupon(code).then((ok) => {
-                  if (!ok) return;
-                  setCouponCode("");
-                  couponInputRef.current?.focus();
-                });
-              }}
-              className="mt-3 flex flex-col gap-2 sm:flex-row"
-            >
-              <label htmlFor="cart-coupon" className="sr-only">
-                {cartStrings.couponLabel}
-              </label>
-              <input
-                ref={couponInputRef}
-                id="cart-coupon"
-                value={couponCode}
-                onChange={(event) => setCouponCode(event.target.value)}
-                placeholder={cartStrings.couponPlaceholder}
-                maxLength={100}
-                autoComplete="off"
-                className="min-h-11 w-full rounded-pill border border-border bg-page px-4 text-base text-ink placeholder:text-muted sm:flex-1"
-              />
-              <button
-                type="submit"
-                aria-disabled={isApplyingCoupon}
-                className={`inline-flex min-h-11 w-full items-center justify-center rounded-pill bg-navy px-4 text-base font-semibold text-white sm:w-auto ${
-                  isApplyingCoupon ? "gap-2" : ""
-                }`}
-              >
-                {isApplyingCoupon ? cartStrings.applyingCoupon : cartStrings.applyCoupon}
-                {isApplyingCoupon && <Spinner />}
-              </button>
-            </form>
-
-            {cart.coupons.length > 0 && (
-              <div className="mt-4">
-                <h3 className="text-sm font-semibold text-navy">{cartStrings.appliedCoupons}</h3>
-                <ul className="mt-2 space-y-2">
-                  {cart.coupons.map((coupon) => {
-                    return (
-                      <li
-                        key={coupon.code}
-                        className="flex items-center justify-between gap-3 rounded-media border border-border bg-page px-3 py-2"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-ink">{coupon.code}</p>
-                          <p className="text-sm text-body">-{formatMoney(coupon.discount)}</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => editor.removeCoupon(coupon.code)}
-                          aria-label={`${cartStrings.removeCoupon} ${coupon.code}`}
-                          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-pill px-2 text-sm font-semibold text-muted lg:min-h-6 lg:min-w-6"
-                        >
-                          {cartStrings.remove}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-          </section>
-
-          <section className="rounded-media border border-border bg-white p-4 lg:p-6">
-            <h2 className="text-md font-semibold text-navy">{cartStrings.totalsHeading}</h2>
-
-            <dl className="mt-3 space-y-2 text-base">
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">{cartStrings.subtotal}</dt>
-                <dd className="text-body">{formatMoney(cart.totals.items)}</dd>
-              </div>
-
-              {cart.totals.discount.amount > 0 && (
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted">{cartStrings.discount}</dt>
-                  <dd className="text-body">-{formatMoney(cart.totals.discount)}</dd>
-                </div>
-              )}
-
-              <div className="flex justify-between gap-3 border-t border-border pt-2 text-md font-semibold text-navy">
-                <dt>{cartStrings.total}</dt>
-                <dd>{formatMoney(cart.totals.total)}</dd>
-              </div>
-            </dl>
-
+          <div className="border-b border-border py-[15px]">
             <button
               type="button"
-              aria-disabled="true"
-              aria-describedby={CHECKOUT_NOTE_ID}
-              className="mt-4 inline-flex min-h-[50px] w-full cursor-default items-center justify-center rounded-pill bg-navy px-6 text-base font-semibold text-white"
+              onClick={() => setCouponOpen((open) => !open)}
+              aria-expanded={couponOpen}
+              className="flex w-full items-center justify-between text-sm font-semibold text-navy"
             >
-              {cartStrings.checkout}
+              <span>{ADD_COUPON_LABEL}</span>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 20 20"
+                className={`h-4 w-4 transition-transform ${couponOpen ? "rotate-180" : ""}`}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+              >
+                <path d="M5 7.5l5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </button>
-            <p id={CHECKOUT_NOTE_ID} className="mt-3 text-sm text-muted">
-              {strings.purchaseUnavailable}
-            </p>
-          </section>
+          </div>
+
+          {couponOpen && (
+            <div className="border-b border-border py-[15px]">
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+
+                  const code = couponCode.trim();
+                  if (!code) {
+                    setNotice({ kind: "alert", message: cartStrings.couponEmpty });
+                    return;
+                  }
+
+                  void editor.applyCoupon(code).then((ok) => {
+                    if (!ok) return;
+                    setCouponCode("");
+                    couponInputRef.current?.focus();
+                  });
+                }}
+                className="flex flex-col gap-2"
+              >
+                <label htmlFor="cart-coupon" className="sr-only">
+                  {cartStrings.couponLabel}
+                </label>
+                <input
+                  ref={couponInputRef}
+                  id="cart-coupon"
+                  value={couponCode}
+                  onChange={(event) => setCouponCode(event.target.value)}
+                  placeholder={cartStrings.couponPlaceholder}
+                  maxLength={100}
+                  autoComplete="off"
+                  className="min-h-11 w-full rounded-pill border border-border bg-white px-4 text-sm text-ink placeholder:text-muted"
+                />
+                <button
+                  type="submit"
+                  aria-disabled={isApplyingCoupon}
+                  className={`inline-flex min-h-11 w-full items-center justify-center rounded-pill bg-navy px-4 text-sm font-semibold text-white ${
+                    isApplyingCoupon ? "gap-2" : ""
+                  }`}
+                >
+                  {isApplyingCoupon ? cartStrings.applyingCoupon : cartStrings.applyCoupon}
+                  {isApplyingCoupon && <Spinner />}
+                </button>
+              </form>
+
+              {cart.coupons.length > 0 && (
+                <div className="mt-3">
+                  <h3 className="text-sm font-semibold text-navy">{cartStrings.appliedCoupons}</h3>
+                  <ul className="mt-2 space-y-2">
+                    {cart.coupons.map((coupon) => {
+                      return (
+                        <li key={coupon.code} className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-ink">{coupon.code}</p>
+                            <p className="text-sm text-body">-{formatMoney(coupon.discount)}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => editor.removeCoupon(coupon.code)}
+                            aria-label={`${cartStrings.removeCoupon} ${coupon.code}`}
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-pill text-sm font-semibold text-muted"
+                          >
+                            {cartStrings.remove}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between border-b border-border py-[15px] text-sm font-semibold text-navy">
+            <span>{FREE_SHIPPING_LABEL}</span>
+            <span>{FREE_LABEL}</span>
+          </div>
+
+          {cart.totals.discount.amount > 0 && (
+            <div className="flex justify-between gap-3 py-[15px] text-sm text-body">
+              <span>{cartStrings.discount}</span>
+              <span>-{formatMoney(cart.totals.discount)}</span>
+            </div>
+          )}
+
+          <div className="flex justify-between gap-3 border-b border-border py-5 text-[20px] font-normal text-navy">
+            <span>{ESTIMATED_TOTAL_LABEL}</span>
+            <span>{formatMoney(cart.totals.total)}</span>
+          </div>
+
+          <Link
+            href="/checkout/"
+            className="mt-4 inline-flex h-[50px] w-full items-center justify-center rounded-pill bg-navy px-6 text-base font-semibold text-white"
+          >
+            {cartStrings.checkout}
+          </Link>
         </aside>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white px-4 py-3 lg:hidden">
+        <Link
+          href="/checkout/"
+          className="inline-flex h-[50px] w-full items-center justify-center rounded-pill bg-navy px-6 text-base font-semibold text-white"
+        >
+          {cartStrings.checkout}
+        </Link>
       </div>
     </div>
   );

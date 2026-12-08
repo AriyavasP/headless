@@ -28,7 +28,9 @@ export const subscribeDrawer = (l: () => void) => {
   };
 };
 export const getDrawerState = () => state;
-export const getServerDrawerState = (): DrawerState => ({ open: false, status: "loading", cart: null, coupons: null, redeem: null, loaded: false, fetch: false });
+const SERVER_STATE: DrawerState = { open: false, status: "loading", cart: null, coupons: null, redeem: null, loaded: false, fetch: false };
+// the same object every time: React compares server snapshots by identity
+export const getServerDrawerState = (): DrawerState => SERVER_STATE;
 
 /** Open at once. With `cart` (the add-to-cart result) the list shows straight away; otherwise it shows a skeleton. */
 export function openDrawer(cart?: Cart | null) {

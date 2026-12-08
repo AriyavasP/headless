@@ -5,6 +5,7 @@ import { pageTitle } from "@/config/site";
 import { authStrings, emailAuthStrings } from "@/config/strings";
 import { beginLogin } from "@/app/login/actions";
 import { passwordSignIn } from "@/app/login/password-actions";
+import PasswordField from "@/app/login/PasswordField";
 import { getProviders, safeRedirect } from "@/lib/auth/auth-backend";
 import { getCurrentUser } from "@/lib/auth/auth-session";
 
@@ -13,6 +14,19 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: pageTitle(authStrings.loginTitle, 1),
 };
+
+const loginHeading = "เข้าสู่ระบบ";
+const emailPlaceholder = "อีเมล *";
+const passwordPlaceholder = "รหัสผ่าน *";
+const forgotPasswordText = "ลืมรหัสผ่านของคุณ?";
+const providersDividerLabel = "หรือใช้บัญชีเหล่านี้เข้าสู่ระบบ";
+const facebookContinueLabel = "ดำเนินการต่อด้วย Facebook";
+const googleContinueLabel = "ดำเนินการต่อด้วย Google";
+const lineContinueLabel = "ดำเนินการต่อด้วย Line";
+const newCustomerHeading = "ลูกค้าใหม่";
+const newCustomerText =
+  "สมัครสมาชิกเพื่อรับสิทธิพิเศษเฉพาะสมาชิกเว็บไซต์ 1577Shop";
+const registerButtonLabel = "สร้างบัญชีใหม่";
 
 type LoginSearchParams = Promise<{
   error?: string | string[];
@@ -24,9 +38,9 @@ type LoginPageProps = {
 };
 
 const providerLabels: Record<string, string> = {
-  google: authStrings.providerGoogle,
-  line: authStrings.providerLine,
-  facebook: authStrings.providerFacebook,
+  google: googleContinueLabel,
+  line: lineContinueLabel,
+  facebook: facebookContinueLabel,
   mock: authStrings.providerMock,
 };
 
@@ -42,6 +56,77 @@ const errorMessages: Record<string, string> = {
   invalid_request: emailAuthStrings.errorInvalidRequest,
   too_many_attempts: emailAuthStrings.errorTooManyAttempts,
 };
+
+function FacebookIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="h-4 w-4"
+      fill="currentColor"
+    >
+      <path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.6-1.5H17V5c-.3 0-1.3-.1-2.4-.1-2.4 0-4.1 1.5-4.1 4.3V11H8v3h2.5v8h3z" />
+    </svg>
+  );
+}
+
+function GoogleIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="h-4 w-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+    >
+      <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+      <path d="M21 12h-9" />
+    </svg>
+  );
+}
+
+function LineIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="h-4 w-4"
+      fill="currentColor"
+    >
+      <path d="M12 3C6.5 3 2 6.6 2 11c0 2.3 1.3 4.4 3.5 5.8-.1.8-.5 2.1-1.7 3.2 0 0 2.6-.2 4.1-1.5.9.2 1.9.4 3.1.4 5.5 0 10-3.6 10-8S17.5 3 12 3z" />
+    </svg>
+  );
+}
+
+function ProviderIcon({ provider }: { provider: string }) {
+  if (provider === "facebook") {
+    return <FacebookIcon />;
+  }
+  if (provider === "google") {
+    return <GoogleIcon />;
+  }
+  if (provider === "line") {
+    return <LineIcon />;
+  }
+  return null;
+}
+
+function providerButtonClass(provider: string): string {
+  const base =
+    "flex h-[46px] w-full items-center justify-center gap-2 rounded-[10px] text-base font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40";
+
+  if (provider === "facebook") {
+    return `${base} bg-brand-facebook text-white`;
+  }
+  if (provider === "google") {
+    return `${base} border border-border bg-white text-ink`;
+  }
+  if (provider === "line") {
+    return `${base} bg-brand-line text-white`;
+  }
+  return `${base} border border-navy bg-white text-navy`;
+}
 
 function getLostPasswordUrl(): string | null {
   const rawBase = process.env.WOOCOMMERCE_BASE_URL?.trim();
@@ -81,113 +166,120 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const lostPasswordUrl = getLostPasswordUrl();
 
   return (
-    <main className="container-page py-8 lg:py-10">
-      <div className="mx-auto w-full max-w-md">
-        <h1 className="text-title font-semibold text-navy">
-          {authStrings.loginTitle}
-        </h1>
+    <main className="container-page">
+      <h1 className="pt-[87px] pb-[87px] text-center font-head text-[28px] font-semibold text-navy">
+        {authStrings.loginTitle}
+      </h1>
 
-        {errorMessage ? (
-          <div
-            role="alert"
-            className="mt-4 rounded-media border border-border bg-sky-soft px-3 py-2 text-sm text-body"
-          >
-            {errorMessage}
-          </div>
-        ) : null}
+      <div className="mx-2.5 w-auto max-w-[1000px] rounded-[24px] border border-border bg-white p-8 lg:mx-auto lg:w-full">
+        <div className="grid gap-10 lg:grid-cols-[1fr_461px] lg:gap-[60px]">
+          <div>
+            <h2 className="font-head text-[22px] font-semibold text-navy">
+              {loginHeading}
+            </h2>
+            <div className="mt-2 h-[3px] w-9 bg-coupon" />
 
-        <form
-          action={passwordSignIn}
-          className="mt-6 rounded-media border border-border bg-white p-4 lg:p-6"
-        >
-          <input type="hidden" name="redirect" value={redirectTo} />
-          <div className="space-y-4">
-            <div className="space-y-1">
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium text-navy"
+            {errorMessage ? (
+              <div
+                role="alert"
+                className="mt-6 rounded-[8px] border border-border bg-sky-soft px-4 py-3 text-sm text-body"
               >
-                {emailAuthStrings.emailLabel}
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                maxLength={254}
-                className="min-h-11 w-full rounded-media border border-border bg-white px-3 py-2 text-sm text-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
-              />
-            </div>
+                {errorMessage}
+              </div>
+            ) : null}
 
-            <div className="space-y-1">
-              <label
-                htmlFor="password"
-                className="block text-sm font-medium text-navy"
-              >
-                {emailAuthStrings.passwordLabel}
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                maxLength={256}
-                className="min-h-11 w-full rounded-media border border-border bg-white px-3 py-2 text-sm text-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
-              />
-            </div>
+            <form action={passwordSignIn} className="mt-6">
+              <input type="hidden" name="redirect" value={redirectTo} />
+              <div className="space-y-5">
+                <div>
+                  <label htmlFor="email" className="sr-only">
+                    {emailAuthStrings.emailLabel}
+                  </label>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    maxLength={254}
+                    placeholder={emailPlaceholder}
+                    className="h-[50px] w-full rounded-pill border border-border bg-white px-5 text-base text-navy placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
+                  />
+                </div>
 
-            <button
-              type="submit"
-              className="flex min-h-11 w-full items-center justify-center rounded-pill border border-border bg-white px-4 py-2 text-sm font-medium text-navy transition hover:bg-sky-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
-            >
-              {emailAuthStrings.signInButton}
-            </button>
+                <div>
+                  <label htmlFor="password" className="sr-only">
+                    {emailAuthStrings.passwordLabel}
+                  </label>
+                  <PasswordField
+                    id="password"
+                    name="password"
+                    placeholder={passwordPlaceholder}
+                    autoComplete="current-password"
+                  />
+                  {lostPasswordUrl ? (
+                    <div className="mt-2 text-right">
+                      <a
+                        href={lostPasswordUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm text-muted hover:text-body"
+                      >
+                        {forgotPasswordText}
+                      </a>
+                    </div>
+                  ) : null}
+                </div>
+
+                <button
+                  type="submit"
+                  className="h-[50px] w-full rounded-[12px] bg-navy text-base font-semibold text-white shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
+                >
+                  {emailAuthStrings.signInButton}
+                </button>
+              </div>
+            </form>
+
+            {providers.length > 0 ? (
+              <div className="mt-6">
+                <div className="flex items-center gap-3 text-sm text-muted">
+                  <span className="flex-1 border-t border-border" />
+                  <span className="shrink-0">{providersDividerLabel}</span>
+                  <span className="flex-1 border-t border-border" />
+                </div>
+                <div className="mt-4 flex flex-col gap-[10px]">
+                  {providers.map((provider) => (
+                    <form key={provider} action={beginLogin}>
+                      <input type="hidden" name="provider" value={provider} />
+                      <input type="hidden" name="redirect" value={redirectTo} />
+                      <button
+                        type="submit"
+                        className={providerButtonClass(provider)}
+                      >
+                        <ProviderIcon provider={provider} />
+                        {providerLabels[provider] ?? provider}
+                      </button>
+                    </form>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
-        </form>
 
-        <div className="mt-4 flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <Link
-            href={registerHref}
-            className="inline-flex min-h-11 items-center text-navy underline decoration-border underline-offset-4 hover:text-body"
-          >
-            {emailAuthStrings.registerLink}
-          </Link>
-
-          {lostPasswordUrl ? (
-            <a
-              href={lostPasswordUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center text-navy underline decoration-border underline-offset-4 hover:text-body"
+          <div className="flex flex-col justify-end rounded-[16px] bg-sky-soft p-6">
+            <h2 className="font-head text-[22px] font-semibold text-navy">
+              {newCustomerHeading}
+            </h2>
+            <div className="mt-2 h-[3px] w-9 bg-coupon" />
+            <p className="my-5 text-base text-body">{newCustomerText}</p>
+            <Link
+              href={registerHref}
+              className="flex h-[41px] w-full items-center justify-center rounded-[8px] border border-navy text-base font-semibold text-navy"
             >
-              {emailAuthStrings.forgotPasswordLink}
-            </a>
-          ) : null}
+              {registerButtonLabel}
+            </Link>
+          </div>
         </div>
-
-        {providers.length > 0 ? (
-          <div className="mt-6 rounded-media border border-border bg-white p-4 lg:p-6">
-            <p className="mb-3 text-sm text-body">
-              {emailAuthStrings.orContinueWith}
-            </p>
-            <div className="space-y-3">
-              {providers.map((provider) => (
-                <form key={provider} action={beginLogin}>
-                  <input type="hidden" name="provider" value={provider} />
-                  <input type="hidden" name="redirect" value={redirectTo} />
-                  <button
-                    type="submit"
-                    className="flex min-h-11 w-full items-center justify-center rounded-pill border border-border bg-white px-4 py-2 text-sm font-medium text-navy transition hover:bg-sky-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
-                  >
-                    {providerLabels[provider] ?? provider}
-                  </button>
-                </form>
-              ))}
-            </div>
-          </div>
-        ) : null}
       </div>
     </main>
   );
