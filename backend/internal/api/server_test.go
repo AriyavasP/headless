@@ -90,6 +90,25 @@ func TestListProductsResolvesSlugsAndReturnsEnvelope(t *testing.T) {
 	}
 }
 
+func TestBrandsList(t *testing.T) {
+	api := newTestServer(t, "")
+	code, body := get(t, api.URL+"/api/brands", "")
+	if code != 200 {
+		t.Fatalf("status %d: %s", code, body)
+	}
+	var items []struct {
+		ID   int    `json:"id"`
+		Slug string `json:"slug"`
+		Name string `json:"name"`
+	}
+	if err := json.Unmarshal(body, &items); err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || items[0].ID != 7 || items[0].Slug != "laura" {
+		t.Fatalf("brands %+v", items)
+	}
+}
+
 func TestUnknownCategoryIsEmptyListing(t *testing.T) {
 	api := newTestServer(t, "")
 	code, body := get(t, api.URL+"/api/products?category=nope", "")

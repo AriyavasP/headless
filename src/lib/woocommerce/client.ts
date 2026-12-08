@@ -1,10 +1,19 @@
-import type { ShopSettings, Category, OfferedCoupon, Product, ProductPage } from "./types";
+import type { ShopSettings, Category, OfferedCoupon, Product, ProductPage, Brand } from "./types";
 
 export interface WooClient {
-  listProducts(q: { categorySlug?: string; brandSlug?: string; page: number; perPage: number }): Promise<ProductPage>;
+  listProducts(q: {
+    categorySlug?: string;
+    brandSlug?: string;
+    categorySlugs?: string[];
+    brandSlugs?: string[];
+    orderby?: "popularity" | "date" | "price" | "price-desc" | "date-asc";
+    page: number;
+    perPage: number;
+  }): Promise<ProductPage>;
   getProductBySlug(slug: string): Promise<Product | null>; // used by P-02; no P-01 AC
   getCategoryBySlug(slug: string): Promise<Category | null>;
   listCategories(): Promise<Category[]>; // not used by P-01 pages (menu is config)
+  listBrands(): Promise<Brand[]>;
   listCoupons(): Promise<OfferedCoupon[]>; // coupons offered to every visitor, from the rea-auth plugin via the backend
   getSettings(): Promise<ShopSettings>; // values the shop owner sets in WooCommerce > Settings (rea-auth plugin); fields are null when unknown
   listBestSellers(limit: number): Promise<Product[]>; // landing page; real client: Store API orderby=popularity

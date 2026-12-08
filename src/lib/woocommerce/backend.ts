@@ -2,7 +2,7 @@
 import type { WooClient } from "./client";
 import { mapOfferedCoupon } from "./coupons";
 import { mapCategory, mapProduct } from "./mappers";
-import { WooError, type StoreApiCategory, type StoreApiProduct } from "./types";
+import { WooError, type Brand, type StoreApiCategory, type StoreApiProduct } from "./types";
 
 interface Page {
   items: StoreApiProduct[];
@@ -52,8 +52,14 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
   }
 
   return {
-    listProducts: ({ categorySlug, brandSlug, page: p, perPage }) =>
-      page("/api/products", { category: categorySlug, brand: brandSlug, page: p, per_page: perPage }),
+    listProducts: ({ categorySlug, brandSlug, categorySlugs, brandSlugs, orderby, page: p, perPage }) =>
+      page("/api/products", {
+        category: categorySlugs?.join(",") ?? categorySlug,
+        brand: brandSlugs?.join(",") ?? brandSlug,
+        orderby,
+        page: p,
+        per_page: perPage,
+      }),
     async getProductBySlug(slug) {
       const raw = await request<StoreApiProduct>(`/api/products/${encodeURIComponent(slug)}`);
       return raw ? mapProduct(raw) : null;
@@ -65,6 +71,10 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
     async listCategories() {
       const raw = await request<StoreApiCategory[]>("/api/categories");
       return (raw ?? []).map(mapCategory);
+    },
+    async listBrands() {
+      const raw = await request<{ id: number; slug: string; name: string }[]>("/api/brands");
+      return (raw ?? []).map((b): Brand => ({ id: b.id, slug: b.slug, name: b.name }));
     },
     async listCoupons() {
       const data = await request<{ items: unknown[] }>("/api/coupons");

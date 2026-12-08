@@ -41,7 +41,18 @@ type mockProduct struct {
 	ID         int               `json:"id"`
 	Slug       string            `json:"slug"`
 	Categories []mockCategoryRef `json:"categories"`
-	raw        json.RawMessage
+	Prices     struct {
+		Price string `json:"price"`
+	} `json:"prices"`
+	raw json.RawMessage
+}
+
+func (p mockProduct) price() int {
+	n, err := strconv.Atoi(p.Prices.Price)
+	if err != nil {
+		return 0
+	}
+	return n
 }
 
 type mockBrand struct {
@@ -182,35 +193,59 @@ func (s *mockShop) listProducts(w http.ResponseWriter, q map[string][]string) {
 
 	matching := s.products
 	if b := get("brand"); b != "" {
-		id, _ := strconv.Atoi(b)
-		matching = nil
-		for _, br := range mockBrands {
-			if br.ID == id {
-				for _, pos := range br.Positions {
-					matching = append(matching, s.products[pos-1])
+		ids := parseIDs(b)
+		if len(ids) == 1 {
+			matching = nil
+			for _, br := range mockBrands {
+				if br.ID == ids[0] {
+					for _, pos := range br.Positions {
+						matching = append(matching, s.products[pos-1])
+					}
 				}
 			}
-		}
-	}
-	if c := get("category"); c != "" {
-		id, _ := strconv.Atoi(c)
-		switch id {
-		case mockErrorCategoryID:
-			http.Error(w, "mock upstream failure", http.StatusInternalServerError)
-			return
-		case mockMalformedCategoryID:
-			s.writeList(w, q, []json.RawMessage{s.malformed})
-			return
-		case mockSlowCategoryID:
-			time.Sleep(mockSlowDelay)
-			matching = s.firstInCategory("skincare", mockSlowCount)
-		default:
+		} else {
+			selected := map[int]bool{}
+			for _, id := range ids {
+				for _, br := range mockBrands {
+					if br.ID == id {
+						for _, pos := range br.Positions {
+							selected[s.products[pos-1].ID] = true
+						}
+					}
+				}
+			}
 			matching = slices.DeleteFunc(slices.Clone(matching), func(p mockProduct) bool {
-				return !slices.ContainsFunc(p.Categories, func(c mockCategoryRef) bool { return c.ID == id })
+				return !selected[p.ID]
 			})
 		}
 	}
-	if get("orderby") == "popularity" {
+	if c := get("category"); c != "" {
+		ids := parseIDs(c)
+		if len(ids) == 1 {
+			switch ids[0] {
+			case mockErrorCategoryID:
+				http.Error(w, "mock upstream failure", http.StatusInternalServerError)
+				return
+			case mockMalformedCategoryID:
+				s.writeList(w, q, []json.RawMessage{s.malformed})
+				return
+			case mockSlowCategoryID:
+				time.Sleep(mockSlowDelay)
+				matching = s.firstInCategory("skincare", mockSlowCount)
+			default:
+				matching = slices.DeleteFunc(slices.Clone(matching), func(p mockProduct) bool {
+					return !matchesAnyCategory(p, ids)
+				})
+			}
+		} else {
+			matching = slices.DeleteFunc(slices.Clone(matching), func(p mockProduct) bool {
+				return !matchesAnyCategory(p, ids)
+			})
+		}
+	}
+	orderby, order := get("orderby"), get("order")
+	switch orderby {
+	case "popularity":
 		rank := func(p mockProduct) int {
 			if i := slices.Index(s.bestSellers, p.ID); i >= 0 {
 				return i
@@ -219,12 +254,43 @@ func (s *mockShop) listProducts(w http.ResponseWriter, q map[string][]string) {
 		}
 		matching = slices.Clone(matching)
 		slices.SortStableFunc(matching, func(a, b mockProduct) int { return rank(a) - rank(b) })
+	case "price":
+		matching = slices.Clone(matching)
+		slices.SortStableFunc(matching, func(a, b mockProduct) int {
+			if order == "asc" {
+				return a.price() - b.price()
+			}
+			return b.price() - a.price()
+		})
+	case "date":
+		if order == "asc" {
+			matching = slices.Clone(matching)
+			slices.Reverse(matching)
+		}
 	}
 	items := make([]json.RawMessage, len(matching))
 	for i, p := range matching {
 		items[i] = p.raw
 	}
 	s.writeList(w, q, items)
+}
+
+func matchesAnyCategory(p mockProduct, ids []int) bool {
+	return slices.ContainsFunc(p.Categories, func(c mockCategoryRef) bool {
+		return slices.Contains(ids, c.ID)
+	})
+}
+
+func parseIDs(v string) []int {
+	var ids []int
+	for _, part := range strings.Split(v, ",") {
+		id, err := strconv.Atoi(strings.TrimSpace(part))
+		if err != nil {
+			continue
+		}
+		ids = append(ids, id)
+	}
+	return ids
 }
 
 func (s *mockShop) firstInCategory(slug string, n int) []mockProduct {

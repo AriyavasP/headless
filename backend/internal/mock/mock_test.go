@@ -6,6 +6,9 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -38,8 +41,11 @@ func status(t *testing.T, url string) (int, []byte) {
 
 type envelope struct {
 	Items []struct {
-		ID   int    `json:"id"`
-		Slug string `json:"slug"`
+		ID     int    `json:"id"`
+		Slug   string `json:"slug"`
+		Prices struct {
+			Price string `json:"price"`
+		} `json:"prices"`
 	} `json:"items"`
 	Total      int `json:"total"`
 	TotalPages int `json:"totalPages"`
@@ -56,6 +62,11 @@ func fetchEnvelope(t *testing.T, url string) envelope {
 		t.Fatal(err)
 	}
 	return e
+}
+
+func parsePrice(s string) int {
+	n, _ := strconv.Atoi(s)
+	return n
 }
 
 func TestCatalogue(t *testing.T) {
@@ -89,6 +100,78 @@ func TestCatalogue(t *testing.T) {
 	}
 	if e := fetchEnvelope(t, srv.URL+"/api/products?category=coming-soon"); len(e.Items) != 0 {
 		t.Errorf("coming-soon should be empty: %+v", e)
+	}
+}
+
+func TestMultiCategoryListing(t *testing.T) {
+	srv := newMockAPI(t)
+	code, body := status(t, srv.URL+"/api/categories")
+	if code != 200 {
+		t.Fatalf("categories: status %d", code)
+	}
+	var cats []struct {
+		Slug string `json:"slug"`
+	}
+	if err := json.Unmarshal(body, &cats); err != nil {
+		t.Fatal(err)
+	}
+	var slugs []string
+	union := map[int]struct{}{}
+	for _, c := range cats {
+		if c.Slug == "" || strings.HasPrefix(c.Slug, "mock-") {
+			continue
+		}
+		code, body := status(t, srv.URL+"/api/products?category="+url.QueryEscape(c.Slug)+"&per_page=100")
+		if code != 200 {
+			continue
+		}
+		var e envelope
+		if json.Unmarshal(body, &e) != nil || len(e.Items) == 0 {
+			continue
+		}
+		slugs = append(slugs, c.Slug)
+		for _, it := range e.Items {
+			union[it.ID] = struct{}{}
+		}
+		if len(slugs) == 2 {
+			break
+		}
+	}
+	if len(slugs) < 2 {
+		t.Fatalf("need two non-empty categories, got %v", slugs)
+	}
+	multi := fetchEnvelope(t, srv.URL+"/api/products?category="+strings.Join(slugs, ",")+"&per_page=100")
+	if multi.Total != len(union) {
+		t.Fatalf("multi total %d, want union %d", multi.Total, len(union))
+	}
+	seen := map[int]bool{}
+	for _, it := range multi.Items {
+		if _, ok := union[it.ID]; !ok {
+			t.Errorf("id %d not in single categories", it.ID)
+		}
+		seen[it.ID] = true
+	}
+	if len(seen) != len(union) {
+		t.Errorf("multi returned %d ids, want %d", len(seen), len(union))
+	}
+}
+
+func TestPriceOrdering(t *testing.T) {
+	srv := newMockAPI(t)
+	asc := fetchEnvelope(t, srv.URL+"/api/products?orderby=price&per_page=100")
+	desc := fetchEnvelope(t, srv.URL+"/api/products?orderby=price-desc&per_page=100")
+	if asc.Total != 30 || desc.Total != 30 {
+		t.Fatalf("totals asc=%d desc=%d", asc.Total, desc.Total)
+	}
+	for i := 1; i < len(asc.Items); i++ {
+		if parsePrice(asc.Items[i-1].Prices.Price) > parsePrice(asc.Items[i].Prices.Price) {
+			t.Fatalf("price asc: %q then %q", asc.Items[i-1].Prices.Price, asc.Items[i].Prices.Price)
+		}
+	}
+	for i := 1; i < len(desc.Items); i++ {
+		if parsePrice(desc.Items[i-1].Prices.Price) < parsePrice(desc.Items[i].Prices.Price) {
+			t.Fatalf("price desc: %q then %q", desc.Items[i-1].Prices.Price, desc.Items[i].Prices.Price)
+		}
 	}
 }
 

@@ -1,6 +1,6 @@
 import type { WooClient } from "../client";
 import { mapCategory, mapProduct } from "../mappers";
-import { WooError } from "../types";
+import { WooError, type Brand } from "../types";
 import { BEST_SELLER_IDS, MALFORMED_PRODUCT, MOCK_CATEGORIES, MOCK_PRODUCTS } from "./fixtures";
 
 const SLOW_DELAY_MS = 1500;
@@ -23,7 +23,7 @@ export function createMockClient(): WooClient {
   const categories = MOCK_CATEGORIES.map(mapCategory);
 
   return {
-    async listProducts({ categorySlug, brandSlug, page, perPage }) {
+    async listProducts({ categorySlug, brandSlug, categorySlugs, brandSlugs, orderby, page, perPage }) {
       if (categorySlug === "mock-error") throw new WooError("mock upstream failure");
       if (categorySlug === "mock-malformed") mapProduct(MALFORMED_PRODUCT);
       if (categorySlug === "coming-soon") return { products: [], total: 0, totalPages: 0 };
@@ -32,14 +32,29 @@ export function createMockClient(): WooClient {
         const first = products.filter((p) => p.categories[0].slug === "skincare").slice(0, SLOW_PRODUCT_COUNT);
         return { products: first, total: first.length, totalPages: 1 };
       }
-      const byBrand = brandSlug === undefined ? products : (MOCK_BRAND_POSITIONS[brandSlug] ?? []).map((n) => products[n - 1]);
+      const brandSlugList = [...(brandSlug !== undefined ? [brandSlug] : []), ...(brandSlugs ?? [])];
+      let byBrand: typeof products;
+      if (brandSlugList.length === 0) {
+        byBrand = products;
+      } else if (brandSlugs === undefined || brandSlugs.length === 0) {
+        byBrand = (MOCK_BRAND_POSITIONS[brandSlugList[0]] ?? []).map((n) => products[n - 1]);
+      } else {
+        byBrand = products.filter((_, i) => brandSlugList.some((slug) => (MOCK_BRAND_POSITIONS[slug] ?? []).includes(i + 1)));
+      }
+      const categorySlugList = [...(categorySlug !== undefined ? [categorySlug] : []), ...(categorySlugs ?? [])];
       const matching =
-        categorySlug === undefined ? byBrand : byBrand.filter((p) => p.categories.some((c) => c.slug === categorySlug));
+        categorySlugList.length === 0
+          ? byBrand
+          : byBrand.filter((p) => p.categories.some((c) => categorySlugList.includes(c.slug)));
+      let ordered = matching;
+      if (orderby === "price") ordered = [...matching].sort((a, b) => a.price.amount - b.price.amount);
+      else if (orderby === "price-desc") ordered = [...matching].sort((a, b) => b.price.amount - a.price.amount);
+      else if (orderby === "date-asc") ordered = [...matching].reverse();
       const start = (page - 1) * perPage;
       return {
-        products: matching.slice(start, start + perPage),
-        total: matching.length,
-        totalPages: Math.ceil(matching.length / perPage),
+        products: ordered.slice(start, start + perPage),
+        total: ordered.length,
+        totalPages: Math.ceil(ordered.length / perPage),
       };
     },
     async getProductBySlug(slug) {
@@ -56,6 +71,16 @@ export function createMockClient(): WooClient {
     },
     async listCategories() {
       return categories.filter((c) => LISTED_CATEGORY_IDS.includes(c.id));
+    },
+    async listBrands() {
+      return Object.keys(MOCK_BRAND_POSITIONS).map((slug, i): Brand => ({
+        id: i + 1,
+        slug,
+        name: slug
+          .split("-")
+          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+          .join(" "),
+      }));
     },
     async listCoupons() {
       const expiresAt = new Date(Date.now() + 30 * 86400000).toISOString();

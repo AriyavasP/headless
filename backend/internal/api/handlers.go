@@ -72,6 +72,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/products/{slug}", s.getProduct)
 	mux.HandleFunc("GET /api/best-sellers", s.bestSellers)
 	mux.HandleFunc("GET /api/categories", s.listCategories)
+	mux.HandleFunc("GET /api/brands", s.listBrands)
 	mux.HandleFunc("GET /api/coupons", s.listCoupons)
 	mux.HandleFunc("GET /api/settings", s.getSettings)
 	mux.HandleFunc("GET /api/categories/{slug}", s.getCategory)
@@ -153,35 +154,76 @@ func (s *Server) listProducts(w http.ResponseWriter, r *http.Request) {
 	q := url.Values{}
 	q.Set("page", strconv.Itoa(intParam(in.Get("page"), 1, 1, 10000)))
 	q.Set("per_page", strconv.Itoa(intParam(in.Get("per_page"), 12, 1, 100)))
-	if ob := in.Get("orderby"); allowedOrderBy[ob] {
-		q.Set("orderby", ob)
-		if in.Get("order") == "asc" {
-			q.Set("order", "asc")
-		} else {
-			q.Set("order", "desc")
-		}
-	} else {
-		// Store order, like the mock: WooCommerce's own default is newest first, which reshuffles on every edit.
-		q.Set("orderby", "menu_order")
+	switch ob := in.Get("orderby"); ob {
+	case "price-desc":
+		q.Set("orderby", "price")
+		q.Set("order", "desc")
+	case "date-asc":
+		q.Set("orderby", "date")
 		q.Set("order", "asc")
+	case "popularity":
+		q.Set("orderby", "popularity")
+		q.Set("order", "desc")
+	case "price":
+		q.Set("orderby", "price")
+		q.Set("order", "asc")
+	case "date":
+		q.Set("orderby", "date")
+		q.Set("order", "desc")
+	default:
+		if allowedOrderBy[ob] {
+			q.Set("orderby", ob)
+			if in.Get("order") == "asc" {
+				q.Set("order", "asc")
+			} else {
+				q.Set("order", "desc")
+			}
+		} else {
+			// Store order, like the mock: WooCommerce's own default is newest first, which reshuffles on every edit.
+			q.Set("orderby", "menu_order")
+			q.Set("order", "asc")
+		}
 	}
 	for param, path := range map[string]string{"category": "/products/categories", "brand": "/products/brands"} {
-		slug := in.Get(param)
-		if slug == "" {
+		raw := in.Get(param)
+		if raw == "" {
 			continue
 		}
-		t, err := s.findBySlug(r.Context(), path, slug)
-		if errors.Is(err, errNotFound) {
-			writePage(w, woo.Result{Body: []byte("[]")}) // unknown category or brand: empty listing
-			return
-		}
+		ids, err := s.resolveSlugs(r.Context(), path, raw)
 		if err != nil {
 			s.upstreamError(w, err)
 			return
 		}
-		q.Set(param, strconv.Itoa(t.ID))
+		if len(ids) == 0 {
+			writePage(w, woo.Result{Body: []byte("[]")}) // unknown category or brand: empty listing
+			return
+		}
+		q.Set(param, strings.Join(ids, ","))
 	}
 	s.page(w, r, "/products", q)
+}
+
+func (s *Server) resolveSlugs(ctx context.Context, path, raw string) ([]string, error) {
+	parts := strings.Split(raw, ",")
+	if len(parts) > 10 {
+		parts = parts[:10]
+	}
+	ids := make([]string, 0, len(parts))
+	for _, slug := range parts {
+		slug = strings.TrimSpace(slug)
+		if slug == "" {
+			continue
+		}
+		t, err := s.findBySlug(ctx, path, slug)
+		if errors.Is(err, errNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, strconv.Itoa(t.ID))
+	}
+	return ids, nil
 }
 
 func (s *Server) bestSellers(w http.ResponseWriter, r *http.Request) {
@@ -250,6 +292,19 @@ func (s *Server) getSettings(w http.ResponseWriter, r *http.Request) {
 func (s *Server) listCategories(w http.ResponseWriter, r *http.Request) {
 	res, err := s.up.Get(r.Context(), "/products/categories", categoryQuery)
 	if err != nil {
+		s.upstreamError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res.Body)
+}
+
+func (s *Server) listBrands(w http.ResponseWriter, r *http.Request) {
+	res, err := s.up.Get(r.Context(), "/products/brands", categoryQuery)
+	if err != nil {
+		if strings.Contains(err.Error(), "status 404") {
+			writeJSON(w, http.StatusOK, []any{})
+			return
+		}
 		s.upstreamError(w, err)
 		return
 	}
