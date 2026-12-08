@@ -35,12 +35,21 @@ export function useCartEditor({
 }) {
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const wanted = useRef(new Map<string, number>());
+  const fires = useRef(new Map<string, () => void>()); // what each pending quantity timer will do, so it can run early
   const bases = useRef(new Map<string, Cart>()); // the cart before the first tap of a burst, to go back to on failure
   const chain = useRef<Promise<unknown>>(Promise.resolve());
   const inFlight = useRef(0);
   const [couponBusy, setCouponBusy] = useState<string | null>(null);
 
   const busy = () => inFlight.current > 0 || timers.current.size > 0;
+
+  /** Send waiting quantity changes now, so a later action reaches the server after them, in the order the user made them. */
+  function flushQuantities() {
+    for (const [key, fire] of [...fires.current]) {
+      clearTimeout(timers.current.get(key));
+      fire();
+    }
+  }
 
   const dropping = useRef(new Set<string>());
 
@@ -91,14 +100,18 @@ export function useCartEditor({
       if (success) notify({ kind: "status", message: success });
       return true;
     }
-    if (result.cart) commit(result.cart);
-    else if (previous) commit(previous);
+    // an older failure must not wipe newer edits that are still on screen; their answers bring the true cart
+    const newerWork = inFlight.current > 1 || timers.current.size > 0;
+    if (!newerWork) {
+      if (result.cart) commit(result.cart);
+      else if (previous) commit(previous);
+    }
     notify({ kind: "alert", message: cartErrorMessage(result.code) });
     return false;
   }
 
   function networkFailure(previous: Cart | null) {
-    if (previous) commit(previous);
+    if (previous && inFlight.current <= 1 && timers.current.size === 0) commit(previous);
     notify({ kind: "alert", message: cartStrings.networkError });
   }
 
@@ -107,8 +120,10 @@ export function useCartEditor({
     if (!cart || !cart.items.some((i) => i.key === key)) return;
     clearTimeout(timers.current.get(key));
     timers.current.delete(key);
+    fires.current.delete(key);
     wanted.current.delete(key);
     bases.current.delete(key);
+    flushQuantities();
     notify(null);
     commit(pruneRedeem(withoutItem(cart, key)));
     void enqueue(async () => {
@@ -130,24 +145,24 @@ export function useCartEditor({
     commit(pruneRedeem(withQuantity(cart, key, quantity)));
     wanted.current.set(key, quantity);
     clearTimeout(timers.current.get(key));
-    timers.current.set(
-      key,
-      setTimeout(() => {
-        timers.current.delete(key);
-        const target = wanted.current.get(key);
-        wanted.current.delete(key);
-        const rollback = bases.current.get(key) ?? null;
-        bases.current.delete(key);
-        if (target === undefined) return;
-        void enqueue(async () => {
-          try {
-            settle(await updateCartItem(key, target), rollback, cartStrings.quantityUpdated);
-          } catch {
-            networkFailure(rollback);
-          }
-        });
-      }, MERGE_MS),
-    );
+    const fire = () => {
+      timers.current.delete(key);
+      fires.current.delete(key);
+      const target = wanted.current.get(key);
+      wanted.current.delete(key);
+      const rollback = bases.current.get(key) ?? null;
+      bases.current.delete(key);
+      if (target === undefined) return;
+      void enqueue(async () => {
+        try {
+          settle(await updateCartItem(key, target), rollback, cartStrings.quantityUpdated);
+        } catch {
+          networkFailure(rollback);
+        }
+      });
+    };
+    fires.current.set(key, fire);
+    timers.current.set(key, setTimeout(fire, MERGE_MS));
   }
 
   /** Resolves true when the coupon was applied. A coupon known from the cached list shows its discount at once. */
@@ -156,6 +171,7 @@ export function useCartEditor({
     if (!cart) return false;
     const existing = cart.coupons.map((c) => c.code);
     if (existing.some((c) => c.toLowerCase() === code.toLowerCase())) return true;
+    flushQuantities();
     notify(null);
     const known = findCoupon(code);
     const terms = known && { discountType: known.discountType, amount: known.amount, minSpend: known.minSpendAmount };
@@ -176,6 +192,7 @@ export function useCartEditor({
   function dropCoupon(code: string): void {
     const cart = getCart();
     if (!cart) return;
+    flushQuantities();
     notify(null);
     commit(pruneRedeem(withoutCoupon(cart, code)));
     void enqueue(async () => {

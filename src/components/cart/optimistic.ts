@@ -59,13 +59,15 @@ export function estimateDiscount(cart: Cart, terms: CouponTerms): number {
 
 function withCoupons(cart: Cart, coupons: Cart["coupons"]): Cart {
   const discount = coupons.reduce((sum, c) => sum + c.discount.amount, 0);
+  // move the total by the change in discount, so anything else in it (shipping, fees) stays
+  const change = discount - cart.totals.discount.amount;
   return {
     ...cart,
     coupons,
     totals: {
       ...cart.totals,
       discount: { ...cart.totals.discount, amount: discount },
-      total: { ...cart.totals.total, amount: Math.max(cart.totals.items.amount - discount, 0) },
+      total: { ...cart.totals.total, amount: Math.max(cart.totals.total.amount - change, 0) },
     },
   };
 }
