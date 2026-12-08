@@ -101,7 +101,7 @@ function CouponStrip({ coupons, cart, pending, onApply, onRemove }: { coupons: D
   const basis = coupons.length === 1 ? "calc(100% - 12px)" : "calc(76.92308% - 9.23077px)";
   return (
     <section aria-label={cartStrings.drawerCoupons}>
-      <ul className="mb-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
+      <ul className="mb-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {coupons.map((c) => {
           const isUsed = used.has(c.code.toLowerCase());
           // a coupon whose minimum spend is not reached stays visible but greyed out
