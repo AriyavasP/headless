@@ -227,6 +227,12 @@ func (s *Server) cartForward(w http.ResponseWriter, r *http.Request, method, pat
 		writeJSON(w, http.StatusOK, res.Body)
 		return
 	}
+	// WooCommerce answers 401 (missing nonce) to a Cart-Token it cannot read: expired, signed by another site or
+	// issued by the mock. Say so, so the storefront drops the stale cookie and starts a new cart.
+	if token != "" && res.Status == http.StatusUnauthorized {
+		writeError(w, http.StatusBadRequest, "invalid cart token")
+		return
+	}
 	if res.Status >= 400 && res.Status < 500 {
 		var e struct {
 			Code string `json:"code"`

@@ -305,3 +305,14 @@ func TestCartLinesKeepInsertionOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestCartUnreadableTokenIsReportedAsInvalidToken(t *testing.T) {
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	c := cartFailingCarter{res: woo.CartResponse{Status: http.StatusUnauthorized, Body: []byte(`{"code":"woocommerce_rest_missing_nonce"}`)}}
+	srv := httptest.NewServer(New(nil, "", log).WithCart(c).Routes())
+	defer srv.Close()
+	code, body, _ := cartDo(t, srv, http.MethodPost, "/api/cart/add-item", "stale.token", "", []byte(`{"id":101,"quantity":1}`))
+	if code != http.StatusBadRequest || !strings.Contains(string(body), "invalid cart token") {
+		t.Fatalf("status %d: %s", code, body)
+	}
+}
