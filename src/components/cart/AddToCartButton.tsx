@@ -53,7 +53,7 @@ export function AddToCartButton({ productId, className, children, "aria-label": 
         aria-label={ariaLabel}
         className={className}
       >
-        {feedback ? (feedback.ok ? cartStrings.addedShort : cartStrings.addFailed) : children}
+        {isPending ? cartStrings.addingShort : feedback ? (feedback.ok ? cartStrings.addedShort : cartStrings.addFailed) : children}
       </button>
       <span role="status" className="sr-only">
         {feedback?.message}
