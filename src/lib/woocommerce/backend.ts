@@ -24,8 +24,9 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
     try {
       res = await fetch(url, {
         headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : undefined,
-        // the mock slow category must stay slow on every request, so loading states can be tested
-        ...(isMockSlow(path, params) ? { cache: "no-store" as const } : { next: { revalidate: 60 } }),
+        // no Next cache for the mock slow category (loading states must stay testable) and for coupons: Next serves a stale
+        // copy once on revalidation, so a new coupon needed two refreshes; the backend already caches for 60 s
+        ...(isMockSlow(path, params) || path === "/api/coupons" ? { cache: "no-store" as const } : { next: { revalidate: 60 } }),
       });
     } catch (e) {
       throw new WooError(`backend unreachable: ${e instanceof Error ? e.message : String(e)}`);
