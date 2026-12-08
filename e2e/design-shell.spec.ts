@@ -95,7 +95,9 @@ for (const [width, height] of [
     await expect(header).toHaveAttribute("data-stuck", "true");
     await page.waitForTimeout(500); // the 0.35 s slide-in
     const stuck = await barStyle(page);
-    expect(stuck).toMatchObject({ bg: "rgb(255, 255, 255)", border: "0px", shadow: "rgba(0, 0, 0, 0.08) 5px 0px 30px 0px", position: "fixed", top: 0, height });
+    // Tailwind's shadow utility prepends empty ring layers to computed box-shadow, so match the visible layer
+    expect(stuck.shadow.endsWith("rgba(0, 0, 0, 0.08) 5px 0px 30px 0px")).toBe(true);
+    expect(stuck).toMatchObject({ bg: "rgb(255, 255, 255)", border: "0px", position: "fixed", top: 0, height });
     // the in-flow wrapper keeps its height, so the page below does not jump
     expect(await header.evaluate((el) => el.getBoundingClientRect().height)).toBe(height);
 
