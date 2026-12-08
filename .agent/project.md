@@ -19,9 +19,9 @@ name, logo, product data, images and copy. Structural reference of the current s
 ## Stack
 - Language / runtime: TypeScript (strict) on Node.js 24 LTS
 - Frontend: Next.js (App Router, server rendering) + React; Tailwind CSS; Swiper for carousels (already used by the current site)
-- Backend: none of our own. Next.js server code (route handlers / server actions) is the BFF that calls **WooCommerce**:
+- Backend: Go service in `backend/` (Go 1.24, `go-redis/v9`, `pgx/v5`) sits between Next.js and **WooCommerce**; Next.js server code (route handlers / server actions) is the BFF that calls the backend and, as needed, **WooCommerce**:
   Store API (`/wp-json/wc/store/v1`: cart, coupons, checkout) and REST API v3 (`/wp-json/wc/v3`, server-side only, keys never reach the browser)
-- Database: none in this repo — WooCommerce (MySQL) is the system of record
+- Database: WooCommerce (MySQL) is the system of record for products/orders; our Postgres stores login identities and sessions; Redis is a cache
 - ORM / query layer: none — a typed WooCommerce client module
 - Payments: **Omise mock** behind a payment-provider interface for now; real Omise later, most likely through the WooCommerce Omise plugin
 - Test runner: Vitest (unit), Playwright (e2e + page screenshots)
@@ -32,6 +32,8 @@ name, logo, product data, images and copy. Structural reference of the current s
 > Every command here must have been run and passed — not copied from the README
 ```bash
 # dev:                 npm run dev
+# backend:             npm run backend
+# go test:             cd backend && go test ./...
 # build:               npm run build
 # test (whole suite):  npm test                       (Vitest, src/**/*.test.ts and *.test.tsx)
 # test (single file):  npx vitest run <path>
@@ -40,7 +42,7 @@ name, logo, product data, images and copy. Structural reference of the current s
 # lint:                none — npm run typecheck stands in (owner decision)
 # typecheck:           npm run typecheck  (tsc --noEmit)
 # checkpoint per task: npm run typecheck && npm run build
-# migrate:             none — no database in this repo
+# migrate:             automatic when backend starts if DATABASE_URL is set (files: backend/internal/db/migrations/*.sql)
 ```
 
 ## Project conventions
@@ -82,7 +84,7 @@ name, logo, product data, images and copy. Structural reference of the current s
 - Code: none yet — see "Reference files" above
 
 ## Git
-- Local repository first; remote origin not set yet (owner will add it later)
+- Local repository first; remote origin = https://github.com/AriyavasP/headless.git
 - Branch convention: `feat/<slug>`, `fix/<slug>` from `main`
 - Commit convention: Conventional Commits (`feat: …`, `fix: …`)
 - One branch per task? No — one branch per feature

@@ -1,6 +1,6 @@
 # Backend (Go)
 
-บริการตัวกลางระหว่าง Next.js กับ WooCommerce Store API ใช้ standard library อย่างเดียว ไม่มี dependency ภายนอก
+บริการตัวกลางระหว่าง Next.js กับ WooCommerce Store API ใช้ Go 1.24 พร้อม dependency ภายนอก (go-redis/v9, pgx/v5; miniredis เฉพาะเทสต์)
 
 ```
 Browser -> Next.js (server) -> backend (Go) -> WordPress /wp-json/wc/store/v1
@@ -15,7 +15,7 @@ WOOCOMMERCE_BASE_URL=http://localhost:8081 go run ./cmd/server   # WordPress ใ
 WOOCOMMERCE_BASE_URL=https://www.1577shop.co.th go run ./cmd/server  # production (อ่านอย่างเดียว)
 ```
 
-ถ้าไม่ตั้ง `WOOCOMMERCE_BASE_URL` backend จะตอบด้วย mock data ที่ฝังอยู่ใน `mock/*.json` โดยจำลอง Store API ในโปรเซสเดียวกัน ชั้น handler, cache และ envelope ทำงานเหมือนของจริงทุกอย่าง
+ถ้าไม่ตั้ง `WOOCOMMERCE_BASE_URL` backend จะตอบด้วย mock data ที่ฝังอยู่ใน `backend/internal/mock/data/*.json` โดยจำลอง Store API ในโปรเซสเดียวกัน ชั้น handler, cache และ envelope ทำงานเหมือนของจริงทุกอย่าง
 
 Next.js เรียก `http://localhost:8080` เป็นค่าเริ่มต้น เปลี่ยนได้ด้วย `BACKEND_URL` ใน `.env.local`
 
