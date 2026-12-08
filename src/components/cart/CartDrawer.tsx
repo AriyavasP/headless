@@ -53,17 +53,18 @@ function TrashIcon() {
   );
 }
 
-/** The sad basket on the live empty cart: two handles crossing over a tilted basket with a small face. */
+/** The sad basket on the live empty cart, redrawn from a side by side screenshot: neutral grey, heavier stroke,
+ *  two long handles crossing a tilted basket with a break in its left side and a small sad face. */
 function EmptyBasketIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 80 80" width="110" height="110" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-dim">
-      <path d="M25 33 L35 18" />
-      <path d="M40 22 L56 31" />
-      <path d="M12 38 Q11 33 16 33 H58 Q62 33 61 38 L58 64 Q57 68 53 68 H22 Q18 68 17.5 64 L15 52" />
-      <path d="M12 38 L13 45" />
-      <circle cx="31" cy="46" r="0.8" fill="currentColor" />
-      <circle cx="46" cy="46" r="0.8" fill="currentColor" />
-      <path d="M36 52 Q38.5 50 41 52" />
+    <svg aria-hidden="true" viewBox="-3 -3 106 116" width="73" height="80" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" className="text-icon-grey">
+      <path d="M17 41 L45 1" />
+      <path d="M48 21 L83 41" />
+      <path d="M1 53 L1 46 Q1 35 12 35 H87 Q98 35 97 46 L88 97 Q87 106 78 106 H23 Q15 106 14 98" />
+      <path d="M8 79 L14 98" />
+      <circle cx="35" cy="65" r="1.6" fill="currentColor" />
+      <circle cx="63" cy="65" r="1.6" fill="currentColor" />
+      <path d="M45 75 Q49 70 53 75" strokeWidth="3" />
     </svg>
   );
 }
@@ -342,7 +343,7 @@ export function CartDrawer() {
           {status === "ready" && items.length === 0 && (
             <div className="flex flex-1 flex-col items-center justify-center px-6 pb-24 text-center">
               <EmptyBasketIcon />
-              <p className="mt-8 font-head text-[18px] leading-[1.4] font-semibold text-navy">{cartStrings.drawerEmptyTitle}</p>
+              <p className="mt-5 font-head text-[18px] leading-[1.4] font-semibold text-navy">{cartStrings.drawerEmptyTitle}</p>
               <p className="mt-5 text-[15px] leading-[1.5] text-navy">{cartStrings.drawerEmptyText}</p>
               <Link href="/products/" onClick={closeDrawer} className="mt-6 inline-flex h-[50px] w-[245px] max-w-full items-center justify-center rounded-pill bg-navy text-[16px] font-semibold text-white">
                 {cartStrings.drawerEmptyCta}
