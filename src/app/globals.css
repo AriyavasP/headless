@@ -39,8 +39,8 @@
   --radius-pill: 9999px;
   --font-sans: var(--font-body-loaded), ui-sans-serif, system-ui, sans-serif;
   --font-head: var(--font-head-loaded), ui-sans-serif, system-ui, sans-serif;
-  /* the live mini-cart: digits and Latin in Arial (its body stack is Instrument Sans, Arial, which is not loaded), Thai in Noto Sans Thai */
-  --font-cart: Arial, Helvetica, var(--font-head-loaded), ui-sans-serif, system-ui, sans-serif;
+  /* the live mini-cart is set in Noto Sans Thai, digits included (compared side by side with the live drawer) */
+  --font-cart: var(--font-head-loaded), ui-sans-serif, system-ui, sans-serif;
   --font-footer: var(--font-footer-loaded), ui-sans-serif, system-ui, sans-serif;
   --font-anuphan: var(--font-anuphan-loaded), ui-sans-serif, system-ui, sans-serif;
   --text-xs: 13px;
