@@ -137,7 +137,7 @@ export const cartStrings = {
   drawerPay: "ชำระเงิน",
   drawerRetry: "ลองอีกครั้ง",
   dismissNotice: "ปิดข้อความ",
-  drawerEmptyTitle: "คุณยังไม่มีสินค้าในตะกร้า!",
+  drawerEmptyTitle: "คุณยังไม่มีสินค้าในตะกร้า!.",
   drawerEmptyText: "คุณสามารถเลือกซื้อสินค้าทั้งหมดได้ที่นี่",
   drawerEmptyCta: "ดูสินค้าทั้งหมด",
   applyingCoupon: "กำลังใช้โค้ด...",

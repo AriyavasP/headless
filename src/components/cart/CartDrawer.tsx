@@ -53,18 +53,14 @@ function TrashIcon() {
   );
 }
 
-/** The sad basket on the live empty cart, redrawn from a side by side screenshot: neutral grey, heavier stroke,
- *  two long handles crossing a tilted basket with a break in its left side and a small sad face. */
+/** The sad basket on the live empty cart: the shop's own 70x78 SVG paths, filled with the icon grey token. */
 function EmptyBasketIcon() {
   return (
-    <svg aria-hidden="true" viewBox="-3 -3 106 116" width="73" height="80" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" className="text-icon-grey">
-      <path d="M17 41 L45 1" />
-      <path d="M48 21 L83 41" />
-      <path d="M1 53 L1 46 Q1 35 12 35 H87 Q98 35 97 46 L88 97 Q87 106 78 106 H23 Q15 106 14 98" />
-      <path d="M8 79 L14 98" />
-      <circle cx="35" cy="65" r="1.6" fill="currentColor" />
-      <circle cx="63" cy="65" r="1.6" fill="currentColor" />
-      <path d="M45 75 Q49 70 53 75" strokeWidth="3" />
+    <svg aria-hidden="true" viewBox="0 0 70 78" width="70" height="78" fill="currentColor" className="text-icon-grey">
+      <path fillRule="evenodd" clipRule="evenodd" d="m2.357 32.177.732 3.764a1.13 1.13 0 1 1-2.216.433L.14 32.609c-.891-4.581 2.577-8.87 7.23-8.87H62.63c4.597 0 8.053 4.194 7.254 8.738l-6.933 39.386C62.329 75.406 59.278 78 55.698 78H15.73c-3.438 0-6.41-2.398-7.179-5.767l-1.08-4.735a1.129 1.129 0 1 1 2.201-.504l1.08 4.735c.538 2.355 2.607 4.01 4.978 4.01h39.968c2.468 0 4.594-1.79 5.03-4.268l6.933-39.386C68.22 28.899 65.798 26 62.63 26H7.37c-3.206 0-5.638 2.965-5.013 6.177Z" />
+      <path fillRule="evenodd" clipRule="evenodd" d="M32.633 2.802a1.805 1.805 0 0 0-.489-2.496 1.786 1.786 0 0 0-2.485.49L11.027 28.684a1.805 1.805 0 0 0 .489 2.497A1.786 1.786 0 0 0 14 30.689L32.633 2.802ZM56.038 30.501a1.786 1.786 0 0 0 2.447-.657c.495-.86.203-1.96-.654-2.458L35.096 14.172a1.786 1.786 0 0 0-2.447.656c-.495.86-.203 1.96.654 2.459L56.038 30.5Z" />
+      <path fillRule="evenodd" clipRule="evenodd" d="M35.012 53.02c-.298.07-.663.362-.897.674-.514.683-1.412.76-2.008.17-.595-.588-.662-1.62-.148-2.303.477-.635 1.358-1.48 2.488-1.742a2.917 2.917 0 0 1 1.943.207c.67.319 1.247.882 1.727 1.643.46.731.319 1.752-.318 2.281-.637.53-1.527.366-1.988-.365-.237-.375-.42-.498-.51-.54a.412.412 0 0 0-.29-.025Z" />
+      <path fillRule="evenodd" clipRule="evenodd" d="M25.402 47.478a1.695 1.695 0 1 0-.002-3.389 1.695 1.695 0 0 0 .003 3.39ZM44.596 47.478c.936 0 1.693-.759 1.693-1.695a1.694 1.694 0 1 0-3.387 0c0 .936.758 1.695 1.694 1.695Z" />
     </svg>
   );
 }
@@ -343,9 +339,9 @@ export function CartDrawer() {
           {status === "ready" && items.length === 0 && (
             <div className="flex flex-1 flex-col items-center justify-center px-6 pb-24 text-center">
               <EmptyBasketIcon />
-              <p className="mt-5 font-head text-[18px] leading-[1.4] font-semibold text-navy">{cartStrings.drawerEmptyTitle}</p>
+              <p className="mt-[15px] font-head text-[18px] leading-[1.4] font-semibold text-navy">{cartStrings.drawerEmptyTitle}</p>
               <p className="mt-5 text-[15px] leading-[1.5] text-navy">{cartStrings.drawerEmptyText}</p>
-              <Link href="/products/" onClick={closeDrawer} className="mt-6 inline-flex h-[50px] w-[245px] max-w-full items-center justify-center rounded-pill bg-navy text-[16px] font-semibold text-white">
+              <Link href="/products/" onClick={closeDrawer} className="mt-5 inline-flex h-[50px] w-[245px] max-w-full items-center justify-center rounded-pill bg-navy text-[16px] font-semibold text-white">
                 {cartStrings.drawerEmptyCta}
               </Link>
             </div>
