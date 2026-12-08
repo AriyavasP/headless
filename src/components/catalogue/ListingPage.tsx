@@ -24,6 +24,7 @@ export async function ListingPage({ defaultCategories, searchParams, trail }: Pr
     client.listProducts({
       categorySlugs: state.categories.length ? state.categories : undefined,
       brandSlugs: state.brands.length ? state.brands : undefined,
+      search: state.q || undefined,
       orderby: state.orderby,
       page: 1,
       perPage: LISTING_PAGE_SIZE,
@@ -32,7 +33,7 @@ export async function ListingPage({ defaultCategories, searchParams, trail }: Pr
     client.listBrands().catch(() => []),
   ]);
 
-  if (total === 0 && !hasActiveFilters(state)) {
+  if (total === 0 && !hasActiveFilters(state) && !state.q) {
     return (
       <EmptyState
         title={strings.emptyHeading}
@@ -62,7 +63,17 @@ export async function ListingPage({ defaultCategories, searchParams, trail }: Pr
   return (
     <div>
       <div className="pt-[60px] pb-2.5 lg:pt-20">
-        <ListingBreadcrumb trail={trail} />
+        <ListingBreadcrumb
+          trail={
+            state.q
+              ? [
+                  { label: "หน้าหลัก", href: "/" },
+                  { label: "สินค้า", href: "/products/" },
+                  { label: "ผลลัพธ์การค้นหาคำว่า “" + state.q + "”" },
+                ]
+              : trail
+          }
+        />
       </div>
       <div className="container-header pt-[54px] pb-[90px]">
         <div className="flex">
@@ -72,8 +83,11 @@ export async function ListingPage({ defaultCategories, searchParams, trail }: Pr
             <ActiveFilters state={state} names={names} />
             {products.length === 0 ? (
               <div className="py-[60px] text-center text-muted">
-                <p>ไม่พบสินค้าที่ตรงกับตัวกรอง</p>
-                <a className="mt-3 inline-block text-navy underline" href={listingPath({ ...state, categories: [], brands: [] })}>
+                <p>{state.q ? "ไม่พบสินค้าที่ตรงกับคำค้นหา" : "ไม่พบสินค้าที่ตรงกับตัวกรอง"}</p>
+                <a
+                  className="mt-3 inline-block text-navy underline"
+                  href={state.q ? "/products/" : listingPath({ ...state, categories: [], brands: [] })}
+                >
                   ล้างตัวกรอง
                 </a>
               </div>

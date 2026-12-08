@@ -154,6 +154,38 @@ func (s *Server) listProducts(w http.ResponseWriter, r *http.Request) {
 	q := url.Values{}
 	q.Set("page", strconv.Itoa(intParam(in.Get("page"), 1, 1, 10000)))
 	q.Set("per_page", strconv.Itoa(intParam(in.Get("per_page"), 12, 1, 100)))
+	if search := strings.TrimSpace(in.Get("search")); search != "" {
+		if rs := []rune(search); len(rs) > 100 {
+			search = string(rs[:100])
+		}
+		q.Set("search", search)
+	}
+	if include := in.Get("include"); include != "" {
+		parts := strings.Split(include, ",")
+		if len(parts) > 50 {
+			parts = parts[:50]
+		}
+		ids := make([]string, 0, len(parts))
+		for _, id := range parts {
+			id = strings.TrimSpace(id)
+			if id == "" {
+				continue
+			}
+			valid := true
+			for _, ch := range id {
+				if ch < '0' || ch > '9' {
+					valid = false
+					break
+				}
+			}
+			if valid {
+				ids = append(ids, id)
+			}
+		}
+		if len(ids) > 0 {
+			q.Set("include", strings.Join(ids, ","))
+		}
+	}
 	switch ob := in.Get("orderby"); ob {
 	case "price-desc":
 		q.Set("orderby", "price")

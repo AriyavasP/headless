@@ -1,18 +1,6 @@
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
-import { HeartIcon } from "@/components/icons";
-import { addToCartLabel, addToWishlistLabel, strings } from "@/config/strings";
-
-const heart = (name: string, className: string) => (
-  <button
-    type="button"
-    aria-disabled="true"
-    aria-label={addToWishlistLabel(name)}
-    title={strings.purchaseUnavailable}
-    className={`flex cursor-default items-center justify-center rounded-pill bg-white text-ink ${className}`}
-  >
-    <HeartIcon className="size-4" />
-  </button>
-);
+import { CardWishlistButton } from "@/components/catalogue/CardWishlistButton";
+import { addToCartLabel, strings } from "@/config/strings";
 
 /**
  * As live. From 1024 px the heart (top right) and a white "หยิบใส่ตะกร้า" pill (bottom) fade in over the photo while the
@@ -25,7 +13,7 @@ export function CardActions({ id, name }: { id: number; name: string }) {
     <>
       <div className="pointer-events-none absolute inset-x-0 top-0 hidden aspect-square lg:block">
         <div className="pointer-events-auto absolute top-[15px] right-[15px] translate-y-1 opacity-0 transition duration-250 group-focus-within/card:translate-y-0 group-focus-within/card:opacity-100 group-hover/card:translate-y-0 group-hover/card:opacity-100">
-          {heart(name, "size-[45px] border border-border")}
+          <CardWishlistButton productId={id} name={name} className="size-[45px] border border-border" />
         </div>
         <AddToCartButton
           productId={id}
@@ -44,7 +32,7 @@ export function CardActions({ id, name }: { id: number; name: string }) {
         >
           {strings.addToCart}
         </AddToCartButton>
-        {heart(name, "size-11 border border-border")}
+        <CardWishlistButton productId={id} name={name} className="size-11 border border-border" />
       </div>
     </>
   );

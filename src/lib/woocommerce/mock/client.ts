@@ -23,7 +23,7 @@ export function createMockClient(): WooClient {
   const categories = MOCK_CATEGORIES.map(mapCategory);
 
   return {
-    async listProducts({ categorySlug, brandSlug, categorySlugs, brandSlugs, orderby, page, perPage }) {
+    async listProducts({ categorySlug, brandSlug, categorySlugs, brandSlugs, search, ids, orderby, page, perPage }) {
       if (categorySlug === "mock-error") throw new WooError("mock upstream failure");
       if (categorySlug === "mock-malformed") mapProduct(MALFORMED_PRODUCT);
       if (categorySlug === "coming-soon") return { products: [], total: 0, totalPages: 0 };
@@ -46,10 +46,13 @@ export function createMockClient(): WooClient {
         categorySlugList.length === 0
           ? byBrand
           : byBrand.filter((p) => p.categories.some((c) => categorySlugList.includes(c.slug)));
-      let ordered = matching;
-      if (orderby === "price") ordered = [...matching].sort((a, b) => a.price.amount - b.price.amount);
-      else if (orderby === "price-desc") ordered = [...matching].sort((a, b) => b.price.amount - a.price.amount);
-      else if (orderby === "date-asc") ordered = [...matching].reverse();
+      const needle = search?.toLowerCase();
+      const filtered = needle ? matching.filter((p) => p.name.toLowerCase().includes(needle)) : matching;
+      const idFiltered = ids && ids.length > 0 ? filtered.filter((p) => ids.includes(p.id)) : filtered;
+      let ordered = idFiltered;
+      if (orderby === "price") ordered = [...idFiltered].sort((a, b) => a.price.amount - b.price.amount);
+      else if (orderby === "price-desc") ordered = [...idFiltered].sort((a, b) => b.price.amount - a.price.amount);
+      else if (orderby === "date-asc") ordered = [...idFiltered].reverse();
       const start = (page - 1) * perPage;
       return {
         products: ordered.slice(start, start + perPage),

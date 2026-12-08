@@ -6,6 +6,8 @@ export interface WooClient {
     brandSlug?: string;
     categorySlugs?: string[];
     brandSlugs?: string[];
+    search?: string;
+    ids?: number[];
     orderby?: "popularity" | "date" | "price" | "price-desc" | "date-asc";
     page: number;
     perPage: number;

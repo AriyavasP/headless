@@ -3,29 +3,7 @@
 import { useEffect, useState } from "react";
 import { HeartIcon } from "@/components/icons";
 import { addToWishlistLabel } from "@/config/strings";
-
-const WISHLIST_KEY = "rea.wishlist";
-const WISHLIST_EVENT = "rea:wishlist";
-
-function readWishlist(): number[] {
-  try {
-    const raw = window.localStorage.getItem(WISHLIST_KEY);
-    if (raw === null) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((id: unknown): id is number => typeof id === "number");
-  } catch {
-    return [];
-  }
-}
-
-function writeWishlist(ids: number[]) {
-  try {
-    window.localStorage.setItem(WISHLIST_KEY, JSON.stringify(ids));
-  } catch {
-    // ignore storage errors
-  }
-}
+import { readWishlist, subscribeWishlist, toggleWishlist } from "@/lib/wishlist";
 
 export function ProductWishlistFab({ productId, name }: { productId: number; name: string }) {
   const [saved, setSaved] = useState(false);
@@ -36,19 +14,11 @@ export function ProductWishlistFab({ productId, name }: { productId: number; nam
     }
 
     sync();
-    window.addEventListener(WISHLIST_EVENT, sync);
-    return () => window.removeEventListener(WISHLIST_EVENT, sync);
+    return subscribeWishlist(sync);
   }, [productId]);
 
   function toggle() {
-    const current = readWishlist();
-    const next = current.includes(productId)
-      ? current.filter((id) => id !== productId)
-      : [...current, productId];
-
-    writeWishlist(next);
-    setSaved(next.includes(productId));
-    window.dispatchEvent(new Event(WISHLIST_EVENT));
+    setSaved(toggleWishlist(productId));
   }
 
   return (

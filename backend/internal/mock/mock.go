@@ -40,6 +40,7 @@ type mockCategoryRef struct {
 type mockProduct struct {
 	ID         int               `json:"id"`
 	Slug       string            `json:"slug"`
+	Name       string            `json:"name"`
 	Categories []mockCategoryRef `json:"categories"`
 	Prices     struct {
 		Price string `json:"price"`
@@ -242,6 +243,18 @@ func (s *mockShop) listProducts(w http.ResponseWriter, q map[string][]string) {
 				return !matchesAnyCategory(p, ids)
 			})
 		}
+	}
+	if inc := get("include"); inc != "" {
+		ids := parseIDs(inc)
+		matching = slices.DeleteFunc(slices.Clone(matching), func(p mockProduct) bool {
+			return !slices.Contains(ids, p.ID)
+		})
+	}
+	if search := get("search"); search != "" {
+		needle := strings.ToLower(search)
+		matching = slices.DeleteFunc(slices.Clone(matching), func(p mockProduct) bool {
+			return !strings.Contains(strings.ToLower(p.Name), needle)
+		})
 	}
 	orderby, order := get("orderby"), get("order")
 	switch orderby {

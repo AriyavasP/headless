@@ -16,6 +16,7 @@ export type ListingView = 'grid' | 'list';
 export type ListingState = {
   categories: string[];
   brands: string[];
+  q: string;
   orderby: SortKey;
   view: ListingView;
 };
@@ -24,6 +25,7 @@ export type RawParams = Record<string, string | string[] | undefined>;
 
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]*$/i;
 const MAX_SLUGS = 10;
+const MAX_Q_LENGTH = 100;
 
 function firstValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -57,6 +59,16 @@ function cleanSlugs(value: string | string[] | undefined): string[] {
   return slugs;
 }
 
+function cleanQ(value: string | string[] | undefined): string {
+  const raw = firstValue(value)?.trim();
+
+  if (!raw) {
+    return '';
+  }
+
+  return raw.slice(0, MAX_Q_LENGTH);
+}
+
 export function parseListingState(params: RawParams, defaultCategories: string[] = []): ListingState {
   const categories = cleanSlugs(params.categories);
   const brands = cleanSlugs(params.brands);
@@ -67,6 +79,7 @@ export function parseListingState(params: RawParams, defaultCategories: string[]
   return {
     categories: categories.length > 0 ? categories : defaultCategories,
     brands,
+    q: cleanQ(params.q),
     orderby,
     view,
   };
@@ -84,6 +97,10 @@ export function listingPath(state: ListingState, extra?: { page?: number }): str
 
   if (state.brands.length > 0) {
     query.push(`brands=${state.brands.join(',')}`);
+  }
+
+  if (state.q) {
+    query.push(`q=${encodeURIComponent(state.q)}`);
   }
 
   if (state.orderby !== DEFAULT_SORT) {

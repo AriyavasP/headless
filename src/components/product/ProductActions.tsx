@@ -13,9 +13,7 @@ import {
 import { cartErrorMessage } from "@/components/cart/messages";
 import { HeartIcon } from "@/components/icons";
 import { addToWishlistLabel, cartStrings, strings } from "@/config/strings";
-
-const WISHLIST_KEY = "rea.wishlist";
-const WISHLIST_EVENT = "rea:wishlist";
+import { readWishlist, toggleWishlist } from "@/lib/wishlist";
 
 type Feedback = { kind: "status" | "alert"; message: string };
 
@@ -36,46 +34,11 @@ export function ProductActions({
   const inFlight = useRef(false);
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(WISHLIST_KEY);
-      const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-      if (Array.isArray(parsed) && parsed.includes(productId)) {
-        setWishlisted(true);
-      } else {
-        setWishlisted(false);
-      }
-    } catch {
-      setWishlisted(false);
-    }
+    setWishlisted(readWishlist().includes(productId));
   }, [productId]);
 
-  function readWishlist(): number[] {
-    try {
-      const raw = window.localStorage.getItem(WISHLIST_KEY);
-      const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-      if (Array.isArray(parsed)) {
-        return parsed.filter((id): id is number => typeof id === "number");
-      }
-    } catch {
-      return [];
-    }
-    return [];
-  }
-
   function handleWishlist() {
-    const ids = readWishlist();
-    const next = ids.includes(productId)
-      ? ids.filter((id) => id !== productId)
-      : [...ids, productId];
-
-    try {
-      window.localStorage.setItem(WISHLIST_KEY, JSON.stringify(next));
-    } catch {
-      return;
-    }
-
-    setWishlisted(next.includes(productId));
-    window.dispatchEvent(new Event(WISHLIST_EVENT));
+    setWishlisted(toggleWishlist(productId));
   }
 
   function handleAdd() {

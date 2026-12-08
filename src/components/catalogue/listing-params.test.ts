@@ -12,6 +12,7 @@ import {
 const baseState: ListingState = {
   categories: [],
   brands: [],
+  q: '',
   orderby: DEFAULT_SORT,
   view: 'grid',
 };
@@ -34,6 +35,7 @@ describe('parseListingState', () => {
     expect(parseListingState({})).toEqual({
       categories: [],
       brands: [],
+      q: '',
       orderby: DEFAULT_SORT,
       view: 'grid',
     });
@@ -41,6 +43,7 @@ describe('parseListingState', () => {
     expect(parseListingState({}, ['default-a'])).toEqual({
       categories: ['default-a'],
       brands: [],
+      q: '',
       orderby: DEFAULT_SORT,
       view: 'grid',
     });
@@ -54,6 +57,11 @@ describe('parseListingState', () => {
 
     expect(state.categories).toEqual(['cat-a', 'good-1']);
     expect(state.brands).toEqual(['brand-a', '123-brand']);
+  });
+
+  it('trims q and limits it to 100 characters', () => {
+    expect(parseListingState({ q: '  red shoes  ' }).q).toBe('red shoes');
+    expect(parseListingState({ q: 'x'.repeat(101) }).q).toBe('x'.repeat(100));
   });
 
   it('limits each slug list to ten items', () => {
@@ -91,6 +99,7 @@ describe('listingPath', () => {
         {
           categories: ['category-a', 'category-b'],
           brands: ['brand-a', 'brand-b'],
+          q: '',
           orderby: 'price-desc',
           view: 'list',
         },
@@ -98,6 +107,13 @@ describe('listingPath', () => {
       ),
     ).toBe(
       '/products/?categories=category-a,category-b&brands=brand-a,brand-b&orderby=price-desc&view=list&page=3',
+    );
+  });
+
+  it('includes q in the query', () => {
+    expect(listingPath({ ...baseState, q: 'red shoes' })).toBe('/products/?q=red%20shoes');
+    expect(listingPath({ ...baseState, categories: ['category-a'], q: 'red' })).toBe(
+      '/product-category/category-a/?q=red',
     );
   });
 
@@ -112,5 +128,6 @@ describe('hasActiveFilters', () => {
     expect(hasActiveFilters(baseState)).toBe(false);
     expect(hasActiveFilters({ ...baseState, categories: ['category-a'] })).toBe(true);
     expect(hasActiveFilters({ ...baseState, brands: ['brand-a'] })).toBe(true);
+    expect(hasActiveFilters({ ...baseState, q: 'red' })).toBe(false);
   });
 });

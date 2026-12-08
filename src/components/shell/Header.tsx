@@ -1,16 +1,13 @@
 import { Suspense } from "react";
-import { CartIcon, HeartIcon, SearchIcon } from "@/components/icons";
 import { menuItems } from "@/config/menu";
-import { strings } from "@/config/strings";
 import { AccountLink, AccountLinkFallback } from "./AccountLink";
 import { CartLink, CartLinkFallback } from "./CartLink";
-import { IconButton } from "./IconButton";
 import { Logo } from "./Logo";
 import { MobileMenu } from "./MobileMenu";
 import { NavLink } from "./NavLink";
+import { SearchButton } from "./SearchButton";
 import { StickyHeader } from "./StickyHeader";
-
-const iconClass = "h-6 w-6";
+import { WishlistLink } from "./WishlistLink";
 
 export function Header() {
   return (
@@ -28,11 +25,11 @@ export function Header() {
           ))}
         </nav>
         <div className="flex items-center justify-self-end">
-          <IconButton hideBelowLg label={strings.iconSearch} icon={<SearchIcon className={iconClass} />} />
+          <SearchButton />
           <Suspense fallback={<AccountLinkFallback />}>
             <AccountLink />
           </Suspense>
-          <IconButton hideBelowLg label={strings.iconWishlist} icon={<HeartIcon className={iconClass} />} badge="0" />
+          <WishlistLink />
           <Suspense fallback={<CartLinkFallback />}>
             <CartLink />
           </Suspense>
