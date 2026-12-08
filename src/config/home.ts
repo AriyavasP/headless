@@ -69,7 +69,8 @@ export const usps: Usp[] = [
 export const COUPON_COLLECT_URL = "https://www.1577shop.co.th/my-account?state=get_coupon";
 
 // The live theme shows the redeem products once the cart total (after coupons) reaches this many baht
-// (1577shop theme: glozin_child_marketing_bar_min_amount, default 2000). Keep it equal to the shop's value.
+// (1577shop theme: glozin_child_marketing_bar_min_amount, default 2000). This is only the fallback: the shop owner sets
+// the real value in WooCommerce > Settings > General (rea-auth plugin), read through /api/settings.
 export const REDEEM_MIN_BAHT = 2000;
 export const REDEEM_CATEGORY_SLUG = "redeem";
 

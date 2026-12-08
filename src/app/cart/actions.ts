@@ -5,7 +5,7 @@ import { cartRequest, type CartOperation } from "../../lib/woocommerce/cart-back
 import { clearCartToken, getCart, readCartToken, writeCartCount, writeCartToken } from "../../lib/woocommerce/cart-session";
 import { getWooClient } from "../../lib/woocommerce";
 import { stillValid, toCouponCard } from "../../lib/woocommerce/coupons";
-import { REDEEM_CATEGORY_SLUG } from "../../config/home";
+import { REDEEM_CATEGORY_SLUG, REDEEM_MIN_BAHT } from "../../config/home";
 import { formatMoney } from "../../lib/money";
 import type { RedeemProduct } from "../../components/cart/RedeemProducts";
 import type { Cart } from "../../lib/woocommerce/cart-types";
@@ -184,5 +184,15 @@ export async function loadRedeemProducts(): Promise<RedeemProduct[]> {
     }));
   } catch {
     return [];
+  }
+}
+
+/** The baht the cart must reach (without redeem products) to buy redeem products: the shop's setting, else the default. */
+export async function loadRedeemMinBaht(): Promise<number> {
+  try {
+    const { redeemMinAmount } = await getWooClient().getSettings();
+    return redeemMinAmount ?? REDEEM_MIN_BAHT;
+  } catch {
+    return REDEEM_MIN_BAHT;
   }
 }

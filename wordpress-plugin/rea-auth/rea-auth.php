@@ -21,6 +21,8 @@ final class REA_Auth {
 	const REST_NAMESPACE      = 'rea/v1';
 	const MAX_PASSWORD_LENGTH = 256;
 	const SECRET_HEADER       = 'x-rea-secret';
+	const REDEEM_OPTION       = 'rea_redeem_min_amount';
+	const REDEEM_DEFAULT      = 2000;
 
 	/**
 	 * Register hooks.
@@ -29,6 +31,66 @@ final class REA_Auth {
 	 */
 	public static function init() {
 		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
+		// WooCommerce > Settings > General gets the threshold field; WooCommerce saves it by its id.
+		add_filter( 'woocommerce_general_settings', array( __CLASS__, 'add_settings_fields' ) );
+		// The 1577shop theme reads this filter, so the old storefront and the new one use one number.
+		add_filter( 'glozin_child_marketing_bar_min_amount', array( __CLASS__, 'redeem_min_amount' ) );
+	}
+
+	/**
+	 * Add the redeem threshold field to WooCommerce > Settings > General.
+	 *
+	 * @param array $settings Existing fields.
+	 * @return array
+	 */
+	public static function add_settings_fields( $settings ) {
+		$settings[] = array(
+			'title'             => 'REA',
+			'type'              => 'title',
+			'id'                => 'rea_settings_section',
+			'desc'              => 'Settings used by the headless storefront.',
+		);
+		$settings[] = array(
+			'title'             => 'Redeem threshold (THB)',
+			'desc'              => 'The cart (without redeem products, after coupons) must reach this amount to buy redeem products.',
+			'desc_tip'          => true,
+			'id'                => self::REDEEM_OPTION,
+			'type'              => 'number',
+			'default'           => (string) self::REDEEM_DEFAULT,
+			'css'               => 'width:120px;',
+			'custom_attributes' => array(
+				'min'  => '0',
+				'step' => '1',
+			),
+		);
+		$settings[] = array(
+			'type' => 'sectionend',
+			'id'   => 'rea_settings_section',
+		);
+		return $settings;
+	}
+
+	/**
+	 * The configured redeem threshold in baht (falls back to the default for empty or invalid values).
+	 *
+	 * @param mixed $fallback Ignored; present so this can be used as a filter callback.
+	 * @return float
+	 */
+	public static function redeem_min_amount( $fallback = null ) {
+		$value = get_option( self::REDEEM_OPTION, '' );
+		if ( is_numeric( $value ) && (float) $value >= 0 ) {
+			return (float) $value;
+		}
+		return (float) self::REDEEM_DEFAULT;
+	}
+
+	/**
+	 * Handle GET /settings: public, non-secret values the storefront needs.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function handle_settings() {
+		return new WP_REST_Response( array( 'redeemMinAmount' => self::redeem_min_amount() ), 200 );
 	}
 
 	/**
@@ -74,6 +136,16 @@ final class REA_Auth {
 			array(
 				'methods'             => 'GET',
 				'callback'            => array( __CLASS__, 'handle_coupons' ),
+				'permission_callback' => '__return_true',
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/settings',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'handle_settings' ),
 				'permission_callback' => '__return_true',
 			)
 		);

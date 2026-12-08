@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { addToCart, loadDrawerCart, loadRedeemProducts, type DrawerCoupon } from "@/app/cart/actions";
 import { CloseIcon } from "@/components/icons";
-import { REDEEM_MIN_BAHT } from "@/config/home";
 import { cartStrings } from "@/config/strings";
 import { decodeHtmlEntities } from "@/lib/htmlEntities";
 import { formatMoney } from "@/lib/money";
@@ -12,7 +11,7 @@ import type { Cart, CartItem } from "@/lib/woocommerce/cart-types";
 import { setCartCount } from "./cartCountStore";
 import { getCoupons } from "./couponCache";
 import { totalWithoutRedeem } from "./optimistic";
-import { warmRedeemIds } from "./redeemIds";
+import { getRedeemConfig, subscribeRedeemConfig, warmRedeemConfig } from "./redeemConfig";
 import { useCartEditor } from "./useCartEditor";
 import {
   closeDrawer,
@@ -187,6 +186,7 @@ function CouponStrip({ coupons, cart, pending, onApply, onRemove }: { coupons: D
 
 export function CartDrawer() {
   const { open, status, cart, coupons, redeem, fetch: mustFetch } = useSyncExternalStore(subscribeDrawer, getDrawerState, getServerDrawerState);
+  const { minBaht } = useSyncExternalStore(subscribeRedeemConfig, getRedeemConfig, getRedeemConfig);
   const panel = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const opener = useRef<Element | null>(null);
@@ -213,7 +213,7 @@ export function CartDrawer() {
     // a cart shown before appears at once; it is refreshed quietly behind it
     if (mustFetch) void refresh(status === "ready");
     if (coupons === null) void getCoupons().then(setDrawerCoupons, () => setDrawerCoupons([]));
-    void warmRedeemIds().catch(() => undefined);
+    void warmRedeemConfig().catch(() => undefined);
     if (redeem === null) void loadRedeemProducts().then(setDrawerRedeem, () => setDrawerRedeem([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -282,7 +282,7 @@ export function CartDrawer() {
   const saved = cart ? Math.max(regularTotal - (cart.totals.total.amount + couponDiscount), 0) : 0;
   // the threshold counts the cart without its redeem products, so taking something out can lose the offer
   const redeemTotal = cart ? totalWithoutRedeem(cart, (redeem ?? []).map((p) => p.id)) : 0;
-  const reached = redeemTotal >= REDEEM_MIN_BAHT * 100;
+  const reached = redeemTotal >= minBaht * 100;
 
   return (
     <div data-open={open} className="group/drawer">
@@ -320,7 +320,7 @@ export function CartDrawer() {
             <div className="sticky top-0 z-10 bg-white px-[30px] pb-1">
               <MarketingBar
                 total={redeemTotal}
-                threshold={REDEEM_MIN_BAHT * 100}
+                threshold={minBaht * 100}
                 reached={reached}
                 formatAmount={(n) => formatMoney({ amount: n, currency: "THB", minorUnit: 2 })}
               />

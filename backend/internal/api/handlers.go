@@ -73,6 +73,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/best-sellers", s.bestSellers)
 	mux.HandleFunc("GET /api/categories", s.listCategories)
 	mux.HandleFunc("GET /api/coupons", s.listCoupons)
+	mux.HandleFunc("GET /api/settings", s.getSettings)
 	mux.HandleFunc("GET /api/categories/{slug}", s.getCategory)
 	s.cartRoutes(mux)
 	s.authRoutes(mux)
@@ -220,6 +221,24 @@ func (s *Server) listCoupons(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if strings.Contains(err.Error(), "status 404") {
 			writeJSON(w, http.StatusOK, map[string]any{"items": []any{}})
+			return
+		}
+		s.upstreamError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, json.RawMessage(res.Body))
+}
+
+// SettingsPath is the rea-auth plugin route with the shop settings the storefront follows (e.g. the redeem threshold).
+const SettingsPath = "/wp-json/rea/v1/settings"
+
+// getSettings passes the plugin's settings through (cached like every upstream read). A site without the plugin
+// answers 404, which means "use the defaults", so the storefront gets an empty object.
+func (s *Server) getSettings(w http.ResponseWriter, r *http.Request) {
+	res, err := s.up.Get(r.Context(), SettingsPath, url.Values{})
+	if err != nil {
+		if strings.Contains(err.Error(), "status 404") {
+			writeJSON(w, http.StatusOK, map[string]any{})
 			return
 		}
 		s.upstreamError(w, err)

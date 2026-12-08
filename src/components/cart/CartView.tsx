@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { getCoupons } from "@/components/cart/couponCache";
-import { warmRedeemIds } from "@/components/cart/redeemIds";
+import { warmRedeemConfig } from "@/components/cart/redeemConfig";
 import { setCartCount } from "@/components/cart/cartCountStore";
 import { useCartEditor, type Notice } from "@/components/cart/useCartEditor";
 import { EmptyState } from "@/components/catalogue/EmptyState";
@@ -57,7 +57,7 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
   // the coupons are cached for the whole session, so applying one of them can show its discount at once
   useEffect(() => {
     void getCoupons().catch(() => undefined);
-    void warmRedeemIds().catch(() => undefined);
+    void warmRedeemConfig().catch(() => undefined);
   }, []);
 
   useEffect(() => {

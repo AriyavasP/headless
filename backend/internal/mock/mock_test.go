@@ -141,3 +141,14 @@ func TestCoupons(t *testing.T) {
 		t.Fatalf("bad body %s (%v)", body, err)
 	}
 }
+
+func TestSettings(t *testing.T) {
+	srv := newMockAPI(t)
+	code, body := status(t, srv.URL+"/api/settings")
+	var got struct {
+		RedeemMinAmount float64 `json:"redeemMinAmount"`
+	}
+	if code != 200 || json.Unmarshal(body, &got) != nil || got.RedeemMinAmount != 2000 {
+		t.Fatalf("status %d body %s", code, body)
+	}
+}

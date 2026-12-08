@@ -103,3 +103,7 @@ export interface OfferedCoupon {
   minSpend: number;
   expiresAt: string | null; // ISO 8601, null = never expires
 }
+
+export interface ShopSettings {
+  redeemMinAmount: number | null; // baht the cart must reach (without redeem products) to buy redeem products
+}

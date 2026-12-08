@@ -123,6 +123,11 @@ func (s *mockShop) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.serveCoupons(w)
 		return
 	}
+	if r.URL.Path == "/wp-json/rea/v1/settings" {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"redeemMinAmount": 2000})
+		return
+	}
 	path := strings.TrimPrefix(r.URL.Path, woo.StoreAPI)
 	q := r.URL.Query()
 	if path == "/cart" || strings.HasPrefix(path, "/cart/") {

@@ -2,12 +2,11 @@
 
 import { useRef, useState } from "react";
 import { removeCartItem, removeCoupon, replaceCoupon, updateCartItem } from "@/app/cart/actions";
-import { REDEEM_MIN_BAHT } from "@/config/home";
 import { cartStrings } from "@/config/strings";
 import type { Cart } from "@/lib/woocommerce/cart-types";
 import { findCoupon } from "./couponCache";
 import { cartErrorMessage } from "./messages";
-import { cachedRedeemIds } from "./redeemIds";
+import { cachedRedeemIds, cachedRedeemMinBaht } from "./redeemConfig";
 import { meetsMinSpend, redeemKeysToDrop, withCoupon, withoutCoupon, withoutItem, withQuantity } from "./optimistic";
 
 export type Notice = { kind: "status" | "alert"; message: string };
@@ -55,7 +54,7 @@ export function useCartEditor({
    * the redeem lines leave too: at once on screen, and by their own requests behind the edit.
    */
   function pruneRedeem(cart: Cart): Cart {
-    const keys = redeemKeysToDrop(cart, cachedRedeemIds(), REDEEM_MIN_BAHT * 10 ** cart.totals.total.minorUnit);
+    const keys = redeemKeysToDrop(cart, cachedRedeemIds(), cachedRedeemMinBaht() * 10 ** cart.totals.total.minorUnit);
     let next = cart;
     for (const key of keys) {
       next = withoutItem(next, key);

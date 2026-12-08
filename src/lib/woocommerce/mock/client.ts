@@ -65,6 +65,9 @@ export function createMockClient(): WooClient {
         { id: 3, code: "MOCK10", name: "คูปอง 1577shop", discountType: "fixed_cart", amount: 99, minSpend: 0, expiresAt },
       ];
     },
+    async getSettings() {
+      return { redeemMinAmount: 2000 };
+    },
     async listBestSellers(limit) {
       return BEST_SELLER_IDS.map((id) => products.find((p) => p.id === id)!).slice(0, limit);
     },

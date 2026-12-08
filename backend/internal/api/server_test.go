@@ -182,3 +182,12 @@ func asJSON(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
+
+// A shop without the rea-auth plugin answers 404 for /settings: that means "use the defaults", not an error.
+func TestSettingsWithoutPluginIsEmptyObject(t *testing.T) {
+	api := newTestServer(t, "")
+	code, body := get(t, api.URL+"/api/settings", "")
+	if code != 200 || strings.TrimSpace(string(body)) != "{}" {
+		t.Fatalf("status %d body %s", code, body)
+	}
+}

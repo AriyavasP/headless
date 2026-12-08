@@ -70,6 +70,11 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
       const data = await request<{ items: unknown[] }>("/api/coupons");
       return (data?.items ?? []).map(mapOfferedCoupon);
     },
+    async getSettings() {
+      const data = await request<{ redeemMinAmount?: unknown }>("/api/settings");
+      const n = data?.redeemMinAmount;
+      return { redeemMinAmount: typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : null };
+    },
     async listBestSellers(limit) {
       const data = await page("/api/best-sellers", { limit });
       return data.products;
