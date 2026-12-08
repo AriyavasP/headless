@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { BagIcon, HeartIcon, SearchIcon } from "@/components/icons";
+import { CartIcon, HeartIcon, SearchIcon } from "@/components/icons";
 import { menuItems } from "@/config/menu";
 import { strings } from "@/config/strings";
 import { AccountLink, AccountLinkFallback } from "./AccountLink";

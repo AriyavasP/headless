@@ -1,4 +1,4 @@
-import { BagIcon } from "@/components/icons";
+import { CartIcon } from "@/components/icons";
 import { cartStrings, strings } from "@/config/strings";
 import { CartOpenLink } from "@/components/cart/CartOpenLink";
 import { CartBadge } from "@/components/cart/CartBadge";
@@ -17,7 +17,7 @@ export async function CartLink() {
       aria-label={cartLabel(count)}
       className="relative flex h-11 w-11 items-center justify-center text-navy lg:h-10 lg:w-10"
     >
-      <BagIcon className="h-6 w-6" />
+      <CartIcon className="h-6 w-6" />
       <span
         aria-hidden="true"
         className="absolute right-0 top-0 flex h-[18px] w-[18px] items-center justify-center rounded-pill bg-sky text-[10px] font-semibold text-link"
@@ -35,7 +35,7 @@ export function CartLinkFallback() {
       aria-label={cartLabel(0)}
       className="relative flex h-11 w-11 items-center justify-center text-navy lg:h-10 lg:w-10"
     >
-      <BagIcon className="h-6 w-6" />
+      <CartIcon className="h-6 w-6" />
       <span
         aria-hidden="true"
         className="absolute right-0 top-0 flex h-[18px] w-[18px] items-center justify-center rounded-pill bg-sky text-[10px] font-semibold text-link"

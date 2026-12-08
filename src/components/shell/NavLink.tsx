@@ -13,7 +13,7 @@ export function NavLink({ href, className = "", children }: NavLinkProps) {
     <Link
       href={href}
       aria-current={current ? "page" : undefined}
-      className={[base, current && "underline", className].filter(Boolean).join(" ")}
+      className={[base, className].filter(Boolean).join(" ")}
     >
       {children}
     </Link>
