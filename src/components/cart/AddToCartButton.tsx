@@ -4,6 +4,7 @@ import { useRef, useState, useTransition, type ReactNode } from "react";
 import { addToCart } from "@/app/cart/actions";
 import { cartStrings } from "@/config/strings";
 import { bumpCartCount, setCartCount } from "./cartCountStore";
+import { closeDrawer, openDrawerPending, setDrawerCart } from "./cartDrawerStore";
 import { cartErrorMessage } from "./messages";
 
 type Feedback = { ok: boolean; message: string };
@@ -28,6 +29,7 @@ export function AddToCartButton({ productId, className, children, "aria-label": 
     // and are corrected when the server replies.
     setFeedback({ ok: true, message: cartStrings.added });
     bumpCartCount(1);
+    openDrawerPending(); // the drawer opens with a loading state and fills in when the server answers
 
     startTransition(async () => {
       try {
@@ -35,12 +37,15 @@ export function AddToCartButton({ productId, className, children, "aria-label": 
 
         if (result.ok) {
           setCartCount(result.cart.itemsCount);
+          setDrawerCart(result.cart);
         } else {
           bumpCartCount(-1);
+          closeDrawer();
           setFeedback({ ok: false, message: cartErrorMessage(result.code) });
         }
       } catch {
         bumpCartCount(-1);
+        closeDrawer();
         setFeedback({ ok: false, message: cartStrings.networkError });
       } finally {
         inFlight.current = false;

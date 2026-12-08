@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { BagIcon } from "@/components/icons";
 import { cartStrings, strings } from "@/config/strings";
+import { CartOpenLink } from "@/components/cart/CartOpenLink";
 import { CartBadge } from "@/components/cart/CartBadge";
 import { getCart } from "@/lib/woocommerce/cart-session";
 
@@ -13,7 +13,7 @@ export async function CartLink() {
   const count = result.status === "ok" ? result.cart.itemsCount : 0;
 
   return (
-    <Link
+    <CartOpenLink
       href="/cart/"
       aria-label={cartLabel(count)}
       className="relative flex h-11 w-11 items-center justify-center text-navy lg:h-10 lg:w-10"
@@ -25,13 +25,13 @@ export async function CartLink() {
       >
         <CartBadge serverCount={count} />
       </span>
-    </Link>
+    </CartOpenLink>
   );
 }
 
 export function CartLinkFallback() {
   return (
-    <Link
+    <CartOpenLink
       href="/cart/"
       aria-label={cartLabel(0)}
       className="relative flex h-11 w-11 items-center justify-center text-navy lg:h-10 lg:w-10"
@@ -43,6 +43,6 @@ export function CartLinkFallback() {
       >
         0
       </span>
-    </Link>
+    </CartOpenLink>
   );
 }

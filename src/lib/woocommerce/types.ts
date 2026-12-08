@@ -93,9 +93,10 @@ export class MappingError extends Error {
   }
 }
 
-// A coupon the shop offers every visitor (rea-auth plugin, GET /api/coupons). The code is never sent.
+// A coupon the shop offers every visitor (rea-auth plugin, GET /api/coupons).
 export interface OfferedCoupon {
   id: number;
+  code: string;
   name: string;
   discountType: string;
   amount: number;

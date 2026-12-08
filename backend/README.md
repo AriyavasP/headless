@@ -45,7 +45,7 @@ Next.js เรียก `http://localhost:8080` เป็นค่าเริ�
 | `GET /api/best-sellers?limit=` | `{items, total, totalPages}` เรียงตามความนิยม |
 | `GET /api/categories` | รายการหมวดหมู่ |
 | `GET /api/categories/{slug}` | หมวดหมู่เดียว หรือ 404 |
-| `GET /api/coupons` | `{items:[{id,name,discountType,amount,minSpend,expiresAt}]}` คูปองที่ร้านเปิดให้ทุกคน ไม่มีรหัสคูปอง มาจาก plugin `rea-auth` (`/wp-json/rea/v1/coupons`) ถ้าไม่ได้ติดตั้ง plugin จะได้ `items: []` |
+| `GET /api/coupons` | `{items:[{id,code,name,discountType,amount,minSpend,expiresAt}]}` คูปองที่ร้านเปิดให้ทุกคน  มาจาก plugin `rea-auth` (`/wp-json/rea/v1/coupons`) ถ้าไม่ได้ติดตั้ง plugin จะได้ `items: []` |
 | `GET /api/cart` | ตะกร้าของ header `Cart-Token` (ไม่ส่งมา = ตะกร้าใหม่) response ส่ง `Cart-Token` กลับ |
 | `POST /api/cart/add-item` | `{id, quantity}` |
 | `POST /api/cart/update-item` | `{key, quantity}` |

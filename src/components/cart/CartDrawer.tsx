@@ -1,0 +1,305 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { applyCoupon, loadDrawerCart, loadDrawerCoupons, removeCartItem, type DrawerCoupon } from "@/app/cart/actions";
+import { CloseIcon } from "@/components/icons";
+import { cartStrings } from "@/config/strings";
+import { decodeHtmlEntities } from "@/lib/htmlEntities";
+import { formatMoney } from "@/lib/money";
+import type { Cart, CartItem } from "@/lib/woocommerce/cart-types";
+import { setCartCount } from "./cartCountStore";
+import {
+  closeDrawer,
+  getDrawerState,
+  getServerDrawerState,
+  setDrawerCart,
+  setDrawerCoupons,
+  setDrawerError,
+  setDrawerLoading,
+  subscribeDrawer,
+} from "./cartDrawerStore";
+import { cartErrorMessage } from "./messages";
+
+const PLACEHOLDER = "/mock/placeholder.svg";
+const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function Skeleton() {
+  return (
+    <ul aria-hidden="true" data-testid="drawer-skeleton" className="flex flex-col gap-5 px-5 py-4">
+      {[0, 1, 2].map((i) => (
+        <li key={i} className="flex animate-pulse gap-4">
+          <span className="h-[100px] w-[100px] shrink-0 rounded-[8px] bg-border" />
+          <span className="flex flex-1 flex-col gap-3 pt-2">
+            <span className="h-4 w-11/12 rounded bg-border" />
+            <span className="h-4 w-2/3 rounded bg-border" />
+            <span className="h-4 w-1/3 rounded bg-border" />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+    </svg>
+  );
+}
+
+function Spinner() {
+  return <span aria-hidden="true" className="inline-block size-[18px] animate-spin rounded-full border-2 border-border border-t-navy" />;
+}
+
+function ItemRow({ item, busy, onRemove }: { item: CartItem; busy: boolean; onRemove: (key: string) => void }) {
+  const name = decodeHtmlEntities(item.name);
+  const free = item.lineTotal.amount === 0; // free gifts come from WooCommerce as zero-priced lines
+  return (
+    <li aria-busy={busy} className={`flex gap-4 border-b border-border/70 py-4 transition-opacity last:border-b-0 ${busy ? "opacity-50" : ""}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={item.image?.src ?? PLACEHOLDER} alt={item.image?.alt || name} width={100} height={100} className="size-[100px] shrink-0 rounded-[8px] object-cover" />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Link href={`/product/${item.slug}/`} onClick={closeDrawer} className="text-[18px] leading-[1.4] font-medium text-navy">
+          {name}
+        </Link>
+        <p className={`mt-1 text-[18px] ${free ? "text-navy" : "font-medium text-sale"}`}>{formatMoney(free ? item.lineTotal : item.price)}</p>
+        {(free || item.quantity > 1) && (
+          <p className="text-[18px] text-navy">
+            {cartStrings.drawerQuantity} {item.quantity}
+          </p>
+        )}
+        {!free && (
+          <button
+            type="button"
+            onClick={() => onRemove(item.key)}
+            disabled={busy}
+            aria-label={`${cartStrings.removeItem} ${name}`}
+            className="mt-auto flex size-11 items-center justify-center self-end text-navy"
+          >
+            {busy ? <Spinner /> : <TrashIcon />}
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function CouponStrip({ coupons, cart, pending, onApply }: { coupons: DrawerCoupon[]; cart: Cart | null; pending: string | null; onApply: (code: string) => void }) {
+  const used = new Set((cart?.coupons ?? []).map((c) => c.code.toLowerCase()));
+  return (
+    <section aria-label={cartStrings.drawerCoupons} className="px-4 pb-3">
+      <ul className="flex snap-x gap-3 overflow-x-auto pb-1">
+        {coupons.map((c) => {
+          const isUsed = used.has(c.code.toLowerCase());
+          return (
+            <li key={c.id} className="flex w-[300px] shrink-0 snap-start items-center gap-3 rounded-[12px] border border-border bg-white p-3">
+              <div className="min-w-0 flex-1">
+                <p className="flex items-center gap-2">
+                  <span className="rounded-[6px] bg-sky-soft px-2 py-0.5 font-head text-[15px] font-semibold text-navy">ลด {c.value}</span>
+                  <span className="truncate font-head text-[15px] font-semibold text-navy">{c.name}</span>
+                </p>
+                <p className="mt-1 text-[12px] text-dim">
+                  {c.minSpend === "ขั้นต่ำ ฿0.00" || c.minSpend === "ขั้นต่ำ ฿0" ? cartStrings.drawerCouponNoMin : c.minSpend}
+                  {c.expiry ? ` · ${c.expiry}` : ""}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isUsed || pending !== null}
+                onClick={() => onApply(c.code)}
+                aria-label={`${cartStrings.drawerUseCoupon} ${c.name}`}
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-pill bg-navy px-4 font-head text-[13px] font-semibold text-white disabled:opacity-50"
+              >
+                {pending === c.code ? <Spinner /> : isUsed ? cartStrings.drawerCouponUsed : cartStrings.drawerUseCoupon}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+export function CartDrawer() {
+  const { open, status, cart, coupons, fetch: mustFetch } = useSyncExternalStore(subscribeDrawer, getDrawerState, getServerDrawerState);
+  const panel = useRef<HTMLDivElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const opener = useRef<Element | null>(null);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [applying, setApplying] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    setDrawerLoading();
+    try {
+      const data = await loadDrawerCart();
+      if (data.error) setDrawerError();
+      else {
+        setDrawerCart(data.cart);
+        setCartCount(data.cart?.itemsCount ?? 0);
+      }
+    } catch {
+      setDrawerError();
+    }
+  }, []);
+
+  // opening without a cart (the header icon) loads it; the coupon strip loads once per page view
+  useEffect(() => {
+    if (!open) return;
+    if (status === "loading" && mustFetch) void refresh();
+    if (coupons === null) void loadDrawerCoupons().then(setDrawerCoupons, () => setDrawerCoupons([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // focus, Escape, a Tab loop and no page scroll while open
+  useEffect(() => {
+    if (!open) return;
+    opener.current = document.activeElement;
+    closeButton.current?.focus();
+    setMessage(null);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") closeDrawer();
+      if (e.key !== "Tab" || !panel.current) return;
+      const nodes = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      if (nodes.length === 0) return;
+      const first = nodes[0]!;
+      const last = nodes[nodes.length - 1]!;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+      if (opener.current instanceof HTMLElement) opener.current.focus();
+    };
+  }, [open]);
+
+  async function remove(key: string) {
+    if (busyKey) return;
+    setBusyKey(key);
+    setMessage(null);
+    try {
+      const result = await removeCartItem(key);
+      if (result.ok) {
+        setDrawerCart(result.cart);
+        setCartCount(result.cart.itemsCount);
+      } else if (result.cart) {
+        setDrawerCart(result.cart);
+        setCartCount(result.cart.itemsCount);
+        setMessage(cartErrorMessage(result.code));
+      } else setMessage(cartErrorMessage(result.code));
+    } catch {
+      setMessage(cartStrings.networkError);
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function apply(code: string) {
+    if (applying) return;
+    setApplying(code);
+    setMessage(null);
+    try {
+      const result = await applyCoupon(code);
+      if (result.ok) setDrawerCart(result.cart);
+      else setMessage(cartErrorMessage(result.code));
+    } catch {
+      setMessage(cartStrings.networkError);
+    } finally {
+      setApplying(null);
+    }
+  }
+
+  const items = cart?.items ?? [];
+  const discount = cart?.totals.discount.amount ?? 0;
+
+  return (
+    <div data-open={open} className="group/drawer">
+      <div
+        aria-hidden="true"
+        onClick={closeDrawer}
+        className="fixed inset-0 z-[60] bg-black/50 opacity-0 transition-opacity duration-300 motion-reduce:transition-none group-data-[open=false]/drawer:pointer-events-none group-data-[open=true]/drawer:opacity-100"
+      />
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label={cartStrings.title}
+        inert={!open}
+        className="fixed top-0 right-0 z-[61] flex h-dvh w-full max-w-[460px] translate-x-full flex-col bg-white border-l border-border transition-transform duration-300 ease-out motion-reduce:transition-none group-data-[open=true]/drawer:translate-x-0 lg:max-w-[600px]"
+      >
+        <div className="flex h-[66px] shrink-0 items-center justify-between border-b border-border px-5">
+          <h2 className="font-head text-[22px] font-semibold text-navy">{cartStrings.title}</h2>
+          <button ref={closeButton} type="button" onClick={closeDrawer} aria-label={cartStrings.drawerClose} className="flex size-11 items-center justify-center text-navy">
+            <CloseIcon className="h-6 w-6" />
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {status === "loading" && <Skeleton />}
+          {status === "error" && (
+            <div role="alert" className="flex flex-col items-center gap-4 px-6 py-16 text-center">
+              <p className="text-navy">{cartStrings.errorMessage}</p>
+              <button type="button" onClick={() => void refresh()} className="inline-flex h-11 items-center rounded-pill bg-navy px-6 font-head font-semibold text-white">
+                {cartStrings.drawerRetry}
+              </button>
+            </div>
+          )}
+          {status === "ready" && items.length === 0 && (
+            <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
+              <p className="font-head text-[20px] font-semibold text-navy">{cartStrings.emptyTitle}</p>
+              <Link href="/products/" onClick={closeDrawer} className="inline-flex h-11 items-center rounded-pill bg-navy px-6 font-head font-semibold text-white">
+                {cartStrings.emptyCta}
+              </Link>
+            </div>
+          )}
+          {status === "ready" && items.length > 0 && (
+            <ul className="px-5">
+              {items.map((item) => (
+                <ItemRow key={item.key} item={item} busy={busyKey === item.key} onRemove={(k) => void remove(k)} />
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {status === "ready" && items.length > 0 && (
+          <div className="shrink-0 border-t border-border bg-white pt-3">
+            {message && (
+              <p role="alert" className="px-5 pb-2 text-[14px] text-sale">
+                {message}
+              </p>
+            )}
+            {coupons && coupons.length > 0 && <CouponStrip coupons={coupons} cart={cart} pending={applying} onApply={(c) => void apply(c)} />}
+            <dl className="border-t border-dashed border-border px-5 py-3 text-[18px]">
+              {discount > 0 && cart && (
+                <div className="flex justify-between text-success">
+                  <dt>{cartStrings.drawerDiscount}</dt>
+                  <dd>-{formatMoney(cart.totals.discount)}</dd>
+                </div>
+              )}
+              <div className="mt-1 flex justify-between font-semibold text-navy">
+                <dt>{cartStrings.drawerNetTotal}</dt>
+                <dd className="text-[22px] text-sale">{cart && formatMoney(cart.totals.total)}</dd>
+              </div>
+            </dl>
+            <div className="px-5 pb-5">
+              <Link href="/cart/" onClick={closeDrawer} className="flex h-[62px] items-center justify-center rounded-pill bg-navy font-head text-[18px] font-semibold text-white">
+                {cartStrings.drawerPay}
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

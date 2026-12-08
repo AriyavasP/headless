@@ -6,6 +6,7 @@ import { applyCoupon, removeCartItem, removeCoupon, updateCartItem } from "@/app
 import { cartErrorMessage } from "@/components/cart/messages";
 import { EmptyState } from "@/components/catalogue/EmptyState";
 import { cartStrings, strings } from "@/config/strings";
+import { decodeHtmlEntities } from "@/lib/htmlEntities";
 import { formatMoney } from "@/lib/money";
 import type { Cart } from "@/lib/woocommerce/cart-types";
 
@@ -15,32 +16,6 @@ const CHECKOUT_NOTE_ID = "checkout-unavailable";
 
 type Notice = { kind: "status" | "alert"; message: string };
 type CartActionResult = { ok: true; cart: Cart } | { ok: false; code: string; cart?: Cart };
-
-const NAMED_ENTITIES: Record<string, string> = {
-  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", hellip: "…", ndash: "–", mdash: "—", times: "×",
-};
-
-function decodeHtmlEntities(input: string): string {
-  return input.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g, (match, entity: string) => {
-    if (entity.startsWith("#")) {
-      const isHex = entity[1]?.toLowerCase() === "x";
-      const digits = entity.slice(isHex ? 2 : 1);
-      if (digits.length === 0) return match;
-
-      const code = Number.parseInt(digits, isHex ? 16 : 10);
-      if (!Number.isSafeInteger(code) || code <= 0 || code > 0x10ffff) return match;
-      if (code >= 0xd800 && code <= 0xdfff) return match;
-
-      try {
-        return String.fromCodePoint(code);
-      } catch {
-        return match;
-      }
-    }
-
-    return NAMED_ENTITIES[entity.toLowerCase()] ?? match;
-  });
-}
 
 export function CartView({ cart: initialCart, error = false }: { cart: Cart | null; error?: boolean }) {
   const [cart, setCart] = useState<Cart | null>(initialCart);

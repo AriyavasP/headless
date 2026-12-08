@@ -11,6 +11,8 @@ export function mapOfferedCoupon(raw: unknown): OfferedCoupon {
     r !== null &&
     typeof r === "object" &&
     typeof r.id === "number" &&
+    typeof r.code === "string" &&
+    r.code !== "" &&
     typeof r.name === "string" &&
     r.name !== "" &&
     typeof r.discountType === "string" &&

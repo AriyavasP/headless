@@ -60,9 +60,9 @@ export function createMockClient(): WooClient {
     async listCoupons() {
       const expiresAt = new Date(Date.now() + 30 * 86400000).toISOString();
       return [
-        { id: 1, name: "คูปองลูกค้าเก่า", discountType: "fixed_cart", amount: 300, minSpend: 2500, expiresAt },
-        { id: 2, name: "คูปองลูกค้าใหม่", discountType: "fixed_cart", amount: 150, minSpend: 2500, expiresAt },
-        { id: 3, name: "คูปอง 1577shop", discountType: "fixed_cart", amount: 99, minSpend: 0, expiresAt },
+        { id: 1, code: "MOCK-OLD", name: "คูปองลูกค้าเก่า", discountType: "fixed_cart", amount: 300, minSpend: 2500, expiresAt },
+        { id: 2, code: "MOCK-NEW", name: "คูปองลูกค้าใหม่", discountType: "fixed_cart", amount: 150, minSpend: 2500, expiresAt },
+        { id: 3, code: "MOCK10", name: "คูปอง 1577shop", discountType: "fixed_cart", amount: 99, minSpend: 0, expiresAt },
       ];
     },
     async listBestSellers(limit) {

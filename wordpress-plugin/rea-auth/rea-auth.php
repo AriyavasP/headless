@@ -67,7 +67,7 @@ final class REA_Auth {
 			)
 		);
 
-		// Public on purpose: the same data the shop shows every visitor. Never returns coupon codes.
+		// Public on purpose: the same data (codes included) the live shop already prints for every visitor, and the cart needs a code to apply a coupon.
 		register_rest_route(
 			self::REST_NAMESPACE,
 			'/coupons',
@@ -121,7 +121,7 @@ final class REA_Auth {
 
 	/**
 	 * Handle GET /coupons: published coupons that are not expired, not used up and not restricted to
-	 * specific emails (the same "global" definition the 1577shop theme uses). Codes are never returned.
+	 * specific emails (the same "global" definition the 1577shop theme uses). Includes the code.
 	 *
 	 * @return WP_REST_Response
 	 */
@@ -166,12 +166,12 @@ final class REA_Auth {
 				$name = (string) $coupon->get_description();
 			}
 			if ( '' === $name ) {
-				// Never fall back to the code: it must not leave the server.
-				continue;
+				$name = (string) $coupon->get_code();
 			}
 
 			$items[] = array(
 				'id'           => (int) $id,
+				'code'         => (string) $coupon->get_code(),
 				'name'         => $name,
 				'discountType' => (string) $coupon->get_discount_type(),
 				'amount'       => (float) $coupon->get_amount(),

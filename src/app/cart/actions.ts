@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { cartRequest, type CartOperation } from "../../lib/woocommerce/cart-backend";
-import { clearCartToken, readCartToken, writeCartToken } from "../../lib/woocommerce/cart-session";
+import { clearCartToken, getCart, readCartToken, writeCartToken } from "../../lib/woocommerce/cart-session";
+import { getWooClient } from "../../lib/woocommerce";
+import { stillValid, toCouponCard } from "../../lib/woocommerce/coupons";
 import type { Cart } from "../../lib/woocommerce/cart-types";
 
 const MAX_QUANTITY = 9999;
@@ -112,4 +114,26 @@ export async function removeCoupon(code: string): Promise<ActionResult> {
   if (!isValidCoupon(code)) return { ok: false, code: "invalid_input" };
   const token = await readCartToken();
   return perform("remove-coupon", token, { code });
+}
+
+export type DrawerCoupon = { id: number; code: string; value: string; name: string; minSpend: string; expiry: string };
+
+/** Coupons for the cart drawer: not expired, formatted like the home page. Empty when the shop cannot be reached. */
+export async function loadDrawerCoupons(): Promise<DrawerCoupon[]> {
+  try {
+    const list = stillValid(await getWooClient().listCoupons());
+    return list.map((c) => {
+      const card = toCouponCard(c, "");
+      return { id: c.id, code: c.code, value: card.value, name: card.title, minSpend: card.minSpend, expiry: card.expiry };
+    });
+  } catch {
+    return [];
+  }
+}
+
+/** The current cart for the drawer. `cart: null` with `error: false` means there is no cart yet. */
+export async function loadDrawerCart(): Promise<{ cart: Cart | null; error: boolean }> {
+  const result = await getCart();
+  if (result.status === "ok") return { cart: result.cart, error: false };
+  return { cart: null, error: result.status === "error" };
 }

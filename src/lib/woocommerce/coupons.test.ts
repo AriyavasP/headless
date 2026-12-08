@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mapOfferedCoupon, stillValid, toCouponCard } from "./coupons";
 import { MappingError, type OfferedCoupon } from "./types";
 
-const base: OfferedCoupon = { id: 1, name: "คูปองลูกค้าเก่า", discountType: "fixed_cart", amount: 300, minSpend: 2500, expiresAt: "2026-12-31T16:59:59Z" };
+const base: OfferedCoupon = { id: 1, code: "OLD300", name: "คูปองลูกค้าเก่า", discountType: "fixed_cart", amount: 300, minSpend: 2500, expiresAt: "2026-12-31T16:59:59Z" };
 
 describe("coupons", () => {
   it("rejects a malformed item", () => {
