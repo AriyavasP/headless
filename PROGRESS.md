@@ -166,6 +166,14 @@
 5. ให้คนหรือโมเดลอื่นตรวจโค้ด login ซ้ำก่อนเปิดจริง (`docs/login-security-review.md`)
 6. กฎสินค้าแลกซื้อต้องตรวจซ้ำฝั่งเซิร์ฟเวอร์ตอน checkout
 
+## UI ให้เหมือน live ทุกหน้า (เริ่ม 2026-12-08, ยังไม่ทำ backend จริง และยังไม่รัน e2e ตามที่เจ้าของสั่ง)
+- รายการเทียบและสถานะอยู่ที่ `docs/ux/parity-audit.md` DeepSeek เขียนโค้ด ผมตรวจ/รันเทสต์ ตัวช่วยเรียก DeepSeek แก้ไฟล์ (ส่งไฟล์ + คำสั่ง ได้ไฟล์ใหม่กลับ) อยู่ที่ `~/.jcode/scratch/ds.py` (ไม่อยู่ใน repo ถ้าหายให้เขียนใหม่: POST `localhost:11434/api/chat`, model `deepseek-v4.1-flash:cloud`) สคริปต์จับภาพ `shot.mjs` ก็อยู่ที่เดียวกัน
+- **เสร็จแล้ว:** header (ไอคอนรถเข็น, ไม่ขีดเส้นใต้เมนูปัจจุบัน), หน้าหมวด/สินค้าทั้งหมด (breadcrumb, ตัวกรองหมวด/แบรนด์ ซ้ายบนเดสก์ท็อป off-canvas บนมือถือ, sort 5 แบบ, สลับ grid/list, ชิปตัวกรอง, โหลดเพิ่ม 16 ชิ้น, ปุ่มหยิบใส่ตะกร้า/หัวใจบนการ์ด), หน้าสินค้า (ดูตาราง audit) ฝั่งข้อมูล: Go `GET /api/products?category=a,b&brand=x&orderby=popularity|date|price|price-desc|date-asc`, `GET /api/brands`, `WooClient.listBrands()`
+- **ยังไม่ทำ (ตามลำดับที่เสนอ):** เทียบ `/cart/` และหน้า login/account กับ live, ตรวจมือถือ 360 px ทุกหน้า, dropdown "All Products" (best sellers/new/sale/featured) และช่วงราคาในตัวกรอง (ต้องเพิ่ม `on_sale`/`featured` ใน Go), หน้าเนื้อหา footer (contact, howtobuy, delivery, faq, customerservice, payment, warranty, terms-and-conditions, privacy/*, refund), ค้นหา, wishlist (`/wishlist`, ตอนนี้หัวใจเก็บใน localStorage key `rea.wishlist`), บทความ `/blogs`, checkout (ดู `TASKS-checkout.md`)
+- ที่รู้แล้วว่าไม่ตรง live: ปุ่ม Filter/เรียงลำดับบนมือถือสูง 44px (live 30px) เพื่อให้กดง่าย, สินค้าหมวด `redeem` โผล่ในรายการบน dev (ควรซ่อนจากแคตตาล็อก), "เก็บคูปอง" เก็บแค่ใน localStorage (`rea.collectedCoupons`) ยังไม่ผูกบัญชี, "ซื้อเลย" ไปหน้า `/cart/` จนกว่าจะมี checkout, ปุ่มก่อนหน้า/ถัดไปของสินค้าอิงสินค้าในหมวดแรก (100 ชิ้น)
+- ปุ่ม +/− จำนวนใน drawer เป็นของที่เจ้าของขอเอง (ต้นแบบมีแค่ลบ) เก็บไว้
+- ตรวจ: typecheck, Vitest 231, `go test ./...` ผ่าน ดูภาพจริงที่ 1280 และ 390 แล้วสำหรับหน้าหมวดและหน้าสินค้า ยังไม่ได้รัน e2e (spec หน้าหมวด/สินค้าเดิมจะล้มเพราะโครงเปลี่ยน ต้องเขียนใหม่ตอนรัน e2e)
+
 ## กติกาการทดสอบ (เจ้าของสั่ง)
 - **ไม่รัน e2e เองระหว่างพัฒนา** รันเฉพาะ typecheck, Vitest และ `go test` ส่วน e2e รันเมื่อเจ้าของสั่งเท่านั้น (ตอนสั่งให้รันทั้งชุด)
 
