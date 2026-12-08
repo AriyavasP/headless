@@ -79,3 +79,17 @@ export function withCoupon(cart: Cart, code: string, terms: CouponTerms): Cart {
 export function withoutCoupon(cart: Cart, code: string): Cart {
   return withCoupons(cart, cart.coupons.filter((c) => c.code.toLowerCase() !== code.toLowerCase()));
 }
+
+/** Total (minor units) of the cart without its redeem products: what counts towards the redeem threshold. */
+export function totalWithoutRedeem(cart: Cart, redeemIds: number[]): number {
+  const redeem = cart.items.filter((i) => redeemIds.includes(i.id)).reduce((sum, i) => sum + i.lineTotal.amount, 0);
+  return cart.totals.total.amount - redeem;
+}
+
+/** Keys of redeem lines that must go because the rest of the cart no longer reaches the threshold. */
+export function redeemKeysToDrop(cart: Cart, redeemIds: number[], threshold: number): string[] {
+  if (redeemIds.length === 0) return [];
+  const keys = cart.items.filter((i) => redeemIds.includes(i.id)).map((i) => i.key);
+  if (keys.length === 0) return [];
+  return totalWithoutRedeem(cart, redeemIds) < threshold ? keys : [];
+}

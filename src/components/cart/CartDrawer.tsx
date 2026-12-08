@@ -11,6 +11,8 @@ import { formatMoney } from "@/lib/money";
 import type { Cart, CartItem } from "@/lib/woocommerce/cart-types";
 import { setCartCount } from "./cartCountStore";
 import { getCoupons } from "./couponCache";
+import { totalWithoutRedeem } from "./optimistic";
+import { warmRedeemIds } from "./redeemIds";
 import { useCartEditor } from "./useCartEditor";
 import {
   closeDrawer,
@@ -211,6 +213,7 @@ export function CartDrawer() {
     // a cart shown before appears at once; it is refreshed quietly behind it
     if (mustFetch) void refresh(status === "ready");
     if (coupons === null) void getCoupons().then(setDrawerCoupons, () => setDrawerCoupons([]));
+    void warmRedeemIds().catch(() => undefined);
     if (redeem === null) void loadRedeemProducts().then(setDrawerRedeem, () => setDrawerRedeem([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -277,7 +280,9 @@ export function CartDrawer() {
   const regularTotal = items.reduce((sum, i) => sum + i.regularPrice.amount * i.quantity, 0);
   const couponDiscount = cart?.totals.discount.amount ?? 0;
   const saved = cart ? Math.max(regularTotal - (cart.totals.total.amount + couponDiscount), 0) : 0;
-  const reached = (cart?.totals.total.amount ?? 0) >= REDEEM_MIN_BAHT * 100;
+  // the threshold counts the cart without its redeem products, so taking something out can lose the offer
+  const redeemTotal = cart ? totalWithoutRedeem(cart, (redeem ?? []).map((p) => p.id)) : 0;
+  const reached = redeemTotal >= REDEEM_MIN_BAHT * 100;
 
   return (
     <div data-open={open} className="group/drawer">
@@ -314,7 +319,7 @@ export function CartDrawer() {
           {status === "ready" && (
             <div className="sticky top-0 z-10 bg-white px-[30px] pb-1">
               <MarketingBar
-                total={cart?.totals.total.amount ?? 0}
+                total={redeemTotal}
                 threshold={REDEEM_MIN_BAHT * 100}
                 reached={reached}
                 formatAmount={(n) => formatMoney({ amount: n, currency: "THB", minorUnit: 2 })}

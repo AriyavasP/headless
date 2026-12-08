@@ -2,11 +2,13 @@
 
 import { useRef, useState } from "react";
 import { removeCartItem, removeCoupon, replaceCoupon, updateCartItem } from "@/app/cart/actions";
+import { REDEEM_MIN_BAHT } from "@/config/home";
 import { cartStrings } from "@/config/strings";
 import type { Cart } from "@/lib/woocommerce/cart-types";
 import { findCoupon } from "./couponCache";
 import { cartErrorMessage } from "./messages";
-import { meetsMinSpend, withCoupon, withoutCoupon, withoutItem, withQuantity } from "./optimistic";
+import { cachedRedeemIds } from "./redeemIds";
+import { meetsMinSpend, redeemKeysToDrop, withCoupon, withoutCoupon, withoutItem, withQuantity } from "./optimistic";
 
 export type Notice = { kind: "status" | "alert"; message: string };
 type Result = { ok: true; cart: Cart } | { ok: false; code: string; cart?: Cart };
@@ -41,9 +43,36 @@ export function useCartEditor({
 
   const busy = () => inFlight.current > 0 || timers.current.size > 0;
 
+  const dropping = useRef(new Set<string>());
+
   function commit(cart: Cart) {
     setCart(cart);
     onCount?.(cart.itemsCount);
+  }
+
+  /**
+   * Redeem products are only for carts that reach the threshold without them. When an edit takes the cart under it,
+   * the redeem lines leave too: at once on screen, and by their own requests behind the edit.
+   */
+  function pruneRedeem(cart: Cart): Cart {
+    const keys = redeemKeysToDrop(cart, cachedRedeemIds(), REDEEM_MIN_BAHT * 10 ** cart.totals.total.minorUnit);
+    let next = cart;
+    for (const key of keys) {
+      next = withoutItem(next, key);
+      if (dropping.current.has(key)) continue;
+      dropping.current.add(key);
+      void enqueue(async () => {
+        try {
+          const result = await removeCartItem(key);
+          if (result.ok && inFlight.current <= 1 && timers.current.size === 0) commit(result.cart);
+        } catch {
+          // the next refresh shows what is really in the cart
+        } finally {
+          dropping.current.delete(key);
+        }
+      });
+    }
+    return next;
   }
 
   function enqueue<T>(job: () => Promise<T>): Promise<T | undefined> {
@@ -58,7 +87,7 @@ export function useCartEditor({
   /** Apply a server answer. Returns true on success. Older answers do not overwrite newer local edits. */
   function settle(result: Result, previous: Cart | null, success?: string): boolean {
     if (result.ok) {
-      if (inFlight.current <= 1 && timers.current.size === 0) commit(result.cart);
+      if (inFlight.current <= 1 && timers.current.size === 0) commit(pruneRedeem(result.cart));
       else onCount?.(result.cart.itemsCount);
       if (success) notify({ kind: "status", message: success });
       return true;
@@ -82,7 +111,7 @@ export function useCartEditor({
     wanted.current.delete(key);
     bases.current.delete(key);
     notify(null);
-    commit(withoutItem(cart, key));
+    commit(pruneRedeem(withoutItem(cart, key)));
     void enqueue(async () => {
       try {
         settle(await removeCartItem(key), cart, cartStrings.itemRemoved);
@@ -99,7 +128,7 @@ export function useCartEditor({
     if (before === undefined) return;
     if (!bases.current.has(key)) bases.current.set(key, cart);
     notify(null);
-    commit(withQuantity(cart, key, quantity));
+    commit(pruneRedeem(withQuantity(cart, key, quantity)));
     wanted.current.set(key, quantity);
     clearTimeout(timers.current.get(key));
     timers.current.set(
@@ -131,7 +160,7 @@ export function useCartEditor({
     notify(null);
     const known = findCoupon(code);
     const terms = known && { discountType: known.discountType, amount: known.amount, minSpend: known.minSpendAmount };
-    if (known && terms && meetsMinSpend(cart, terms)) commit(withCoupon(cart, known.code, terms));
+    if (known && terms && meetsMinSpend(cart, terms)) commit(pruneRedeem(withCoupon(cart, known.code, terms)));
     else setCouponBusy(code);
     const ok = await enqueue(async () => {
       try {
@@ -149,7 +178,7 @@ export function useCartEditor({
     const cart = getCart();
     if (!cart) return;
     notify(null);
-    commit(withoutCoupon(cart, code));
+    commit(pruneRedeem(withoutCoupon(cart, code)));
     void enqueue(async () => {
       try {
         settle(await removeCoupon(code), cart, cartStrings.couponRemoved);
