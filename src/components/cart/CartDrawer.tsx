@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { addToCart, applyCoupon, loadDrawerCart, loadDrawerCoupons, loadRedeemProducts, removeCartItem, removeCoupon, type DrawerCoupon } from "@/app/cart/actions";
+import { addToCart, applyCoupon, loadDrawerCart, loadDrawerCoupons, loadRedeemProducts, removeCartItem, removeCoupon, updateCartItem, type DrawerCoupon } from "@/app/cart/actions";
 import { CloseIcon } from "@/components/icons";
 import { REDEEM_MIN_BAHT } from "@/config/home";
 import { cartStrings } from "@/config/strings";
@@ -69,7 +69,9 @@ function Spinner() {
   return <span aria-hidden="true" className="inline-block size-4 animate-spin rounded-full border-2 border-border border-t-navy" />;
 }
 
-function ItemRow({ item, busy, onRemove }: { item: CartItem; busy: boolean; onRemove: (key: string) => void }) {
+const MAX_QUANTITY = 9999;
+
+function ItemRow({ item, busy, onRemove, onQuantity }: { item: CartItem; busy: boolean; onRemove: (key: string) => void; onQuantity: (key: string, quantity: number) => void }) {
   const name = decodeHtmlEntities(item.name);
   const free = item.lineTotal.amount === 0; // free gifts come from WooCommerce as zero-priced lines
   return (
@@ -86,21 +88,46 @@ function ItemRow({ item, busy, onRemove }: { item: CartItem; busy: boolean; onRe
             <del className="text-muted">{formatMoney(item.regularPrice)}</del>
           )}
         </p>
-        {(free || item.quantity > 1) && (
+        {free && (
           <p className="mt-1 text-[15px] leading-[1.4] text-navy">
             {cartStrings.drawerQuantity} {item.quantity}
           </p>
         )}
         {!free && (
-          <button
-            type="button"
-            onClick={() => onRemove(item.key)}
-            disabled={busy}
-            aria-label={`${cartStrings.removeItem} ${name}`}
-            className="mt-auto flex size-10 items-center justify-center self-end text-navy"
-          >
-            {busy ? <Spinner /> : <TrashIcon />}
-          </button>
+          <div className="mt-auto flex items-center justify-between pt-2">
+            <div className="inline-flex h-10 items-center rounded-pill border border-border">
+              <button
+                type="button"
+                onClick={() => onQuantity(item.key, item.quantity - 1)}
+                disabled={busy || item.quantity <= 1}
+                aria-label={`${cartStrings.decreaseQuantity} ${name}`}
+                className="flex size-10 items-center justify-center text-[18px] text-navy disabled:opacity-40"
+              >
+                −
+              </button>
+              <span aria-live="polite" className="min-w-8 text-center text-[15px] font-semibold text-navy">
+                {item.quantity}
+              </span>
+              <button
+                type="button"
+                onClick={() => onQuantity(item.key, item.quantity + 1)}
+                disabled={busy || item.quantity >= MAX_QUANTITY}
+                aria-label={`${cartStrings.increaseQuantity} ${name}`}
+                className="flex size-10 items-center justify-center text-[18px] text-navy disabled:opacity-40"
+              >
+                +
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => onRemove(item.key)}
+              disabled={busy}
+              aria-label={`${cartStrings.removeItem} ${name}`}
+              className="flex size-10 items-center justify-center text-navy"
+            >
+              {busy ? <Spinner /> : <TrashIcon />}
+            </button>
+          </div>
         )}
       </div>
     </li>
@@ -238,6 +265,29 @@ export function CartDrawer() {
     }
   }
 
+  async function changeQuantity(key: string, quantity: number) {
+    if (busyKey || quantity < 1) return;
+    setBusyKey(key);
+    setMessage(null);
+    try {
+      const result = await updateCartItem(key, quantity);
+      if (result.ok) {
+        setDrawerCart(result.cart);
+        setCartCount(result.cart.itemsCount);
+      } else {
+        if (result.cart) {
+          setDrawerCart(result.cart);
+          setCartCount(result.cart.itemsCount);
+        }
+        setMessage(cartErrorMessage(result.code));
+      }
+    } catch {
+      setMessage(cartStrings.networkError);
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
   async function apply(code: string) {
     if (applying) return;
     setApplying(code);
@@ -350,7 +400,7 @@ export function CartDrawer() {
             <>
               <ul className="px-[30px]">
                 {items.map((item) => (
-                  <ItemRow key={item.key} item={item} busy={busyKey === item.key} onRemove={(k) => void remove(k)} />
+                  <ItemRow key={item.key} item={item} busy={busyKey === item.key} onRemove={(k) => void remove(k)} onQuantity={(k, q) => void changeQuantity(k, q)} />
                 ))}
               </ul>
               {reached && redeem && redeem.length > 0 && (

@@ -30,6 +30,26 @@ export async function writeCartToken(token: string): Promise<void> {
 export async function clearCartToken(): Promise<void> {
   const store = await cookies();
   store.set(COOKIE_NAME, "", { ...cookieOptions(), maxAge: 0 });
+  store.set(COUNT_COOKIE, "", { ...cookieOptions(), maxAge: 0 });
+}
+
+/**
+ * The header badge number, remembered next to the cart token so rendering a page never has to ask WordPress.
+ * It is refreshed by every cart action and by opening the drawer; a stale value is corrected the next time one runs.
+ */
+const COUNT_COOKIE = "rea_cart_count";
+
+export async function writeCartCount(count: number): Promise<void> {
+  if (!Number.isSafeInteger(count) || count < 0) return;
+  const store = await cookies();
+  store.set(COUNT_COOKIE, String(count), cookieOptions());
+}
+
+export async function readCartCount(): Promise<number> {
+  const store = await cookies();
+  if (!store.get(COOKIE_NAME)?.value) return 0;
+  const n = Number(store.get(COUNT_COOKIE)?.value);
+  return Number.isSafeInteger(n) && n > 0 ? n : 0;
 }
 
 export async function getCart(): Promise<{ status: "ok"; cart: Cart } | { status: "empty" } | { status: "error" }> {

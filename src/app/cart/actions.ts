@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { cartRequest, type CartOperation } from "../../lib/woocommerce/cart-backend";
-import { clearCartToken, getCart, readCartToken, writeCartToken } from "../../lib/woocommerce/cart-session";
+import { clearCartToken, getCart, readCartToken, writeCartCount, writeCartToken } from "../../lib/woocommerce/cart-session";
 import { getWooClient } from "../../lib/woocommerce";
 import { stillValid, toCouponCard } from "../../lib/woocommerce/coupons";
 import { REDEEM_CATEGORY_SLUG } from "../../config/home";
@@ -36,13 +36,18 @@ async function persistToken(token: string | undefined): Promise<void> {
   if (token) await writeCartToken(token);
 }
 
+async function remember(cart: Cart): Promise<Cart> {
+  await writeCartCount(cart.itemsCount);
+  return cart;
+}
+
 async function currentCartAfterInvalidKey(code: string, token: string | undefined): Promise<ActionResult> {
   if (code !== "woocommerce_rest_cart_invalid_key") return { ok: false, code };
 
   const current = await cartRequest("get", token);
   if (current.ok) {
     await persistToken(current.token);
-    return { ok: false, code, cart: current.cart };
+    return { ok: false, code, cart: await remember(current.cart) };
   }
   if (current.code === "invalid_token") await clearCartToken();
   return { ok: false, code };
@@ -53,7 +58,7 @@ async function perform(op: CartOperation, token: string | undefined, body: unkno
   if (result.ok) {
     await persistToken(result.token);
     revalidatePath("/cart/");
-    return { ok: true, cart: result.cart };
+    return { ok: true, cart: await remember(result.cart) };
   }
   if (result.code === "invalid_token") {
     await clearCartToken();
@@ -72,7 +77,7 @@ export async function addToCart(id: number, quantity: number): Promise<ActionRes
   if (result.ok) {
     await persistToken(result.token);
     revalidatePath("/cart/");
-    return { ok: true, cart: result.cart };
+    return { ok: true, cart: await remember(result.cart) };
   }
 
   if (result.code === "invalid_token") {
@@ -81,7 +86,7 @@ export async function addToCart(id: number, quantity: number): Promise<ActionRes
     if (retry.ok) {
       await persistToken(retry.token);
       revalidatePath("/cart/");
-      return { ok: true, cart: retry.cart };
+      return { ok: true, cart: await remember(retry.cart) };
     }
     if (retry.code === "invalid_token") {
       await clearCartToken();
@@ -137,7 +142,8 @@ export async function loadDrawerCoupons(): Promise<DrawerCoupon[]> {
 /** The current cart for the drawer. `cart: null` with `error: false` means there is no cart yet. */
 export async function loadDrawerCart(): Promise<{ cart: Cart | null; error: boolean }> {
   const result = await getCart();
-  if (result.status === "ok") return { cart: result.cart, error: false };
+  if (result.status === "ok") return { cart: await remember(result.cart), error: false };
+  if (result.status === "empty") await writeCartCount(0);
   return { cart: null, error: result.status === "error" };
 }
 

@@ -2,15 +2,14 @@ import { BagIcon } from "@/components/icons";
 import { cartStrings, strings } from "@/config/strings";
 import { CartOpenLink } from "@/components/cart/CartOpenLink";
 import { CartBadge } from "@/components/cart/CartBadge";
-import { getCart } from "@/lib/woocommerce/cart-session";
+import { readCartCount } from "@/lib/woocommerce/cart-session";
 
 function cartLabel(count: number): string {
   return `${strings.iconCart} ${count} ${cartStrings.itemUnit}`;
 }
 
 export async function CartLink() {
-  const result = await getCart();
-  const count = result.status === "ok" ? result.cart.itemsCount : 0;
+  const count = await readCartCount();
 
   return (
     <CartOpenLink
