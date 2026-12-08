@@ -353,13 +353,13 @@ export function CartDrawer() {
             {coupons && coupons.length > 0 && <CouponStrip coupons={coupons} cart={cart} pending={applying} onApply={(c) => void apply(c)} onRemove={(c) => void removeUsedCoupon(c)} />}
             <dl className="mx-0 border-y border-dashed border-border px-[15px] py-2.5 text-[14px] leading-[20px]">
               {saved > 0 && cart && (
-                <div className="flex justify-between text-success">
+                <div className="flex justify-between font-semibold text-success">
                   <dt className="font-head">{cartStrings.drawerDiscount}</dt>
                   <dd>-{formatMoney({ ...cart.totals.total, amount: saved })}</dd>
                 </div>
               )}
               {couponDiscount > 0 && cart && (
-                <div className="mt-1 flex justify-between text-success">
+                <div className="mt-1 flex justify-between font-semibold text-success">
                   <dt className="font-head">{cartStrings.drawerCouponDiscount}</dt>
                   <dd>-{formatMoney(cart.totals.discount)}</dd>
                 </div>
