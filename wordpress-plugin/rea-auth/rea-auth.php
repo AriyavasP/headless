@@ -1,10 +1,10 @@
 <?php
 /**
- * Plugin Name: REA Auth
- * Description: Trusted backend authentication endpoints for login, registration, lookup, and user reads.
- * Version: 1.0.0
+ * Plugin Name: API Gateway (GO)
+ * Description: Connects WooCommerce to the API Gateway (GO): trusted login, registration and lookup endpoints, public coupons, and storefront settings.
+ * Version: 1.1.0
  * Requires PHP: 7.4
- * Author: REA
+ * Author: Mind Edge Innovation
  * License: GPL-2.0-or-later
  * Text Domain: rea-auth
  */
@@ -46,7 +46,7 @@ final class REA_Auth {
 	 */
 	public static function add_settings_fields( $settings ) {
 		$settings[] = array(
-			'title'             => 'REA',
+			'title'             => 'API Gateway (GO)',
 			'type'              => 'title',
 			'id'                => 'rea_settings_section',
 			'desc'              => 'Settings used by the headless storefront.',
