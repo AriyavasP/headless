@@ -35,7 +35,7 @@ export function MarketingBar({
       <div className="relative h-[5px] rounded-full bg-slate-edge">
         <div
           className="absolute inset-y-0 left-0 rounded-full bg-sky"
-          style={{ width: `${progressPercent}%` }}
+          style={{ width: `${progressPercent}%`, minWidth: 30 }}
         >
           <div className="absolute right-0 top-1/2 flex h-[26px] w-[26px] -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full bg-white">
             <svg

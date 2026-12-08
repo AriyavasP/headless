@@ -53,6 +53,21 @@ function TrashIcon() {
   );
 }
 
+/** The sad basket on the live empty cart: two handles crossing over a tilted basket with a small face. */
+function EmptyBasketIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 80 80" width="80" height="80" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-dim">
+      <path d="M25 33 L35 18" />
+      <path d="M40 22 L56 31" />
+      <path d="M12 38 Q11 33 16 33 H58 Q62 33 61 38 L58 64 Q57 68 53 68 H22 Q18 68 17.5 64 L15 52" />
+      <path d="M12 38 L13 45" />
+      <circle cx="31" cy="46" r="0.8" fill="currentColor" />
+      <circle cx="46" cy="46" r="0.8" fill="currentColor" />
+      <path d="M36 52 Q38.5 50 41 52" />
+    </svg>
+  );
+}
+
 function Spinner() {
   return <span aria-hidden="true" className="inline-block size-4 animate-spin rounded-full border-2 border-border border-t-navy" />;
 }
@@ -314,17 +329,24 @@ export function CartDrawer() {
               </button>
             </div>
           )}
-          {status === "ready" && items.length === 0 && (
-            <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
-              <p className="font-head text-[17px] font-semibold text-navy">{cartStrings.emptyTitle}</p>
-              <Link href="/products/" onClick={closeDrawer} className="inline-flex h-11 items-center rounded-pill bg-navy px-6 font-head font-semibold text-white">
-                {cartStrings.emptyCta}
-              </Link>
+          {status === "ready" && (
+            <div className="sticky top-0 z-10 bg-white px-[30px] pb-1">
+              <MarketingBar
+                total={cart?.totals.total.amount ?? 0}
+                threshold={REDEEM_MIN_BAHT * 100}
+                reached={reached}
+                formatAmount={(n) => formatMoney({ amount: n, currency: "THB", minorUnit: 2 })}
+              />
             </div>
           )}
-          {status === "ready" && items.length > 0 && cart && (
-            <div className="sticky top-0 z-10 bg-white px-[30px] pb-1">
-              <MarketingBar total={cart.totals.total.amount} threshold={REDEEM_MIN_BAHT * 100} reached={reached} formatAmount={(n) => formatMoney({ ...cart.totals.total, amount: n })} />
+          {status === "ready" && items.length === 0 && (
+            <div className="flex flex-col items-center px-6 pt-[110px] pb-16 text-center">
+              <EmptyBasketIcon />
+              <p className="mt-10 font-head text-[18px] leading-[1.4] font-semibold text-navy">{cartStrings.drawerEmptyTitle}</p>
+              <p className="mt-5 text-[15px] leading-[1.5] text-navy">{cartStrings.drawerEmptyText}</p>
+              <Link href="/products/" onClick={closeDrawer} className="mt-6 inline-flex h-[50px] w-[245px] max-w-full items-center justify-center rounded-pill bg-navy text-[16px] font-semibold text-white">
+                {cartStrings.drawerEmptyCta}
+              </Link>
             </div>
           )}
           {status === "ready" && items.length > 0 && (
