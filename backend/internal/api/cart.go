@@ -221,6 +221,40 @@ func (s *Server) cartForward(w http.ResponseWriter, r *http.Request, method, pat
 		return
 	}
 	if res.Status >= 200 && res.Status < 300 {
+		if method != http.MethodGet && path != "/cart/add-item" {
+			var cart checkoutCart
+			if json.Unmarshal(res.Body, &cart) == nil && len(cart.Items) > 0 {
+				keys, violated, err := s.redeemViolation(r.Context(), cart)
+				if err == nil && violated {
+					tokenToUse := token
+					if res.Token != "" {
+						tokenToUse = res.Token
+					}
+					pruned := true
+					for _, key := range keys {
+						removeBody, err := json.Marshal(map[string]string{"key": key})
+						if err != nil {
+							pruned = false
+							break
+						}
+						removeRes, err := s.cart.Do(r.Context(), http.MethodPost, "/cart/remove-item", tokenToUse, removeBody)
+						if err != nil {
+							pruned = false
+							break
+						}
+						if removeRes.Token != "" {
+							tokenToUse = removeRes.Token
+						}
+					}
+					if pruned {
+						cartRes, err := s.cart.Do(r.Context(), http.MethodGet, "/cart", tokenToUse, nil)
+						if err == nil && cartRes.Status >= 200 && cartRes.Status < 300 {
+							res = cartRes
+						}
+					}
+				}
+			}
+		}
 		if res.Token != "" {
 			w.Header().Set("Cart-Token", res.Token)
 		}

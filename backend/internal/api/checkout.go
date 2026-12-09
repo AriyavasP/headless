@@ -34,6 +34,7 @@ type checkoutCategory struct {
 
 type checkoutCartItem struct {
 	ID         int                `json:"id"`
+	Key        string             `json:"key"`
 	Quantity   int                `json:"quantity"`
 	Categories []checkoutCategory `json:"categories"`
 	Totals     struct {
@@ -141,38 +142,14 @@ func (s *Server) checkoutPost(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "empty cart")
 		return
 	}
-	redeemIDs, err := s.redeemProductIDs(r.Context())
+	_, violated, err := s.redeemViolation(r.Context(), cart)
 	if err != nil {
 		s.upstreamError(w, err)
 		return
 	}
-	hasRedeem := false
-	nonRedeem := 0
-	for _, item := range cart.Items {
-		lineTotal, err := strconv.Atoi(item.Totals.LineTotal)
-		if err != nil {
-			s.upstreamError(w, err)
-			return
-		}
-		if checkoutHasCategory(item.Categories, "redeem") || redeemIDs[item.ID] {
-			hasRedeem = true
-		} else {
-			nonRedeem += lineTotal
-		}
-	}
-	if hasRedeem {
-		minor := cart.Totals.CurrencyMinorUnit
-		if minor < 0 {
-			minor = 0
-		}
-		threshold := s.redeemMinBaht(r.Context())
-		for i := 0; i < minor; i++ {
-			threshold *= 10
-		}
-		if nonRedeem < threshold {
-			writeError(w, http.StatusUnprocessableEntity, "redeem_threshold_not_met")
-			return
-		}
+	if violated {
+		writeError(w, http.StatusUnprocessableEntity, "redeem_threshold_not_met")
+		return
 	}
 	address := checkoutAddress{
 		FirstName: req.FirstName,
@@ -229,6 +206,39 @@ func (s *Server) checkoutPost(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.upstreamError(w, errors.New("checkout upstream failure"))
+}
+
+func (s *Server) redeemViolation(ctx context.Context, cart checkoutCart) (keys []string, violated bool, err error) {
+	redeemIDs, err := s.redeemProductIDs(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	hasRedeem := false
+	nonRedeem := 0
+	for _, item := range cart.Items {
+		lineTotal, err := strconv.Atoi(item.Totals.LineTotal)
+		if err != nil {
+			return nil, false, err
+		}
+		if checkoutHasCategory(item.Categories, "redeem") || redeemIDs[item.ID] {
+			hasRedeem = true
+			keys = append(keys, item.Key)
+		} else {
+			nonRedeem += lineTotal
+		}
+	}
+	if hasRedeem {
+		minor := cart.Totals.CurrencyMinorUnit
+		if minor < 0 {
+			minor = 0
+		}
+		threshold := s.redeemMinBaht(ctx)
+		for i := 0; i < minor; i++ {
+			threshold *= 10
+		}
+		violated = nonRedeem < threshold
+	}
+	return keys, violated, nil
 }
 
 func checkoutDecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
