@@ -36,7 +36,7 @@ export function CardWishlistButton({
       onClick={() => toggleWishlist(productId)}
       className={`group/fav relative flex items-center justify-center rounded-pill transition-colors duration-250 ${
         saved
-          ? "bg-navy text-white"
+          ? "bg-navy text-white border-transparent!"
           : "bg-white text-ink hover:bg-navy hover:text-white focus-visible:bg-navy focus-visible:text-white"
       } ${className}`}
     >
