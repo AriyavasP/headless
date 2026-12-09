@@ -275,7 +275,7 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
         inert={!open && !isDesktop}
         className={`fixed left-0 top-0 z-[70] h-[100dvh] w-[min(360px,88vw)] overflow-y-auto bg-white p-[20px] transition-transform duration-300 ease-[ease] ${
           open ? 'translate-x-0' : '-translate-x-full'
-        } lg:sticky lg:top-[100px] lg:left-auto lg:z-auto lg:h-auto lg:w-[270px] lg:translate-x-0 lg:self-start lg:max-h-[calc(100dvh-130px)] lg:overflow-y-auto lg:overscroll-contain lg:bg-transparent lg:p-0 lg:transition-none`}
+        } lg:sticky lg:top-[100px] lg:left-auto lg:z-auto lg:h-auto lg:w-[270px] lg:translate-x-0 lg:self-start lg:overflow-visible lg:bg-transparent lg:p-0 lg:transition-none`}
       >
         <div className="mb-[20px] flex items-center justify-between lg:hidden">
           <h2 className="font-head text-[18px] font-semibold text-navy">ตัวกรอง</h2>
@@ -376,14 +376,16 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
               aria-haspopup="listbox"
               aria-expanded={groupOpen}
               onClick={handleGroupToggle}
-              className={`relative h-[50px] w-full rounded-pill border bg-white px-5 pr-12 text-left text-[14px] text-navy ${
-                groupOpen ? 'border-navy' : 'border-border'
+              className={`relative h-[44px] w-full border bg-white px-4 pr-12 text-left text-[14px] text-navy transition-[border-radius,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                groupOpen
+                  ? 'rounded-b-[22px] rounded-t-none border-navy'
+                  : 'rounded-pill border-border delay-100'
               }`}
             >
               {selectedGroupLabel}
               <svg
                 viewBox="0 0 20 20"
-                className="pointer-events-none absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-navy"
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy"
                 fill="none"
                 aria-hidden="true"
               >
@@ -397,31 +399,35 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
               </svg>
             </button>
 
-            {groupOpen ? (
-              <ul
-                role="listbox"
-                className="absolute bottom-full left-0 right-0 mb-0 z-10 overflow-hidden rounded-[8px] border border-border bg-white"
-              >
-                {GROUP_OPTIONS.map((option, index) => {
-                  const isSelected = option.value === draftGroup;
-                  const isActive = index === activeGroupIndex;
-                  return (
-                    <li
-                      key={option.value}
-                      role="option"
-                      aria-selected={isSelected}
-                      onMouseEnter={() => setActiveGroupIndex(index)}
-                      onClick={() => selectGroup(option.value)}
-                      className={`w-full cursor-pointer px-[25px] py-[10px] text-left text-[14px] text-navy hover:bg-slate-bg ${
-                        isSelected || isActive ? 'bg-slate-bg' : ''
-                      }`}
-                    >
-                      {option.label}
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : null}
+            <ul
+              role="listbox"
+              aria-hidden={!groupOpen}
+              className={`absolute bottom-full left-0 right-0 z-10 origin-bottom overflow-hidden rounded-t-[4px] border border-b-0 border-border bg-white transition-opacity ease-out ${
+                groupOpen
+                  ? 'opacity-100 duration-300 delay-[200ms]'
+                  : 'pointer-events-none opacity-0 duration-150'
+              }`}
+            >
+              {GROUP_OPTIONS.map((option, index) => {
+                const isSelected = option.value === draftGroup;
+                const isActive = index === activeGroupIndex;
+                return (
+                  <li
+                    key={option.value}
+                    role="option"
+                    aria-selected={isSelected}
+                    onMouseEnter={() => setActiveGroupIndex(index)}
+                    onClick={() => selectGroup(option.value)}
+                    style={{ transitionDelay: groupOpen ? `${220 + (GROUP_OPTIONS.length - 1 - index) * 60}ms` : '0ms' }}
+                    className={`w-full cursor-pointer px-[21px] py-[7px] text-left text-[15px] text-navy transition-[opacity,transform,background-color] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      groupOpen ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
+                    } ${isSelected || isActive ? 'bg-[#f2f2f2]' : ''}`}
+                  >
+                    {option.label}
+                  </li>
+                );
+              })}
+            </ul>
           </div>
 
           <div className="my-[28px] border-t border-border" />

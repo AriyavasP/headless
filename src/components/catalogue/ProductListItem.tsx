@@ -12,7 +12,7 @@ export function ProductListItem({ product }: { product: CardProduct }) {
 
   return (
     <div className="flex flex-col gap-[20px] sm:flex-row sm:gap-[30px]">
-      <Link href={`/product/${product.slug}/`} className="block w-full shrink-0 sm:w-[220px] lg:w-[315px]">
+      <Link href={`/product/${product.slug}/`} className="block w-full shrink-0 sm:w-[220px] lg:w-[30%]">
         <img
           src={image?.src ?? PLACEHOLDER}
           alt={image?.alt && image.alt !== product.name ? image.alt : ""}
@@ -25,17 +25,17 @@ export function ProductListItem({ product }: { product: CardProduct }) {
       <div className="flex min-w-0 flex-1 flex-col justify-center">
         <Link
           href={`/product/${product.slug}/`}
-          className="line-clamp-2 font-head text-[18px] leading-[1.4] font-semibold text-navy [overflow-wrap:anywhere]"
+          className="line-clamp-2 font-head text-[18px] leading-[1.25] font-semibold text-navy [overflow-wrap:anywhere]"
         >
           {product.name}
         </Link>
-        <div className="mt-[10px]">
+        <div className="mt-[36px] text-[18px]">
           <PriceView product={product} align="start" />
         </div>
         {product.excerpt && (
           <p className="mt-[15px] line-clamp-3 text-[15px] leading-[1.7] text-body">{product.excerpt}</p>
         )}
-        <div className="mt-[20px] flex items-center gap-[10px]">
+        <div className="mt-[62px] flex items-center gap-[10px]">
           <AddToCartButton
             productId={product.id}
             aria-label={addToCartLabel(product.name)}

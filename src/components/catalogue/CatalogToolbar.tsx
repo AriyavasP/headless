@@ -98,7 +98,7 @@ function SortControl({ state, onChange }: SortControlProps) {
         className="hidden items-center gap-[20px] text-[15px] text-navy lg:flex"
       >
         <span className="font-normal">{SORT_LABEL}</span>
-        <span className="flex items-center gap-[6px] font-medium">
+        <span className="flex items-center gap-[20px] font-medium">
           {currentSortLabel}
           <ChevronDownIcon />
         </span>
