@@ -8,7 +8,7 @@ const icons = { facebook: FacebookIcon, line: LineIcon, instagram: InstagramIcon
 
 const linkClass = "inline-flex min-h-11 items-center text-sm text-body hover:underline lg:min-h-0 lg:leading-[1.2]";
 const headingClass = "font-footer text-md font-semibold leading-[1.21] text-navy";
-const contactLinkClass = "block w-fit text-[15px] leading-[15px] text-ink hover:underline";
+const contactLinkClass = "relative block w-fit text-[15px] leading-[15px] text-ink hover:underline after:absolute after:-inset-y-[15px] after:inset-x-0 after:content-[''] lg:after:hidden";
 
 export function Footer() {
   return (
@@ -39,7 +39,7 @@ export function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={s.label}
-                    className="flex size-10 items-center justify-center rounded-pill border border-navy text-navy"
+                    className="relative flex size-10 items-center justify-center rounded-pill border border-navy text-navy after:absolute after:-inset-0.5 after:content-[''] lg:after:hidden"
                   >
                     <Icon className="size-3" />
                   </a>

@@ -253,3 +253,18 @@
 - สร้าง `src/components/business-hours/BusinessHours.tsx` (+ test) ใหม่ ยังไม่ถูกใช้ในหน้าไหน เพราะหา UI "วันและเวลาทำการ" เดิมในโปรเจกต์ไม่เจอ: grid คอลัมน์คงที่ (วัน, เปิด 130px, "ถึง" 24px, ปิด 130px), disable ช่องเวลาด้วยสี/opacity (ไม่ซ่อน element), ข้อความ error จองที่ไว้ตลอด, ปุ่ม "ใช้เวลาเดียวกันทั้งหมด" คัดลอกจากวันแรกที่ติ๊ก, มือถือเรียง 2 แถวมีป้ายเล็ก
 **ค้าง:** ถามเจ้าของว่า UI business hours จริงอยู่ที่ไหน เพื่อย้ายไปใช้ component นี้ ยังไม่ได้ commit ไฟล์เหล่านี้ (`next-env.d.ts` เปลี่ยนเองจาก next ไม่ใช่งานเรา)
 **กติกาเดิม:** ตอบไทย ไม่ใช้ em dash ไม่รัน e2e จนกว่าเจ้าของสั่ง
+
+## UI ตรงต้นแบบ (live) วัดด้วย Playwright (2026-12-09 ช่วงเย็น)
+**วิธี:** สคริปต์ใน `~/.jcode/scratch/cmp/` (`shot.mjs`, `card.mjs`, `foot.mjs`, `tb.mjs`, `mob.mjs`) เปิด live กับ `localhost:3200` แล้วเทียบ bounding box/สี/ขนาดตัวอักษรของแต่ละ element ที่ 1280 และ 390 px
+**แก้แล้ว (ตัวเลขตรง live):**
+- header: ไอคอนค้นหา/บัญชี/หัวใจ ใช้ glyph จาก live (`HeaderSearchIcon`, `HeaderUserIcon`, `HeaderHeartIcon`), สี `text-ink`, ปุ่ม 40px gap 5px, badge top 5px weight 500, header มือถือ grid 73px/1fr/85px สูง 63px, hamburger 22px
+- announcement bar: สูง 42px ทุกขนาด, ลูกศร 30px (สี 50%), ปุ่มปิด 10px (glyph live)
+- หน้ารายการสินค้า: มือถือ ปุ่ม Filter/เรียงลำดับ 31px (padding 7/11, funnel + chevron จาก live), แสดงไอคอนมุมมองเดียวบนมือถือ, ระยะบน 30px, การ์ด: title mt15 สูง 36 (lh 18), price mt11 สูง 25, ปุ่มตะกร้า 113x46 + หัวใจ 45 (glyph live)
+- footer: line-height/ระยะ/สีตรง live ทั้ง 1280 และ 390 (สูง 754 ที่ 390), copyright สี body, strip ชำระเงินเต็มความกว้างบนมือถือ
+- หน้าแรก: ปุ่ม "ช้อปเลย" บนการ์ดหมวด 47px ตัวหนา
+- ตะกร้าว่าง `/cart/`: ทำตาม live (หัวข้อซ้าย, ลิงก์เลือกซื้อ, จุดคั่น, "สินค้ามาใหม่" 4 ชิ้นจาก Go `orderby=date` พร้อมป้าย Sale และปุ่มหยิบใส่ตะกร้า) `src/components/cart/EmptyCart.tsx` token `--color-sale-badge`
+- แก้กฎ style ที่ค้างจากรอบก่อน (red-500 ใน BusinessHours, hex #f2f2f2 ใน FilterSidebar)
+- OQ-2 (hit area >=44px ใต้ lg) รักษาด้วย `after:` overlay ที่ไอคอน header, ลิงก์ติดต่อและวงกลมโซเชียลใน footer โดยขนาดที่เห็นตรง live
+**ไม่ได้ทำ (ตั้งใจ):** letter-spacing -0.024em ของ live บนปุ่มและหัวข้อ (OQ-4 ห้าม letter-spacing บนไทย) ทำให้ปุ่ม/หัวข้อกว้างกว่า live 1-12 px, ระยะเยื้อง 6px ของลิงก์ footer ที่ขึ้น 2 บรรทัดบน live
+**ยังไม่ได้ตรวจ:** กล่องคูปองหน้าสินค้าบนมือถือ (live กว้าง 193 ของเราเต็มแถว), ไอคอนโซเชียล footer (LINE/Facebook), ส่วนสินค้าแบรนด์บนหน้าแรก (dev ไม่มีข้อมูลแบรนด์), drawer ตะกร้า, หน้า login/checkout เทียบ live
+**ใช้ DeepSeek (ollama):** footer 3 รอบ, EmptyCart (ผมตรวจ diff และย้อนการแก้ string ที่ไม่เกี่ยวข้อง 1 จุด) งานแก้ class เล็กๆ ผมทำเอง ไม่ได้รัน e2e

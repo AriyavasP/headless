@@ -15,7 +15,7 @@ export async function CartLink() {
     <CartOpenLink
       href="/cart/"
       aria-label={cartLabel(count)}
-      className="relative flex h-10 w-10 items-center justify-center text-ink"
+      className="relative flex h-10 w-10 items-center justify-center text-ink after:absolute after:-inset-0.5 after:content-[''] lg:after:hidden"
     >
       <CartIcon className="h-6 w-6" />
       <span
@@ -33,7 +33,7 @@ export function CartLinkFallback() {
     <CartOpenLink
       href="/cart/"
       aria-label={cartLabel(0)}
-      className="relative flex h-10 w-10 items-center justify-center text-ink"
+      className="relative flex h-10 w-10 items-center justify-center text-ink after:absolute after:-inset-0.5 after:content-[''] lg:after:hidden"
     >
       <CartIcon className="h-6 w-6" />
       <span

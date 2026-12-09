@@ -151,6 +151,8 @@ export const cartStrings = {
   viewCart: "ดูตะกร้าสินค้า",
   itemUnit: "ชิ้น",
   emptyTitle: "ตะกร้าสินค้ายังว่างอยู่",
+  emptyPageTitle: "ขณะนี้ตะกร้าสินค้าของคุณว่างเปล่า",
+  newInStore: "สินค้ามาใหม่",
   emptyMessage: "ยังไม่มีสินค้าในตะกร้า เลือกซื้อสินค้าที่ถูกใจได้เลย",
   emptyCta: "เลือกซื้อสินค้า",
   errorTitle: "โหลดตะกร้าไม่สำเร็จ",

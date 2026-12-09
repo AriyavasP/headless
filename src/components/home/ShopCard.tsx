@@ -24,7 +24,7 @@ export function ShopCard({ label, image, href, priority = false, labelBelow = fa
           className="aspect-[4/3] w-full rounded-media object-cover md:aspect-square"
         />
         {/* The only text over the photo: a white pill, so contrast never depends on the image. */}
-        <span className="absolute bottom-[15px] left-[15px] inline-flex h-[50px] items-center rounded-pill bg-white px-6 text-base text-navy">
+        <span className="absolute bottom-[15px] left-[15px] inline-flex h-[47px] items-center rounded-pill bg-white px-6 text-base font-semibold text-navy">
           {strings.heroShop}
         </span>
       </span>

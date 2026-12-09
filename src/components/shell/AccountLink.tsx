@@ -4,7 +4,7 @@ import { authStrings } from "@/config/strings";
 import { getCurrentUser } from "@/lib/auth/auth-session";
 
 const linkClassName =
-  "relative flex h-10 w-10 items-center justify-center text-ink";
+  "relative flex h-10 w-10 items-center justify-center text-ink after:absolute after:-inset-0.5 after:content-[''] lg:after:hidden";
 
 export async function AccountLink() {
   const currentUser = await getCurrentUser();
