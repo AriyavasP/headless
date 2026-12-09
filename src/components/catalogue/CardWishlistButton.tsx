@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CloseIcon, HeaderHeartIcon, HeartIcon } from "@/components/icons";
 import { addToWishlistLabel } from "@/config/strings";
@@ -25,21 +26,19 @@ export function CardWishlistButton({
     return subscribeWishlist(sync);
   }, [productId]);
 
-  const tooltipText = isWishlistPage || saved ? "นำออกจากสินค้าถูกใจ" : "เพิ่มเป็นสินค้าถูกใจ";
+  const tooltipText = isWishlistPage
+    ? "นำออกจากสินค้าถูกใจ"
+    : saved
+      ? "ดูสินค้าถูกใจ"
+      : "เพิ่มเป็นสินค้าถูกใจ";
   const heartHiddenOnWishlist = isWishlistPage ? "group-hover/fav:hidden group-focus-visible/fav:hidden" : "";
-
-  return (
-    <button
-      type="button"
-      aria-label={addToWishlistLabel(name)}
-      aria-pressed={saved}
-      onClick={() => toggleWishlist(productId)}
-      className={`group/fav relative flex items-center justify-center rounded-pill transition-colors duration-250 ${
-        saved
-          ? "bg-navy text-white border-transparent!"
-          : "bg-white text-ink hover:bg-navy hover:text-white focus-visible:bg-navy focus-visible:text-white"
-      } ${className}`}
-    >
+  const sharedClassName = `group/fav relative flex items-center justify-center rounded-pill transition-colors duration-250 ${
+    saved
+      ? "bg-navy text-white border-transparent!"
+      : "bg-white text-ink hover:bg-navy hover:text-white focus-visible:bg-navy focus-visible:text-white"
+  } ${className}`;
+  const inner = (
+    <>
       {saved ? (
         <HeartIcon className={`size-4 fill-current text-white ${heartHiddenOnWishlist}`} />
       ) : (
@@ -58,6 +57,26 @@ export function CardWishlistButton({
           <span className="absolute -right-1 top-1/2 size-2 -translate-y-1/2 rotate-45 bg-navy" />
         </span>
       </span>
+    </>
+  );
+
+  if (saved && !isWishlistPage) {
+    return (
+      <Link href="/wishlist/" aria-label="ดูสินค้าถูกใจ" className={sharedClassName}>
+        {inner}
+      </Link>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      aria-label={addToWishlistLabel(name)}
+      aria-pressed={saved}
+      onClick={() => toggleWishlist(productId)}
+      className={sharedClassName}
+    >
+      {inner}
     </button>
   );
 }
