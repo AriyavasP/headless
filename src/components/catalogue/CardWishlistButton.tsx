@@ -53,7 +53,7 @@ export function CardWishlistButton({
         aria-hidden="true"
         className="pointer-events-none absolute right-full top-1/2 -translate-y-1/2 overflow-hidden pr-2"
       >
-        <span className="relative block translate-x-[calc(100%+0.5rem)] whitespace-nowrap rounded-md bg-navy px-3 py-1.5 font-head text-xs text-white transition-transform duration-250 ease-out group-hover/fav:translate-x-0 group-focus-visible/fav:translate-x-0">
+        <span className="relative block translate-x-[calc(100%+0.5rem)] whitespace-nowrap rounded-md bg-navy px-3 py-1.5 font-head text-[11px] font-light text-white transition-transform duration-250 ease-out group-hover/fav:translate-x-0 group-focus-visible/fav:translate-x-0">
           {tooltipText}
           <span className="absolute -right-1 top-1/2 size-2 -translate-y-1/2 rotate-45 bg-navy" />
         </span>
