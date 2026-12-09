@@ -6,9 +6,9 @@ import { Newsletter } from "./Newsletter";
 
 const icons = { facebook: FacebookIcon, line: LineIcon, instagram: InstagramIcon, tiktok: TiktokIcon };
 
-const linkClass = "inline-flex min-h-11 items-center text-sm text-body hover:underline lg:min-h-6";
-const headingClass = "font-footer text-md font-semibold leading-[1.4] text-navy";
-const contactLinkClass = "inline-flex min-h-11 items-center text-base text-body hover:underline lg:min-h-6";
+const linkClass = "inline-flex min-h-11 items-center text-sm text-body hover:underline lg:min-h-0 lg:leading-[1.2]";
+const headingClass = "font-footer text-md font-semibold leading-[1.21] text-navy";
+const contactLinkClass = "flex min-h-11 items-center text-[15px] leading-[15px] text-ink hover:underline lg:block lg:min-h-0";
 
 export function Footer() {
   return (
@@ -17,20 +17,19 @@ export function Footer() {
       <div className="container-home grid grid-cols-1 gap-x-[50px] pt-16 lg:grid-cols-[2.35fr_1fr_1fr_2.4fr] lg:pt-20">
         <section className="pb-6 lg:pb-0">
           <h2 className={headingClass}>{strings.footerContactHeading}</h2>
-          <p className="mt-[25px] text-sm text-body">
+          <p className="mt-[25px] text-sm leading-6 text-body">
             {company.name}
             <br />
             {company.address}{" "}
-            <a data-inline href={company.mapHref} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy hover:underline">
+            <a data-inline href={company.mapHref} target="_blank" rel="noopener noreferrer" className="font-semibold text-link hover:underline">
               {company.mapLabel}
             </a>
           </p>
-          <p className="mt-5">
-            <a href={phoneHref} className={contactLinkClass}>{company.phoneLabel}</a>
-            <br />
+          <div className="mt-[26px]">
+            <a href={phoneHref} className={`${contactLinkClass} mb-[11px]`}>{company.phoneLabel}</a>
             <a href={`mailto:${company.email}`} className={contactLinkClass}>{company.email}</a>
-          </p>
-          <ul className="mt-5 flex gap-2.5">
+          </div>
+          <ul className="mt-[29px] flex gap-2.5">
             {socialLinks.map((s) => {
               const Icon = icons[s.icon];
               return (
@@ -42,7 +41,7 @@ export function Footer() {
                     aria-label={s.label}
                     className="flex size-11 items-center justify-center rounded-pill border border-navy text-navy lg:size-10"
                   >
-                    <Icon className="size-3.5" />
+                    <Icon className="size-3" />
                   </a>
                 </li>
               );
@@ -61,9 +60,9 @@ export function Footer() {
           </ul>
         </section>
         <FooterColumn title={strings.footerServiceHeading}>
-          <ul className="flex flex-col lg:gap-4">
+          <ul className="flex flex-col lg:pt-[5px] lg:gap-[18px]">
             {serviceLinks.map((l) => (
-              <li key={l.label}>
+              <li key={l.label} className="text-sm leading-[1.2]">
                 {/* plain <a>: next/link adds a trailing slash, the live paths have none */}
                 <a href={l.href} className={linkClass}>
                   {l.label}
@@ -73,9 +72,9 @@ export function Footer() {
           </ul>
         </FooterColumn>
         <FooterColumn title={strings.footerInfiniteHeading}>
-          <ul className="flex flex-col lg:gap-4">
+          <ul className="flex flex-col lg:pt-[5px] lg:gap-[18px]">
             {infiniteLinks.map((l) => (
-              <li key={l.label}>
+              <li key={l.label} className="text-sm leading-[1.2]">
                 <a href={l.href} className={linkClass}>
                   {l.label}
                 </a>
@@ -88,7 +87,7 @@ export function Footer() {
         </FooterColumn>
       </div>
       <div className="container-home">
-        <div className="flex flex-col items-center gap-5 border-t border-border py-5 lg:mt-20 lg:flex-row lg:justify-between lg:py-[30px]">
+        <div className="flex flex-col items-center gap-5 border-t border-border py-5 lg:mt-[73px] lg:flex-row lg:justify-between lg:py-[32px]">
           <p className="text-base text-navy">{company.copyright}</p>
           {/* eslint-disable-next-line @next/next/no-img-element -- fixed strip of payment logos */}
           <img src={paymentsImage.src} alt="" width={paymentsImage.width} height={paymentsImage.height} loading="lazy" className="h-auto max-w-full" />

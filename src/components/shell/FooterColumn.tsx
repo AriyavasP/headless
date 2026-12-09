@@ -3,7 +3,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { MinusIcon, PlusIcon } from "@/components/icons";
 
-const headingClass = "font-footer text-md font-semibold leading-[1.4] text-navy";
+const headingClass = "font-footer text-md font-semibold leading-[1.21] text-navy";
 
 // Below 1024 px the column is an accordion (closed, as live); from 1024 px it is a plain heading and its content.
 export function FooterColumn({ title, children }: { title: string; children: ReactNode }) {
@@ -25,7 +25,7 @@ export function FooterColumn({ title, children }: { title: string; children: Rea
         </button>
       </h2>
       <h2 className={`${headingClass} hidden lg:block`}>{title}</h2>
-      <div id={id} className={`${open ? "block pb-5" : "hidden"} lg:mt-[29px] lg:block lg:pb-0`}>
+      <div id={id} className={`${open ? "block pb-5" : "hidden"} lg:mt-[25px] lg:block lg:pb-0`}>
         {children}
       </div>
     </section>

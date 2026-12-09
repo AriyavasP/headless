@@ -3,20 +3,20 @@
 import { SendIcon } from "@/components/icons";
 import { newsletter } from "@/config/footer";
 
-const boldLink = "font-semibold text-navy hover:underline";
+const boldLink = "font-semibold text-link hover:underline";
 
 // Look only, as there is no mailing list behind this storefront yet: submitting does nothing.
 export function Newsletter() {
   return (
     <div>
-      <p className="text-base text-body">{newsletter.text}</p>
-      <form className="mt-[38px] flex flex-col gap-2.5" onSubmit={(event) => event.preventDefault()}>
+      <p className="text-sm leading-6 text-body">{newsletter.text}</p>
+      <form className="mt-[25px] flex flex-col gap-2.5" onSubmit={(event) => event.preventDefault()}>
         <input
           type="email"
           required
           aria-label={newsletter.emailLabel}
           placeholder={newsletter.placeholder}
-          className="h-[47px] w-full rounded-pill border border-body bg-transparent px-[17px] text-base text-body placeholder:text-muted"
+          className="h-[47px] w-full rounded-pill border border-body bg-transparent px-[17px] text-[16px] text-body placeholder:text-placeholder"
         />
         <button
           type="submit"
@@ -26,7 +26,7 @@ export function Newsletter() {
           {newsletter.submit}
         </button>
       </form>
-      <p className="mt-[18px] text-base text-body">
+      <p className="mt-[15px] text-[15px] text-body">
         {newsletter.agreePrefix}{" "}
         <a data-inline href={newsletter.terms.href} className={boldLink}>{newsletter.terms.label}</a> {newsletter.and}{" "}
         <a data-inline href={newsletter.privacy.href} className={boldLink}>{newsletter.privacy.label}</a>
