@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { placeOrder } from "@/app/checkout/actions";
 import { decodeHtmlEntities } from "@/lib/htmlEntities";
 import { formatMoney } from "@/lib/money";
 import type { Cart } from "@/lib/woocommerce/cart-types";
@@ -38,8 +40,8 @@ const checkoutStrings = {
   shipping: "ค่าจัดส่ง",
   total: "ยอดสุทธิ",
   submit: "สั่งซื้อ",
+  submitting: "กำลังสั่งซื้อ...",
   editCart: "กลับไปแก้ไขตะกร้า",
-  notice: "ระบบสั่งซื้อยังไม่เปิดให้ใช้งาน ข้อมูลของคุณถูกตรวจสอบแล้ว",
   emailRequired: "กรุณากรอกอีเมล",
   emailInvalid: "กรุณากรอกอีเมลให้ถูกต้อง",
   phoneRequired: "กรุณากรอกเบอร์โทรศัพท์",
@@ -136,6 +138,11 @@ const PAYMENT_METHODS: { id: PaymentMethodId; label: string; description: string
   },
 ];
 
+const PAYMENT_METHOD_CODES: Record<PaymentMethodId, "bacs" | "cod"> = {
+  bankTransfer: "bacs",
+  cashOnDelivery: "cod",
+};
+
 const inputClass =
   "h-[50px] w-full rounded-pill border border-border bg-white px-5 text-base text-navy placeholder:text-muted focus-visible:ring-2 focus-visible:ring-navy/40";
 
@@ -196,10 +203,28 @@ function validate(values: FormValues): FormErrors {
   return errors;
 }
 
+function serverErrorMessage(code: string): string {
+  switch (code) {
+    case "redeem_threshold_not_met":
+      return "ยอดสินค้าไม่รวมสินค้าแลกซื้อยังไม่ถึงเกณฑ์ กรุณานำสินค้าแลกซื้อออกหรือเพิ่มสินค้า";
+    case "empty_cart":
+      return "ตะกร้าว่างเปล่า";
+    case "invalid_input":
+      return "ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง";
+    case "woocommerce_rest_product_out_of_stock":
+    case "woocommerce_rest_product_partially_out_of_stock":
+      return "สินค้าบางรายการหมดสต็อก กรุณากลับไปแก้ไขตะกร้า";
+    default:
+      return "ไม่สามารถสั่งซื้อได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง";
+  }
+}
+
 export function CheckoutView({ cart }: { cart: Cart }) {
+  const router = useRouter();
   const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
   const [errors, setErrors] = useState<FormErrors>({});
-  const [submitted, setSubmitted] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [serverError, setServerError] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>("bankTransfer");
 
   function updateField(field: keyof FormValues, value: string) {
@@ -208,7 +233,7 @@ export function CheckoutView({ cart }: { cart: Cart }) {
       next[field] = value;
       return next;
     });
-    setSubmitted(false);
+    setServerError("");
 
     if (field !== "notes") {
       setErrors((prev) => {
@@ -219,7 +244,7 @@ export function CheckoutView({ cart }: { cart: Cart }) {
     }
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const nextErrors = validate(values);
@@ -228,14 +253,36 @@ export function CheckoutView({ cart }: { cart: Cart }) {
     const firstInvalid = FIELD_ORDER.find((field) => nextErrors[field]);
 
     if (firstInvalid) {
-      setSubmitted(false);
       window.requestAnimationFrame(() => {
         document.getElementById(FIELD_IDS[firstInvalid])?.focus();
       });
       return;
     }
 
-    setSubmitted(true);
+    setPending(true);
+    setServerError("");
+
+    const result = await placeOrder({
+      email: values.email,
+      phone: values.phone,
+      first_name: values.firstName,
+      last_name: values.lastName,
+      address_1: values.address,
+      address_2: values.subdistrict,
+      city: values.district,
+      state: values.province,
+      postcode: values.postcode,
+      payment_method: PAYMENT_METHOD_CODES[paymentMethod],
+      customer_note: values.notes,
+    });
+
+    if (result.ok) {
+      router.push(`/checkout/success/?order=${result.orderId}&pm=${result.paymentMethod}`);
+      return;
+    }
+
+    setServerError(serverErrorMessage(result.code));
+    setPending(false);
   }
 
   return (
@@ -246,9 +293,9 @@ export function CheckoutView({ cart }: { cart: Cart }) {
 
       <div className="grid gap-10 lg:grid-cols-[1fr_420px] lg:items-start">
         <form id="checkout-form" noValidate onSubmit={handleSubmit} className="space-y-8">
-          {submitted && (
-            <div role="status" className="rounded-pill border border-border bg-page px-4 py-3 text-sm text-body">
-              {checkoutStrings.notice}
+          {serverError && (
+            <div role="alert" className="rounded-pill border border-border bg-page px-4 py-3 text-sm text-body">
+              {serverError}
             </div>
           )}
 
@@ -610,9 +657,10 @@ export function CheckoutView({ cart }: { cart: Cart }) {
           <button
             type="submit"
             form="checkout-form"
+            disabled={pending}
             className="mt-5 inline-flex h-[50px] w-full items-center justify-center rounded-pill bg-navy px-6 text-base font-semibold text-white focus-visible:ring-2 focus-visible:ring-navy/40 focus-visible:ring-offset-2"
           >
-            {checkoutStrings.submit}
+            {pending ? checkoutStrings.submitting : checkoutStrings.submit}
           </button>
 
           <Link
