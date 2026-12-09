@@ -17,7 +17,7 @@ function viewedLabel(shown: number, total: number) {
 }
 
 function resetKeyFor(state: ListingState, total: number) {
-  return `${state.categories.join(",")}|${state.brands.join(",")}|${state.group}|${state.q}|${state.orderby}|${state.view}|${total}`;
+  return `${state.categories.join(",")}|${state.brands.join(",")}|${state.group}|${state.minPrice ?? ''}|${state.maxPrice ?? ''}|${state.q}|${state.orderby}|${state.view}|${total}`;
 }
 
 export function ProductGrid({ state, initial, total }: { state: ListingState; initial: CardProduct[]; total: number }) {
@@ -42,7 +42,7 @@ export function ProductGrid({ state, initial, total }: { state: ListingState; in
     setFailed(false);
     startTransition(async () => {
       const next = await loadMoreProducts(
-        { categories: state.categories, brands: state.brands, orderby: state.orderby, q: state.q, group: state.group },
+        { categories: state.categories, brands: state.brands, orderby: state.orderby, q: state.q, group: state.group, minPrice: state.minPrice, maxPrice: state.maxPrice },
         page + 1,
       );
 

@@ -59,6 +59,8 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
   const [draftCategories, setDraftCategories] = useState<string[]>(state.categories);
   const [draftBrands, setDraftBrands] = useState<string[]>(state.brands);
   const [draftGroup, setDraftGroup] = useState<ListingState['group']>(state.group);
+  const [draftMin, setDraftMin] = useState<string>(state.minPrice?.toString() ?? '');
+  const [draftMax, setDraftMax] = useState<string>(state.maxPrice?.toString() ?? '');
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
@@ -71,7 +73,9 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
     setDraftCategories(state.categories);
     setDraftBrands(state.brands);
     setDraftGroup(state.group);
-  }, [state.categories, state.brands, state.group]);
+    setDraftMin(state.minPrice?.toString() ?? '');
+    setDraftMax(state.maxPrice?.toString() ?? '');
+  }, [state.categories, state.brands, state.group, state.minPrice, state.maxPrice]);
 
   useEffect(() => {
     const media = window.matchMedia('(min-width: 1024px)');
@@ -151,15 +155,25 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
 
   const handleApply = () => {
     closeFilters();
-    router.push(listingPath({ ...state, categories: draftCategories, brands: draftBrands, group: draftGroup }));
+    const toPrice = (value: string) => (/^\d{1,7}$/.test(value.trim()) ? Number(value.trim()) : undefined);
+    let minPrice = toPrice(draftMin);
+    let maxPrice = toPrice(draftMax);
+    if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+      [minPrice, maxPrice] = [maxPrice, minPrice];
+    }
+    router.push(
+      listingPath({ ...state, categories: draftCategories, brands: draftBrands, group: draftGroup, minPrice, maxPrice }),
+    );
   };
 
   const handleClear = () => {
     setDraftCategories([]);
     setDraftBrands([]);
     setDraftGroup('');
+    setDraftMin('');
+    setDraftMax('');
     closeFilters();
-    router.push(listingPath({ ...state, categories: [], brands: [], group: '' }));
+    router.push(listingPath({ ...state, categories: [], brands: [], group: '', minPrice: undefined, maxPrice: undefined }));
   };
 
   return (
@@ -273,6 +287,31 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
               ) : null}
             </>
           ) : null}
+
+          <div className="mt-[40px]">
+            <p className="mb-3 text-[16px] font-semibold text-navy">ช่วงราคา (บาท)</p>
+            <div className="flex items-center gap-3">
+              <input
+                type="text"
+                inputMode="numeric"
+                aria-label="ราคาต่ำสุด"
+                placeholder="ต่ำสุด"
+                value={draftMin}
+                onChange={(event) => setDraftMin(event.target.value.replace(/\D/g, '').slice(0, 7))}
+                className="h-[45px] w-full rounded-pill border border-border bg-white px-4 text-[14px] text-navy"
+              />
+              <span aria-hidden="true" className="text-body">-</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                aria-label="ราคาสูงสุด"
+                placeholder="สูงสุด"
+                value={draftMax}
+                onChange={(event) => setDraftMax(event.target.value.replace(/\D/g, '').slice(0, 7))}
+                className="h-[45px] w-full rounded-pill border border-border bg-white px-4 text-[14px] text-navy"
+              />
+            </div>
+          </div>
 
           <div className="relative mt-[40px]">
             <select

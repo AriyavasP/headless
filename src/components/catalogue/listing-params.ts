@@ -27,6 +27,8 @@ export type ListingState = {
   categories: string[];
   brands: string[];
   group: '' | GroupKey;
+  minPrice?: number;
+  maxPrice?: number;
   q: string;
   orderby: SortKey;
   view: ListingView;
@@ -70,6 +72,16 @@ function cleanSlugs(value: string | string[] | undefined): string[] {
   return slugs;
 }
 
+function cleanPrice(value: string | string[] | undefined): number | undefined {
+  const raw = firstValue(value)?.trim();
+
+  if (!raw || !/^\d{1,7}$/.test(raw)) {
+    return undefined;
+  }
+
+  return Number(raw);
+}
+
 function cleanQ(value: string | string[] | undefined): string {
   const raw = firstValue(value)?.trim();
 
@@ -89,10 +101,19 @@ export function parseListingState(params: RawParams, defaultCategories: string[]
   const orderby = SORT_OPTIONS.find((option) => option.value === sortParam)?.value ?? DEFAULT_SORT;
   const view: ListingView = firstValue(params.view) === 'list' ? 'list' : 'grid';
 
+  let minPrice = cleanPrice(params.min_price);
+  let maxPrice = cleanPrice(params.max_price);
+
+  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+    [minPrice, maxPrice] = [maxPrice, minPrice];
+  }
+
   return {
     categories: categories.length > 0 ? categories : defaultCategories,
     brands,
     group,
+    minPrice,
+    maxPrice,
     q: cleanQ(params.q),
     orderby,
     view,
@@ -117,6 +138,14 @@ export function listingPath(state: ListingState, extra?: { page?: number }): str
     query.push(`group=${state.group}`);
   }
 
+  if (state.minPrice !== undefined) {
+    query.push(`min_price=${state.minPrice}`);
+  }
+
+  if (state.maxPrice !== undefined) {
+    query.push(`max_price=${state.maxPrice}`);
+  }
+
   if (state.q) {
     query.push(`q=${encodeURIComponent(state.q)}`);
   }
@@ -137,5 +166,5 @@ export function listingPath(state: ListingState, extra?: { page?: number }): str
 }
 
 export function hasActiveFilters(state: ListingState): boolean {
-  return state.categories.length > 0 || state.brands.length > 0;
+  return state.categories.length > 0 || state.brands.length > 0 || state.minPrice !== undefined || state.maxPrice !== undefined;
 }

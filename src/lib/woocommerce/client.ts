@@ -10,6 +10,8 @@ export interface WooClient {
     ids?: number[];
     orderby?: "popularity" | "date" | "price" | "price-desc" | "date-asc";
     group?: "best_sellers" | "new" | "sale" | "featured";
+    minPrice?: number;
+    maxPrice?: number;
     page: number;
     perPage: number;
   }): Promise<ProductPage>;

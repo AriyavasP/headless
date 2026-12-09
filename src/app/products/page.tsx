@@ -18,7 +18,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
       title={strings.allProducts}
       defaultCategories={[]}
       searchParams={sp}
-      trail={[{ label: "หน้าหลัก", href: "/" }, { label: strings.allProducts }]}
+      trail={[{ label: "หน้าหลัก", href: "/" }, { label: "สินค้า" }]}
     />
   );
 }

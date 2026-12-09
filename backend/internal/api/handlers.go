@@ -219,6 +219,20 @@ func (s *Server) listProducts(w http.ResponseWriter, r *http.Request) {
 			q.Set("order", "asc")
 		}
 	}
+	for _, p := range []string{"min_price", "max_price"} {
+		if v := strings.TrimSpace(in.Get(p)); v != "" && len(v) <= 7 {
+			digits := true
+			for _, ch := range v {
+				if ch < '0' || ch > '9' {
+					digits = false
+					break
+				}
+			}
+			if digits {
+				q.Set(p, v)
+			}
+		}
+	}
 	switch g := in.Get("group"); g {
 	case "sale":
 		q.Set("on_sale", "true")

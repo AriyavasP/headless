@@ -5,7 +5,7 @@ import { toCardProduct, type CardProduct } from "@/components/catalogue/ProductC
 import { getWooClient } from "@/lib/woocommerce";
 
 export async function loadMoreProducts(
-  input: { categories: string[]; brands: string[]; orderby: string; q: string; group: string },
+  input: { categories: string[]; brands: string[]; orderby: string; q: string; group: string; minPrice?: number; maxPrice?: number },
   page: number,
 ): Promise<CardProduct[]> {
   if (!Number.isInteger(page) || page < 2 || page > 500) {
@@ -19,6 +19,8 @@ export async function loadMoreProducts(
       orderby: input.orderby,
       q: input.q,
       group: input.group,
+      min_price: input.minPrice?.toString(),
+      max_price: input.maxPrice?.toString(),
     });
 
     const result = await getWooClient().listProducts({
@@ -27,6 +29,8 @@ export async function loadMoreProducts(
       search: state.q || undefined,
       orderby: state.orderby,
       group: state.group || undefined,
+      minPrice: state.minPrice,
+      maxPrice: state.maxPrice,
       page,
       perPage: LISTING_PAGE_SIZE,
     });

@@ -135,3 +135,18 @@ describe('hasActiveFilters', () => {
     expect(hasActiveFilters({ ...baseState, q: 'red' })).toBe(false);
   });
 });
+
+describe('price range params', () => {
+  it('parses, swaps and serializes min_price/max_price', () => {
+    const state = parseListingState({ min_price: '500', max_price: '100' });
+    expect(state.minPrice).toBe(100);
+    expect(state.maxPrice).toBe(500);
+    expect(listingPath(state)).toBe('/products/?min_price=100&max_price=500');
+  });
+
+  it('ignores invalid prices', () => {
+    const state = parseListingState({ min_price: 'abc', max_price: '-5' });
+    expect(state.minPrice).toBeUndefined();
+    expect(state.maxPrice).toBeUndefined();
+  });
+});

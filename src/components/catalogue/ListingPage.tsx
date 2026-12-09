@@ -27,6 +27,8 @@ export async function ListingPage({ defaultCategories, searchParams, trail }: Pr
       search: state.q || undefined,
       orderby: state.orderby,
       group: state.group || undefined,
+      minPrice: state.minPrice,
+      maxPrice: state.maxPrice,
       page: 1,
       perPage: LISTING_PAGE_SIZE,
     }),
