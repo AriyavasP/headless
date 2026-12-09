@@ -53,7 +53,7 @@ export async function CouponSection() {
       </div>
       <ul className="mx-auto mt-[58px] grid max-w-[1000px] grid-cols-1 gap-4 text-left lg:grid-cols-3">
         {valid.map((coupon) => (
-          <li key={coupon.title} className="coupon-ticket relative flex min-h-[112px] overflow-hidden rounded-[20px] border border-[rgb(15_41_66/0.03)] bg-white">
+          <li key={coupon.title} className="coupon-ticket group/coupon relative flex min-h-[112px] overflow-hidden rounded-[20px] border border-[rgb(15_41_66/0.03)] bg-white">
             <div className="flex w-[112px] shrink-0 flex-col items-center justify-center bg-coupon px-2 text-center text-white">
               <span className="text-[30px] leading-[1.7] font-bold">{coupon.value}</span>
               <span className="text-[12px] leading-[1.7] font-light">{coupon.minSpend}</span>
@@ -63,7 +63,7 @@ export async function CouponSection() {
             <span aria-hidden="true" className="my-[13px] w-0 border-l border-dashed border-border" />
             <div className="flex min-w-0 flex-1 flex-col justify-between p-2">
               <div>
-                <p className="font-head text-[18px] leading-[1.7] font-bold text-coupon-ink">{coupon.title}</p>
+                <p className="font-head text-[18px] leading-[1.7] font-bold text-coupon-ink transition-colors duration-300 group-hover/coupon:text-coupon">{coupon.title}</p>
                 <p className="text-sm text-dim">{coupon.subtitle}</p>
               </div>
               <div className="mt-1 flex items-center justify-between gap-2">
@@ -78,7 +78,7 @@ export async function CouponSection() {
                 <a
                   href={COUPON_COLLECT_URL}
                   aria-label={`${collect} ${coupon.title}`}
-                  className="inline-flex h-11 items-center rounded-pill border border-coupon px-[18px] font-head text-[12px] font-semibold text-coupon lg:h-[25px]"
+                  className="inline-flex h-11 items-center rounded-pill border border-coupon px-[18px] font-head text-[12px] font-semibold text-coupon transition-colors duration-300 group-hover/coupon:bg-coupon/15 lg:h-[25px]"
                 >
                   {collect}
                 </a>
