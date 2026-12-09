@@ -81,7 +81,7 @@ export function ProductActions({
       const result = await addToCart(productId, 1);
 
       if (result.ok) {
-        router.push("/cart/");
+        router.push("/checkout/");
       } else {
         setFeedback({ kind: "alert", message: cartErrorMessage(result.code) });
       }

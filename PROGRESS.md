@@ -198,3 +198,9 @@
 - Next: `checkout-backend.ts` (`placeOrderRequest`), server action `src/app/checkout/actions.ts` (`placeOrder`, เคลียร์ cookie ตะกร้าเมื่อสำเร็จ), หน้า `/checkout/success/?order=&pm=`, `CheckoutView` ต่อกับ action แล้ว (จังหวัดเป็น select 77 จังหวัด `src/config/thProvinces.ts` ค่าเป็นรหัส Woo เพราะ Woo ไม่รับชื่อจังหวัดเป็นข้อความ)
 - ทดสอบกับ WordPress dev จริงผ่าน curl: สั่ง cod สำเร็จ (ออเดอร์ทดสอบ #109-112 อยู่ใน dev), ตะกร้ามีสินค้าแลกซื้อและยอดไม่ถึงเกณฑ์ (ตั้ง 5000 ชั่วคราว คืนเป็น 700 แล้ว) ได้ 422 และไม่เกิดออเดอร์ typecheck, Vitest 245, `go test ./...` ผ่าน
 - ต้องรู้: บน dev ผมเปิด gateway `bacs` และ `cod` ใน WooCommerce ให้ (เดิมปิดอยู่ ตอบ `payment_method_disabled`) production ต้องเปิดเอง ค่าส่งยังไม่มี shipping zone ไทย (ตอนนี้ไม่มีค่าส่ง) **ยังไม่ได้ดูหน้า /checkout ในเบราว์เซอร์ ยังไม่รัน e2e** (ตามกติกา) ยังไม่มี Omise, อีเมลยืนยัน, ใบกำกับภาษี
+
+## Checkout UI ตรวจในเบราว์เซอร์ (2026-12-09)
+- ดู `/checkout/` ที่ 1280 และ 390 px, กรอกฟอร์มจริงในเบราว์เซอร์ (Chrome ผ่าน Playwright) แล้วสั่งซื้อ bacs ได้ถึงหน้า `/checkout/success/?order=113&pm=bacs` ตะกร้าถูกล้างหลังสั่ง ข้อความ error ตอนไม่กรอกขึ้นครบ
+- ปุ่ม "ชำระเงิน" ใน drawer และ "ซื้อเลย" ในหน้าสินค้าไป `/checkout/` แล้ว (เดิมไป `/cart/`)
+- ปรับหน้า success เป็นการ์ดกลางหน้า และใส่ลูกศรให้ select จังหวัด (DeepSeek) Vitest 245 ผ่าน
+- ยังไม่ได้รัน e2e (ตามกติกา)

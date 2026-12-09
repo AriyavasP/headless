@@ -28,22 +28,38 @@ export default async function CheckoutSuccessPage({
   }
 
   return (
-    <main className="container-home">
-      <h1 className="font-head text-[28px] text-navy text-center">
-        สั่งซื้อสำเร็จ
-      </h1>
-      <p className="text-center">หมายเลขคำสั่งซื้อ: #{order}</p>
-      {pm === "bacs" ? (
-        <p className="text-center">
-          กรุณาโอนเงินเข้าบัญชีร้านค้า แล้วแจ้งหลักฐานการโอนกับร้าน คำสั่งซื้อจะถูกจัดส่งหลังตรวจสอบยอด
+    <main className="container-home pt-[60px] pb-[80px]">
+      <div className="max-w-[560px] mx-auto rounded-[20px] border border-border bg-white px-6 py-10 text-center">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sky-soft">
+          <svg
+            className="h-8 w-8 text-navy"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="m5 13 4 4L19 7" />
+          </svg>
+        </div>
+        <h1 className="font-head text-[28px] font-semibold text-navy mt-6">
+          สั่งซื้อสำเร็จ
+        </h1>
+        <p className="text-base text-navy font-semibold mt-3">
+          หมายเลขคำสั่งซื้อ: #{order}
         </p>
-      ) : pm === "cod" ? (
-        <p className="text-center">ชำระเงินกับพนักงานจัดส่งเมื่อได้รับสินค้า</p>
-      ) : null}
-      <div className="text-center">
+        {pm === "bacs" ? (
+          <p className="text-base text-body mt-3 leading-7">
+            กรุณาโอนเงินเข้าบัญชีร้านค้า แล้วแจ้งหลักฐานการโอนกับร้าน คำสั่งซื้อจะถูกจัดส่งหลังตรวจสอบยอด
+          </p>
+        ) : pm === "cod" ? (
+          <p className="text-base text-body mt-3 leading-7">
+            ชำระเงินกับพนักงานจัดส่งเมื่อได้รับสินค้า
+          </p>
+        ) : null}
         <Link
           href="/products/"
-          className="inline-block rounded-pill bg-navy px-6 py-3 text-white"
+          className="mt-8 inline-flex h-[50px] items-center rounded-pill bg-navy px-8 text-white font-semibold"
         >
           กลับไปเลือกซื้อสินค้า
         </Link>

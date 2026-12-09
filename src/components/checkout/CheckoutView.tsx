@@ -481,24 +481,36 @@ export function CheckoutView({ cart }: { cart: Cart }) {
                 <label htmlFor="checkout-province" className="mb-2 block text-sm text-body">
                   {checkoutStrings.provinceLabel}
                 </label>
-                <select
-                  id="checkout-province"
-                  name="province"
-                  autoComplete="address-level1"
-                  value={values.province}
-                  onChange={(event) => updateField("province", event.target.value)}
-                  aria-required="true"
-                  aria-invalid={errors.province ? true : undefined}
-                  aria-describedby={errors.province ? "checkout-province-error" : undefined}
-                  className={`${inputClass} appearance-none`}
-                >
-                  <option value="">เลือกจังหวัด</option>
-                  {TH_PROVINCES.map((province) => (
-                    <option key={province.code} value={province.code}>
-                      {province.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    id="checkout-province"
+                    name="province"
+                    autoComplete="address-level1"
+                    value={values.province}
+                    onChange={(event) => updateField("province", event.target.value)}
+                    aria-required="true"
+                    aria-invalid={errors.province ? true : undefined}
+                    aria-describedby={errors.province ? "checkout-province-error" : undefined}
+                    className={`${inputClass} appearance-none pr-12`}
+                  >
+                    <option value="">เลือกจังหวัด</option>
+                    {TH_PROVINCES.map((province) => (
+                      <option key={province.code} value={province.code}>
+                        {province.name}
+                      </option>
+                    ))}
+                  </select>
+                  <svg
+                    className="pointer-events-none absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-navy"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
+                  </svg>
+                </div>
                 {errors.province && (
                   <p id="checkout-province-error" className="mt-1 text-sm text-sale">
                     {errors.province}

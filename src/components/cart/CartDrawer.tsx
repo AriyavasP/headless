@@ -379,7 +379,7 @@ export function CartDrawer() {
               </div>
             </dl>
             <div className="px-5 pt-3 pb-5">
-              <Link href="/cart/" onClick={closeDrawer} className="flex h-[50px] items-center justify-center rounded-pill bg-navy text-[16px] font-semibold text-white">
+              <Link href="/checkout/" onClick={closeDrawer} className="flex h-[50px] items-center justify-center rounded-pill bg-navy text-[16px] font-semibold text-white">
                 {cartStrings.drawerPay}
               </Link>
             </div>
