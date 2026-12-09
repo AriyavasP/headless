@@ -141,6 +141,44 @@ func TestMemoryBound(t *testing.T) {
 	}
 }
 
+func TestMemoryDeleteByUser(t *testing.T) {
+	ctx := context.Background()
+	clk := newTestClock()
+	m := NewMemory(time.Hour, clk.Now)
+
+	tok1, err := m.Create(ctx, 42)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tok2, err := m.Create(ctx, 42)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := m.Create(ctx, 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := m.DeleteByUser(ctx, 42); err != nil {
+		t.Fatalf("DeleteByUser: %v", err)
+	}
+
+	for _, tok := range []string{tok1, tok2} {
+		if _, ok, err := m.Lookup(ctx, tok); err != nil {
+			t.Fatalf("Lookup: %v", err)
+		} else if ok {
+			t.Fatal("deleted user's session is still valid")
+		}
+	}
+	uid, ok, err := m.Lookup(ctx, other)
+	if err != nil {
+		t.Fatalf("Lookup other user: %v", err)
+	}
+	if !ok || uid != 7 {
+		t.Fatalf("other user's session: uid=%d ok=%v", uid, ok)
+	}
+}
+
 func TestTokenFormat(t *testing.T) {
 	tok, err := newToken()
 	if err != nil {

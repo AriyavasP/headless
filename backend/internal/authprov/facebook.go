@@ -53,18 +53,13 @@ func (f *Facebook) Exchange(ctx context.Context, code, verifier, nonce, redirect
 	ver := f.graphVersion()
 
 	tokenURL := strings.TrimRight(f.GraphEndpoint, "/") + "/" + ver + "/oauth/access_token"
-	q := url.Values{}
-	q.Set("client_id", f.AppID)
-	q.Set("client_secret", f.AppSecret)
-	q.Set("redirect_uri", redirectURI)
-	q.Set("code", code)
+	form := url.Values{}
+	form.Set("client_id", f.AppID)
+	form.Set("client_secret", f.AppSecret)
+	form.Set("redirect_uri", redirectURI)
+	form.Set("code", code)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, tokenURL+"?"+q.Encode(), nil)
-	if err != nil {
-		return Identity{}, ErrExchange
-	}
-
-	body, status, err := authDo(ctx, f.HTTP, req)
+	body, status, err := authPostForm(ctx, f.HTTP, tokenURL, form)
 	if err != nil || status < 200 || status >= 300 {
 		return Identity{}, ErrExchange
 	}
@@ -81,7 +76,7 @@ func (f *Facebook) Exchange(ctx context.Context, code, verifier, nonce, redirect
 	mq.Set("fields", "id,email")
 	mq.Set("appsecret_proof", appSecretProof(tokenResp.AccessToken, f.AppSecret))
 
-	req, err = http.NewRequestWithContext(ctx, http.MethodGet, meURL+"?"+mq.Encode(), nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, meURL+"?"+mq.Encode(), nil)
 	if err != nil {
 		return Identity{}, ErrExchange
 	}

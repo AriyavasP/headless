@@ -81,3 +81,9 @@ func (p *PG) Delete(ctx context.Context, token string) error {
 		`DELETE FROM rea_sessions WHERE token_hash = $1`, h[:])
 	return err
 }
+
+func (p *PG) DeleteByUser(ctx context.Context, wpUserID int64) error {
+	_, err := p.pool.Exec(ctx,
+		`DELETE FROM rea_sessions WHERE wp_user_id = $1`, wpUserID)
+	return err
+}

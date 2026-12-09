@@ -34,6 +34,25 @@ func (p *pgIdentities) Save(ctx context.Context, provider, subject string, wpUse
 		INSERT INTO rea_identities (provider, subject, wp_user_id, created_at, last_login_at)
 		VALUES ($1, $2, $3, now(), now())
 		ON CONFLICT (provider, subject) DO UPDATE
+		SET last_login_at = now(), email_proven = true
+		WHERE rea_identities.wp_user_id = EXCLUDED.wp_user_id
+		RETURNING wp_user_id`
+	var got int64
+	err := p.pool.QueryRow(ctx, q, provider, subject, wpUserID).Scan(&got)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errIdentityConflict
+		}
+		return err
+	}
+	return nil
+}
+
+func (p *pgIdentities) SaveUnproven(ctx context.Context, provider, subject string, wpUserID int64) error {
+	const q = `
+		INSERT INTO rea_identities (provider, subject, wp_user_id, email_proven, created_at, last_login_at)
+		VALUES ($1, $2, $3, false, now(), now())
+		ON CONFLICT (provider, subject) DO UPDATE
 		SET last_login_at = now()
 		WHERE rea_identities.wp_user_id = EXCLUDED.wp_user_id
 		RETURNING wp_user_id`
@@ -41,17 +60,25 @@ func (p *pgIdentities) Save(ctx context.Context, provider, subject string, wpUse
 	err := p.pool.QueryRow(ctx, q, provider, subject, wpUserID).Scan(&got)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return errors.New("linker: identity already linked to a different user")
+			return errIdentityConflict
 		}
 		return err
 	}
 	return nil
 }
 
-func (p *pgIdentities) HasAnyProvider(ctx context.Context, wpUserID int64, providers []string) (bool, error) {
-	const q = `SELECT EXISTS(SELECT 1 FROM rea_identities WHERE wp_user_id = $1 AND provider = ANY($2))`
+func (p *pgIdentities) RevokeUnproven(ctx context.Context, wpUserID int64) (int, error) {
+	tag, err := p.pool.Exec(ctx, `DELETE FROM rea_identities WHERE wp_user_id = $1 AND email_proven = false`, wpUserID)
+	if err != nil {
+		return 0, err
+	}
+	return int(tag.RowsAffected()), nil
+}
+
+func (p *pgIdentities) HasUnproven(ctx context.Context, wpUserID int64) (bool, error) {
+	const q = `SELECT EXISTS(SELECT 1 FROM rea_identities WHERE wp_user_id = $1 AND email_proven = false)`
 	var ok bool
-	if err := p.pool.QueryRow(ctx, q, wpUserID, providers).Scan(&ok); err != nil {
+	if err := p.pool.QueryRow(ctx, q, wpUserID).Scan(&ok); err != nil {
 		return false, err
 	}
 	return ok, nil

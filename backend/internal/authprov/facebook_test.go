@@ -39,12 +39,18 @@ func newFacebookEnv(t *testing.T) *facebookEnv {
 			w.WriteHeader(env.tokenStatus)
 			return
 		}
-		q := r.URL.Query()
-		if r.Method != http.MethodGet ||
-			q.Get("client_id") != "app-id" ||
-			q.Get("client_secret") != "app-secret" ||
-			q.Get("redirect_uri") != "https://app.example/callback" ||
-			q.Get("code") != "code" {
+		if r.Method != http.MethodPost || r.URL.RawQuery != "" {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if err := r.ParseForm(); err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if r.PostForm.Get("client_id") != "app-id" ||
+			r.PostForm.Get("client_secret") != "app-secret" ||
+			r.PostForm.Get("redirect_uri") != "https://app.example/callback" ||
+			r.PostForm.Get("code") != "code" {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}

@@ -73,6 +73,12 @@ func (s *Server) authPasswordLogin(w http.ResponseWriter, r *http.Request, d Aut
 		}
 		return
 	}
+	if d.Linker != nil {
+		if err := d.Linker.ProveOwnership(r.Context(), int64(user.ID)); err != nil {
+			writeError(w, http.StatusBadGateway, "upstream error")
+			return
+		}
+	}
 	d.Limiter.Reset(accountKey)
 	token, err := d.Sessions.Create(r.Context(), int64(user.ID))
 	if err != nil {

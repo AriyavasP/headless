@@ -21,6 +21,7 @@ type Store interface {
 	Create(ctx context.Context, wpUserID int64) (token string, err error)
 	Lookup(ctx context.Context, token string) (wpUserID int64, ok bool, err error)
 	Delete(ctx context.Context, token string) error
+	DeleteByUser(ctx context.Context, wpUserID int64) error
 }
 
 func newToken() (string, error) {
@@ -126,6 +127,18 @@ func (m *Memory) Delete(_ context.Context, token string) error {
 	defer m.mu.Unlock()
 
 	delete(m.sessions, h)
+	return nil
+}
+
+func (m *Memory) DeleteByUser(_ context.Context, wpUserID int64) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	for h, s := range m.sessions {
+		if s.wpUserID == wpUserID {
+			delete(m.sessions, h)
+		}
+	}
 	return nil
 }
 

@@ -6,7 +6,6 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
-	"strings"
 	"sync"
 	"time"
 
@@ -20,21 +19,33 @@ var (
 	ErrUnverifiedEmail = errors.New("linker: unverified email")
 	ErrUnavailable     = errors.New("linker: unavailable")
 	ErrBadPassword     = errors.New("linker: bad password")
+
+	errIdentityConflict = errors.New("linker: identity already linked to a different user")
 )
 
 type Identities interface {
 	Find(ctx context.Context, provider, subject string) (wpUserID int64, ok bool, err error)
 	Save(ctx context.Context, provider, subject string, wpUserID int64) error
-	HasAnyProvider(ctx context.Context, wpUserID int64, providers []string) (bool, error)
+	// SaveUnproven records an identity created from an email the provider did not verify.
+	SaveUnproven(ctx context.Context, provider, subject string, wpUserID int64) error
+	// HasUnproven reports whether the user has any unproven identity.
+	HasUnproven(ctx context.Context, wpUserID int64) (bool, error)
+	// RevokeUnproven deletes the user's unproven identities and returns how many were removed.
+	RevokeUnproven(ctx context.Context, wpUserID int64) (int, error)
+}
+
+type memoryIdentity struct {
+	wpUserID int64
+	proven   bool
 }
 
 type memoryIdentities struct {
 	mu sync.RWMutex
-	m  map[string]int64
+	m  map[string]memoryIdentity
 }
 
 func NewMemoryIdentities() Identities {
-	return &memoryIdentities{m: make(map[string]int64)}
+	return &memoryIdentities{m: make(map[string]memoryIdentity)}
 }
 
 func key(provider, subject string) string {
@@ -45,33 +56,56 @@ func (m *memoryIdentities) Find(ctx context.Context, provider, subject string) (
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	id, ok := m.m[key(provider, subject)]
-	return id, ok, nil
+	return id.wpUserID, ok, nil
 }
 
 func (m *memoryIdentities) Save(ctx context.Context, provider, subject string, wpUserID int64) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.m[key(provider, subject)] = wpUserID
+	k := key(provider, subject)
+	if cur, ok := m.m[k]; ok && cur.wpUserID != wpUserID {
+		return errIdentityConflict
+	}
+	m.m[k] = memoryIdentity{wpUserID: wpUserID, proven: true}
 	return nil
 }
 
-func (m *memoryIdentities) HasAnyProvider(ctx context.Context, wpUserID int64, providers []string) (bool, error) {
+func (m *memoryIdentities) SaveUnproven(ctx context.Context, provider, subject string, wpUserID int64) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	k := key(provider, subject)
+	if cur, ok := m.m[k]; ok {
+		if cur.wpUserID != wpUserID {
+			return errIdentityConflict
+		}
+		return nil
+	}
+	m.m[k] = memoryIdentity{wpUserID: wpUserID, proven: false}
+	return nil
+}
+
+func (m *memoryIdentities) HasUnproven(ctx context.Context, wpUserID int64) (bool, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-
-	wanted := make(map[string]bool, len(providers))
-	for _, provider := range providers {
-		wanted[provider] = true
-	}
-	for k, id := range m.m {
-		if id != wpUserID {
-			continue
-		}
-		if i := strings.IndexByte(k, '\x00'); i >= 0 && wanted[k[:i]] {
+	for _, id := range m.m {
+		if id.wpUserID == wpUserID && !id.proven {
 			return true, nil
 		}
 	}
 	return false, nil
+}
+
+func (m *memoryIdentities) RevokeUnproven(ctx context.Context, wpUserID int64) (int, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	n := 0
+	for k, id := range m.m {
+		if id.wpUserID == wpUserID && !id.proven {
+			delete(m.m, k)
+			n++
+		}
+	}
+	return n, nil
 }
 
 type Linker struct {
@@ -79,6 +113,7 @@ type Linker struct {
 	wp                    wpauth.Client
 	trustedEmailProviders map[string]bool
 	unverifiedSignup      map[string]bool
+	onRevoke              func(ctx context.Context, wpUserID int64) error
 }
 
 func New(ids Identities, wp wpauth.Client, trustedEmailProviders map[string]bool) *Linker {
@@ -91,6 +126,34 @@ func (l *Linker) WithUnverifiedSignup(providers ...string) *Linker {
 		l.unverifiedSignup[provider] = true
 	}
 	return l
+}
+
+// WithOnRevoke sets a hook that runs before unproven identities are removed (it ends their sessions).
+// If the hook fails, ProveOwnership fails, so the caller refuses the login instead of leaving a backdoor.
+func (l *Linker) WithOnRevoke(fn func(ctx context.Context, wpUserID int64) error) *Linker {
+	l.onRevoke = fn
+	return l
+}
+
+func (l *Linker) ProveOwnership(ctx context.Context, wpUserID int64) error {
+	if l == nil || l.ids == nil {
+		return ErrUnavailable
+	}
+	has, err := l.ids.HasUnproven(ctx, wpUserID)
+	if err != nil {
+		return err
+	}
+	if !has {
+		return nil
+	}
+	// Sessions go first: if removing the identities fails afterwards, a retry still finds them and runs again.
+	if l.onRevoke != nil {
+		if err := l.onRevoke(ctx, wpUserID); err != nil {
+			return err
+		}
+	}
+	_, err = l.ids.RevokeUnproven(ctx, wpUserID)
+	return err
 }
 
 func (l *Linker) Resolve(ctx context.Context, provider string, id authprov.Identity) (int64, error) {
@@ -118,18 +181,8 @@ func (l *Linker) Resolve(ctx context.Context, provider string, id authprov.Ident
 	trusted := l.trustedEmailProviders[provider]
 	if lu.Found {
 		if lu.AutoLinkAllowed && id.EmailVerified && trusted {
-			if len(l.unverifiedSignup) > 0 {
-				providers := make([]string, 0, len(l.unverifiedSignup))
-				for p := range l.unverifiedSignup {
-					providers = append(providers, p)
-				}
-				has, err := l.ids.HasAnyProvider(ctx, int64(lu.ID), providers)
-				if err != nil {
-					return 0, err
-				}
-				if has {
-					return 0, ErrNeedsPassword
-				}
+			if err := l.ProveOwnership(ctx, int64(lu.ID)); err != nil {
+				return 0, err
 			}
 			if err := l.ids.Save(ctx, provider, id.Subject, int64(lu.ID)); err != nil {
 				return 0, err
@@ -154,7 +207,12 @@ func (l *Linker) Resolve(ctx context.Context, provider string, id authprov.Ident
 		}
 		return 0, err
 	}
-	if err := l.ids.Save(ctx, provider, id.Subject, int64(user.ID)); err != nil {
+	if id.EmailVerified && trusted {
+		err = l.ids.Save(ctx, provider, id.Subject, int64(user.ID))
+	} else {
+		err = l.ids.SaveUnproven(ctx, provider, id.Subject, int64(user.ID))
+	}
+	if err != nil {
 		return 0, err
 	}
 	return int64(user.ID), nil
@@ -175,6 +233,9 @@ func (l *Linker) LinkWithPassword(ctx context.Context, provider string, id authp
 		if errors.Is(err, wpauth.ErrUnavailable) {
 			return 0, ErrUnavailable
 		}
+		return 0, err
+	}
+	if err := l.ProveOwnership(ctx, int64(user.ID)); err != nil {
 		return 0, err
 	}
 	if err := l.ids.Save(ctx, provider, id.Subject, int64(user.ID)); err != nil {

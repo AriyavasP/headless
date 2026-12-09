@@ -300,6 +300,10 @@ final class REA_Auth {
 			return self::invalid_credentials();
 		}
 
+		if ( strcasecmp( (string) $user->user_email, $email ) !== 0 ) {
+			return self::invalid_credentials();
+		}
+
 		return new WP_REST_Response(
 			array(
 				'id'           => (int) $user->ID,

@@ -160,6 +160,14 @@ func (s *Server) authRoutes(mux *http.ServeMux) {
 			}
 			return
 		}
+		if _, err := d.WP.User(r.Context(), int(uid)); err != nil {
+			if errors.Is(err, wpauth.ErrNotFound) {
+				writeError(w, http.StatusBadRequest, "login failed")
+			} else {
+				writeError(w, http.StatusBadGateway, "upstream error")
+			}
+			return
+		}
 		token, err := d.Sessions.Create(r.Context(), uid)
 		if err != nil {
 			writeError(w, http.StatusBadGateway, "upstream error")
@@ -221,6 +229,14 @@ func (s *Server) authRoutes(mux *http.ServeMux) {
 			case errors.Is(err, linker.ErrNoEmail):
 				writeError(w, http.StatusUnprocessableEntity, "email required")
 			default:
+				writeError(w, http.StatusBadGateway, "upstream error")
+			}
+			return
+		}
+		if _, err := d.WP.User(r.Context(), int(uid)); err != nil {
+			if errors.Is(err, wpauth.ErrNotFound) {
+				writeError(w, http.StatusBadRequest, "login failed")
+			} else {
 				writeError(w, http.StatusBadGateway, "upstream error")
 			}
 			return

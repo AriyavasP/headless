@@ -201,65 +201,225 @@ func TestResolveUnverifiedSignup(t *testing.T) {
 	}
 }
 
-func TestResolveUnverifiedIdentityAutoLinkGuard(t *testing.T) {
+func TestResolveUnverifiedSignupStoresUnprovenIdentity(t *testing.T) {
+	ctx := context.Background()
+	wp := wpauth.NewMock()
+	ids := NewMemoryIdentities()
+	l := New(ids, wp, map[string]bool{"google": true}).WithUnverifiedSignup("line", "facebook")
+
+	uid, err := l.Resolve(ctx, "line", authprov.Identity{
+		Subject:       "line-unproven",
+		Email:         "line-unproven@example.com",
+		EmailVerified: false,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	n, err := ids.RevokeUnproven(ctx, uid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != 1 {
+		t.Fatalf("revoked=%d want 1", n)
+	}
+	if _, ok, _ := ids.Find(ctx, "line", "line-unproven"); ok {
+		t.Fatal("unproven identity still present")
+	}
+}
+
+func TestResolveVerifiedAutoLinkRevokesUnprovenIdentity(t *testing.T) {
+	ctx := context.Background()
+	trusted := map[string]bool{"google": true, "mock": true}
+	wp := wpauth.NewMock()
+	customerID := wp.Add("customer@example.com", "pw", "Customer", true)
+	ids := NewMemoryIdentities()
+	if err := ids.SaveUnproven(ctx, "line", "line-attacker", int64(customerID)); err != nil {
+		t.Fatal(err)
+	}
+
+	hookCalls := 0
+	var hookUID int64
+	l := New(ids, wp, trusted).WithUnverifiedSignup("line", "facebook").
+		WithOnRevoke(func(_ context.Context, uid int64) error {
+			hookCalls++
+			hookUID = uid
+			return nil
+		})
+
+	uid, err := l.Resolve(ctx, "google", authprov.Identity{
+		Subject:       "google-new",
+		Email:         "customer@example.com",
+		EmailVerified: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if uid != int64(customerID) {
+		t.Fatalf("uid=%d want %d", uid, customerID)
+	}
+	if hookCalls != 1 {
+		t.Fatalf("hook calls=%d want 1", hookCalls)
+	}
+	if hookUID != int64(customerID) {
+		t.Fatalf("hook uid=%d want %d", hookUID, customerID)
+	}
+	if _, ok, _ := ids.Find(ctx, "line", "line-attacker"); ok {
+		t.Fatal("unproven LINE identity still present")
+	}
+	saved, ok, err := ids.Find(ctx, "google", "google-new")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok || saved != int64(customerID) {
+		t.Fatalf("saved=%d ok=%v", saved, ok)
+	}
+	n, err := ids.RevokeUnproven(ctx, int64(customerID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Fatalf("revoked=%d want 0", n)
+	}
+}
+
+func TestLinkWithPasswordRevokesUnproven(t *testing.T) {
 	ctx := context.Background()
 	trusted := map[string]bool{"google": true, "mock": true}
 
-	tests := []struct {
-		name         string
-		seedProvider string
-		seedSubject  string
-		wantErr      error
-	}{
-		{
-			name:         "line identity requires password",
-			seedProvider: "line",
-			seedSubject:  "line-existing",
-			wantErr:      ErrNeedsPassword,
-		},
-		{
-			name:         "no unverified provider identity links",
-			seedProvider: "google",
-			seedSubject:  "google-existing",
-		},
-	}
+	t.Run("correct password revokes unproven identities and calls hook", func(t *testing.T) {
+		wp := wpauth.NewMock()
+		customerID := wp.Add("customer@example.com", "pw", "Customer", true)
+		ids := NewMemoryIdentities()
+		if err := ids.SaveUnproven(ctx, "line", "line-attacker", int64(customerID)); err != nil {
+			t.Fatal(err)
+		}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			wp := wpauth.NewMock()
-			customerID := wp.Add("customer@example.com", "pw", "Customer", true)
-			ids := NewMemoryIdentities()
-			if tt.seedProvider != "" {
-				if err := ids.Save(ctx, tt.seedProvider, tt.seedSubject, int64(customerID)); err != nil {
-					t.Fatal(err)
-				}
-			}
-			l := New(ids, wp, trusted).WithUnverifiedSignup("line", "facebook")
-			uid, err := l.Resolve(ctx, "google", authprov.Identity{Subject: "google-new", Email: "customer@example.com", EmailVerified: true})
-			if tt.wantErr != nil {
-				if !errors.Is(err, tt.wantErr) {
-					t.Fatalf("err=%v want %v", err, tt.wantErr)
-				}
-				if _, ok, _ := ids.Find(ctx, "google", "google-new"); ok {
-					t.Fatal("identity saved")
-				}
-				return
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			if uid != int64(customerID) {
-				t.Fatalf("uid=%d want %d", uid, customerID)
-			}
-			saved, ok, err := ids.Find(ctx, "google", "google-new")
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !ok || saved != int64(customerID) {
-				t.Fatalf("not saved")
-			}
+		hookCalls := 0
+		var hookUID int64
+		l := New(ids, wp, trusted).WithOnRevoke(func(_ context.Context, uid int64) error {
+			hookCalls++
+			hookUID = uid
+			return nil
 		})
-	}
+
+		uid, err := l.LinkWithPassword(ctx, "line", authprov.Identity{
+			Subject: "line-owner",
+			Email:   "customer@example.com",
+		}, "pw")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if uid != int64(customerID) {
+			t.Fatalf("uid=%d want %d", uid, customerID)
+		}
+		if hookCalls != 1 {
+			t.Fatalf("hook calls=%d want 1", hookCalls)
+		}
+		if hookUID != int64(customerID) {
+			t.Fatalf("hook uid=%d want %d", hookUID, customerID)
+		}
+		if _, ok, _ := ids.Find(ctx, "line", "line-attacker"); ok {
+			t.Fatal("unproven LINE identity still present")
+		}
+		saved, ok, err := ids.Find(ctx, "line", "line-owner")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !ok || saved != int64(customerID) {
+			t.Fatalf("saved=%d ok=%v", saved, ok)
+		}
+		n, err := ids.RevokeUnproven(ctx, int64(customerID))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n != 0 {
+			t.Fatalf("revoked=%d want 0", n)
+		}
+	})
+
+	t.Run("wrong password revokes nothing", func(t *testing.T) {
+		wp := wpauth.NewMock()
+		customerID := wp.Add("customer@example.com", "pw", "Customer", true)
+		ids := NewMemoryIdentities()
+		if err := ids.SaveUnproven(ctx, "line", "line-attacker", int64(customerID)); err != nil {
+			t.Fatal(err)
+		}
+
+		hookCalls := 0
+		l := New(ids, wp, trusted).WithOnRevoke(func(_ context.Context, _ int64) error {
+			hookCalls++
+			return nil
+		})
+
+		_, err := l.LinkWithPassword(ctx, "line", authprov.Identity{
+			Subject: "line-owner",
+			Email:   "customer@example.com",
+		}, "bad")
+		if !errors.Is(err, ErrBadPassword) {
+			t.Fatalf("err=%v want %v", err, ErrBadPassword)
+		}
+		if hookCalls != 0 {
+			t.Fatalf("hook calls=%d want 0", hookCalls)
+		}
+		if _, ok, _ := ids.Find(ctx, "line", "line-attacker"); !ok {
+			t.Fatal("unproven identity was revoked")
+		}
+		n, err := ids.RevokeUnproven(ctx, int64(customerID))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n != 1 {
+			t.Fatalf("revoked=%d want 1", n)
+		}
+	})
+}
+
+func TestProveOwnership(t *testing.T) {
+	ctx := context.Background()
+	trusted := map[string]bool{"google": true, "mock": true}
+
+	t.Run("no unproven identities does not call hook", func(t *testing.T) {
+		ids := NewMemoryIdentities()
+		hookCalls := 0
+		l := New(ids, wpauth.NewMock(), trusted).WithOnRevoke(func(_ context.Context, _ int64) error {
+			hookCalls++
+			return nil
+		})
+		if err := l.ProveOwnership(ctx, 42); err != nil {
+			t.Fatal(err)
+		}
+		if hookCalls != 0 {
+			t.Fatalf("hook calls=%d want 0", hookCalls)
+		}
+	})
+
+	t.Run("verified identities are never revoked", func(t *testing.T) {
+		ids := NewMemoryIdentities()
+		if err := ids.Save(ctx, "google", "google-sub", 42); err != nil {
+			t.Fatal(err)
+		}
+		hookCalls := 0
+		l := New(ids, wpauth.NewMock(), trusted).WithOnRevoke(func(_ context.Context, _ int64) error {
+			hookCalls++
+			return nil
+		})
+		if err := l.ProveOwnership(ctx, 42); err != nil {
+			t.Fatal(err)
+		}
+		if hookCalls != 0 {
+			t.Fatalf("hook calls=%d want 0", hookCalls)
+		}
+		if _, ok, _ := ids.Find(ctx, "google", "google-sub"); !ok {
+			t.Fatal("verified identity was revoked")
+		}
+		n, err := ids.RevokeUnproven(ctx, 42)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n != 0 {
+			t.Fatalf("revoked=%d want 0", n)
+		}
+	})
 }
 
 type unavailableClient struct {

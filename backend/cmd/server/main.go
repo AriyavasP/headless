@@ -114,12 +114,17 @@ func run(log *slog.Logger) error {
 	if cfg.WooBaseURL == "" {
 		// Development only: in-memory sessions, a fake WordPress and a fake login provider.
 		wp := wpauth.NewMock()
+		sessions := session.NewMemory(30*24*time.Hour, time.Now)
+		ln := linker.New(linker.NewMemoryIdentities(), wp, map[string]bool{"mock": true}).
+			WithOnRevoke(func(ctx context.Context, uid int64) error {
+				return sessions.DeleteByUser(ctx, uid)
+			})
 		apiSrv.WithAuth(api.AuthDeps{
-			Sessions:  session.NewMemory(30*24*time.Hour, time.Now),
+			Sessions:  sessions,
 			WP:        wp,
 			Providers: authprov.NewRegistry(authprov.NewMock()),
 			States:    session.NewStates(10*time.Minute, time.Now),
-			Linker:    linker.New(linker.NewMemoryIdentities(), wp, map[string]bool{"mock": true}),
+			Linker:    ln,
 			Pending:   linker.NewPending(10*time.Minute, time.Now),
 			Limiter:   ratelimit.New(time.Now, 50000),
 		})
@@ -149,12 +154,17 @@ func run(log *slog.Logger) error {
 			log.Info("login is off: no provider is configured")
 		} else {
 			wp := wpauth.NewHTTPClient(cfg.WooBaseURL, cfg.AuthSecret, cfg.Timeout, nil)
+			sessions := session.NewPG(pool, 30*24*time.Hour)
+			ln := linker.New(linker.NewPGIdentities(pool), wp, trusted).WithUnverifiedSignup(unverifiedSignup...).
+				WithOnRevoke(func(ctx context.Context, uid int64) error {
+					return sessions.DeleteByUser(ctx, uid)
+				})
 			apiSrv.WithAuth(api.AuthDeps{
-				Sessions:     session.NewPG(pool, 30*24*time.Hour),
+				Sessions:     sessions,
 				WP:           wp,
 				Providers:    authprov.NewRegistry(provs...),
 				States:       session.NewStates(10*time.Minute, time.Now),
-				Linker:       linker.New(linker.NewPGIdentities(pool), wp, trusted).WithUnverifiedSignup(unverifiedSignup...),
+				Linker:       ln,
 				Pending:      linker.NewPending(10*time.Minute, time.Now),
 				Limiter:      ratelimit.New(time.Now, 50000),
 				RedirectBase: cfg.PublicURL,

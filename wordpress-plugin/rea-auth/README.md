@@ -8,6 +8,9 @@ Plugin WordPress ให้ backend (Go) เรียกเพื่อ login/ส
 3. ใส่ใน `wp-config.php`: `define( 'REA_AUTH_SECRET', '<ค่าสุ่ม>' );`
 4. ใส่ค่าเดียวกันใน `.env` ของ backend (อย่าส่งให้ AI)
 5. production ต้องใช้ HTTPS ไม่เช่นนั้นถูกปฏิเสธ
+   - หลัง Cloudflare/reverse proxy ที่คุยกับ WordPress ด้วย http ให้ใส่ใน `wp-config.php` ก่อนบรรทัด `require_once ABSPATH . 'wp-settings.php';`:
+     `if ( isset( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) && 'https' === $_SERVER['HTTP_X_FORWARDED_PROTO'] ) { $_SERVER['HTTPS'] = 'on'; }`
+     ไม่งั้น `is_ssl()` เป็นเท็จและทุก request ถูกตอบ 403 (login ล่มทั้งหมด)
 
 ไม่ตั้ง secret = ปฏิเสธทุก request (403) ทุก request ต้องมี header `X-REA-Secret`
 
