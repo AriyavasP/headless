@@ -51,7 +51,7 @@ export function CardWishlistButton({
       <span
         role="tooltip"
         aria-hidden="true"
-        className="pointer-events-none absolute right-full top-1/2 mr-2 -translate-y-1/2 whitespace-nowrap rounded-md bg-navy px-3 py-1.5 font-head text-xs text-white opacity-0 transition-opacity group-hover/fav:opacity-100 group-focus-visible/fav:opacity-100"
+        className="pointer-events-none absolute right-full top-1/2 mr-2 -translate-y-1/2 translate-x-3 whitespace-nowrap rounded-md bg-navy px-3 py-1.5 font-head text-xs text-white [clip-path:inset(-8px_-8px_-8px_100%)] transition-[clip-path,translate] duration-250 ease-out group-hover/fav:translate-x-0 group-hover/fav:[clip-path:inset(-8px_-8px_-8px_-8px)] group-focus-visible/fav:translate-x-0 group-focus-visible/fav:[clip-path:inset(-8px_-8px_-8px_-8px)]"
       >
         {tooltipText}
         <span className="absolute -right-1 top-1/2 size-2 -translate-y-1/2 rotate-45 bg-navy" />
