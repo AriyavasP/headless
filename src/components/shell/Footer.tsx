@@ -8,16 +8,16 @@ const icons = { facebook: FacebookIcon, line: LineIcon, instagram: InstagramIcon
 
 const linkClass = "inline-flex min-h-11 items-center text-sm text-body hover:underline lg:min-h-0 lg:leading-[1.2]";
 const headingClass = "font-footer text-md font-semibold leading-[1.21] text-navy";
-const contactLinkClass = "flex min-h-11 items-center text-[15px] leading-[15px] text-ink hover:underline lg:block lg:min-h-0";
+const contactLinkClass = "block w-fit text-[15px] leading-[15px] text-ink hover:underline";
 
 export function Footer() {
   return (
     <footer>
       {/* As live: same container as the home page, columns 2.35 : 1 : 1 : 2.4 with a 50 px gap, 64 px (80 px) above the headings. */}
-      <div className="container-home grid grid-cols-1 gap-x-[50px] pt-16 lg:grid-cols-[2.35fr_1fr_1fr_2.4fr] lg:pt-20">
-        <section className="pb-6 lg:pb-0">
+      <div className="container-home grid grid-cols-1 gap-x-[50px] pt-[65px] lg:grid-cols-[2.35fr_1fr_1fr_2.4fr] lg:pt-20">
+        <section className="pb-[13px] lg:pb-0">
           <h2 className={headingClass}>{strings.footerContactHeading}</h2>
-          <p className="mt-[25px] text-sm leading-6 text-body">
+          <p className="mt-[18px] text-sm leading-6 text-body lg:mt-[25px]">
             {company.name}
             <br />
             {company.address}{" "}
@@ -39,7 +39,7 @@ export function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={s.label}
-                    className="flex size-11 items-center justify-center rounded-pill border border-navy text-navy lg:size-10"
+                    className="flex size-10 items-center justify-center rounded-pill border border-navy text-navy"
                   >
                     <Icon className="size-3" />
                   </a>
@@ -87,10 +87,10 @@ export function Footer() {
         </FooterColumn>
       </div>
       <div className="container-home">
-        <div className="flex flex-col items-center gap-5 border-t border-border py-5 lg:mt-[73px] lg:flex-row lg:justify-between lg:py-[32px]">
-          <p className="text-base text-navy">{company.copyright}</p>
+        <div className="flex flex-col items-center gap-5 border-t border-border pt-[29px] pb-[34px] lg:mt-[73px] lg:flex-row lg:justify-between lg:py-[32px]">
+          <p className="text-base text-body">{company.copyright}</p>
           {/* eslint-disable-next-line @next/next/no-img-element -- fixed strip of payment logos */}
-          <img src={paymentsImage.src} alt="" width={paymentsImage.width} height={paymentsImage.height} loading="lazy" className="h-auto max-w-full" />
+          <img src={paymentsImage.src} alt="" width={paymentsImage.width} height={paymentsImage.height} loading="lazy" className="h-auto w-full max-w-full lg:w-auto" />
         </div>
       </div>
     </footer>
