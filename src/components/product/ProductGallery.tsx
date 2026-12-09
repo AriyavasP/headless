@@ -53,7 +53,7 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
       ref={zoomButtonRef}
       type="button"
       aria-label="ขยายรูป"
-      className="absolute top-[15px] right-[15px] z-20 hidden h-10 w-10 items-center justify-center rounded-pill border border-border bg-white text-ink lg:flex"
+      className="absolute top-[15px] right-[15px] z-20 hidden h-10 w-10 items-center justify-center rounded-pill bg-transparent text-ink lg:flex"
       onClick={() => setIsLightboxOpen(true)}
     >
       <svg

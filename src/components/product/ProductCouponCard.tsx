@@ -30,12 +30,21 @@ function readCollectedCoupons(): string[] {
   }
 }
 
-export default function ProductCouponCard() {
-  const [coupons, setCoupons] = useState<DrawerCoupon[]>([]);
-  const [isLoaded, setIsLoaded] = useState(false);
+export default function ProductCouponCard({
+  initialCoupons,
+}: {
+  initialCoupons?: DrawerCoupon[];
+}) {
+  const hasInitialCoupons = (initialCoupons?.length ?? 0) > 0;
+  const [coupons, setCoupons] = useState<DrawerCoupon[]>(initialCoupons ?? []);
+  const [isLoaded, setIsLoaded] = useState(hasInitialCoupons);
   const [collectedCodes, setCollectedCodes] = useState<string[]>([]);
 
   useEffect(() => {
+    if (hasInitialCoupons) {
+      return;
+    }
+
     let isCancelled = false;
 
     getCoupons()
@@ -54,7 +63,7 @@ export default function ProductCouponCard() {
     return () => {
       isCancelled = true;
     };
-  }, []);
+  }, [hasInitialCoupons]);
 
   useEffect(() => {
     setCollectedCodes(readCollectedCoupons());

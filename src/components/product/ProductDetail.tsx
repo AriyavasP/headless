@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { loadDrawerCoupons, type DrawerCoupon } from "@/app/cart/actions";
 import { PriceView } from "@/components/catalogue/PriceView";
 import { NextIcon, PrevIcon } from "@/components/icons";
 import { strings } from "@/config/strings";
@@ -20,19 +21,26 @@ export async function ProductDetail({ product }: { product: Product }) {
   const categoryHref = category ? `/product-category/${category.slug}/` : "/products/";
   const crumbs: Crumb[] = [
     { label: strings.homeCrumb, href: "/" },
-    { label: strings.allProducts, href: "/products/" },
+    category
+      ? { label: category.name, href: categoryHref }
+      : { label: strings.allProducts, href: "/products/" },
     { label: product.name },
   ];
 
   let previousProduct: Product | undefined;
   let nextProduct: Product | undefined;
+  let initialCoupons: DrawerCoupon[] = [];
 
   try {
-    const result = (await getWooClient().listProducts({
-      categorySlug: category?.slug,
-      page: 1,
-      perPage: 100,
-    })) as unknown;
+    const [result, coupons] = await Promise.all([
+      getWooClient().listProducts({
+        categorySlug: category?.slug,
+        page: 1,
+        perPage: 100,
+      }),
+      loadDrawerCoupons(),
+    ]);
+    initialCoupons = coupons;
     const products = Array.isArray(result)
       ? (result as Product[])
       : ((result as { products?: Product[] | null } | null)?.products ?? []);
@@ -43,6 +51,7 @@ export async function ProductDetail({ product }: { product: Product }) {
       nextProduct = products[index + 1];
     }
   } catch {
+    initialCoupons = [];
     // no neighbours
   }
 
@@ -122,7 +131,7 @@ export async function ProductDetail({ product }: { product: Product }) {
             )}
           </div>
 
-          <ProductCouponCard />
+          <ProductCouponCard initialCoupons={initialCoupons} />
 
           {product.shortDescription.trim() !== "" && (
             <div data-testid="short-description" className="mt-5">
