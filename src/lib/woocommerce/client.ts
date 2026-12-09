@@ -9,6 +9,7 @@ export interface WooClient {
     search?: string;
     ids?: number[];
     orderby?: "popularity" | "date" | "price" | "price-desc" | "date-asc";
+    group?: "best_sellers" | "new" | "sale" | "featured";
     page: number;
     perPage: number;
   }): Promise<ProductPage>;

@@ -53,12 +53,13 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
   }
 
   return {
-    listProducts: ({ categorySlug, brandSlug, categorySlugs, brandSlugs, search, orderby, ids, page: p, perPage }) =>
+    listProducts: ({ categorySlug, brandSlug, categorySlugs, brandSlugs, search, orderby, group, ids, page: p, perPage }) =>
       page("/api/products", {
         category: categorySlugs?.join(",") ?? categorySlug,
         brand: brandSlugs?.join(",") ?? brandSlug,
         search: search && search.length > 0 ? search : undefined,
         orderby,
+        group,
         include: ids && ids.length > 0 ? ids.join(",") : undefined,
         page: p,
         per_page: perPage,

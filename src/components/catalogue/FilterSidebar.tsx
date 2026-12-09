@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CloseIcon } from '@/components/icons';
-import { listingPath } from './listing-params';
+import { GROUP_OPTIONS, listingPath } from './listing-params';
 import type { ListingState } from './listing-params';
 
 type FilterOptionProps = {
@@ -58,6 +58,7 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
   const [brandsOpen, setBrandsOpen] = useState(true);
   const [draftCategories, setDraftCategories] = useState<string[]>(state.categories);
   const [draftBrands, setDraftBrands] = useState<string[]>(state.brands);
+  const [draftGroup, setDraftGroup] = useState<ListingState['group']>(state.group);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
@@ -69,7 +70,8 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
   useEffect(() => {
     setDraftCategories(state.categories);
     setDraftBrands(state.brands);
-  }, [state.categories, state.brands]);
+    setDraftGroup(state.group);
+  }, [state.categories, state.brands, state.group]);
 
   useEffect(() => {
     const media = window.matchMedia('(min-width: 1024px)');
@@ -149,14 +151,15 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
 
   const handleApply = () => {
     closeFilters();
-    router.push(listingPath({ ...state, categories: draftCategories, brands: draftBrands }));
+    router.push(listingPath({ ...state, categories: draftCategories, brands: draftBrands, group: draftGroup }));
   };
 
   const handleClear = () => {
     setDraftCategories([]);
     setDraftBrands([]);
+    setDraftGroup('');
     closeFilters();
-    router.push(listingPath({ ...state, categories: [], brands: [] }));
+    router.push(listingPath({ ...state, categories: [], brands: [], group: '' }));
   };
 
   return (
@@ -179,7 +182,7 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
         inert={!open && !isDesktop}
         className={`fixed left-0 top-0 z-[70] h-[100dvh] w-[min(360px,88vw)] overflow-y-auto bg-white p-[20px] transition-transform duration-300 ease-[ease] ${
           open ? 'translate-x-0' : '-translate-x-full'
-        } lg:sticky lg:top-[30px] lg:left-auto lg:z-auto lg:h-auto lg:w-[270px] lg:translate-x-0 lg:self-start lg:overflow-visible lg:bg-transparent lg:p-0 lg:transition-none`}
+        } lg:sticky lg:top-[100px] lg:left-auto lg:z-auto lg:h-auto lg:w-[270px] lg:translate-x-0 lg:self-start lg:max-h-[calc(100dvh-130px)] lg:overflow-y-auto lg:overscroll-contain lg:bg-transparent lg:p-0 lg:transition-none`}
       >
         <div className="mb-[20px] flex items-center justify-between lg:hidden">
           <h2 className="font-head text-[18px] font-semibold text-navy">ตัวกรอง</h2>
@@ -270,6 +273,35 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
               ) : null}
             </>
           ) : null}
+
+          <div className="relative mt-[40px]">
+            <select
+              name="products_group"
+              value={draftGroup}
+              onChange={(event) => setDraftGroup(event.target.value as ListingState['group'])}
+              className="h-[50px] w-full appearance-none rounded-pill border border-border bg-white px-5 pr-12 text-[14px] text-navy"
+            >
+              {GROUP_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <svg
+              viewBox="0 0 20 20"
+              className="pointer-events-none absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-navy"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M5 7.5L10 12.5L15 7.5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
 
           <div className="mt-[40px] flex items-center justify-between">
             <button

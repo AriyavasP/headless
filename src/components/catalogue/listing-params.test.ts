@@ -12,6 +12,7 @@ import {
 const baseState: ListingState = {
   categories: [],
   brands: [],
+  group: '',
   q: '',
   orderby: DEFAULT_SORT,
   view: 'grid',
@@ -35,6 +36,7 @@ describe('parseListingState', () => {
     expect(parseListingState({})).toEqual({
       categories: [],
       brands: [],
+      group: '',
       q: '',
       orderby: DEFAULT_SORT,
       view: 'grid',
@@ -43,6 +45,7 @@ describe('parseListingState', () => {
     expect(parseListingState({}, ['default-a'])).toEqual({
       categories: ['default-a'],
       brands: [],
+      group: '',
       q: '',
       orderby: DEFAULT_SORT,
       view: 'grid',
@@ -99,6 +102,7 @@ describe('listingPath', () => {
         {
           categories: ['category-a', 'category-b'],
           brands: ['brand-a', 'brand-b'],
+          group: '',
           q: '',
           orderby: 'price-desc',
           view: 'list',

@@ -219,6 +219,18 @@ func (s *Server) listProducts(w http.ResponseWriter, r *http.Request) {
 			q.Set("order", "asc")
 		}
 	}
+	switch g := in.Get("group"); g {
+	case "sale":
+		q.Set("on_sale", "true")
+	case "featured":
+		q.Set("featured", "true")
+	case "best_sellers":
+		q.Set("orderby", "popularity")
+		q.Set("order", "desc")
+	case "new":
+		q.Set("orderby", "date")
+		q.Set("order", "desc")
+	}
 	for param, path := range map[string]string{"category": "/products/categories", "brand": "/products/brands"} {
 		raw := in.Get(param)
 		if raw == "" {

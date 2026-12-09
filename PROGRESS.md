@@ -209,3 +209,11 @@
 - เทียบภาพ live (`/product/1577-shop-tgn-01/`) กับเว็บใหม่ที่ 1280 และ 390 px และเฟรมช่วงโหลด พบ: กล่องคูปองโหลดฝั่ง client ทำให้ปุ่ม/คำอธิบายกระโดดลง ~93px, skeleton ไม่ตรงโครงหน้าจริง (container, คอลัมน์, ไม่มีกล่องคูปอง) และไม่ซ่อน header บนมือถือเหมือนหน้าจริง, breadcrumb ไม่มีหมวด, ไอคอนขยายรูปมีวงกลมต่างจาก live
 - แก้ (DeepSeek): คูปองโหลดฝั่งเซิร์ฟเวอร์ใน `ProductDetail` ส่งเป็น `initialCoupons` (อยู่ใน HTML แรก ไม่กระโดด), skeleton ใช้ geometry เดียวกับหน้าจริง + marker `data-product-page` + ปุ่มกลมมือถือ, breadcrumb "หน้าหลัก > หมวด > สินค้า", ไอคอนขยายรูปไม่มีวงกลม
 - ตรวจ: typecheck, Vitest 245 ผ่าน ดูภาพเฟรมแรก/เฟรมหลังโหลดที่ 1280 แล้ว ยังไม่ได้รัน e2e (spec หน้าสินค้าอาจต้องปรับ breadcrumb)
+
+## หน้ารายการสินค้า: sidebar ทับ header และ layout (2026-12-09)
+- bug: header ติดบนจอ (fixed สูง 70px) แต่ sidebar ตัวกรอง sticky ที่ top 30px ทำให้ส่วนบนของตัวกรองถูก header บัง (live เป็น bug เดียวกัน) แก้เป็น `lg:top-[100px]` + `max-h calc(100dvh-130px)` + scroll ในตัว เพื่อให้กดตัวกรองได้ครบ
+- layout: จอกว้างกว่า ~1500px เนื้อหาเดิมขยายเต็มจอ (การ์ดใหญ่เกิน) live จำกัดความกว้างที่ 1470px เพิ่ม `max-w-[1470px]` แล้ว วัดที่ 1280/1440/1920 ตรงกับ live (การ์ด 200/240/248px)
+- เพิ่ม dropdown "All Products / Best Sellers / New Products / Sale Products / Hot Products" ใน sidebar ตาม live: Go `GET /api/products?group=` (sale=`on_sale`, featured=`featured`, best_sellers=popularity, new=date) พร้อมเทสต์ ฝั่ง Next ส่งผ่าน URL `?group=` และโหลดเพิ่ม (ทดสอบกับ WordPress dev: `?group=sale` ได้ 16 รายการ)
+- ตรวจ: typecheck, Vitest 245, `go test ./...` ผ่าน วัด/ดูภาพบน production build (`next start`)
+- **หมายเหตุ dev server:** `next dev` ที่เปิดค้างอยู่ไม่สร้าง CSS ใหม่ให้ class ที่เพิ่งเพิ่ม (ยังเป็น `top-[30px]` เก่า) ต้องรีสตาร์ท `npm run dev` ถึงจะเห็นผล
+- ยังต่างจาก live เล็กน้อย: breadcrumb หน้า /products เขียน "สินค้าทั้งหมด" (live "สินค้า") ช่วงราคายังไม่มี ยังไม่ได้รัน e2e

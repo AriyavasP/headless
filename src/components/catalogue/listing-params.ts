@@ -8,6 +8,16 @@ export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'date-asc', label: 'วันที่เก่าไปใหม่' },
 ];
 
+export type GroupKey = 'best_sellers' | 'new' | 'sale' | 'featured';
+
+export const GROUP_OPTIONS: { value: '' | GroupKey; label: string }[] = [
+  { value: '', label: 'All Products' },
+  { value: 'best_sellers', label: 'Best Sellers' },
+  { value: 'new', label: 'New Products' },
+  { value: 'sale', label: 'Sale Products' },
+  { value: 'featured', label: 'Hot Products' },
+];
+
 export const DEFAULT_SORT: SortKey = 'popularity';
 export const LISTING_PAGE_SIZE = 16;
 
@@ -16,6 +26,7 @@ export type ListingView = 'grid' | 'list';
 export type ListingState = {
   categories: string[];
   brands: string[];
+  group: '' | GroupKey;
   q: string;
   orderby: SortKey;
   view: ListingView;
@@ -72,6 +83,8 @@ function cleanQ(value: string | string[] | undefined): string {
 export function parseListingState(params: RawParams, defaultCategories: string[] = []): ListingState {
   const categories = cleanSlugs(params.categories);
   const brands = cleanSlugs(params.brands);
+  const groupParam = firstValue(params.group);
+  const group = GROUP_OPTIONS.find((option) => option.value === groupParam)?.value ?? '';
   const sortParam = firstValue(params.orderby);
   const orderby = SORT_OPTIONS.find((option) => option.value === sortParam)?.value ?? DEFAULT_SORT;
   const view: ListingView = firstValue(params.view) === 'list' ? 'list' : 'grid';
@@ -79,6 +92,7 @@ export function parseListingState(params: RawParams, defaultCategories: string[]
   return {
     categories: categories.length > 0 ? categories : defaultCategories,
     brands,
+    group,
     q: cleanQ(params.q),
     orderby,
     view,
@@ -97,6 +111,10 @@ export function listingPath(state: ListingState, extra?: { page?: number }): str
 
   if (state.brands.length > 0) {
     query.push(`brands=${state.brands.join(',')}`);
+  }
+
+  if (state.group) {
+    query.push(`group=${state.group}`);
   }
 
   if (state.q) {

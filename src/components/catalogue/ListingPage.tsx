@@ -26,6 +26,7 @@ export async function ListingPage({ defaultCategories, searchParams, trail }: Pr
       brandSlugs: state.brands.length ? state.brands : undefined,
       search: state.q || undefined,
       orderby: state.orderby,
+      group: state.group || undefined,
       page: 1,
       perPage: LISTING_PAGE_SIZE,
     }),
@@ -75,7 +76,7 @@ export async function ListingPage({ defaultCategories, searchParams, trail }: Pr
           }
         />
       </div>
-      <div className="container-header pt-[54px] pb-[90px]">
+      <div className="container-header mx-auto max-w-[1470px] pt-[54px] pb-[90px]">
         <div className="flex">
           <FilterSidebar state={state} categories={sidebarCategories} brands={brands} />
           <div className="flex-1 min-w-0 lg:ml-[60px]">
