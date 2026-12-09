@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -32,6 +33,7 @@ type checkoutCategory struct {
 }
 
 type checkoutCartItem struct {
+	ID         int                `json:"id"`
 	Quantity   int                `json:"quantity"`
 	Categories []checkoutCategory `json:"categories"`
 	Totals     struct {
@@ -139,6 +141,11 @@ func (s *Server) checkoutPost(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "empty cart")
 		return
 	}
+	redeemIDs, err := s.redeemProductIDs(r.Context())
+	if err != nil {
+		s.upstreamError(w, err)
+		return
+	}
 	hasRedeem := false
 	nonRedeem := 0
 	for _, item := range cart.Items {
@@ -147,7 +154,7 @@ func (s *Server) checkoutPost(w http.ResponseWriter, r *http.Request) {
 			s.upstreamError(w, err)
 			return
 		}
-		if checkoutHasCategory(item.Categories, "redeem") {
+		if checkoutHasCategory(item.Categories, "redeem") || redeemIDs[item.ID] {
 			hasRedeem = true
 		} else {
 			nonRedeem += lineTotal
@@ -269,7 +276,7 @@ func checkoutValidate(w http.ResponseWriter, req checkoutRequest) bool {
 		writeError(w, http.StatusBadRequest, "invalid city")
 		return false
 	}
-	if strings.TrimSpace(req.State) == "" || utf8.RuneCountInString(req.State) > 100 {
+	if !checkoutValidState(req.State) {
 		writeError(w, http.StatusBadRequest, "invalid state")
 		return false
 	}
@@ -327,6 +334,13 @@ func checkoutValidPostcode(s string) bool {
 	return true
 }
 
+func checkoutValidState(s string) bool {
+	if len(s) != 5 || s[0] != 'T' || s[1] != 'H' || s[2] != '-' {
+		return false
+	}
+	return s[3] >= '0' && s[3] <= '9' && s[4] >= '0' && s[4] <= '9'
+}
+
 func checkoutHasCategory(categories []checkoutCategory, slug string) bool {
 	for _, c := range categories {
 		if c.Slug == slug {
@@ -338,6 +352,38 @@ func checkoutHasCategory(categories []checkoutCategory, slug string) bool {
 
 func checkoutAllowedError(code string) bool {
 	return cartAllowedErrors[code] || checkoutAllowedErrors[code]
+}
+
+func (s *Server) redeemProductIDs(ctx context.Context) (map[int]bool, error) {
+	ids := map[int]bool{}
+	if s.up == nil {
+		return ids, nil
+	}
+	catIDs, err := s.resolveSlugs(ctx, "/products/categories", "redeem")
+	if err != nil {
+		return nil, err
+	}
+	if len(catIDs) == 0 {
+		return ids, nil
+	}
+	q := url.Values{}
+	q.Set("category", catIDs[0])
+	q.Set("per_page", "100")
+	q.Set("_fields", "id")
+	res, err := s.up.Get(ctx, "/products", q)
+	if err != nil {
+		return nil, err
+	}
+	var products []struct {
+		ID int `json:"id"`
+	}
+	if err := json.Unmarshal(res.Body, &products); err != nil {
+		return nil, err
+	}
+	for _, p := range products {
+		ids[p.ID] = true
+	}
+	return ids, nil
 }
 
 func (s *Server) redeemMinBaht(ctx context.Context) int {

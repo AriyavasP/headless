@@ -66,20 +66,27 @@ func (f *checkoutFakeCarter) forwardedBody(t *testing.T) []byte {
 }
 
 type checkoutFakeFetcher struct {
-	mu    sync.Mutex
-	body  []byte
-	err   error
-	calls []string
+	mu     sync.Mutex
+	bodies map[string][]byte
+	errs   map[string]error
+	calls  []string
 }
 
 func (f *checkoutFakeFetcher) Get(ctx context.Context, path string, q url.Values) (woo.Result, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.calls = append(f.calls, path)
-	if f.err != nil {
-		return woo.Result{}, f.err
+	if f.errs != nil {
+		if err := f.errs[path]; err != nil {
+			return woo.Result{}, err
+		}
 	}
-	return woo.Result{Body: f.body}, nil
+	if f.bodies != nil {
+		if body, ok := f.bodies[path]; ok {
+			return woo.Result{Body: body}, nil
+		}
+	}
+	return woo.Result{}, fmt.Errorf("unexpected fetcher call %s", path)
 }
 
 func checkoutNewServer(t *testing.T, cart Carter, fetcher Fetcher) *httptest.Server {
@@ -121,7 +128,7 @@ func checkoutValidRequest() map[string]any {
 		"address_1":      "1 Main Rd",
 		"address_2":      "",
 		"city":           "Bangkok",
-		"state":          "Bangkok",
+		"state":          "TH-10",
 		"postcode":       "10110",
 		"payment_method": "cod",
 		"customer_note":  "",
@@ -157,6 +164,7 @@ func TestCheckoutValidation(t *testing.T) {
 		{"address_2", func(m map[string]any) { m["address_2"] = strings.Repeat("a", 101) }, "invalid address_2"},
 		{"city", func(m map[string]any) { m["city"] = "" }, "invalid city"},
 		{"state", func(m map[string]any) { m["state"] = "" }, "invalid state"},
+		{"state format", func(m map[string]any) { m["state"] = "Bangkok" }, "invalid state"},
 		{"postcode", func(m map[string]any) { m["postcode"] = "1234" }, "invalid postcode"},
 		{"payment_method", func(m map[string]any) { m["payment_method"] = "paypal" }, "invalid payment_method"},
 		{"customer_note", func(m map[string]any) { m["customer_note"] = strings.Repeat("a", 501) }, "invalid customer_note"},
@@ -216,7 +224,11 @@ func TestCheckoutRedeemBelowThreshold(t *testing.T) {
 	cart := &checkoutFakeCarter{responses: map[string]woo.CartResponse{
 		"GET /cart": {Status: http.StatusOK, Body: []byte(`{"items":[{"quantity":1,"categories":[],"totals":{"line_total":"300000"}},{"quantity":1,"categories":[{"slug":"redeem"}],"totals":{"line_total":"0"}}],"totals":{"currency_minor_unit":2}}`)},
 	}}
-	fetcher := &checkoutFakeFetcher{body: []byte(`{"redeemMinAmount":5000}`)}
+	fetcher := &checkoutFakeFetcher{bodies: map[string][]byte{
+		"/products/categories": []byte(`[{"id":5,"slug":"redeem"}]`),
+		"/products":            []byte(`[{"id":123}]`),
+		SettingsPath:           []byte(`{"redeemMinAmount":5000}`),
+	}}
 	srv := checkoutNewServer(t, cart, fetcher)
 	code, resp, _ := checkoutDo(t, srv, "token", checkoutJSON(t, nil))
 	if code != http.StatusUnprocessableEntity || !strings.Contains(string(resp), "redeem_threshold_not_met") {
@@ -232,7 +244,11 @@ func TestCheckoutRedeemOKForwarded(t *testing.T) {
 		"GET /cart":      {Status: http.StatusOK, Body: []byte(`{"items":[{"quantity":1,"categories":[],"totals":{"line_total":"250000"}},{"quantity":1,"categories":[{"slug":"redeem"}],"totals":{"line_total":"0"}}],"totals":{"currency_minor_unit":2}}`)},
 		"POST /checkout": {Status: http.StatusOK, Body: []byte(`{"order_id":7,"order_number":"7","status":"processing","payment_method":"cod","order_key":"wc_order_7","payment_result":{"payment_status":"pending","redirect_url":"https://example.test/pay"}}`), Token: "newtoken"},
 	}}
-	fetcher := &checkoutFakeFetcher{body: []byte(`{"redeemMinAmount":2000}`)}
+	fetcher := &checkoutFakeFetcher{bodies: map[string][]byte{
+		"/products/categories": []byte(`[{"id":5,"slug":"redeem"}]`),
+		"/products":            []byte(`[{"id":123}]`),
+		SettingsPath:           []byte(`{"redeemMinAmount":2000}`),
+	}}
 	srv := checkoutNewServer(t, cart, fetcher)
 	code, resp, hdr := checkoutDo(t, srv, "token", checkoutJSON(t, nil))
 	if code != http.StatusOK {
@@ -280,6 +296,47 @@ func TestCheckoutRedeemOKForwarded(t *testing.T) {
 	}
 	if sent.CreateAccount {
 		t.Fatal("create_account should be false")
+	}
+}
+
+func TestCheckoutRedeemByIDBelowThreshold(t *testing.T) {
+	cart := &checkoutFakeCarter{responses: map[string]woo.CartResponse{
+		"GET /cart": {Status: http.StatusOK, Body: []byte(`{"items":[{"id":1,"quantity":1,"categories":[],"totals":{"line_total":"300000"}},{"id":123,"quantity":1,"categories":[],"totals":{"line_total":"0"}}],"totals":{"currency_minor_unit":2}}`)},
+	}}
+	fetcher := &checkoutFakeFetcher{bodies: map[string][]byte{
+		"/products/categories": []byte(`[{"id":5,"slug":"redeem"}]`),
+		"/products":            []byte(`[{"id":123}]`),
+		SettingsPath:           []byte(`{"redeemMinAmount":5000}`),
+	}}
+	srv := checkoutNewServer(t, cart, fetcher)
+	code, resp, _ := checkoutDo(t, srv, "token", checkoutJSON(t, nil))
+	if code != http.StatusUnprocessableEntity || !strings.Contains(string(resp), "redeem_threshold_not_met") {
+		t.Fatalf("status %d body %s", code, resp)
+	}
+	if cart.callCount("POST /checkout") != 0 {
+		t.Fatal("below-threshold redeem was forwarded")
+	}
+}
+
+func TestCheckoutRedeemLookupFail(t *testing.T) {
+	cart := &checkoutFakeCarter{responses: map[string]woo.CartResponse{
+		"GET /cart": {Status: http.StatusOK, Body: []byte(`{"items":[{"id":1,"quantity":1,"categories":[],"totals":{"line_total":"300000"}}],"totals":{"currency_minor_unit":2}}`)},
+	}}
+	fetcher := &checkoutFakeFetcher{
+		bodies: map[string][]byte{
+			"/products/categories": []byte(`[{"id":5,"slug":"redeem"}]`),
+		},
+		errs: map[string]error{
+			"/products": fmt.Errorf("boom"),
+		},
+	}
+	srv := checkoutNewServer(t, cart, fetcher)
+	code, resp, _ := checkoutDo(t, srv, "token", checkoutJSON(t, nil))
+	if code != http.StatusBadGateway || !strings.Contains(string(resp), "upstream failure") {
+		t.Fatalf("status %d body %s", code, resp)
+	}
+	if cart.callCount("POST /checkout") != 0 {
+		t.Fatal("lookup failure was forwarded")
 	}
 }
 

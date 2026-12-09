@@ -190,3 +190,11 @@
 - เสร็จ: หน้า cart/login ตาม live, หน้าเนื้อหา footer (HTML จาก live ใน `src/content/pages/`), ค้นหา (`/products/?q=`), wishlist (`/wishlist/`, localStorage), บทความ (`/blogs/`, Go `/api/posts`), UI checkout (ยังไม่ต่อ backend)
 - Go เพิ่ม: `search`, `include` ใน `/api/products`, `/api/posts`, `/api/posts/{slug}` (รีสตาร์ท backend หลังแก้)
 - ค้าง: ต่อ checkout กับ Go/Woo (ดู `TASKS-checkout.md`), `/privacy/cookies-policy` (live ไม่มีเนื้อหา), `/register/` และ `/account/` เทียบ live, ตัวกรองราคาและ "All Products" dropdown, wishlist ผูกบัญชี, e2e ที่ต้องเขียนใหม่
+
+## Checkout ต่อ backend: bacs/cod (2026-12-09)
+- Go: `POST /api/checkout` (`backend/internal/api/checkout.go`) ตรวจ input ฝั่งเซิร์ฟเวอร์ (อีเมล, เบอร์ 9-10 หลัก, state ต้องเป็นรหัส `TH-xx`, รหัสไปรษณีย์ 5 หลัก, payment bacs/cod) แล้วส่งต่อ Store API `/checkout` ด้วย Cart-Token เดิม ตอบกลับเฉพาะ order_id/order_number/status/payment_method/order_key/payment_result
+- กฎสินค้าแลกซื้อตรวจซ้ำฝั่งเซิร์ฟเวอร์: ยอดไม่รวมสินค้าแลกซื้อต้องถึงเกณฑ์จาก `/api/settings` ไม่ถึง = 422 `redeem_threshold_not_met` ไม่ส่งต่อ Woo สินค้าแลกซื้อดูจาก category slug `redeem` (Store API cart ของ WC เวอร์ชันนี้ไม่ส่ง categories ใน item จึงหา id จาก `/products?category=<id>`) ถ้าหาไม่ได้จะปฏิเสธ (fail closed)
+- mock: `/checkout` ใน `backend/internal/mock/cart.go`
+- Next: `checkout-backend.ts` (`placeOrderRequest`), server action `src/app/checkout/actions.ts` (`placeOrder`, เคลียร์ cookie ตะกร้าเมื่อสำเร็จ), หน้า `/checkout/success/?order=&pm=`, `CheckoutView` ต่อกับ action แล้ว (จังหวัดเป็น select 77 จังหวัด `src/config/thProvinces.ts` ค่าเป็นรหัส Woo เพราะ Woo ไม่รับชื่อจังหวัดเป็นข้อความ)
+- ทดสอบกับ WordPress dev จริงผ่าน curl: สั่ง cod สำเร็จ (ออเดอร์ทดสอบ #109-112 อยู่ใน dev), ตะกร้ามีสินค้าแลกซื้อและยอดไม่ถึงเกณฑ์ (ตั้ง 5000 ชั่วคราว คืนเป็น 700 แล้ว) ได้ 422 และไม่เกิดออเดอร์ typecheck, Vitest 245, `go test ./...` ผ่าน
+- ต้องรู้: บน dev ผมเปิด gateway `bacs` และ `cod` ใน WooCommerce ให้ (เดิมปิดอยู่ ตอบ `payment_method_disabled`) production ต้องเปิดเอง ค่าส่งยังไม่มี shipping zone ไทย (ตอนนี้ไม่มีค่าส่ง) **ยังไม่ได้ดูหน้า /checkout ในเบราว์เซอร์ ยังไม่รัน e2e** (ตามกติกา) ยังไม่มี Omise, อีเมลยืนยัน, ใบกำกับภาษี

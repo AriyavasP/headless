@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { placeOrder } from "@/app/checkout/actions";
+import { TH_PROVINCES } from "@/config/thProvinces";
 import { decodeHtmlEntities } from "@/lib/htmlEntities";
 import { formatMoney } from "@/lib/money";
 import type { Cart } from "@/lib/woocommerce/cart-types";
@@ -480,18 +481,24 @@ export function CheckoutView({ cart }: { cart: Cart }) {
                 <label htmlFor="checkout-province" className="mb-2 block text-sm text-body">
                   {checkoutStrings.provinceLabel}
                 </label>
-                <input
+                <select
                   id="checkout-province"
                   name="province"
-                  type="text"
                   autoComplete="address-level1"
                   value={values.province}
                   onChange={(event) => updateField("province", event.target.value)}
                   aria-required="true"
                   aria-invalid={errors.province ? true : undefined}
                   aria-describedby={errors.province ? "checkout-province-error" : undefined}
-                  className={inputClass}
-                />
+                  className={`${inputClass} appearance-none`}
+                >
+                  <option value="">เลือกจังหวัด</option>
+                  {TH_PROVINCES.map((province) => (
+                    <option key={province.code} value={province.code}>
+                      {province.name}
+                    </option>
+                  ))}
+                </select>
                 {errors.province && (
                   <p id="checkout-province-error" className="mt-1 text-sm text-sale">
                     {errors.province}
