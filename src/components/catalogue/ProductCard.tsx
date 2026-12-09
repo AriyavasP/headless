@@ -76,7 +76,7 @@ export function ProductCard({ product, flush = false, actions = false }: { produ
   return (
     <div className="group/card relative flex h-full flex-col">
       <div className="flex flex-1 flex-col">{link}</div>
-      <CardActions id={product.id} name={product.name} />
+      <CardActions id={product.id} name={product.name} flush={flush} />
     </div>
   );
 }

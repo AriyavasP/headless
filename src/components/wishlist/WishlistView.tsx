@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getWishlistProducts } from "@/app/wishlist/actions";
 import { ProductCard, type CardProduct } from "@/components/catalogue/ProductCard";
-import { readWishlist, removeFromWishlist, subscribeWishlist } from "@/lib/wishlist";
+import { readWishlist, subscribeWishlist } from "@/lib/wishlist";
 
 export function WishlistView() {
   const [ids, setIds] = useState<number[]>([]);
@@ -38,12 +38,6 @@ export function WishlistView() {
     };
   }, []);
 
-  function handleRemove(id: number) {
-    removeFromWishlist(id);
-    setIds((current) => current.filter((savedId) => savedId !== id));
-    setProducts((current) => current.filter((product) => product.id !== id));
-  }
-
   if (loading) return null;
 
   const visibleProducts = products.filter((product) => ids.includes(product.id));
@@ -63,19 +57,10 @@ export function WishlistView() {
   }
 
   return (
-    <div className="grid grid-cols-2 gap-x-[15px] gap-y-[30px] lg:grid-cols-4">
+    <div className="-mx-[7.5px] grid grid-cols-2 gap-y-[30px] md:grid-cols-3 lg:-mx-[15px] lg:grid-cols-4">
       {visibleProducts.map((product) => (
-        <div key={product.id} className="flex flex-col">
-          <div className="flex-1">
-            <ProductCard product={product} flush={false} actions={true} />
-          </div>
-          <button
-            type="button"
-            onClick={() => handleRemove(product.id)}
-            className="mt-2 text-center font-head text-sm font-semibold text-navy"
-          >
-            ลบออก
-          </button>
+        <div key={product.id} className="min-w-0">
+          <ProductCard product={product} actions />
         </div>
       ))}
     </div>
