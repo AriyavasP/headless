@@ -13,7 +13,7 @@ export function CardActions({ id, name, flush = false }: { id: number; name: str
     <>
       <div className={`pointer-events-none absolute top-0 hidden aspect-square lg:block ${flush ? "inset-x-0" : "inset-x-[15px]"}`}>
         <div className="pointer-events-auto absolute top-[15px] right-[15px] translate-y-1 opacity-0 transition duration-250 group-focus-within/card:translate-y-0 group-focus-within/card:opacity-100 group-hover/card:translate-y-0 group-hover/card:opacity-100">
-          <CardWishlistButton productId={id} name={name} className="size-[45px] border border-border" />
+          <CardWishlistButton productId={id} name={name} className="size-[45px]" />
         </div>
         <AddToCartButton
           productId={id}
@@ -32,7 +32,7 @@ export function CardActions({ id, name, flush = false }: { id: number; name: str
         >
           {strings.addToCart}
         </AddToCartButton>
-        <CardWishlistButton productId={id} name={name} className="size-[45px] border border-border" />
+        <CardWishlistButton productId={id} name={name} className="size-[45px]" />
       </div>
     </>
   );

@@ -34,7 +34,7 @@ export function CardWishlistButton({
   const heartHiddenOnWishlist = isWishlistPage ? "group-hover/fav:hidden group-focus-visible/fav:hidden" : "";
   const sharedClassName = `group/fav relative flex items-center justify-center rounded-pill transition-colors duration-250 ${
     saved
-      ? "bg-navy text-white border-transparent!"
+      ? "bg-navy text-white"
       : "bg-white text-ink hover:bg-navy hover:text-white focus-visible:bg-navy focus-visible:text-white"
   } ${className}`;
   const inner = (
