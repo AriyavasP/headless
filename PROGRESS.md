@@ -228,3 +228,17 @@
 4. เขียน e2e ใหม่ (drawer, /cart/, หมวด, สินค้า, checkout) แล้วรันเมื่อเจ้าของสั่ง
 5. ติดตั้ง plugin ใหม่ + เปิด gateway bacs/cod บน production, webhook ล้าง cache, ตรวจโค้ด login ซ้ำ
 **สภาพ dev:** gateway bacs/cod เปิดใน WordPress dev แล้ว, ออเดอร์ทดสอบ #109-113, เกณฑ์แลกซื้อ dev = 700
+
+## ส่งต่อ session ใหม่ (2026-12-09 ช่วงบ่าย)
+**สถานะ:** commit หมดแล้ว typecheck, Vitest 248, `go test ./...` ผ่าน ไม่มี server ของผมค้าง (8080 ปิด) `next dev` พอร์ต 3000 เป็นของเจ้าของ
+**เสร็จรอบนี้:**
+- breadcrumb `/products` เป็น "สินค้า", หน้ารายการ/สินค้า/checkout บนมือถือ 390px ตรวจแล้วไม่มีเลื่อนแนวนอน
+- `/register/` และ `/account/` ปรับสไตล์ให้เข้าชุดกับ login (live: `/register` เป็นหน้าว่าง, `/account/` เป็น 404 จึงไม่มีต้นแบบ)
+- ซ่อนสินค้าหมวด `redeem` จากรายการ/ค้นหา/best sellers (Go `excludeRedeem`, ส่ง category id ทุกหมวดยกเว้น redeem) เข้าด้วย `?category=redeem` และ `include` ยังใช้ได้
+- wishlist และคูปองที่เก็บ ผูกบัญชี: Go `internal/wishlist`, `internal/collected`, migration `0003`, `0004`, API `/api/wishlist*` และ `/api/collected-coupons*` (Session-Token) ฝั่งเว็บซิงก์ที่ `src/components/wishlist/WishlistSync.tsx` (ซิงก์ตอนเปิดหน้า และหลังออกจากหน้า login/register/auth/account, ล็อกเอาต์แล้วล้างในเครื่อง, backend ล่มไม่ล้าง) **ต้องรีสตาร์ท backend เพื่อรัน migration**
+- แก้บั๊กตะกร้า: Go ตัดสินค้าแลกซื้อออกเองเมื่อยอดที่เหลือต่ำกว่าเกณฑ์ ทุกครั้งที่ลบ/แก้จำนวน/ถอดคูปอง (`cartForward` + `redeemViolation`) ทดสอบกับ dev Woo จริงแล้ว
+- หน้าสินค้า 3 มุมมองตาม live: ปกติ 4 คอลัมน์, `?view=grid` 3 คอลัมน์, `?view=list` (รูป ชื่อ ราคา คำอธิบาย ปุ่มตะกร้า+หัวใจ, `ProductListItem.tsx`)
+- ตัวกรองตาม live: เอาช่วงราคาออกจาก UI (backend ยังรองรับ `min_price`/`max_price`), เส้นคั่น, dropdown group แบบกำหนดเองเปิดขึ้นด้านบน
+**ค้าง/รอเจ้าของ:** ค่าส่ง (shipping zone ไทย), ใบกำกับภาษี, อีเมลยืนยัน, Omise และ e2e (เจ้าของสั่งให้ทำหลัง feature เสร็จ), ตรวจโค้ด login ซ้ำ, ขึ้น production (เปิด gateway bacs/cod, webhook ล้าง cache)
+**ข้อสังเกต:** แบบ list ของ live แสดงไอคอน list ไอคอนเดียว ของเรายังแสดง grid+list (ถามเจ้าของว่าจะซ่อนไหม) ค่าเริ่มต้นหน้ารายการเป็น 4 คอลัมน์ตาม live
+**กติกาเดิม:** Ollama (DeepSeek `deepseek-v4.1-flash:cloud`, ตัวช่วย `~/.jcode/scratch/ds.py`) เขียนโค้ดหลัก ผมตรวจ/แก้/รันเทสต์ ไม่รัน e2e จนกว่าเจ้าของสั่ง ตอบไทย ไม่ใช้ em dash ถ้าต้องเปิด backend ชั่วคราวให้ปิดหลังใช้ (เจ้าของขอ) `next dev` ตัวที่สองเปิดไม่ได้ ให้ใช้ตัวของเจ้าของที่พอร์ต 3000
