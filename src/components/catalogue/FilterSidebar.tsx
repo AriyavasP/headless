@@ -421,7 +421,7 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
                     style={{ transitionDelay: groupOpen ? `${220 + (GROUP_OPTIONS.length - 1 - index) * 60}ms` : '0ms' }}
                     className={`w-full cursor-pointer px-[21px] py-[7px] text-left text-[15px] text-navy transition-[opacity,transform,background-color] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       groupOpen ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
-                    } ${isSelected || isActive ? 'bg-[#f2f2f2]' : ''}`}
+                    } ${isSelected || isActive ? 'bg-hover-grey' : ''}`}
                   >
                     {option.label}
                   </li>

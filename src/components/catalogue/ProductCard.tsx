@@ -61,12 +61,12 @@ export function ProductCard({ product, flush = false, actions = false }: { produ
         className={`aspect-square w-full bg-white object-cover ${flush ? "rounded-2xl" : ""}`}
       />
       {/* The title sits at the bottom of a two-line box: price tops align in a row and the price stays 10px under the text. */}
-      <span className={`flex items-end ${flush ? "mt-[15px] min-h-[48px]" : "mt-[10px] min-h-[45px]"}`}>
-        <span className={`line-clamp-2 w-full text-center text-card-title font-semibold [overflow-wrap:anywhere] ${flush ? "font-footer" : "font-head"}`}>
+      <span className={`flex items-end ${flush ? "mt-[15px] min-h-[48px]" : "mt-[15px] min-h-[36px] leading-[18px]"}`}>
+        <span className={`line-clamp-2 w-full text-center text-card-title font-semibold [overflow-wrap:anywhere] ${flush ? "font-footer" : "font-head leading-[18px]!"}`}>
           {product.name}
         </span>
       </span>
-      <span className={`text-center ${flush ? "mt-[11px] min-h-[25px]" : "mt-[10px]"}`}>
+      <span className={`text-center ${flush ? "mt-[11px] min-h-[25px]" : "mt-[11px] min-h-[25px] leading-[25px]"}`}>
         <PriceView product={product} />
       </span>
     </Link>

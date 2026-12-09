@@ -78,7 +78,7 @@ export async function ListingPage({ defaultCategories, searchParams, trail }: Pr
           }
         />
       </div>
-      <div className="container-header mx-auto max-w-[1470px] pt-[54px] pb-[90px]">
+      <div className="container-header mx-auto max-w-[1470px] pt-[30px] pb-[90px] lg:pt-[54px]">
         <div className="flex">
           <FilterSidebar state={state} categories={sidebarCategories} brands={brands} />
           <div className="flex-1 min-w-0 lg:ml-[60px]">

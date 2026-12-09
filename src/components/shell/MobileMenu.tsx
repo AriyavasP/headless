@@ -56,9 +56,9 @@ export function MobileMenu({ items }: { items: MenuItem[] }) {
         aria-expanded={open}
         aria-controls={PANEL_ID}
         onClick={() => setOpen((value) => !value)}
-        className="flex h-11 w-11 items-center justify-center text-navy"
+        className="flex h-11 w-[42px] items-center justify-start text-ink"
       >
-        <MenuIcon className="h-6 w-6" />
+        <MenuIcon className="h-[22px] w-[22px]" />
       </button>
       {open && (
         <div id={PANEL_ID} className="absolute left-0 right-0 top-full z-40 border-b border-border bg-white">

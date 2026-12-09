@@ -27,12 +27,10 @@ const SORT_SHORT_LABELS: Record<SortKey, string> = {
 
 function FunnelIcon() {
   return (
-    <svg width="14" height="13" viewBox="0 0 14 13" fill="none" aria-hidden="true">
+    <svg width="14" height="14" viewBox="0 0 14 13" fill="none" aria-hidden="true">
       <path
-        d="M1 1.5H13L8.5 6.75V12L5.5 10.5V6.75L1 1.5Z"
-        stroke="currentColor"
-        strokeWidth="1.2"
-        strokeLinejoin="round"
+        fill="currentColor"
+        d="M11.58 1.5H2.42l3.855 4.553a.474.474 0 0 1 .096.191.482.482 0 0 1 .041.192v3.459l1.176.574V6.436c0-.073.009-.142.027-.206a.72.72 0 0 1 .11-.177L11.58 1.5ZM12.838.338c.064 0 .128.014.191.04.064.02.123.051.178.097.128.1.196.232.205.396a.533.533 0 0 1-.137.424L8.75 6.655v4.757a.695.695 0 0 1-.014.137.587.587 0 0 1-.383.424.598.598 0 0 1-.45-.041L5.577 10.77a.597.597 0 0 1-.246-.205.648.648 0 0 1-.082-.315V6.654L.725 1.294a.719.719 0 0 1-.11-.177.743.743 0 0 1-.027-.205.54.54 0 0 1 .164-.396.563.563 0 0 1 .41-.178h11.676Z"
       />
     </svg>
   );
@@ -40,14 +38,8 @@ function FunnelIcon() {
 
 function ChevronDownIcon() {
   return (
-    <svg width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true">
-      <path
-        d="M1 1L5 5L9 1"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+    <svg width="10" height="10" viewBox="0 0 12 7" fill="currentColor" aria-hidden="true">
+      <path d="M0.738281 1.23813L6.23828 6.73813L11.7383 1.23813L10.762 0.261879L6.23828 4.78563L1.71453 0.261879L0.738281 1.23813Z" />
     </svg>
   );
 }
@@ -65,13 +57,11 @@ function GridIcon() {
 
 function ListIcon() {
   return (
-    <svg width="20" height="15" viewBox="0 0 20 15" fill="none" aria-hidden="true">
-      <circle cx="1.5" cy="2" r="1.5" fill="currentColor" />
-      <rect x="5" y="1" width="15" height="2" rx="1" fill="currentColor" />
-      <circle cx="1.5" cy="7.5" r="1.5" fill="currentColor" />
-      <rect x="5" y="6.5" width="15" height="2" rx="1" fill="currentColor" />
-      <circle cx="1.5" cy="13" r="1.5" fill="currentColor" />
-      <rect x="5" y="12" width="15" height="2" rx="1" fill="currentColor" />
+    <svg width="20" height="20" viewBox="0 0 20 14" fill="none" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M2.073 4a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM2.073 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM2.073 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM19.073 2a1 1 0 0 1-1 1h-12a1 1 0 0 1 0-2h12a1 1 0 0 1 1 1ZM19.073 7a1 1 0 0 1-1 1h-12a1 1 0 0 1 0-2h12a1 1 0 0 1 1 1ZM19.073 12a1 1 0 0 1-1 1h-12a1 1 0 0 1 0-2h12a1 1 0 0 1 1 1Z"
+      />
     </svg>
   );
 }
@@ -88,7 +78,7 @@ function SortControl({ state, onChange }: SortControlProps) {
     <div className="relative flex items-center">
       <div
         aria-hidden="true"
-        className="flex items-center gap-[6px] rounded-[3px] border border-navy px-[12px] py-[8px] text-[15px] text-navy lg:hidden"
+        className="flex items-center gap-[5px] rounded-[3px] border border-navy px-[11px] py-[7px] text-[15px] font-medium leading-[15px] text-ink lg:hidden"
       >
         <span>{SORT_LABEL}</span>
         <ChevronDownIcon />
@@ -135,24 +125,24 @@ export default function CatalogToolbar({ state }: { state: ListingState }) {
       <button
         type="button"
         onClick={handleOpenFilters}
-        className="inline-flex items-center gap-[6px] rounded-[3px] border border-navy bg-navy px-[12px] py-[8px] text-[15px] text-white lg:hidden"
+        className="inline-flex items-center gap-[5px] rounded-[3px] border border-navy bg-navy px-[11px] py-[7px] text-[15px] font-medium leading-[15px] text-white lg:hidden"
       >
         <FunnelIcon />
         {FILTER_LABEL}
       </button>
 
-      <div className="flex flex-1 items-center justify-center lg:hidden">
+      <div className="flex items-center lg:hidden">
         <SortControl state={state} onChange={handleSortChange} />
       </div>
 
-      <div className="hidden flex-1 lg:block" />
+      <div className="flex-1" />
 
       <div className="flex items-center gap-[15px]">
         <Link
           href={listingPath({ ...state, view: 'grid' })}
           aria-label={GRID_ARIA_LABEL}
           aria-current={state.view === 'grid' ? 'page' : undefined}
-          className={state.view === 'grid' ? 'text-navy' : 'text-slate-edge'}
+          className={`${state.view === 'grid' ? 'text-navy' : 'text-slate-edge'} ${state.view === 'list' ? '' : 'hidden lg:block'}`}
         >
           <GridIcon />
         </Link>
@@ -160,7 +150,7 @@ export default function CatalogToolbar({ state }: { state: ListingState }) {
           href={listingPath({ ...state, view: 'list' })}
           aria-label={LIST_ARIA_LABEL}
           aria-current={state.view === 'list' ? 'page' : undefined}
-          className={state.view === 'list' ? 'text-navy' : 'text-slate-edge'}
+          className={`${state.view === 'list' ? 'text-navy' : 'text-slate-edge'} ${state.view === 'list' ? 'hidden lg:block' : ''}`}
         >
           <ListIcon />
         </Link>

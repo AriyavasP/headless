@@ -44,7 +44,7 @@ const timeInputClass =
   'block h-[40px] w-full min-w-0 rounded-[6px] border border-border bg-white px-3 text-[14px] text-navy ' +
   'transition-[background-color,color,border-color,opacity] duration-200 ' +
   'disabled:cursor-not-allowed disabled:bg-slate-bg disabled:text-navy/40 disabled:opacity-60 ' +
-  'aria-[invalid=true]:border-red-500';
+  'aria-[invalid=true]:border-sale';
 
 export default function BusinessHours({ value, onChange }: BusinessHoursProps) {
   const uid = useId();
@@ -137,7 +137,7 @@ export default function BusinessHours({ value, onChange }: BusinessHoursProps) {
       </ul>
 
       {/* Always rendered with reserved height so errors never push content */}
-      <p role="alert" className="mt-2 min-h-[20px] text-[12px] leading-[20px] text-red-600">
+      <p role="alert" className="mt-2 min-h-[20px] text-[12px] leading-[20px] text-sale">
         {invalidDays.length ? `เวลาปิดต้องหลังเวลาเปิด: ${invalidDays.join(', ')}` : ''}
       </p>
 

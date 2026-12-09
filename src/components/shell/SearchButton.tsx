@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { SearchIcon } from "@/components/icons";
+import { HeaderSearchIcon } from "@/components/icons";
 import { strings } from "@/config/strings";
 
 export function SearchButton() {
@@ -37,9 +37,9 @@ export function SearchButton() {
         aria-label={strings.iconSearch}
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="relative hidden h-10 w-10 items-center justify-center text-navy lg:flex"
+        className="relative hidden h-10 w-10 items-center justify-center text-ink lg:flex"
       >
-        <SearchIcon className="h-6 w-6" />
+        <HeaderSearchIcon className="h-[17px] w-[17px]" />
       </button>
       {open && (
         <div className="absolute inset-x-0 top-full z-40 border-b border-border bg-white">

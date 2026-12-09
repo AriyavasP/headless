@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { UserIcon } from "@/components/icons";
+import { HeaderUserIcon } from "@/components/icons";
 import { authStrings } from "@/config/strings";
 import { getCurrentUser } from "@/lib/auth/auth-session";
 
 const linkClassName =
-  "relative flex h-11 w-11 items-center justify-center text-navy lg:h-10 lg:w-10";
+  "relative flex h-10 w-10 items-center justify-center text-ink";
 
 export async function AccountLink() {
   const currentUser = await getCurrentUser();
@@ -18,7 +18,7 @@ export async function AccountLink() {
       }
       className={linkClassName}
     >
-      <UserIcon className="h-6 w-6" />
+      <HeaderUserIcon className="h-4 w-4" />
     </Link>
   );
 }
@@ -30,7 +30,7 @@ export function AccountLinkFallback() {
       aria-label={authStrings.accountSignIn}
       className={linkClassName}
     >
-      <UserIcon className="h-6 w-6" />
+      <HeaderUserIcon className="h-4 w-4" />
     </Link>
   );
 }

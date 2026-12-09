@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { HeartIcon } from "@/components/icons";
+import { HeaderHeartIcon, HeartIcon } from "@/components/icons";
 import { addToWishlistLabel } from "@/config/strings";
 import { readWishlist, subscribeWishlist, toggleWishlist } from "@/lib/wishlist";
 
@@ -30,7 +30,7 @@ export function CardWishlistButton({
       onClick={() => toggleWishlist(productId)}
       className={`flex items-center justify-center rounded-pill bg-white text-ink ${className}`}
     >
-      <HeartIcon className={`size-4 ${saved ? "fill-current text-sale" : ""}`} />
+      {saved ? <HeartIcon className="size-4 fill-current text-sale" /> : <HeaderHeartIcon className="size-[15px]" />}
     </button>
   );
 }

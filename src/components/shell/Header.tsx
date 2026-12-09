@@ -12,7 +12,7 @@ import { WishlistLink } from "./WishlistLink";
 export function Header() {
   return (
     <StickyHeader>
-      <div className="container-header grid h-16 grid-cols-[1fr_auto_1fr] items-center lg:h-[70px]">
+      <div className="container-header grid h-[63px] grid-cols-[73px_1fr_85px] items-center gap-x-[10px] lg:h-[70px] lg:grid-cols-[1fr_auto_1fr] lg:gap-x-0">
         <div className="justify-self-start lg:hidden">
           <MobileMenu items={menuItems} />
         </div>
@@ -24,7 +24,7 @@ export function Header() {
             </NavLink>
           ))}
         </nav>
-        <div className="flex items-center justify-self-end">
+        <div className="flex items-center justify-self-end gap-[5px]">
           <SearchButton />
           <Suspense fallback={<AccountLinkFallback />}>
             <AccountLink />

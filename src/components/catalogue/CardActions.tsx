@@ -28,11 +28,11 @@ export function CardActions({ id, name }: { id: number; name: string }) {
         <AddToCartButton
           productId={id}
           aria-label={add}
-          className="inline-flex min-h-[54px] w-[92px] items-center justify-center rounded-pill bg-navy px-3 text-center font-head text-sm leading-[1.2] font-semibold text-white"
+          className="inline-flex h-[46px] w-[113px] items-center justify-center whitespace-nowrap rounded-pill bg-navy text-center font-head text-sm font-semibold text-white"
         >
           {strings.addToCart}
         </AddToCartButton>
-        <CardWishlistButton productId={id} name={name} className="size-11 border border-border" />
+        <CardWishlistButton productId={id} name={name} className="size-[45px] border border-border" />
       </div>
     </>
   );

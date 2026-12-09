@@ -15,12 +15,12 @@ export async function CartLink() {
     <CartOpenLink
       href="/cart/"
       aria-label={cartLabel(count)}
-      className="relative flex h-11 w-11 items-center justify-center text-navy lg:h-10 lg:w-10"
+      className="relative flex h-10 w-10 items-center justify-center text-ink"
     >
       <CartIcon className="h-6 w-6" />
       <span
         aria-hidden="true"
-        className="absolute right-0 top-0 flex h-[18px] w-[18px] items-center justify-center rounded-pill bg-sky text-[10px] font-semibold text-link"
+        className="absolute right-0 top-[5px] flex h-[18px] w-[18px] items-center justify-center rounded-pill bg-sky text-[10px] font-medium text-link"
       >
         <CartBadge serverCount={count} />
       </span>
@@ -33,12 +33,12 @@ export function CartLinkFallback() {
     <CartOpenLink
       href="/cart/"
       aria-label={cartLabel(0)}
-      className="relative flex h-11 w-11 items-center justify-center text-navy lg:h-10 lg:w-10"
+      className="relative flex h-10 w-10 items-center justify-center text-ink"
     >
       <CartIcon className="h-6 w-6" />
       <span
         aria-hidden="true"
-        className="absolute right-0 top-0 flex h-[18px] w-[18px] items-center justify-center rounded-pill bg-sky text-[10px] font-semibold text-link"
+        className="absolute right-0 top-[5px] flex h-[18px] w-[18px] items-center justify-center rounded-pill bg-sky text-[10px] font-medium text-link"
       >
         0
       </span>
