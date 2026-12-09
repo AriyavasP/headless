@@ -6,7 +6,7 @@ import { EmptyState } from "./EmptyState";
 import FilterSidebar from "./FilterSidebar";
 import ListingBreadcrumb from "./ListingBreadcrumb";
 import { ProductGrid } from "./ProductGrid";
-import { toCardProduct } from "./ProductCard";
+import { toCardProduct, toListProduct } from "./ProductCard";
 import { hasActiveFilters, LISTING_PAGE_SIZE, listingPath, parseListingState } from "./listing-params";
 
 type Props = {
@@ -95,7 +95,11 @@ export async function ListingPage({ defaultCategories, searchParams, trail }: Pr
                 </a>
               </div>
             ) : (
-              <ProductGrid state={state} initial={products.map(toCardProduct)} total={total} />
+              <ProductGrid
+                state={state}
+                initial={products.map(state.view === "list" ? toListProduct : toCardProduct)}
+                total={total}
+              />
             )}
           </div>
         </div>

@@ -15,7 +15,7 @@ const baseState: ListingState = {
   group: '',
   q: '',
   orderby: DEFAULT_SORT,
-  view: 'grid',
+  view: 'default',
 };
 
 describe('listing params constants', () => {
@@ -39,7 +39,7 @@ describe('parseListingState', () => {
       group: '',
       q: '',
       orderby: DEFAULT_SORT,
-      view: 'grid',
+      view: 'default',
     });
 
     expect(parseListingState({}, ['default-a'])).toEqual({
@@ -48,7 +48,7 @@ describe('parseListingState', () => {
       group: '',
       q: '',
       orderby: DEFAULT_SORT,
-      view: 'grid',
+      view: 'default',
     });
   });
 
@@ -79,9 +79,11 @@ describe('parseListingState', () => {
     expect(parseListingState({ orderby: 'price-desc' }).orderby).toBe('price-desc');
   });
 
-  it('parses the list view', () => {
+  it('parses view values', () => {
+    expect(parseListingState({ view: 'grid' }).view).toBe('grid');
     expect(parseListingState({ view: 'list' }).view).toBe('list');
-    expect(parseListingState({ view: 'other' }).view).toBe('grid');
+    expect(parseListingState({ view: 'other' }).view).toBe('default');
+    expect(parseListingState({}).view).toBe('default');
   });
 });
 
@@ -112,6 +114,14 @@ describe('listingPath', () => {
     ).toBe(
       '/products/?categories=category-a,category-b&brands=brand-a,brand-b&orderby=price-desc&view=list&page=3',
     );
+  });
+
+  it('round trips view=grid and view=list', () => {
+    expect(listingPath({ ...baseState, view: 'grid' })).toBe('/products/?view=grid');
+    expect(listingPath(parseListingState({ view: 'grid' }))).toBe('/products/?view=grid');
+    expect(listingPath(parseListingState({ view: 'list' }))).toBe('/products/?view=list');
+    expect(listingPath(parseListingState({ view: 'other' }))).toBe('/products/');
+    expect(listingPath(baseState)).toBe('/products/');
   });
 
   it('includes q in the query', () => {

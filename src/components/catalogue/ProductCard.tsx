@@ -4,15 +4,44 @@ import { CardActions } from "./CardActions";
 import { PriceView } from "./PriceView";
 
 const PLACEHOLDER = "/mock/placeholder.svg";
+const EXCERPT_LIMIT = 320;
 
 // Only what a card shows, so the home carousels do not ship whole products (descriptions) to the client.
 export type CardProduct = Pick<Product, "id" | "slug" | "name" | "price" | "regularPrice" | "salePrice" | "onSale"> & {
   images: Pick<Product["images"][number], "src" | "alt">[];
+  excerpt?: string;
 };
 
 export function toCardProduct(product: Product): CardProduct {
   const { id, slug, name, price, regularPrice, salePrice, onSale, images } = product;
   return { id, slug, name, price, regularPrice, salePrice, onSale, images: images.slice(0, 1).map(({ src, alt }) => ({ src, alt })) };
+}
+
+function toExcerpt(value: string | undefined): string {
+  if (!value) {
+    return "";
+  }
+
+  const text = value
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCharCode(Number(code)))
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return text.length > EXCERPT_LIMIT ? `${text.slice(0, EXCERPT_LIMIT)}...` : text;
+}
+
+export function toListProduct(product: Product): CardProduct {
+  return {
+    ...toCardProduct(product),
+    excerpt: toExcerpt(product.shortDescription || product.description),
+  };
 }
 
 export function ProductCard({ product, flush = false, actions = false }: { product: CardProduct; flush?: boolean; actions?: boolean }) {

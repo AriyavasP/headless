@@ -21,7 +21,7 @@ export const GROUP_OPTIONS: { value: '' | GroupKey; label: string }[] = [
 export const DEFAULT_SORT: SortKey = 'popularity';
 export const LISTING_PAGE_SIZE = 16;
 
-export type ListingView = 'grid' | 'list';
+export type ListingView = 'default' | 'grid' | 'list';
 
 export type ListingState = {
   categories: string[];
@@ -92,6 +92,20 @@ function cleanQ(value: string | string[] | undefined): string {
   return raw.slice(0, MAX_Q_LENGTH);
 }
 
+function cleanView(value: string | string[] | undefined): ListingView {
+  const raw = firstValue(value);
+
+  if (raw === 'grid') {
+    return 'grid';
+  }
+
+  if (raw === 'list') {
+    return 'list';
+  }
+
+  return 'default';
+}
+
 export function parseListingState(params: RawParams, defaultCategories: string[] = []): ListingState {
   const categories = cleanSlugs(params.categories);
   const brands = cleanSlugs(params.brands);
@@ -99,7 +113,7 @@ export function parseListingState(params: RawParams, defaultCategories: string[]
   const group = GROUP_OPTIONS.find((option) => option.value === groupParam)?.value ?? '';
   const sortParam = firstValue(params.orderby);
   const orderby = SORT_OPTIONS.find((option) => option.value === sortParam)?.value ?? DEFAULT_SORT;
-  const view: ListingView = firstValue(params.view) === 'list' ? 'list' : 'grid';
+  const view = cleanView(params.view);
 
   let minPrice = cleanPrice(params.min_price);
   let maxPrice = cleanPrice(params.max_price);
@@ -154,7 +168,9 @@ export function listingPath(state: ListingState, extra?: { page?: number }): str
     query.push(`orderby=${state.orderby}`);
   }
 
-  if (state.view === 'list') {
+  if (state.view === 'grid') {
+    query.push('view=grid');
+  } else if (state.view === 'list') {
     query.push('view=list');
   }
 
