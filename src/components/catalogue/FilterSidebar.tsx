@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { CloseIcon } from '@/components/icons';
 import { GROUP_OPTIONS, listingPath } from './listing-params';
@@ -59,11 +60,13 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
   const [draftCategories, setDraftCategories] = useState<string[]>(state.categories);
   const [draftBrands, setDraftBrands] = useState<string[]>(state.brands);
   const [draftGroup, setDraftGroup] = useState<ListingState['group']>(state.group);
-  const [draftMin, setDraftMin] = useState<string>(state.minPrice?.toString() ?? '');
-  const [draftMax, setDraftMax] = useState<string>(state.maxPrice?.toString() ?? '');
+  const [groupOpen, setGroupOpen] = useState(false);
+  const [activeGroupIndex, setActiveGroupIndex] = useState(0);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
+  const groupWrapperRef = useRef<HTMLDivElement>(null);
+  const groupTriggerRef = useRef<HTMLButtonElement>(null);
 
   const closeFilters = useCallback(() => {
     setOpen(false);
@@ -73,9 +76,7 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
     setDraftCategories(state.categories);
     setDraftBrands(state.brands);
     setDraftGroup(state.group);
-    setDraftMin(state.minPrice?.toString() ?? '');
-    setDraftMax(state.maxPrice?.toString() ?? '');
-  }, [state.categories, state.brands, state.group, state.minPrice, state.maxPrice]);
+  }, [state.categories, state.brands, state.group]);
 
   useEffect(() => {
     const media = window.matchMedia('(min-width: 1024px)');
@@ -137,6 +138,21 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!groupOpen) {
+      return;
+    }
+
+    const handleMouseDown = (event: MouseEvent) => {
+      if (groupWrapperRef.current && !groupWrapperRef.current.contains(event.target as Node)) {
+        setGroupOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleMouseDown);
+    return () => document.removeEventListener('mousedown', handleMouseDown);
+  }, [groupOpen]);
+
   const toggleCategory = (slug: string) => {
     setDraftCategories((current) =>
       current.includes(slug)
@@ -153,16 +169,81 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
     );
   };
 
+  const selectedGroupLabel =
+    GROUP_OPTIONS.find((option) => option.value === draftGroup)?.label ??
+    GROUP_OPTIONS[0]?.label ??
+    '';
+
+  const selectGroup = (value: ListingState['group']) => {
+    setDraftGroup(value);
+    setGroupOpen(false);
+    groupTriggerRef.current?.focus();
+  };
+
+  const handleGroupToggle = () => {
+    if (groupOpen) {
+      setGroupOpen(false);
+      return;
+    }
+
+    const selectedIndex = GROUP_OPTIONS.findIndex((option) => option.value === draftGroup);
+    setActiveGroupIndex(selectedIndex >= 0 ? selectedIndex : 0);
+    setGroupOpen(true);
+  };
+
+  const handleGroupKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape' && groupOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      setGroupOpen(false);
+      groupTriggerRef.current?.focus();
+      return;
+    }
+
+    if (event.key === 'Tab' && groupOpen) {
+      setGroupOpen(false);
+      return;
+    }
+
+    if (!groupOpen) {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        const selectedIndex = GROUP_OPTIONS.findIndex((option) => option.value === draftGroup);
+        setActiveGroupIndex(selectedIndex >= 0 ? selectedIndex : 0);
+        setGroupOpen(true);
+      }
+      return;
+    }
+
+    if (!GROUP_OPTIONS.length) {
+      return;
+    }
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveGroupIndex((current) => (current + 1) % GROUP_OPTIONS.length);
+      return;
+    }
+
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveGroupIndex((current) => (current - 1 + GROUP_OPTIONS.length) % GROUP_OPTIONS.length);
+      return;
+    }
+
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      const option = GROUP_OPTIONS[activeGroupIndex];
+      if (option) {
+        selectGroup(option.value);
+      }
+    }
+  };
+
   const handleApply = () => {
     closeFilters();
-    const toPrice = (value: string) => (/^\d{1,7}$/.test(value.trim()) ? Number(value.trim()) : undefined);
-    let minPrice = toPrice(draftMin);
-    let maxPrice = toPrice(draftMax);
-    if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
-      [minPrice, maxPrice] = [maxPrice, minPrice];
-    }
     router.push(
-      listingPath({ ...state, categories: draftCategories, brands: draftBrands, group: draftGroup, minPrice, maxPrice }),
+      listingPath({ ...state, categories: draftCategories, brands: draftBrands, group: draftGroup }),
     );
   };
 
@@ -170,8 +251,6 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
     setDraftCategories([]);
     setDraftBrands([]);
     setDraftGroup('');
-    setDraftMin('');
-    setDraftMax('');
     closeFilters();
     router.push(listingPath({ ...state, categories: [], brands: [], group: '', minPrice: undefined, maxPrice: undefined }));
   };
@@ -288,61 +367,66 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
             </>
           ) : null}
 
-          <div className="mt-[40px]">
-            <p className="mb-3 text-[16px] font-semibold text-navy">ช่วงราคา (บาท)</p>
-            <div className="flex items-center gap-3">
-              <input
-                type="text"
-                inputMode="numeric"
-                aria-label="ราคาต่ำสุด"
-                placeholder="ต่ำสุด"
-                value={draftMin}
-                onChange={(event) => setDraftMin(event.target.value.replace(/\D/g, '').slice(0, 7))}
-                className="h-[45px] w-full rounded-pill border border-border bg-white px-4 text-[14px] text-navy"
-              />
-              <span aria-hidden="true" className="text-body">-</span>
-              <input
-                type="text"
-                inputMode="numeric"
-                aria-label="ราคาสูงสุด"
-                placeholder="สูงสุด"
-                value={draftMax}
-                onChange={(event) => setDraftMax(event.target.value.replace(/\D/g, '').slice(0, 7))}
-                className="h-[45px] w-full rounded-pill border border-border bg-white px-4 text-[14px] text-navy"
-              />
-            </div>
+          <div className="my-[28px] border-t border-border" />
+
+          <div ref={groupWrapperRef} className="relative" onKeyDown={handleGroupKeyDown}>
+            <button
+              ref={groupTriggerRef}
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={groupOpen}
+              onClick={handleGroupToggle}
+              className={`relative h-[50px] w-full rounded-pill border bg-white px-5 pr-12 text-left text-[14px] text-navy ${
+                groupOpen ? 'border-navy' : 'border-border'
+              }`}
+            >
+              {selectedGroupLabel}
+              <svg
+                viewBox="0 0 20 20"
+                className="pointer-events-none absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-navy"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M5 7.5L10 12.5L15 7.5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+
+            {groupOpen ? (
+              <ul
+                role="listbox"
+                className="absolute bottom-full left-0 right-0 mb-0 z-10 overflow-hidden rounded-[8px] border border-border bg-white shadow-md"
+              >
+                {GROUP_OPTIONS.map((option, index) => {
+                  const isSelected = option.value === draftGroup;
+                  const isActive = index === activeGroupIndex;
+                  return (
+                    <li
+                      key={option.value}
+                      role="option"
+                      aria-selected={isSelected}
+                      onMouseEnter={() => setActiveGroupIndex(index)}
+                      onClick={() => selectGroup(option.value)}
+                      className={`w-full cursor-pointer px-[25px] py-[10px] text-left text-[14px] text-navy hover:bg-[#f4f4f4] ${
+                        isSelected || isActive ? 'bg-[#f4f4f4]' : ''
+                      }`}
+                    >
+                      {option.label}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
           </div>
 
-          <div className="relative mt-[40px]">
-            <select
-              name="products_group"
-              value={draftGroup}
-              onChange={(event) => setDraftGroup(event.target.value as ListingState['group'])}
-              className="h-[50px] w-full appearance-none rounded-pill border border-border bg-white px-5 pr-12 text-[14px] text-navy"
-            >
-              {GROUP_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <svg
-              viewBox="0 0 20 20"
-              className="pointer-events-none absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-navy"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M5 7.5L10 12.5L15 7.5"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
+          <div className="my-[28px] border-t border-border" />
 
-          <div className="mt-[40px] flex items-center justify-between">
+          <div className="flex items-center justify-between">
             <button
               type="button"
               onClick={handleClear}
