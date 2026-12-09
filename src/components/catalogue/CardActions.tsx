@@ -18,7 +18,7 @@ export function CardActions({ id, name, flush = false }: { id: number; name: str
         <AddToCartButton
           productId={id}
           aria-label={add}
-          className="pointer-events-auto absolute inset-x-[15px] bottom-[15px] flex h-11 translate-y-2 items-center justify-center rounded-pill border border-border bg-white font-head text-sm font-semibold text-ink opacity-0 transition duration-250 group-focus-within/card:translate-y-0 group-focus-within/card:opacity-100 group-hover/card:translate-y-0 group-hover/card:opacity-100"
+          className="pointer-events-auto absolute inset-x-[15px] bottom-[15px] flex h-11 translate-y-2 items-center justify-center rounded-pill border border-border bg-white bg-[linear-gradient(to_right,#001e45,#001e45)] bg-left bg-no-repeat bg-[length:0%_100%] font-head text-sm font-semibold text-ink opacity-0 transition-[background-size,color,opacity,transform] duration-300 ease-out hover:bg-[length:100%_100%] hover:text-white focus-visible:bg-[length:100%_100%] focus-visible:text-white group-focus-within/card:translate-y-0 group-focus-within/card:opacity-100 group-hover/card:translate-y-0 group-hover/card:opacity-100"
         >
           {strings.addToCart}
         </AddToCartButton>
