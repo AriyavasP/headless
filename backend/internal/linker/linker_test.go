@@ -121,6 +121,147 @@ func TestResolve(t *testing.T) {
 	})
 }
 
+func TestResolveUnverifiedSignup(t *testing.T) {
+	ctx := context.Background()
+	trusted := map[string]bool{"google": true, "mock": true}
+
+	tests := []struct {
+		name            string
+		provider        string
+		identity        authprov.Identity
+		signupProviders []string
+		seed            func(*wpauth.Mock, Identities)
+		wantErr         error
+		wantSaved       bool
+	}{
+		{
+			name:            "line new email signs up and saves identity",
+			provider:        "line",
+			identity:        authprov.Identity{Subject: "line-new", Email: "line-new@example.com", EmailVerified: false},
+			signupProviders: []string{"line", "facebook"},
+			wantSaved:       true,
+		},
+		{
+			name:            "line existing customer needs password",
+			provider:        "line",
+			identity:        authprov.Identity{Subject: "line-existing", Email: "existing@example.com", EmailVerified: false},
+			signupProviders: []string{"line", "facebook"},
+			seed: func(wp *wpauth.Mock, _ Identities) {
+				wp.Add("existing@example.com", "pw", "Existing", true)
+			},
+			wantErr: ErrNeedsPassword,
+		},
+		{
+			name:            "line without email",
+			provider:        "line",
+			identity:        authprov.Identity{Subject: "line-no-email", EmailVerified: false},
+			signupProviders: []string{"line", "facebook"},
+			wantErr:         ErrNoEmail,
+		},
+		{
+			name:            "provider not allowed unverified signup",
+			provider:        "facebook",
+			identity:        authprov.Identity{Subject: "fb-new", Email: "fb-new@example.com", EmailVerified: false},
+			signupProviders: []string{"line"},
+			wantErr:         ErrUnverifiedEmail,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			wp := wpauth.NewMock()
+			ids := NewMemoryIdentities()
+			if tt.seed != nil {
+				tt.seed(wp, ids)
+			}
+			l := New(ids, wp, trusted).WithUnverifiedSignup(tt.signupProviders...)
+			uid, err := l.Resolve(ctx, tt.provider, tt.identity)
+			if tt.wantErr != nil {
+				if !errors.Is(err, tt.wantErr) {
+					t.Fatalf("err=%v want %v", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if uid == 0 {
+				t.Fatal("zero uid")
+			}
+			if tt.wantSaved {
+				saved, ok, err := ids.Find(ctx, tt.provider, tt.identity.Subject)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !ok || saved != uid {
+					t.Fatalf("saved=%d ok=%v uid=%d", saved, ok, uid)
+				}
+			}
+		})
+	}
+}
+
+func TestResolveUnverifiedIdentityAutoLinkGuard(t *testing.T) {
+	ctx := context.Background()
+	trusted := map[string]bool{"google": true, "mock": true}
+
+	tests := []struct {
+		name         string
+		seedProvider string
+		seedSubject  string
+		wantErr      error
+	}{
+		{
+			name:         "line identity requires password",
+			seedProvider: "line",
+			seedSubject:  "line-existing",
+			wantErr:      ErrNeedsPassword,
+		},
+		{
+			name:         "no unverified provider identity links",
+			seedProvider: "google",
+			seedSubject:  "google-existing",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			wp := wpauth.NewMock()
+			customerID := wp.Add("customer@example.com", "pw", "Customer", true)
+			ids := NewMemoryIdentities()
+			if tt.seedProvider != "" {
+				if err := ids.Save(ctx, tt.seedProvider, tt.seedSubject, int64(customerID)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			l := New(ids, wp, trusted).WithUnverifiedSignup("line", "facebook")
+			uid, err := l.Resolve(ctx, "google", authprov.Identity{Subject: "google-new", Email: "customer@example.com", EmailVerified: true})
+			if tt.wantErr != nil {
+				if !errors.Is(err, tt.wantErr) {
+					t.Fatalf("err=%v want %v", err, tt.wantErr)
+				}
+				if _, ok, _ := ids.Find(ctx, "google", "google-new"); ok {
+					t.Fatal("identity saved")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if uid != int64(customerID) {
+				t.Fatalf("uid=%d want %d", uid, customerID)
+			}
+			saved, ok, err := ids.Find(ctx, "google", "google-new")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !ok || saved != int64(customerID) {
+				t.Fatalf("not saved")
+			}
+		})
+	}
+}
+
 type unavailableClient struct {
 	wpauth.Client
 }

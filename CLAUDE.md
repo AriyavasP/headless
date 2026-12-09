@@ -18,7 +18,7 @@ Claude **ไม่เขียนโค้ดหลักเอง และไ�
 
 - Endpoint: `http://localhost:11434` (Ollama API)
 - Model: เลือกตามตารางด้านล่าง (ค่าเริ่มต้น `deepseek-v4.1-flash:cloud`)
-- ตัวช่วย: `~/.jcode/scratch/ds.py`
+- ตัวช่วย: `~/.jcode/scratch/ds.py` (เลือก model ด้วย `DS_MODEL=ergo:cloud python3 ds.py ...`)
 - instruction ยาวให้เขียนลงไฟล์ด้วย write tool แล้วส่งด้วย `$(cat file)` (shell gate บล็อก path ที่เป็นตัวแปร)
 - ส่งเฉพาะไฟล์ที่เกี่ยวข้องกับงาน ให้ context พอ (path, ข้อกำหนด, ข้อห้าม)
 - **ห้ามส่ง `.env`, secret, token, ข้อมูลลูกค้า** ไปยัง Ollama เด็ดขาด

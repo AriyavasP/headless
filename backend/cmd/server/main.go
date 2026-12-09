@@ -131,16 +131,19 @@ func run(log *slog.Logger) error {
 		log.Warn("login is off: WOOCOMMERCE_BASE_URL must be https (or localhost) because it carries passwords and the shared secret")
 	} else {
 		var provs []authprov.Provider
-		trusted := map[string]bool{} // only Google confirms the email address is verified
+		trusted := map[string]bool{}  // only Google confirms the email address is verified
+		var unverifiedSignup []string // owner decision: LINE and Facebook may create new accounts with an unverified email
 		if cfg.GoogleID != "" && cfg.GoogleSecret != "" {
 			provs = append(provs, authprov.NewGoogle(cfg.GoogleID, cfg.GoogleSecret))
 			trusted["google"] = true
 		}
 		if cfg.LineID != "" && cfg.LineSecret != "" {
 			provs = append(provs, authprov.NewLINE(cfg.LineID, cfg.LineSecret))
+			unverifiedSignup = append(unverifiedSignup, "line")
 		}
 		if cfg.FacebookID != "" && cfg.FacebookSecret != "" {
 			provs = append(provs, authprov.NewFacebook(cfg.FacebookID, cfg.FacebookSecret, cfg.FacebookGraphVersion))
+			unverifiedSignup = append(unverifiedSignup, "facebook")
 		}
 		if len(provs) == 0 {
 			log.Info("login is off: no provider is configured")
@@ -151,7 +154,7 @@ func run(log *slog.Logger) error {
 				WP:           wp,
 				Providers:    authprov.NewRegistry(provs...),
 				States:       session.NewStates(10*time.Minute, time.Now),
-				Linker:       linker.New(linker.NewPGIdentities(pool), wp, trusted),
+				Linker:       linker.New(linker.NewPGIdentities(pool), wp, trusted).WithUnverifiedSignup(unverifiedSignup...),
 				Pending:      linker.NewPending(10*time.Minute, time.Now),
 				Limiter:      ratelimit.New(time.Now, 50000),
 				RedirectBase: cfg.PublicURL,

@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"strings"
 	"sync"
 	"time"
 
@@ -24,6 +25,7 @@ var (
 type Identities interface {
 	Find(ctx context.Context, provider, subject string) (wpUserID int64, ok bool, err error)
 	Save(ctx context.Context, provider, subject string, wpUserID int64) error
+	HasAnyProvider(ctx context.Context, wpUserID int64, providers []string) (bool, error)
 }
 
 type memoryIdentities struct {
@@ -53,14 +55,42 @@ func (m *memoryIdentities) Save(ctx context.Context, provider, subject string, w
 	return nil
 }
 
+func (m *memoryIdentities) HasAnyProvider(ctx context.Context, wpUserID int64, providers []string) (bool, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	wanted := make(map[string]bool, len(providers))
+	for _, provider := range providers {
+		wanted[provider] = true
+	}
+	for k, id := range m.m {
+		if id != wpUserID {
+			continue
+		}
+		if i := strings.IndexByte(k, '\x00'); i >= 0 && wanted[k[:i]] {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 type Linker struct {
 	ids                   Identities
 	wp                    wpauth.Client
 	trustedEmailProviders map[string]bool
+	unverifiedSignup      map[string]bool
 }
 
 func New(ids Identities, wp wpauth.Client, trustedEmailProviders map[string]bool) *Linker {
 	return &Linker{ids: ids, wp: wp, trustedEmailProviders: trustedEmailProviders}
+}
+
+func (l *Linker) WithUnverifiedSignup(providers ...string) *Linker {
+	l.unverifiedSignup = make(map[string]bool, len(providers))
+	for _, provider := range providers {
+		l.unverifiedSignup[provider] = true
+	}
+	return l
 }
 
 func (l *Linker) Resolve(ctx context.Context, provider string, id authprov.Identity) (int64, error) {
@@ -88,6 +118,19 @@ func (l *Linker) Resolve(ctx context.Context, provider string, id authprov.Ident
 	trusted := l.trustedEmailProviders[provider]
 	if lu.Found {
 		if lu.AutoLinkAllowed && id.EmailVerified && trusted {
+			if len(l.unverifiedSignup) > 0 {
+				providers := make([]string, 0, len(l.unverifiedSignup))
+				for p := range l.unverifiedSignup {
+					providers = append(providers, p)
+				}
+				has, err := l.ids.HasAnyProvider(ctx, int64(lu.ID), providers)
+				if err != nil {
+					return 0, err
+				}
+				if has {
+					return 0, ErrNeedsPassword
+				}
+			}
 			if err := l.ids.Save(ctx, provider, id.Subject, int64(lu.ID)); err != nil {
 				return 0, err
 			}
@@ -96,7 +139,7 @@ func (l *Linker) Resolve(ctx context.Context, provider string, id authprov.Ident
 		return 0, ErrNeedsPassword
 	}
 
-	if !id.EmailVerified || !trusted {
+	if !((id.EmailVerified && trusted) || l.unverifiedSignup[provider]) {
 		return 0, ErrUnverifiedEmail
 	}
 

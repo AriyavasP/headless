@@ -47,3 +47,12 @@ func (p *pgIdentities) Save(ctx context.Context, provider, subject string, wpUse
 	}
 	return nil
 }
+
+func (p *pgIdentities) HasAnyProvider(ctx context.Context, wpUserID int64, providers []string) (bool, error) {
+	const q = `SELECT EXISTS(SELECT 1 FROM rea_identities WHERE wp_user_id = $1 AND provider = ANY($2))`
+	var ok bool
+	if err := p.pool.QueryRow(ctx, q, wpUserID, providers).Scan(&ok); err != nil {
+		return false, err
+	}
+	return ok, nil
+}
