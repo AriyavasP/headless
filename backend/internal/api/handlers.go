@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"headless/backend/internal/collected"
 	"headless/backend/internal/wishlist"
 	"headless/backend/internal/woo"
 )
@@ -25,13 +26,14 @@ type Fetcher interface {
 }
 
 type Server struct {
-	up       Fetcher
-	apiKey   string
-	log      *slog.Logger
-	checks   []Check
-	cart     Carter
-	authDeps *AuthDeps
-	wishlist wishlist.Store
+	up        Fetcher
+	apiKey    string
+	log       *slog.Logger
+	checks    []Check
+	cart      Carter
+	authDeps  *AuthDeps
+	wishlist  wishlist.Store
+	collected collected.Store
 }
 
 // Check is a dependency probe for /readyz. A failing critical check makes the service
@@ -84,6 +86,7 @@ func (s *Server) Routes() http.Handler {
 	s.checkoutRoutes(mux)
 	s.authRoutes(mux)
 	s.wishlistRoutes(mux)
+	s.collectedRoutes(mux)
 	return s.accessLog(s.auth(mux))
 }
 

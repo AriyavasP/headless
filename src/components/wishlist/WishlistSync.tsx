@@ -3,6 +3,13 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { syncWishlist } from "@/app/wishlist/sync-actions";
+import { syncCollectedCoupons } from "@/app/cart/coupon-sync-actions";
+import {
+  isCouponsAccountLinked,
+  readCollectedCoupons,
+  replaceCollectedCoupons,
+  setCouponsAccountLinked,
+} from "@/lib/collectedCoupons";
 import {
   isWishlistAccountLinked,
   readWishlist,
@@ -44,6 +51,22 @@ export function WishlistSync() {
           // The user signed out: do not leave their list on a shared browser.
           replaceWishlist([]);
           setWishlistAccountLinked(false);
+        }
+      } catch {
+        // ignore sync failures
+      }
+
+      try {
+        const c = await syncCollectedCoupons(readCollectedCoupons());
+        if (cancelled) return;
+
+        if (c.status === "ok") {
+          replaceCollectedCoupons(c.codes);
+          setCouponsAccountLinked(true);
+        } else if (c.status === "anonymous" && isCouponsAccountLinked()) {
+          // The user signed out: do not leave their coupons on a shared browser.
+          replaceCollectedCoupons([]);
+          setCouponsAccountLinked(false);
         }
       } catch {
         // ignore sync failures

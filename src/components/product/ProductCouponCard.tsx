@@ -3,32 +3,12 @@
 import { useEffect, useState } from 'react';
 import { getCoupons } from '@/components/cart/couponCache';
 import type { DrawerCoupon } from '@/app/cart/actions';
+import { collectCoupon, readCollectedCoupons, subscribeCollectedCoupons } from '@/lib/collectedCoupons';
 
-const STORAGE_KEY = 'rea.collectedCoupons';
 const SECTION_LABEL = 'คูปอง';
 const DISCOUNT_PREFIX = 'ลด';
 const COLLECT_LABEL = 'เก็บคูปอง';
 const COLLECTED_LABEL = 'เก็บแล้ว';
-
-function readCollectedCoupons(): string[] {
-  if (typeof window === 'undefined') {
-    return [];
-  }
-
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return [];
-    }
-
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? parsed.filter((value): value is string => typeof value === 'string')
-      : [];
-  } catch {
-    return [];
-  }
-}
 
 export default function ProductCouponCard({
   initialCoupons,
@@ -67,6 +47,9 @@ export default function ProductCouponCard({
 
   useEffect(() => {
     setCollectedCodes(readCollectedCoupons());
+    return subscribeCollectedCoupons(() => {
+      setCollectedCodes(readCollectedCoupons());
+    });
   }, []);
 
   const coupon = coupons[0];
@@ -82,9 +65,7 @@ export default function ProductCouponCard({
       return;
     }
 
-    const nextCodes = Array.from(new Set([...readCollectedCoupons(), coupon.code]));
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextCodes));
-    setCollectedCodes(nextCodes);
+    collectCoupon(coupon.code);
   };
 
   return (

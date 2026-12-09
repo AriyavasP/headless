@@ -18,6 +18,7 @@ import (
 	"headless/backend/internal/api"
 	"headless/backend/internal/authprov"
 	"headless/backend/internal/cache"
+	"headless/backend/internal/collected"
 	"headless/backend/internal/config"
 	"headless/backend/internal/db"
 	"headless/backend/internal/linker"
@@ -122,7 +123,7 @@ func run(log *slog.Logger) error {
 			Pending:   linker.NewPending(10*time.Minute, time.Now),
 			Limiter:   ratelimit.New(time.Now, 50000),
 		})
-		apiSrv.WithWishlist(wishlist.NewMemory())
+		apiSrv.WithWishlist(wishlist.NewMemory()).WithCollected(collected.NewMemory())
 		log.Info("login: mock providers enabled (development only)")
 	} else if pool == nil || cfg.APIKey == "" || cfg.AuthSecret == "" || cfg.PublicURL == "" {
 		log.Info("login is off: it needs DATABASE_URL, BACKEND_API_KEY, REA_AUTH_SECRET and PUBLIC_URL")
@@ -155,7 +156,7 @@ func run(log *slog.Logger) error {
 				Limiter:      ratelimit.New(time.Now, 50000),
 				RedirectBase: cfg.PublicURL,
 			})
-			apiSrv.WithWishlist(wishlist.NewPG(pool))
+			apiSrv.WithWishlist(wishlist.NewPG(pool)).WithCollected(collected.NewPG(pool))
 			log.Info("login enabled", "providers", len(provs))
 		}
 	}
