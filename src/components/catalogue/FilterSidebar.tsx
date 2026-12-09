@@ -400,7 +400,7 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
             {groupOpen ? (
               <ul
                 role="listbox"
-                className="absolute bottom-full left-0 right-0 mb-0 z-10 overflow-hidden rounded-[8px] border border-border bg-white shadow-md"
+                className="absolute bottom-full left-0 right-0 mb-0 z-10 overflow-hidden rounded-[8px] border border-border bg-white"
               >
                 {GROUP_OPTIONS.map((option, index) => {
                   const isSelected = option.value === draftGroup;
@@ -412,8 +412,8 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
                       aria-selected={isSelected}
                       onMouseEnter={() => setActiveGroupIndex(index)}
                       onClick={() => selectGroup(option.value)}
-                      className={`w-full cursor-pointer px-[25px] py-[10px] text-left text-[14px] text-navy hover:bg-[#f4f4f4] ${
-                        isSelected || isActive ? 'bg-[#f4f4f4]' : ''
+                      className={`w-full cursor-pointer px-[25px] py-[10px] text-left text-[14px] text-navy hover:bg-slate-bg ${
+                        isSelected || isActive ? 'bg-slate-bg' : ''
                       }`}
                     >
                       {option.label}
