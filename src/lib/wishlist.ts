@@ -1,5 +1,8 @@
+import { pushWishlistChange } from "@/app/wishlist/sync-actions";
+
 export const WISHLIST_KEY = "rea.wishlist";
 export const WISHLIST_EVENT = "rea:wishlist";
+export const WISHLIST_ACCOUNT_KEY = "rea.wishlist.account";
 
 function isBrowser(): boolean {
   return typeof window !== "undefined";
@@ -32,6 +35,45 @@ export function readWishlist(): number[] {
   }
 }
 
+export function replaceWishlist(ids: number[]): void {
+  const seen = new Set<number>();
+  const next: number[] = [];
+
+  for (const id of ids) {
+    if (!Number.isInteger(id) || id <= 0 || seen.has(id)) {
+      continue;
+    }
+
+    seen.add(id);
+    next.push(id);
+  }
+
+  writeWishlist(next);
+  dispatchWishlist();
+}
+
+export function setWishlistAccountLinked(linked: boolean): void {
+  if (!isBrowser()) return;
+  try {
+    if (linked) {
+      window.localStorage.setItem(WISHLIST_ACCOUNT_KEY, "1");
+    } else {
+      window.localStorage.removeItem(WISHLIST_ACCOUNT_KEY);
+    }
+  } catch {
+    // ignore storage failures
+  }
+}
+
+export function isWishlistAccountLinked(): boolean {
+  if (!isBrowser()) return false;
+  try {
+    return window.localStorage.getItem(WISHLIST_ACCOUNT_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function toggleWishlist(id: number): boolean {
   if (!Number.isInteger(id) || id <= 0) return false;
   const ids = readWishlist();
@@ -41,6 +83,9 @@ export function toggleWishlist(id: number): boolean {
   else ids.splice(index, 1);
   writeWishlist(ids);
   dispatchWishlist();
+  if (isWishlistAccountLinked()) {
+    void pushWishlistChange(id, saved).catch(() => {});
+  }
   return saved;
 }
 
@@ -50,6 +95,9 @@ export function removeFromWishlist(id: number): void {
   if (next.length === ids.length) return;
   writeWishlist(next);
   dispatchWishlist();
+  if (isWishlistAccountLinked()) {
+    void pushWishlistChange(id, false).catch(() => {});
+  }
 }
 
 export function subscribeWishlist(cb: () => void): () => void {

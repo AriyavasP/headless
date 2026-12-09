@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"headless/backend/internal/wishlist"
 	"headless/backend/internal/woo"
 )
 
@@ -30,6 +31,7 @@ type Server struct {
 	checks   []Check
 	cart     Carter
 	authDeps *AuthDeps
+	wishlist wishlist.Store
 }
 
 // Check is a dependency probe for /readyz. A failing critical check makes the service
@@ -81,6 +83,7 @@ func (s *Server) Routes() http.Handler {
 	s.cartRoutes(mux)
 	s.checkoutRoutes(mux)
 	s.authRoutes(mux)
+	s.wishlistRoutes(mux)
 	return s.accessLog(s.auth(mux))
 }
 
@@ -261,7 +264,36 @@ func (s *Server) listProducts(w http.ResponseWriter, r *http.Request) {
 		}
 		q.Set(param, strings.Join(ids, ","))
 	}
+	if in.Get("category") == "" && in.Get("include") == "" {
+		s.excludeRedeem(r.Context(), q)
+	}
 	s.page(w, r, "/products", q)
+}
+
+// excludeRedeem keeps redeem-only products out of general listings (they are sold through the cart
+// redeem section, not the catalogue). WooCommerce cannot exclude a category, so it lists every other one.
+// Best effort: if the categories cannot be read the listing is left as it is.
+func (s *Server) excludeRedeem(ctx context.Context, q url.Values) {
+	res, err := s.up.Get(ctx, "/products/categories", categoryQuery)
+	if err != nil {
+		return
+	}
+	var items []taxonomy
+	if err := json.Unmarshal(res.Body, &items); err != nil {
+		return
+	}
+	ids := make([]string, 0, len(items))
+	found := false
+	for _, t := range items {
+		if t.Slug == "redeem" {
+			found = true
+			continue
+		}
+		ids = append(ids, strconv.Itoa(t.ID))
+	}
+	if found && len(ids) > 0 {
+		q.Set("category", strings.Join(ids, ","))
+	}
 }
 
 func (s *Server) resolveSlugs(ctx context.Context, path, raw string) ([]string, error) {
@@ -292,6 +324,7 @@ func (s *Server) bestSellers(w http.ResponseWriter, r *http.Request) {
 	q.Set("orderby", "popularity")
 	q.Set("order", "desc")
 	q.Set("per_page", strconv.Itoa(intParam(r.URL.Query().Get("limit"), 10, 1, 100)))
+	s.excludeRedeem(r.Context(), q)
 	s.page(w, r, "/products", q)
 }
 
