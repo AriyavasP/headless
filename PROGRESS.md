@@ -278,3 +278,28 @@
 **ค้าง:** letter-spacing -0.024em ของ live (ติด OQ-4 ต้องให้เจ้าของตัดสิน), กล่องคูปองหน้าสินค้ามือถือ (live แคบกว่า), ไอคอนโซเชียล footer, ส่วนสินค้าตามแบรนด์หน้าแรก (dev ไม่มีข้อมูลแบรนด์), drawer ตะกร้าและหน้า login/checkout เทียบ live, ค่าส่ง/Omise/ใบกำกับภาษี/อีเมลยืนยัน, e2e, ขึ้น production (เปิด gateway bacs/cod, webhook ล้าง cache, รีสตาร์ท backend เพื่อรัน migration), ถามเจ้าของว่า UI business hours จริงอยู่ที่ไหน
 **วิธีเทียบกับ live:** สคริปต์ Playwright (Chrome channel) อยู่ที่ `~/.jcode/scratch/cmp/` วัด bounding box/สี/ฟอนต์ของ element ที่ 1280 และ 390 px (`card.mjs`, `foot.mjs`, `hv.mjs` สำหรับ hover, `tb.mjs`, `mob.mjs`) ต้องรอ `networkidle` ก่อนจับภาพ ไม่งั้นจะเห็น skeleton
 **กติกาเดิม:** DeepSeek (ollama, `~/.jcode/scratch/ds.py`, instruction ยาวเขียนลงไฟล์แล้ว `$(cat ...)`) เขียนโค้ดหลัก ผมตรวจ diff และรันเทสต์ ตอบไทย ไม่ใช้ em dash ไม่รัน e2e จนกว่าเจ้าของสั่ง
+
+## อัปเดต 2026-12-09 (บ่าย): hover/ปุ่ม fav/คูปอง และทบทวนแผน login (หยุดที่แผน ยังไม่แก้โค้ดส่วนทบทวน)
+**commit แล้ว:** typecheck, Vitest 250, `go vet` และ `go test ./...` ผ่าน ไม่ได้รัน e2e
+- UI: ปุ่ม "หยิบใส่ตะกร้า" บนการ์ด hover แถบน้ำเงินไหลซ้ายไปขวา, ปุ่ม fav (`CardWishlistButton.tsx`) hover/กดแล้วเป็นน้ำเงิน ไม่มี border, tooltip กรอบเลื่อนออกจากปุ่มพร้อมลูกศร ฟอนต์ 11px น้ำหนัก 300, กดแล้วเปลี่ยนเป็น "ดูสินค้าถูกใจ" และเป็นลิงก์ `/wishlist/` (หน้า wishlist เป็นกากบาทนำออก), ตั๋วคูปองหน้าแรก hover ลอยขึ้น 4px เงาลึก ชื่อเป็นสีฟ้า ปุ่ม "เก็บ" มีสีฟ้าอ่อน (เงาอยู่ใน `globals.css` เพราะ style-rules ห้ามมี shadow ใน component)
+- เพิ่ม `CLAUDE.md`: Ollama เขียนโค้ดและหาข้อมูล, Claude ตรวจ, ตาราง model (flash ค่าเริ่มต้น, ergo งานโค้ดใหญ่, v4-pro วิเคราะห์) `ds.py` เลือก model ได้ด้วย `DS_MODEL=ergo:cloud`
+- login: เจ้าของเลือก (ข) ให้ LINE/Facebook สมัครใหม่ได้ด้วยอีเมลที่ไม่ยืนยัน (`linker.WithUnverifiedSignup`, commit `04423eb`) พร้อมตัวกัน Google ผูกอัตโนมัติกับบัญชีที่มี identity จาก LINE/Facebook (`Identities.HasAnyProvider`) คู่มือตั้งค่า `docs/login-setup.md`, รายงานตรวจ `docs/login-security-review.md` (ไฟล์ใน `docs/` ต้อง `git add -f`)
+
+**ทบทวนแผน login (เจ้าของสั่งว่าห้ามพลาด) ผลที่ได้จากการอ่านโค้ด ยังไม่ได้แก้**
+อ่านแล้ว: `rea-auth.php`, `api/auth.go`, `api/auth_password.go`, `session/*`, `linker`, `callback/route.ts`, `auth-session.ts`, migration 0001-0002 ยังไม่ได้อ่านละเอียด: `google.go`, `line.go`, `facebook.go`, `wpauth.go`, `auth-backend.ts`
+พบ:
+1. **สูง, backdoor ถาวรจาก (ข):** ผู้โจมตีตั้งอีเมลเหยื่อใน LINE/Facebook แล้วสมัครก่อน เหยื่อมาล็อกอินด้วย Google ทีหลัง ตัวกันที่ทำไว้แค่บังคับใส่รหัสผ่าน แต่ identity ของผู้โจมตียังผูกบัญชีอยู่ แม้เหยื่อตั้งรหัสผ่านใหม่แล้วก็ยังเข้าได้
+   - แผนแก้: migration 0005 เพิ่มคอลัมน์ `email_proven boolean NOT NULL DEFAULT true` identity ที่สร้างจากการสมัครด้วยอีเมลไม่ยืนยันบันทึกเป็น false (`SaveUnproven`) แล้วลบทิ้ง (`RevokeUnproven(wpUserID)`) เมื่อเจ้าของอีเมลพิสูจน์ตัว คือ Google ยืนยันอีเมลผูกสำเร็จ, `LinkWithPassword` สำเร็จ หรือ `/api/auth/login` ด้วยรหัสผ่านสำเร็จ แล้วเลิกใช้การบังคับใส่รหัสผ่านของ `HasAnyProvider`
+2. **ตรวจแล้วว่าความเสี่ยงเรื่องประวัติคำสั่งซื้อของแขก (guest order) ต่ำ:** WooCommerce 11.3.1 ในเครื่องนี้ไม่เชื่อมออเดอร์เก่าตอนสร้างบัญชี จะเชื่อมหลังยืนยันอีเมล (`CustomerEmailVerification`, hook `woocommerce_customer_email_verified`) **ต้องยืนยันก่อนเปิดจริง** ว่า production ใช้ WooCommerce เวอร์ชันนี้และเปิดฟีเจอร์ (ยังไม่ได้เช็กว่าเปิดเป็นค่าเริ่มต้นหรือไม่ และอ่านเฉพาะสำเนาในเครื่อง)
+3. **กลาง:** OAuth ที่มี identity เดิม (`Resolve` ข้อ 1) สร้าง session โดยไม่เช็กว่า user กลายเป็น admin/shop manager ไปแล้ว (ปัจจุบัน `/me` กันไว้ให้ได้ 401 แต่ `/api/wishlist*`, `/api/collected-coupons*` ดูแค่ session) แผน: เรียก `WP.User(uid)` ก่อนสร้าง session ใน callback และ link
+4. **กลาง (PHP):** `handle_login` ควรเทียบ `user_email` ของผู้ใช้ที่ได้กับอีเมลที่ส่งมา (กัน user_login ที่หน้าตาเป็นอีเมลคนอื่น) แผน: ปฏิเสธถ้าไม่ตรง (ไม่แตะบัญชีใคร แต่ทำให้ linker ที่เชื่อว่า id.Email คืออีเมลของบัญชีถูกต้องเสมอ)
+5. **ต่ำ/บันทึกไว้:** LINE/Facebook ที่อีเมลตรงลูกค้าเดิมเปิดเผยว่าอีเมลนั้นมีบัญชี (ผู้โจมตีตั้งอีเมลเองใน LINE ได้) ฟังก์ชัน Facebook ไม่คืนอีเมลถ้าสมัครด้วยเบอร์ จะขึ้น "ต้องการอีเมล" login ไม่ได้ ชน unique `(provider, wp_user_id)` ตอนผูก LINE ตัวที่สองกับ user เดิมจะตอบ 502 แทนข้อความที่เหมาะสม session ไม่ถูกเพิกถอนเมื่อเปลี่ยนรหัสผ่านใน WordPress (หมดอายุ 30 วัน) rate limit อยู่ในหน่วยความจำต่อ instance
+6. **PHP/ติดตั้ง:** plugin ปฏิเสธทุก request บน production ถ้า `is_ssl()` เป็นเท็จ หลัง Cloudflare แบบ Flexible จะทำให้ login ล่มทั้งหมด ต้องตั้ง `$_SERVER['HTTPS']='on'` ตาม `X-Forwarded-Proto` ใน `wp-config.php` และเครื่องนี้ไม่มี `php` จึงยัง `php -l` ไม่ได้
+
+**ขั้นถัดไปที่เสนอ (ตามลำดับ):**
+1. อ่านที่ยังไม่ได้อ่าน: `google.go`, `line.go`, `facebook.go`, `wpauth.go`, `auth-backend.ts`
+2. ให้โมเดลอื่น (`deepseek-v4-pro:0813-cloud`) ตรวจอิสระชุดไฟล์ login ทั้งหมด (ไม่มีความลับ) ตามที่สเปกบังคับ แล้วผมตรวจผลซ้ำ
+3. ส่ง `ergo:cloud` แก้ข้อ 1, 3, 4 พร้อมเทสต์ ผมตรวจ diff
+4. ทดสอบ `session.PG`, `linker.PG`, `HasAnyProvider`/`RevokeUnproven` กับ Postgres จริงใน docker (`rea-postgres` รันอยู่ที่ 127.0.0.1:5432 ใช้ฐานแยกชั่วคราว ไม่แตะข้อมูลจริง) และต่อสายใน `main.go`
+5. ติดตั้ง `php` (หรือใช้ docker `php:cli`) เพื่อ `php -l` และอ่านเอกสารยืนยันข้อ 2 กับ production ก่อนเปิดจริง
+6. เจ้าของ: สมัคร app Google/LINE/Facebook ใส่ `.env` ติดตั้ง/อัปเดต plugin และตั้ง secret ให้คนหรือโมเดลอื่นตรวจซ้ำ **ห้ามเปิดจริงก่อนครบข้อ 2-5**
