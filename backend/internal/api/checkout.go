@@ -1,0 +1,362 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+)
+
+const checkoutMaxBody = 8 << 10
+
+type checkoutRequest struct {
+	Email         string `json:"email"`
+	Phone         string `json:"phone"`
+	FirstName     string `json:"first_name"`
+	LastName      string `json:"last_name"`
+	Address1      string `json:"address_1"`
+	Address2      string `json:"address_2"`
+	City          string `json:"city"`
+	State         string `json:"state"`
+	Postcode      string `json:"postcode"`
+	PaymentMethod string `json:"payment_method"`
+	CustomerNote  string `json:"customer_note"`
+}
+
+type checkoutCategory struct {
+	Slug string `json:"slug"`
+}
+
+type checkoutCartItem struct {
+	Quantity   int                `json:"quantity"`
+	Categories []checkoutCategory `json:"categories"`
+	Totals     struct {
+		LineTotal string `json:"line_total"`
+	} `json:"totals"`
+}
+
+type checkoutCart struct {
+	Items  []checkoutCartItem `json:"items"`
+	Totals struct {
+		CurrencyMinorUnit int `json:"currency_minor_unit"`
+	} `json:"totals"`
+}
+
+type checkoutAddress struct {
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+	Address1  string `json:"address_1"`
+	Address2  string `json:"address_2"`
+	City      string `json:"city"`
+	State     string `json:"state"`
+	Postcode  string `json:"postcode"`
+	Country   string `json:"country"`
+	Email     string `json:"email,omitempty"`
+	Phone     string `json:"phone"`
+}
+
+type checkoutForwardRequest struct {
+	BillingAddress  checkoutAddress `json:"billing_address"`
+	ShippingAddress checkoutAddress `json:"shipping_address"`
+	PaymentMethod   string          `json:"payment_method"`
+	CustomerNote    string          `json:"customer_note"`
+	CreateAccount   bool            `json:"create_account"`
+}
+
+type checkoutPaymentResult struct {
+	PaymentStatus string `json:"payment_status"`
+	RedirectURL   string `json:"redirect_url"`
+}
+
+type checkoutOrderResponse struct {
+	OrderID       int                   `json:"order_id"`
+	OrderNumber   *string               `json:"order_number,omitempty"`
+	Status        string                `json:"status"`
+	PaymentMethod string                `json:"payment_method"`
+	OrderKey      string                `json:"order_key"`
+	PaymentResult checkoutPaymentResult `json:"payment_result"`
+}
+
+var checkoutAllowedErrors = map[string]bool{
+	"woocommerce_rest_checkout_missing_payment_method": true,
+	"woocommerce_rest_checkout_invalid_payment_method": true,
+	"woocommerce_rest_cart_empty":                      true,
+	"woocommerce_rest_invalid_address":                 true,
+	"woocommerce_rest_checkout_empty_cart":             true,
+}
+
+func (s *Server) checkoutRoutes(mux *http.ServeMux) {
+	if s.cart == nil {
+		return
+	}
+	mux.HandleFunc("POST /api/checkout", s.checkoutPost)
+}
+
+func (s *Server) checkoutPost(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	token := r.Header.Get("Cart-Token")
+	if token == "" {
+		writeError(w, http.StatusBadRequest, "invalid cart token")
+		return
+	}
+	if !cartTokenOK(w, r) {
+		return
+	}
+	var req checkoutRequest
+	if !checkoutDecodeJSON(w, r, &req) {
+		return
+	}
+	if !checkoutValidate(w, req) {
+		return
+	}
+	if s.cart == nil {
+		s.upstreamError(w, errors.New("cart client not configured"))
+		return
+	}
+	res, err := s.cart.Do(r.Context(), http.MethodGet, "/cart", token, nil)
+	if err != nil {
+		s.upstreamError(w, err)
+		return
+	}
+	if res.Status != http.StatusOK {
+		if res.Status == http.StatusUnauthorized && token != "" {
+			writeError(w, http.StatusBadRequest, "invalid cart token")
+			return
+		}
+		s.upstreamError(w, errors.New("cart upstream failure"))
+		return
+	}
+	var cart checkoutCart
+	if err := json.Unmarshal(res.Body, &cart); err != nil {
+		s.upstreamError(w, err)
+		return
+	}
+	if len(cart.Items) == 0 {
+		writeError(w, http.StatusBadRequest, "empty cart")
+		return
+	}
+	hasRedeem := false
+	nonRedeem := 0
+	for _, item := range cart.Items {
+		lineTotal, err := strconv.Atoi(item.Totals.LineTotal)
+		if err != nil {
+			s.upstreamError(w, err)
+			return
+		}
+		if checkoutHasCategory(item.Categories, "redeem") {
+			hasRedeem = true
+		} else {
+			nonRedeem += lineTotal
+		}
+	}
+	if hasRedeem {
+		minor := cart.Totals.CurrencyMinorUnit
+		if minor < 0 {
+			minor = 0
+		}
+		threshold := s.redeemMinBaht(r.Context())
+		for i := 0; i < minor; i++ {
+			threshold *= 10
+		}
+		if nonRedeem < threshold {
+			writeError(w, http.StatusUnprocessableEntity, "redeem_threshold_not_met")
+			return
+		}
+	}
+	address := checkoutAddress{
+		FirstName: req.FirstName,
+		LastName:  req.LastName,
+		Address1:  req.Address1,
+		Address2:  req.Address2,
+		City:      req.City,
+		State:     req.State,
+		Postcode:  req.Postcode,
+		Country:   "TH",
+		Email:     req.Email,
+		Phone:     req.Phone,
+	}
+	shipping := address
+	shipping.Email = ""
+	body, err := json.Marshal(checkoutForwardRequest{
+		BillingAddress:  address,
+		ShippingAddress: shipping,
+		PaymentMethod:   req.PaymentMethod,
+		CustomerNote:    req.CustomerNote,
+		CreateAccount:   false,
+	})
+	if err != nil {
+		s.upstreamError(w, err)
+		return
+	}
+	res, err = s.cart.Do(r.Context(), http.MethodPost, "/checkout", token, body)
+	if err != nil {
+		s.upstreamError(w, err)
+		return
+	}
+	if res.Status >= 200 && res.Status < 300 {
+		var out checkoutOrderResponse
+		if err := json.Unmarshal(res.Body, &out); err != nil {
+			s.upstreamError(w, err)
+			return
+		}
+		if res.Token != "" {
+			w.Header().Set("Cart-Token", res.Token)
+		}
+		writeJSON(w, http.StatusOK, out)
+		return
+	}
+	if res.Status >= 400 && res.Status < 500 {
+		var e struct {
+			Code string `json:"code"`
+		}
+		if json.Unmarshal(res.Body, &e) == nil && checkoutAllowedError(e.Code) {
+			if res.Token != "" {
+				w.Header().Set("Cart-Token", res.Token)
+			}
+			writeError(w, res.Status, e.Code)
+			return
+		}
+	}
+	s.upstreamError(w, errors.New("checkout upstream failure"))
+}
+
+func checkoutDecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, checkoutMaxBody)
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(dst); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request")
+		return false
+	}
+	var extra json.RawMessage
+	if err := dec.Decode(&extra); err != io.EOF {
+		writeError(w, http.StatusBadRequest, "invalid request")
+		return false
+	}
+	return true
+}
+
+func checkoutValidate(w http.ResponseWriter, req checkoutRequest) bool {
+	if !checkoutValidEmail(req.Email) {
+		writeError(w, http.StatusBadRequest, "invalid email")
+		return false
+	}
+	if !checkoutValidPhone(req.Phone) {
+		writeError(w, http.StatusBadRequest, "invalid phone")
+		return false
+	}
+	if strings.TrimSpace(req.FirstName) == "" || utf8.RuneCountInString(req.FirstName) > 100 {
+		writeError(w, http.StatusBadRequest, "invalid first_name")
+		return false
+	}
+	if strings.TrimSpace(req.LastName) == "" || utf8.RuneCountInString(req.LastName) > 100 {
+		writeError(w, http.StatusBadRequest, "invalid last_name")
+		return false
+	}
+	if strings.TrimSpace(req.Address1) == "" || utf8.RuneCountInString(req.Address1) > 200 {
+		writeError(w, http.StatusBadRequest, "invalid address_1")
+		return false
+	}
+	if utf8.RuneCountInString(req.Address2) > 100 {
+		writeError(w, http.StatusBadRequest, "invalid address_2")
+		return false
+	}
+	if strings.TrimSpace(req.City) == "" || utf8.RuneCountInString(req.City) > 100 {
+		writeError(w, http.StatusBadRequest, "invalid city")
+		return false
+	}
+	if strings.TrimSpace(req.State) == "" || utf8.RuneCountInString(req.State) > 100 {
+		writeError(w, http.StatusBadRequest, "invalid state")
+		return false
+	}
+	if !checkoutValidPostcode(req.Postcode) {
+		writeError(w, http.StatusBadRequest, "invalid postcode")
+		return false
+	}
+	if req.PaymentMethod != "bacs" && req.PaymentMethod != "cod" {
+		writeError(w, http.StatusBadRequest, "invalid payment_method")
+		return false
+	}
+	if utf8.RuneCountInString(req.CustomerNote) > 500 {
+		writeError(w, http.StatusBadRequest, "invalid customer_note")
+		return false
+	}
+	return true
+}
+
+func checkoutValidEmail(s string) bool {
+	if len(s) > 254 || strings.Count(s, "@") != 1 {
+		return false
+	}
+	at := strings.IndexByte(s, '@')
+	if at <= 0 || at >= len(s)-1 {
+		return false
+	}
+	dot := strings.LastIndexByte(s, '.')
+	return dot > at+1 && dot < len(s)-1
+}
+
+func checkoutValidPhone(s string) bool {
+	n := 0
+	for i := 0; i < len(s); i++ {
+		switch s[i] {
+		case ' ', '(', ')', '+', '-':
+			continue
+		}
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+		n++
+	}
+	return n == 9 || n == 10
+}
+
+func checkoutValidPostcode(s string) bool {
+	if len(s) != 5 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func checkoutHasCategory(categories []checkoutCategory, slug string) bool {
+	for _, c := range categories {
+		if c.Slug == slug {
+			return true
+		}
+	}
+	return false
+}
+
+func checkoutAllowedError(code string) bool {
+	return cartAllowedErrors[code] || checkoutAllowedErrors[code]
+}
+
+func (s *Server) redeemMinBaht(ctx context.Context) int {
+	const def = 2000
+	if s.up == nil {
+		return def
+	}
+	res, err := s.up.Get(ctx, SettingsPath, nil)
+	if err != nil {
+		return def
+	}
+	var settings struct {
+		RedeemMinAmount int `json:"redeemMinAmount"`
+	}
+	if err := json.Unmarshal(res.Body, &settings); err != nil {
+		return def
+	}
+	if settings.RedeemMinAmount <= 0 {
+		return def
+	}
+	return settings.RedeemMinAmount
+}

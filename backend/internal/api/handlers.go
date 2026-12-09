@@ -79,6 +79,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/settings", s.getSettings)
 	mux.HandleFunc("GET /api/categories/{slug}", s.getCategory)
 	s.cartRoutes(mux)
+	s.checkoutRoutes(mux)
 	s.authRoutes(mux)
 	return s.accessLog(s.auth(mux))
 }

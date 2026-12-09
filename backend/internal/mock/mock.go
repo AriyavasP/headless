@@ -146,7 +146,7 @@ func (s *mockShop) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	path := strings.TrimPrefix(r.URL.Path, woo.StoreAPI)
 	q := r.URL.Query()
-	if path == "/cart" || strings.HasPrefix(path, "/cart/") {
+	if path == "/cart" || strings.HasPrefix(path, "/cart/") || path == "/checkout" {
 		s.serveCart(w, r, path)
 		return
 	}

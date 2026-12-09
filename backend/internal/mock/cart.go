@@ -32,9 +32,10 @@ type mockCartState struct {
 }
 
 var (
-	mockCartMu    sync.Mutex
-	mockCartStore = map[string]*mockCartState{}
-	mockCartSeq   uint64
+	mockCartMu       sync.Mutex
+	mockCartStore    = map[string]*mockCartState{}
+	mockCartSeq      uint64
+	mockCartOrderSeq = 1000
 )
 
 func NewCartClient(cfg config.Config) *woo.CartClient {
@@ -63,6 +64,8 @@ func (s *mockShop) serveCart(w http.ResponseWriter, r *http.Request, path string
 		s.mockCartApplyCoupon(w, r, cart)
 	case "/cart/remove-coupon":
 		s.mockCartRemoveCoupon(w, r, cart)
+	case "/checkout":
+		s.mockCartCheckout(w, r, cart)
 	default:
 		http.NotFound(w, r)
 	}
@@ -124,6 +127,19 @@ type mockCartResponse struct {
 	Coupons    []mockCartCoupon `json:"coupons"`
 	ItemsCount int              `json:"items_count"`
 	Totals     mockCartTotals   `json:"totals"`
+}
+
+type mockCartPaymentResult struct {
+	PaymentStatus string `json:"payment_status"`
+	RedirectURL   string `json:"redirect_url"`
+}
+
+type mockCartCheckoutResponse struct {
+	OrderID       int                   `json:"order_id"`
+	Status        string                `json:"status"`
+	OrderKey      string                `json:"order_key"`
+	PaymentMethod string                `json:"payment_method"`
+	PaymentResult mockCartPaymentResult `json:"payment_result"`
 }
 
 type mockCartProductInfo struct {
@@ -349,6 +365,49 @@ func (s *mockShop) mockCartRemoveCoupon(w http.ResponseWriter, r *http.Request, 
 	}
 	cart.Coupon = false
 	mockCartWrite(w, http.StatusOK, s.mockCartBuild(cart))
+}
+
+func (s *mockShop) mockCartCheckout(w http.ResponseWriter, r *http.Request, cart *mockCartState) {
+	if r.Method != http.MethodPost {
+		mockCartError(w, http.StatusMethodNotAllowed, "woocommerce_rest_cart_invalid_method", "Method not allowed.")
+		return
+	}
+	var req struct {
+		PaymentMethod  string         `json:"payment_method"`
+		BillingAddress map[string]any `json:"billing_address"`
+	}
+	if !mockCartDecode(r, &req) {
+		mockCartError(w, http.StatusBadRequest, "woocommerce_rest_checkout_invalid_payment_method", "Invalid payment method.")
+		return
+	}
+	if len(cart.Items) == 0 {
+		mockCartError(w, http.StatusBadRequest, "woocommerce_rest_cart_empty", "Cart is empty.")
+		return
+	}
+	pm := req.PaymentMethod
+	if pm != "bacs" && pm != "cod" {
+		mockCartError(w, http.StatusBadRequest, "woocommerce_rest_checkout_invalid_payment_method", "Invalid payment method.")
+		return
+	}
+	orderID := mockCartOrderSeq
+	mockCartOrderSeq++
+	cart.Items = map[string]*mockCartLine{}
+	cart.Order = nil
+	cart.Coupon = false
+	status := "processing"
+	if pm == "bacs" {
+		status = "on-hold"
+	}
+	mockCartWrite(w, http.StatusOK, mockCartCheckoutResponse{
+		OrderID:       orderID,
+		Status:        status,
+		OrderKey:      "wc_order_mock" + strconv.Itoa(orderID),
+		PaymentMethod: pm,
+		PaymentResult: mockCartPaymentResult{
+			PaymentStatus: "success",
+			RedirectURL:   "",
+		},
+	})
 }
 
 func mockCartGetOrCreateLocked(token string) *mockCartState {

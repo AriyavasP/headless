@@ -1,0 +1,366 @@
+package api
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"sync"
+	"testing"
+
+	"headless/backend/internal/woo"
+)
+
+type checkoutFakeCarter struct {
+	mu        sync.Mutex
+	responses map[string]woo.CartResponse
+	errs      map[string]error
+	calls     []string
+	forwarded []byte
+}
+
+func (f *checkoutFakeCarter) Do(ctx context.Context, method, path, token string, body []byte) (woo.CartResponse, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	key := method + " " + path
+	f.calls = append(f.calls, key)
+	if method == http.MethodPost && path == "/checkout" {
+		f.forwarded = append([]byte(nil), body...)
+	}
+	if f.errs != nil {
+		if err := f.errs[key]; err != nil {
+			return woo.CartResponse{}, err
+		}
+	}
+	if f.responses != nil {
+		if res, ok := f.responses[key]; ok {
+			return res, nil
+		}
+	}
+	return woo.CartResponse{}, fmt.Errorf("unexpected cart call %s", key)
+}
+
+func (f *checkoutFakeCarter) callCount(key string) int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	n := 0
+	for _, c := range f.calls {
+		if c == key {
+			n++
+		}
+	}
+	return n
+}
+
+func (f *checkoutFakeCarter) forwardedBody(t *testing.T) []byte {
+	t.Helper()
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]byte(nil), f.forwarded...)
+}
+
+type checkoutFakeFetcher struct {
+	mu    sync.Mutex
+	body  []byte
+	err   error
+	calls []string
+}
+
+func (f *checkoutFakeFetcher) Get(ctx context.Context, path string, q url.Values) (woo.Result, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, path)
+	if f.err != nil {
+		return woo.Result{}, f.err
+	}
+	return woo.Result{Body: f.body}, nil
+}
+
+func checkoutNewServer(t *testing.T, cart Carter, fetcher Fetcher) *httptest.Server {
+	t.Helper()
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	s := New(fetcher, "", log).WithCart(cart)
+	mux := http.NewServeMux()
+	s.checkoutRoutes(mux)
+	mux.Handle("/", s.Routes())
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func checkoutDo(t *testing.T, srv *httptest.Server, token string, body []byte) (int, []byte, http.Header) {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodPost, srv.URL+"/api/checkout", bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if token != "" {
+		req.Header.Set("Cart-Token", token)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(resp.Body)
+	return resp.StatusCode, b, resp.Header.Clone()
+}
+
+func checkoutValidRequest() map[string]any {
+	return map[string]any{
+		"email":          "buyer@example.com",
+		"phone":          "081-234-5678",
+		"first_name":     "Somchai",
+		"last_name":      "Dee",
+		"address_1":      "1 Main Rd",
+		"address_2":      "",
+		"city":           "Bangkok",
+		"state":          "Bangkok",
+		"postcode":       "10110",
+		"payment_method": "cod",
+		"customer_note":  "",
+	}
+}
+
+func checkoutJSON(t *testing.T, mutate func(map[string]any)) []byte {
+	t.Helper()
+	m := checkoutValidRequest()
+	if mutate != nil {
+		mutate(m)
+	}
+	b, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func TestCheckoutValidation(t *testing.T) {
+	cart := &checkoutFakeCarter{}
+	srv := checkoutNewServer(t, cart, nil)
+	cases := []struct {
+		name   string
+		mutate func(map[string]any)
+		want   string
+	}{
+		{"email", func(m map[string]any) { m["email"] = "bad" }, "invalid email"},
+		{"phone", func(m map[string]any) { m["phone"] = "12345" }, "invalid phone"},
+		{"first_name", func(m map[string]any) { m["first_name"] = "" }, "invalid first_name"},
+		{"last_name", func(m map[string]any) { m["last_name"] = strings.Repeat("a", 101) }, "invalid last_name"},
+		{"address_1", func(m map[string]any) { m["address_1"] = strings.Repeat("a", 201) }, "invalid address_1"},
+		{"address_2", func(m map[string]any) { m["address_2"] = strings.Repeat("a", 101) }, "invalid address_2"},
+		{"city", func(m map[string]any) { m["city"] = "" }, "invalid city"},
+		{"state", func(m map[string]any) { m["state"] = "" }, "invalid state"},
+		{"postcode", func(m map[string]any) { m["postcode"] = "1234" }, "invalid postcode"},
+		{"payment_method", func(m map[string]any) { m["payment_method"] = "paypal" }, "invalid payment_method"},
+		{"customer_note", func(m map[string]any) { m["customer_note"] = strings.Repeat("a", 501) }, "invalid customer_note"},
+		{"unknown field", func(m map[string]any) { m["x"] = 1 }, "invalid request"},
+		{"too large", func(m map[string]any) { m["pad"] = strings.Repeat("a", 9000) }, "invalid request"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			body := checkoutJSON(t, tc.mutate)
+			code, resp, hdr := checkoutDo(t, srv, "token", body)
+			if code != http.StatusBadRequest {
+				t.Fatalf("status %d, want 400: %s", code, resp)
+			}
+			if hdr.Get("Cache-Control") != "no-store" {
+				t.Errorf("cache-control %q", hdr.Get("Cache-Control"))
+			}
+			if !strings.Contains(string(resp), tc.want) {
+				t.Fatalf("body %s, want %q", resp, tc.want)
+			}
+		})
+	}
+	if cart.callCount("GET /cart") != 0 {
+		t.Fatalf("invalid requests reached cart")
+	}
+}
+
+func TestCheckoutMissingToken(t *testing.T) {
+	cart := &checkoutFakeCarter{}
+	srv := checkoutNewServer(t, cart, nil)
+	code, resp, hdr := checkoutDo(t, srv, "", checkoutJSON(t, nil))
+	if code != http.StatusBadRequest || !strings.Contains(string(resp), "invalid cart token") {
+		t.Fatalf("status %d body %s", code, resp)
+	}
+	if hdr.Get("Cache-Control") != "no-store" {
+		t.Errorf("cache-control %q", hdr.Get("Cache-Control"))
+	}
+	if cart.callCount("GET /cart") != 0 {
+		t.Fatal("missing token reached cart")
+	}
+}
+
+func TestCheckoutEmptyCart(t *testing.T) {
+	cart := &checkoutFakeCarter{responses: map[string]woo.CartResponse{
+		"GET /cart": {Status: http.StatusOK, Body: []byte(`{"items":[],"totals":{"currency_minor_unit":2}}`)},
+	}}
+	srv := checkoutNewServer(t, cart, nil)
+	code, resp, _ := checkoutDo(t, srv, "token", checkoutJSON(t, nil))
+	if code != http.StatusBadRequest || !strings.Contains(string(resp), "empty cart") {
+		t.Fatalf("status %d body %s", code, resp)
+	}
+	if cart.callCount("POST /checkout") != 0 {
+		t.Fatal("empty cart was forwarded")
+	}
+}
+
+func TestCheckoutRedeemBelowThreshold(t *testing.T) {
+	cart := &checkoutFakeCarter{responses: map[string]woo.CartResponse{
+		"GET /cart": {Status: http.StatusOK, Body: []byte(`{"items":[{"quantity":1,"categories":[],"totals":{"line_total":"300000"}},{"quantity":1,"categories":[{"slug":"redeem"}],"totals":{"line_total":"0"}}],"totals":{"currency_minor_unit":2}}`)},
+	}}
+	fetcher := &checkoutFakeFetcher{body: []byte(`{"redeemMinAmount":5000}`)}
+	srv := checkoutNewServer(t, cart, fetcher)
+	code, resp, _ := checkoutDo(t, srv, "token", checkoutJSON(t, nil))
+	if code != http.StatusUnprocessableEntity || !strings.Contains(string(resp), "redeem_threshold_not_met") {
+		t.Fatalf("status %d body %s", code, resp)
+	}
+	if cart.callCount("POST /checkout") != 0 {
+		t.Fatal("below-threshold redeem was forwarded")
+	}
+}
+
+func TestCheckoutRedeemOKForwarded(t *testing.T) {
+	cart := &checkoutFakeCarter{responses: map[string]woo.CartResponse{
+		"GET /cart":      {Status: http.StatusOK, Body: []byte(`{"items":[{"quantity":1,"categories":[],"totals":{"line_total":"250000"}},{"quantity":1,"categories":[{"slug":"redeem"}],"totals":{"line_total":"0"}}],"totals":{"currency_minor_unit":2}}`)},
+		"POST /checkout": {Status: http.StatusOK, Body: []byte(`{"order_id":7,"order_number":"7","status":"processing","payment_method":"cod","order_key":"wc_order_7","payment_result":{"payment_status":"pending","redirect_url":"https://example.test/pay"}}`), Token: "newtoken"},
+	}}
+	fetcher := &checkoutFakeFetcher{body: []byte(`{"redeemMinAmount":2000}`)}
+	srv := checkoutNewServer(t, cart, fetcher)
+	code, resp, hdr := checkoutDo(t, srv, "token", checkoutJSON(t, nil))
+	if code != http.StatusOK {
+		t.Fatalf("status %d body %s", code, resp)
+	}
+	if hdr.Get("Cart-Token") != "newtoken" {
+		t.Fatalf("cart token %q", hdr.Get("Cart-Token"))
+	}
+	var sent struct {
+		BillingAddress struct {
+			FirstName string `json:"first_name"`
+			Country   string `json:"country"`
+			Email     string `json:"email"`
+			Phone     string `json:"phone"`
+		} `json:"billing_address"`
+		ShippingAddress struct {
+			Country string `json:"country"`
+			Email   string `json:"email"`
+			Phone   string `json:"phone"`
+		} `json:"shipping_address"`
+		PaymentMethod string `json:"payment_method"`
+		CustomerNote  string `json:"customer_note"`
+		CreateAccount bool   `json:"create_account"`
+	}
+	if err := json.Unmarshal(cart.forwardedBody(t), &sent); err != nil {
+		t.Fatal(err)
+	}
+	if sent.BillingAddress.Country != "TH" {
+		t.Fatalf("billing country %q", sent.BillingAddress.Country)
+	}
+	if sent.ShippingAddress.Country != "TH" {
+		t.Fatalf("shipping country %q", sent.ShippingAddress.Country)
+	}
+	if sent.BillingAddress.Email != "buyer@example.com" {
+		t.Fatalf("billing email %q", sent.BillingAddress.Email)
+	}
+	if sent.ShippingAddress.Email != "" {
+		t.Fatalf("shipping email %q", sent.ShippingAddress.Email)
+	}
+	if sent.BillingAddress.Phone != "081-234-5678" || sent.ShippingAddress.Phone != "081-234-5678" {
+		t.Fatalf("phone %q %q", sent.BillingAddress.Phone, sent.ShippingAddress.Phone)
+	}
+	if sent.PaymentMethod != "cod" {
+		t.Fatalf("payment method %q", sent.PaymentMethod)
+	}
+	if sent.CreateAccount {
+		t.Fatal("create_account should be false")
+	}
+}
+
+func TestCheckoutSuccessSubset(t *testing.T) {
+	cart := &checkoutFakeCarter{responses: map[string]woo.CartResponse{
+		"GET /cart":      {Status: http.StatusOK, Body: []byte(`{"items":[{"quantity":1,"categories":[],"totals":{"line_total":"1000"}}],"totals":{"currency_minor_unit":2}}`)},
+		"POST /checkout": {Status: http.StatusOK, Body: []byte(`{"order_id":42,"order_number":"42","status":"processing","payment_method":"cod","order_key":"wc_order_42","payment_result":{"payment_status":"pending","redirect_url":"https://pay.example","extra":"leak"},"billing_address":{"email":"secret"},"leak":"secret"}`), Token: "tok"},
+	}}
+	srv := checkoutNewServer(t, cart, nil)
+	code, resp, hdr := checkoutDo(t, srv, "token", checkoutJSON(t, nil))
+	if code != http.StatusOK {
+		t.Fatalf("status %d body %s", code, resp)
+	}
+	if hdr.Get("Cart-Token") != "tok" {
+		t.Fatalf("cart token %q", hdr.Get("Cart-Token"))
+	}
+	if hdr.Get("Cache-Control") != "no-store" {
+		t.Errorf("cache-control %q", hdr.Get("Cache-Control"))
+	}
+	var got map[string]json.RawMessage
+	if err := json.Unmarshal(resp, &got); err != nil {
+		t.Fatal(err)
+	}
+	allowed := map[string]bool{
+		"order_id": true, "order_number": true, "status": true, "payment_method": true,
+		"order_key": true, "payment_result": true,
+	}
+	for k := range got {
+		if !allowed[k] {
+			t.Fatalf("leaked field %q in %s", k, resp)
+		}
+	}
+	var pr map[string]json.RawMessage
+	if err := json.Unmarshal(got["payment_result"], &pr); err != nil {
+		t.Fatal(err)
+	}
+	allowedPR := map[string]bool{"payment_status": true, "redirect_url": true}
+	for k := range pr {
+		if !allowedPR[k] {
+			t.Fatalf("leaked payment_result field %q in %s", k, resp)
+		}
+	}
+	if string(got["order_id"]) != "42" {
+		t.Fatalf("order_id %s", got["order_id"])
+	}
+	if string(got["order_number"]) != `"42"` {
+		t.Fatalf("order_number %s", got["order_number"])
+	}
+}
+
+func TestCheckoutAllowedErrorPassthrough(t *testing.T) {
+	codes := []string{
+		"woocommerce_rest_checkout_missing_payment_method",
+		"woocommerce_rest_cart_invalid_key",
+	}
+	for _, code := range codes {
+		t.Run(code, func(t *testing.T) {
+			cart := &checkoutFakeCarter{responses: map[string]woo.CartResponse{
+				"GET /cart":      {Status: http.StatusOK, Body: []byte(`{"items":[{"quantity":1,"categories":[],"totals":{"line_total":"1000"}}],"totals":{"currency_minor_unit":2}}`)},
+				"POST /checkout": {Status: http.StatusBadRequest, Body: []byte(`{"code":"` + code + `","message":"leak"}`)},
+			}}
+			srv := checkoutNewServer(t, cart, nil)
+			status, resp, hdr := checkoutDo(t, srv, "token", checkoutJSON(t, nil))
+			if status != http.StatusBadRequest {
+				t.Fatalf("status %d body %s", status, resp)
+			}
+			if hdr.Get("Cache-Control") != "no-store" {
+				t.Errorf("cache-control %q", hdr.Get("Cache-Control"))
+			}
+			var e struct {
+				Error string `json:"error"`
+			}
+			if err := json.Unmarshal(resp, &e); err != nil {
+				t.Fatal(err)
+			}
+			if e.Error != code {
+				t.Fatalf("error %q body %s", e.Error, resp)
+			}
+			if strings.Contains(string(resp), "leak") {
+				t.Fatalf("upstream message leaked: %s", resp)
+			}
+		})
+	}
+}
