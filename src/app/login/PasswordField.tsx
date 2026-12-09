@@ -10,6 +10,7 @@ type PasswordFieldProps = {
   name: string;
   placeholder: string;
   autoComplete: string;
+  minLength?: number;
 };
 
 export default function PasswordField({
@@ -17,6 +18,7 @@ export default function PasswordField({
   name,
   placeholder,
   autoComplete,
+  minLength,
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
 
@@ -28,6 +30,7 @@ export default function PasswordField({
         type={visible ? "text" : "password"}
         autoComplete={autoComplete}
         required
+        minLength={minLength}
         maxLength={256}
         placeholder={placeholder}
         className="h-[50px] w-full rounded-pill border border-border bg-white pl-5 pr-14 text-base text-navy placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"

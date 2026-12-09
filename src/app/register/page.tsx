@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { pageTitle } from "@/config/site";
 import { emailAuthStrings } from "@/config/strings";
 import { passwordSignUp } from "@/app/login/password-actions";
+import PasswordField from "@/app/login/PasswordField";
 import { safeRedirect } from "@/lib/auth/auth-backend";
 import { getCurrentUser } from "@/lib/auth/auth-session";
 
@@ -47,32 +48,31 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
   const loginHref = `/login/?redirect=${encodeURIComponent(redirectTo)}`;
 
   return (
-    <main className="container-page py-8 lg:py-10">
-      <div className="mx-auto w-full max-w-md">
-        <h1 className="text-title font-semibold text-navy">
+    <main className="container-page">
+      <h1 className="pt-[87px] pb-[87px] text-center font-head text-[28px] font-semibold text-navy">
+        {emailAuthStrings.registerTitle}
+      </h1>
+
+      <div className="mx-2.5 w-auto max-w-[520px] rounded-[24px] border border-border bg-white p-8 lg:mx-auto lg:w-full">
+        <h2 className="font-head text-[22px] font-semibold text-navy">
           {emailAuthStrings.registerTitle}
-        </h1>
+        </h2>
+        <div className="mt-2 h-[3px] w-9 bg-coupon" />
 
         {errorMessage ? (
           <div
             role="alert"
-            className="mt-4 rounded-media border border-border bg-sky-soft px-3 py-2 text-sm text-body"
+            className="mt-6 rounded-[8px] border border-border bg-sky-soft px-4 py-3 text-sm text-body"
           >
             {errorMessage}
           </div>
         ) : null}
 
-        <form
-          action={passwordSignUp}
-          className="mt-6 rounded-media border border-border bg-white p-4 lg:p-6"
-        >
+        <form action={passwordSignUp} className="mt-6">
           <input type="hidden" name="redirect" value={redirectTo} />
-          <div className="space-y-4">
-            <div className="space-y-1">
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium text-navy"
-              >
+          <div className="space-y-5">
+            <div>
+              <label htmlFor="email" className="sr-only">
                 {emailAuthStrings.emailLabel}
               </label>
               <input
@@ -82,46 +82,38 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
                 autoComplete="email"
                 required
                 maxLength={254}
-                className="min-h-11 w-full rounded-media border border-border bg-white px-3 py-2 text-sm text-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
+                placeholder={emailAuthStrings.emailLabel}
+                className="h-[50px] w-full rounded-pill border border-border bg-white px-5 text-base text-navy placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
               />
             </div>
 
-            <div className="space-y-1">
-              <label
-                htmlFor="password"
-                className="block text-sm font-medium text-navy"
-              >
+            <div>
+              <label htmlFor="password" className="sr-only">
                 {emailAuthStrings.passwordLabel}
               </label>
-              <input
+              <PasswordField
                 id="password"
                 name="password"
-                type="password"
+                placeholder={emailAuthStrings.passwordLabel}
                 autoComplete="new-password"
-                required
                 minLength={8}
-                maxLength={256}
-                className="min-h-11 w-full rounded-media border border-border bg-white px-3 py-2 text-sm text-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
               />
-              <p className="text-xs text-body">
+              <p className="mt-2 text-xs text-body">
                 {emailAuthStrings.passwordRequirement}
               </p>
             </div>
 
             <button
               type="submit"
-              className="flex min-h-11 w-full items-center justify-center rounded-pill border border-border bg-white px-4 py-2 text-sm font-medium text-navy transition hover:bg-sky-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
+              className="h-[50px] w-full rounded-[12px] bg-navy text-base font-semibold text-white shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
             >
               {emailAuthStrings.signUpButton}
             </button>
           </div>
         </form>
 
-        <div className="mt-4 text-sm">
-          <Link
-            href={loginHref}
-            className="inline-flex min-h-11 items-center text-navy underline decoration-border underline-offset-4 hover:text-body"
-          >
+        <div className="mt-4">
+          <Link href={loginHref} className="text-sm text-body underline">
             {emailAuthStrings.loginLink}
           </Link>
         </div>

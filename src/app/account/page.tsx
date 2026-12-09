@@ -19,29 +19,27 @@ export default async function AccountPage() {
   }
 
   return (
-    <main className="container-page py-8 lg:py-10">
-      <div className="mx-auto w-full max-w-md">
-        <h1 className="text-title font-semibold text-navy">
-          {authStrings.accountTitle}
-        </h1>
+    <main className="container-page">
+      <h1 className="pt-[87px] pb-[87px] text-center font-head text-[28px] font-semibold text-navy">
+        {authStrings.accountTitle}
+      </h1>
 
-        <section className="mt-6 rounded-media border border-border bg-white p-4 lg:p-6">
-          <p className="text-body">
-            {authStrings.greetingPrefix}{" "}
-            <span className="font-medium text-ink">
-              {currentUser.user.displayName}
-            </span>
-          </p>
+      <div className="mx-2.5 w-auto max-w-[520px] rounded-[24px] border border-border bg-white p-8 lg:mx-auto lg:w-full">
+        <p className="text-body">
+          {authStrings.greetingPrefix}{" "}
+          <span className="font-medium text-ink">
+            {currentUser.user.displayName}
+          </span>
+        </p>
 
-          <form action={logout} className="mt-6">
-            <button
-              type="submit"
-              className="flex min-h-11 w-full items-center justify-center rounded-pill border border-navy bg-navy px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 sm:w-auto"
-            >
-              {authStrings.logout}
-            </button>
-          </form>
-        </section>
+        <form action={logout} className="mt-6">
+          <button
+            type="submit"
+            className="h-[50px] rounded-[12px] bg-navy px-8 text-base font-semibold text-white"
+          >
+            {authStrings.logout}
+          </button>
+        </form>
       </div>
     </main>
   );
