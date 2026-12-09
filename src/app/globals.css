@@ -213,10 +213,16 @@
 /* The coupon tickets and their tab are lifted off the pale band by a soft shadow, as on the live site. */
 .coupon-ticket {
   box-shadow: 0 4px 20px -2px rgb(15 41 66 / 0.08);
-  transition: box-shadow 300ms;
+  transition: box-shadow 300ms, transform 300ms;
 }
 .coupon-ticket:hover {
-  box-shadow: 0 12px 32px -2px rgb(15 41 66 / 0.14);
+  transform: translateY(-4px);
+  box-shadow: 0 16px 36px -2px rgb(15 41 66 / 0.2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .coupon-ticket:hover {
+    transform: none;
+  }
 }
 .coupon-tab {
   box-shadow: 0 2px 8px 0 rgb(15 41 66 / 0.05);
