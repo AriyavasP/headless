@@ -268,3 +268,13 @@
 **ไม่ได้ทำ (ตั้งใจ):** letter-spacing -0.024em ของ live บนปุ่มและหัวข้อ (OQ-4 ห้าม letter-spacing บนไทย) ทำให้ปุ่ม/หัวข้อกว้างกว่า live 1-12 px, ระยะเยื้อง 6px ของลิงก์ footer ที่ขึ้น 2 บรรทัดบน live
 **ยังไม่ได้ตรวจ:** กล่องคูปองหน้าสินค้าบนมือถือ (live กว้าง 193 ของเราเต็มแถว), ไอคอนโซเชียล footer (LINE/Facebook), ส่วนสินค้าแบรนด์บนหน้าแรก (dev ไม่มีข้อมูลแบรนด์), drawer ตะกร้า, หน้า login/checkout เทียบ live
 **ใช้ DeepSeek (ollama):** footer 3 รอบ, EmptyCart (ผมตรวจ diff และย้อนการแก้ string ที่ไม่เกี่ยวข้อง 1 จุด) งานแก้ class เล็กๆ ผมทำเอง ไม่ได้รัน e2e
+
+## ส่งต่อ session ใหม่ (2026-12-09 ช่วงค่ำ, หน้าสินค้าที่ถูกใจ + ปุ่มบนการ์ด)
+**สถานะ:** commit หมดแล้ว (`ceb0d31`) typecheck, Vitest 250 ผ่าน ไม่ได้รัน e2e (ตามกติกา) ผมปิด backend 8080 ที่เปิดเองแล้ว `next dev` พอร์ต 3000 เป็นของเจ้าของ (ถ้า CSS ใหม่ไม่ขึ้นให้รีสตาร์ท)
+**เสร็จรอบนี้:**
+- bug การ์ดสินค้า: ปุ่ม "หยิบใส่ตะกร้า" และหัวใจตอน hover (เดสก์ท็อป) วางตามกรอบ li ไม่ใช่ตามรูป ทำให้ปุ่มยื่นออกนอกรูป ~22px ทุกหน้า แก้ใน `CardActions.tsx` (overlay `inset-x-[15px]`, `flush` ใช้ `inset-x-0`, ส่ง `flush` จาก `ProductCard.tsx`) วัดตรง live: หัวใจ x155,y15 ขนาด 45, ปุ่ม x30-200 y141-185
+- `/wishlist/`: ใช้กริดเดียวกับ catalogue (`-mx-[7.5px] lg:-mx-[15px]`, md 3 / lg 4 คอลัมน์), เอาปุ่ม "ลบออก" ออก (หัวใจบนการ์ดลบรายการอยู่แล้ว ทดสอบแล้ว) ถ้าเจ้าของอยากเก็บปุ่มนี้ไว้ให้ใส่กลับใน `WishlistView.tsx`
+- ก่อนหน้านี้ในวันเดียวกัน: header/announcement bar/toolbar มือถือ/การ์ด/footer/ตะกร้าว่างตาม live (ดูหัวข้อ "UI ตรงต้นแบบ" ด้านบน)
+**ค้าง:** letter-spacing -0.024em ของ live (ติด OQ-4 ต้องให้เจ้าของตัดสิน), กล่องคูปองหน้าสินค้ามือถือ (live แคบกว่า), ไอคอนโซเชียล footer, ส่วนสินค้าตามแบรนด์หน้าแรก (dev ไม่มีข้อมูลแบรนด์), drawer ตะกร้าและหน้า login/checkout เทียบ live, ค่าส่ง/Omise/ใบกำกับภาษี/อีเมลยืนยัน, e2e, ขึ้น production (เปิด gateway bacs/cod, webhook ล้าง cache, รีสตาร์ท backend เพื่อรัน migration), ถามเจ้าของว่า UI business hours จริงอยู่ที่ไหน
+**วิธีเทียบกับ live:** สคริปต์ Playwright (Chrome channel) อยู่ที่ `~/.jcode/scratch/cmp/` วัด bounding box/สี/ฟอนต์ของ element ที่ 1280 และ 390 px (`card.mjs`, `foot.mjs`, `hv.mjs` สำหรับ hover, `tb.mjs`, `mob.mjs`) ต้องรอ `networkidle` ก่อนจับภาพ ไม่งั้นจะเห็น skeleton
+**กติกาเดิม:** DeepSeek (ollama, `~/.jcode/scratch/ds.py`, instruction ยาวเขียนลงไฟล์แล้ว `$(cat ...)`) เขียนโค้ดหลัก ผมตรวจ diff และรันเทสต์ ตอบไทย ไม่ใช้ em dash ไม่รัน e2e จนกว่าเจ้าของสั่ง
