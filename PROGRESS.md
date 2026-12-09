@@ -217,3 +217,14 @@
 - ตรวจ: typecheck, Vitest 245, `go test ./...` ผ่าน วัด/ดูภาพบน production build (`next start`)
 - **หมายเหตุ dev server:** `next dev` ที่เปิดค้างอยู่ไม่สร้าง CSS ใหม่ให้ class ที่เพิ่งเพิ่ม (ยังเป็น `top-[30px]` เก่า) ต้องรีสตาร์ท `npm run dev` ถึงจะเห็นผล
 - ยังต่างจาก live เล็กน้อย: breadcrumb หน้า /products เขียน "สินค้าทั้งหมด" (live "สินค้า") ช่วงราคายังไม่มี ยังไม่ได้รัน e2e
+
+## ส่งต่อ session ใหม่ (2026-12-09)
+**สถานะ:** checkout bacs/cod ต่อ backend แล้ว (Go `POST /api/checkout`, กฎแลกซื้อตรวจฝั่งเซิร์ฟเวอร์, หน้า success), หน้าสินค้าและหน้ารายการแก้ให้ตรง live (skeleton, คูปอง SSR, sidebar ใต้ header, max-width 1470, dropdown group) commit หมดแล้ว typecheck, Vitest 245, `go test ./...` ผ่าน ไม่มี servers ของผมค้างอยู่ (8080/3200 ปิดแล้ว) `next dev` พอร์ต 3000 เป็นของเจ้าของ ต้องรีสตาร์ทเพื่อให้ CSS ใหม่ขึ้น
+**กติกาเดิมยังใช้:** DeepSeek (ollama `deepseek-v4.1-flash:cloud`) เขียนโค้ดหลัก ผมตรวจและรันเทสต์ ไม่รัน e2e จนกว่าเจ้าของสั่ง ไม่ใช้ em dash ตอบไทย ตัวช่วย `~/.jcode/scratch/ds.py` (instruction ยาวให้เขียนไฟล์ด้วย write tool แล้ว `$(cat ...)` เพราะ shell gate บล็อก path ที่เป็นตัวแปร)
+**งานถัดไป:**
+1. แก้ breadcrumb `/products` เป็น "สินค้า", ดูหน้ารายการ/สินค้า/checkout บนมือถือ 390px, ช่วงราคาในตัวกรอง
+2. `/register/` และ `/account/` เทียบ live
+3. ค่าส่ง (shipping zone ไทย), Omise, ใบกำกับภาษี, อีเมลยืนยัน (รอเจ้าของตัดสินใจ)
+4. เขียน e2e ใหม่ (drawer, /cart/, หมวด, สินค้า, checkout) แล้วรันเมื่อเจ้าของสั่ง
+5. ติดตั้ง plugin ใหม่ + เปิด gateway bacs/cod บน production, webhook ล้าง cache, ตรวจโค้ด login ซ้ำ
+**สภาพ dev:** gateway bacs/cod เปิดใน WordPress dev แล้ว, ออเดอร์ทดสอบ #109-113, เกณฑ์แลกซื้อ dev = 700
