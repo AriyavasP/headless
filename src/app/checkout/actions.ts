@@ -74,8 +74,11 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
       return { ok: false, code: "payment_failed" };
     }
 
-    await clearCartToken();
-    revalidatePath("/cart/");
+    if (result.redirectUrl === "") {
+      await clearCartToken();
+      revalidatePath("/cart/");
+    }
+
     return {
       ok: true,
       orderId: result.orderId,
@@ -90,4 +93,9 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   }
 
   return { ok: false, code: result.code };
+}
+
+export async function clearCartAfterOrder(): Promise<void> {
+  await clearCartToken();
+  revalidatePath("/cart/");
 }

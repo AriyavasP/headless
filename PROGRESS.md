@@ -329,3 +329,13 @@
 - breadcrumb `/products` เป็น "สินค้า" อยู่แล้ว (รายการในหัวข้อก่อนหน้าล้าสมัย)
 - กล่องคูปองหน้าสินค้ามือถือ 390px: เทียบ live แล้ว กล่องกว้าง 360 เท่ากัน (x15) ต่างเล็กน้อยที่ปุ่ม "เก็บคูปอง" ของเรากว้างกว่า (~83 ต่อ ~71) และ live สูง 79 ไม่ใช่ปัญหาที่ต้องแก้ด่วน
 - WordPress dev (docker compose ที่ `../wordpress`) ต้องสั่ง `docker compose up -d` ถ้าพอร์ต 8081 ไม่ตอบ
+
+## Omise (2026-12-11, test key บน WordPress dev)
+**เสร็จและทดสอบกับ Omise sandbox จริงบน dev** (ไม่ได้รัน e2e, Vitest 268, `go test ./...`, `tsc`, `php -l` 7.4 ผ่าน)
+- Go: `POST /api/checkout` รับ `omise`, `omise_promptpay`, `omise_mobilebanking`, `omise_rabbit_linepay` (`omise_token` ต้องขึ้นต้น `tokn_`, `bank` 5 ค่า) backend สร้าง `payment_data` เอง ไม่ส่งต่อ key จาก client, redirect URL ที่ไม่ใช่ https หรือโฮสต์ Woo ถูกตัดทิ้ง (`Server.WithWooBaseURL`), ชำระไม่สำเร็จตอบ 402 `payment_failed`
+- Next: `src/lib/omise/omise-client.ts` (Omise.js สร้าง token ในเบราว์เซอร์ เลขบัตรไม่ผ่านเซิร์ฟเวอร์เรา, Luhn/วันหมดอายุ), `OmiseCardFields.tsx`, `CheckoutView` เลือกบัตร/พร้อมเพย์/โมบายแบงก์กิ้ง (เลือกธนาคาร)/LINE Pay, เปิดเมื่อมี `OMISE_PUBLIC_KEY` ใน `.env` (public key เท่านั้น ไม่ใส่ secret)
+- redirect payment (3DS, ธนาคาร) ไม่ล้างตะกร้าตอนสั่ง แต่ล้างที่หน้า `/checkout/success/` ผ่าน `ClearCartOnMount` เพื่อให้จ่ายไม่สำเร็จแล้วกลับมาตะกร้ายังอยู่
+- plugin `rea-auth` 1.2.0: filter `woocommerce_get_checkout_order_received_url`/`get_return_url` ส่ง Omise ไป `<storefront>/checkout/success/` และ `woocommerce_get_checkout_url` ส่งการชำระที่ไม่สำเร็จไป `<storefront>/checkout/` (ตรวจ endpoint `omise*_callback`) ต้องตั้ง `define('REA_FRONTEND_URL', ...)` ใน `wp-config.php` (README plugin) PromptPay ยังใช้หน้า thank-you ของ WooCommerce เพราะมี QR
+- ผลทดสอบบน dev: บัตร 4242... สำเร็จ (ออเดอร์ #120 processing), โมบายแบงก์กิ้ง paid -> หน้า success ของเรา, failed -> กลับ `/checkout/` ตะกร้ายังอยู่, PromptPay -> หน้า WooCommerce แสดง QR
+- ที่ทำกับ dev: ติดตั้ง `rea-auth` 1.2.0 จาก repo ทับของเดิม (สำรองที่ `~/.jcode/scratch/backup/rea-auth.dev.bak`, ตัวใหม่มี login hardening ที่ dev ยังไม่มี) และเพิ่ม `REA_FRONTEND_URL` ใน `wp-config.php` (สำรอง `wp-config.php.bak`) ออเดอร์ทดสอบ #120-133 อยู่ใน dev
+**ค้าง:** PromptPay QR ในหน้าของเราเอง, ข้อความแจ้งเมื่อจ่ายไม่สำเร็จที่หน้า checkout (ตอนนี้กลับมาเงียบๆ), ผ่อนชำระ (`omise_installment` เปิดอยู่ใน dev แต่ยังไม่ทำ), webhook ยืนยันสถานะสุดท้าย (เปิด dynamic webhook บน production), อีเมลยืนยัน (dev ส่งเมลไม่ได้), key จริงของ production

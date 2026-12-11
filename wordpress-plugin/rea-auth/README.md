@@ -27,3 +27,16 @@ Plugin WordPress ให้ backend (Go) เรียกเพื่อ login/ส
 - `php -l` ผ่าน (docker `php:8.2-cli`, 2026-12-08)
 - `GET /coupons` ทดสอบกับ WordPress dev จริงแล้ว (คูปองปกติ, หมดอายุ, ผูกอีเมล, ไม่มีวันหมดอายุ) และผ่าน backend Go
 - route `/login` `/register` `/lookup` `/users/{id}` **ยังไม่ได้ทดสอบกับ WordPress จริง** ต้องทดสอบก่อนเปิดระบบ login
+
+## Omise และหน้าสำเร็จของ storefront
+หลังชำระเงินนอกไซต์หรือ 3-D Secure ปลั๊กอิน Omise จะพาลูกค้าผ่าน WordPress แล้วไปหน้า order-received ของ WooCommerce หากต้องการให้ไปหน้าสำเร็จของ headless storefront ให้กำหนด origin ของ storefront ใน `wp-config.php`:
+
+```php
+define( 'REA_FRONTEND_URL', 'https://example.com' );
+```
+
+- `woocommerce_get_return_url` ส่งคำสั่งซื้อ Omise ไป `<storefront>/checkout/success/?order=<id>&pm=<method>` ยกเว้น PromptPay
+- `woocommerce_get_checkout_order_received_url` ใช้ callback เดียวกัน เพื่อรองรับ URL ที่ Omise เรียกจริง
+- `woocommerce_get_checkout_url` ส่ง checkout ไป `<storefront>/checkout/` เมื่อ request เป็น `?wc-api=omise_callback` เพื่อให้การชำระเงินที่ไม่สำเร็จกลับไปหน้า checkout ของ storefront
+- PromptPay (`omise_promptpay`) ยังใช้หน้า thank-you ของ WooCommerce เพราะต้องแสดง QR code ซึ่ง storefront ยังแสดงไม่ได้
+- มีผลเฉพาะ payment method ที่ขึ้นต้นด้วย `omise` ถ้าไม่กำหนด `REA_FRONTEND_URL` หรือค่าไม่ถูกต้อง พฤติกรรมเดิมไม่เปลี่ยน

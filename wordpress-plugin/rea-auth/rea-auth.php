@@ -2,7 +2,7 @@
 /**
  * Plugin Name: API Gateway (GO)
  * Description: Connects WooCommerce to the API Gateway (GO): trusted login, registration and lookup endpoints, public coupons, and storefront settings.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Requires PHP: 7.4
  * Author: Mind Edge Innovation
  * License: GPL-2.0-or-later
@@ -36,6 +36,93 @@ final class REA_Auth {
 		// The 1577shop theme reads this filter, so the old storefront and the new one use one number.
 		add_filter( 'woocommerce_admin_settings_sanitize_option_' . self::REDEEM_OPTION, array( __CLASS__, 'sanitize_redeem_min_amount' ) );
 		add_filter( 'glozin_child_marketing_bar_min_amount', array( __CLASS__, 'redeem_min_amount' ) );
+		// After Omise's off-site flow, keep the customer on the headless storefront.
+		add_filter( 'woocommerce_get_return_url', array( __CLASS__, 'frontend_return_url' ), 20, 2 );
+		add_filter( 'woocommerce_get_checkout_order_received_url', array( __CLASS__, 'frontend_return_url' ), 20, 2 );
+		add_filter( 'woocommerce_get_checkout_url', array( __CLASS__, 'frontend_checkout_url' ), 20 );
+	}
+
+	/**
+	 * Validated storefront base URL without a trailing slash.
+	 *
+	 * @return string Base URL or empty string when it is not configured or invalid.
+	 */
+	private static function frontend_base_url(): string {
+		if ( ! defined( 'REA_FRONTEND_URL' ) ) {
+			return '';
+		}
+
+		$base = constant( 'REA_FRONTEND_URL' );
+		if ( ! is_string( $base ) || '' === trim( $base ) ) {
+			return '';
+		}
+
+		$base   = trim( $base );
+		$scheme = wp_parse_url( $base, PHP_URL_SCHEME );
+		if ( ! is_string( $scheme ) || ! in_array( strtolower( $scheme ), array( 'http', 'https' ), true ) ) {
+			return '';
+		}
+
+		// wp_http_validate_url() is not used: it rejects localhost and non-standard ports, which the dev storefront needs.
+		$host = wp_parse_url( $base, PHP_URL_HOST );
+		if ( ! is_string( $host ) || '' === $host ) {
+			return '';
+		}
+
+		return untrailingslashit( esc_url_raw( $base ) );
+	}
+
+	/**
+	 * Send Omise orders to the headless storefront success page.
+	 *
+	 * @param string   $url   WooCommerce return URL.
+	 * @param WC_Order $order Order object.
+	 * @return string
+	 */
+	public static function frontend_return_url( $url, $order ) {
+		$base = self::frontend_base_url();
+		if ( '' === $base || ! $order instanceof WC_Order ) {
+			return $url;
+		}
+
+		$payment_method = $order->get_payment_method();
+		if ( 'omise_promptpay' === $payment_method || 0 !== strpos( $payment_method, 'omise' ) ) {
+			return $url;
+		}
+
+		return $base . '/checkout/success/?order=' . (int) $order->get_id() . '&pm=' . rawurlencode( $order->get_payment_method() );
+	}
+
+	/**
+	 * Send failed Omise payments back to the headless checkout.
+	 *
+	 * @param string $url WooCommerce checkout URL.
+	 * @return string
+	 */
+	public static function frontend_checkout_url( $url ) {
+		$base = self::frontend_base_url();
+		if ( '' === $base || ! self::is_omise_callback() ) {
+			return $url;
+		}
+
+		return $base . '/checkout/';
+	}
+
+	/**
+	 * Check whether the current request is an Omise callback.
+	 *
+	 * @return bool
+	 */
+	private static function is_omise_callback() {
+		// Omise uses several callback endpoints: omise_callback, omise_mobilebanking_callback, omise_installment_callback and so on.
+		$endpoint = '';
+		if ( isset( $_GET['wc-api'] ) ) {
+			$endpoint = sanitize_text_field( wp_unslash( $_GET['wc-api'] ) );
+		} elseif ( function_exists( 'get_query_var' ) ) {
+			$endpoint = (string) get_query_var( 'wc-api' );
+		}
+
+		return 1 === preg_match( '/^omise[a-z0-9_]*_callback$/', $endpoint ) || 'omise_callback' === $endpoint;
 	}
 
 	/**
