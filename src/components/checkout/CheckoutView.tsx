@@ -4,9 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { placeOrder } from "@/app/checkout/actions";
+import { OmiseCardFields } from "@/components/checkout/OmiseCardFields";
 import { TH_PROVINCES } from "@/config/thProvinces";
 import { decodeHtmlEntities } from "@/lib/htmlEntities";
 import { formatMoney } from "@/lib/money";
+import {
+  createCardToken,
+  validateCard,
+  type CardErrors,
+  type CardInput,
+} from "@/lib/omise/omise-client";
 import type { Cart } from "@/lib/woocommerce/cart-types";
 
 const checkoutStrings = {
@@ -32,6 +39,18 @@ const checkoutStrings = {
   cashOnDelivery: "เก็บเงินปลายทาง",
   bankDescription: "กรุณาโอนเงินเข้าบัญชีร้านค้า แล้วแนบหลักฐานการโอน",
   cashDescription: "ชำระเงินกับพนักงานจัดส่งเมื่อได้รับสินค้า",
+  card: "บัตรเครดิต/บัตรเดบิต",
+  promptPay: "พร้อมเพย์ (PromptPay QR)",
+  mobileBanking: "โมบายแบงก์กิ้ง",
+  linePay: "Rabbit LINE Pay",
+  cardDescription: "ชำระด้วยบัตรเครดิตหรือบัตรเดบิตผ่าน Omise",
+  promptPayDescription: "สแกน QR พร้อมเพย์เพื่อชำระเงิน",
+  mobileBankingDescription: "เลือกธนาคารเพื่อชำระเงินผ่านแอปโมบายแบงก์กิ้ง",
+  linePayDescription: "ชำระเงินผ่าน Rabbit LINE Pay",
+  bankSelectionLabel: "เลือกธนาคาร",
+  bankRequired: "กรุณาเลือกธนาคาร",
+  cardDeclined: "ไม่สามารถใช้บัตรนี้ได้ กรุณาตรวจสอบข้อมูลบัตร",
+  paymentConnectionError: "เชื่อมต่อระบบชำระเงินไม่ได้ กรุณาลองใหม่อีกครั้ง",
   notesSection: "หมายเหตุถึงร้าน",
   notesLabel: "หมายเหตุถึงร้าน",
   notesPlaceholder: "ข้อความถึงร้าน (ไม่บังคับ)",
@@ -79,7 +98,25 @@ type FormValues = {
 
 type RequiredField = Exclude<keyof FormValues, "notes">;
 type FormErrors = Partial<Record<RequiredField, string>>;
-type PaymentMethodId = "bankTransfer" | "cashOnDelivery";
+type PaymentMethodId =
+  | "bankTransfer"
+  | "cashOnDelivery"
+  | "card"
+  | "promptpay"
+  | "mobileBanking"
+  | "linePay";
+type PaymentMethodCode =
+  | "bacs"
+  | "cod"
+  | "omise"
+  | "omise_promptpay"
+  | "omise_mobilebanking"
+  | "omise_rabbit_linepay";
+type PaymentMethodOption = {
+  id: PaymentMethodId;
+  label: string;
+  description: string;
+};
 
 const INITIAL_VALUES: FormValues = {
   email: "",
@@ -92,6 +129,13 @@ const INITIAL_VALUES: FormValues = {
   province: "",
   postcode: "",
   notes: "",
+};
+
+const EMPTY_CARD: CardInput = {
+  name: "",
+  number: "",
+  expiry: "",
+  cvc: "",
 };
 
 const FIELD_IDS: Record<RequiredField, string> = {
@@ -126,7 +170,7 @@ const SHIPPING_METHOD = {
 };
 
 // Payment methods will come from the backend.
-const PAYMENT_METHODS: { id: PaymentMethodId; label: string; description: string }[] = [
+const PAYMENT_METHODS: PaymentMethodOption[] = [
   {
     id: "bankTransfer",
     label: checkoutStrings.bankTransfer,
@@ -139,10 +183,47 @@ const PAYMENT_METHODS: { id: PaymentMethodId; label: string; description: string
   },
 ];
 
-const PAYMENT_METHOD_CODES: Record<PaymentMethodId, "bacs" | "cod"> = {
+const OMISE_PAYMENT_METHODS: PaymentMethodOption[] = [
+  {
+    id: "card",
+    label: checkoutStrings.card,
+    description: checkoutStrings.cardDescription,
+  },
+  {
+    id: "promptpay",
+    label: checkoutStrings.promptPay,
+    description: checkoutStrings.promptPayDescription,
+  },
+  {
+    id: "mobileBanking",
+    label: checkoutStrings.mobileBanking,
+    description: checkoutStrings.mobileBankingDescription,
+  },
+  {
+    id: "linePay",
+    label: checkoutStrings.linePay,
+    description: checkoutStrings.linePayDescription,
+  },
+];
+
+const PAYMENT_METHOD_CODES: Record<PaymentMethodId, PaymentMethodCode> = {
   bankTransfer: "bacs",
   cashOnDelivery: "cod",
+  card: "omise",
+  promptpay: "omise_promptpay",
+  mobileBanking: "omise_mobilebanking",
+  linePay: "omise_rabbit_linepay",
 };
+
+const MOBILE_BANKING_BANKS = [
+  { id: "mobile_banking_kbank", label: "ธนาคารกสิกรไทย (K PLUS)" },
+  { id: "mobile_banking_scb", label: "ธนาคารไทยพาณิชย์ (SCB Easy)" },
+  { id: "mobile_banking_bay", label: "ธนาคารกรุงศรี (KMA)" },
+  { id: "mobile_banking_bbl", label: "ธนาคารกรุงเทพ (Bualuang mBanking)" },
+  { id: "mobile_banking_ktb", label: "ธนาคารกรุงไทย (Krungthai NEXT)" },
+] as const;
+
+type MobileBankingBank = (typeof MOBILE_BANKING_BANKS)[number]["id"];
 
 const inputClass =
   "h-[50px] w-full rounded-pill border border-border bg-white px-5 text-base text-navy placeholder:text-muted focus-visible:ring-2 focus-visible:ring-navy/40";
@@ -212,6 +293,8 @@ function serverErrorMessage(code: string): string {
       return "ตะกร้าว่างเปล่า";
     case "invalid_input":
       return "ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง";
+    case "payment_failed":
+      return "ชำระเงินไม่สำเร็จ กรุณาตรวจสอบข้อมูลหรือเลือกวิธีชำระอื่น";
     case "woocommerce_rest_product_out_of_stock":
     case "woocommerce_rest_product_partially_out_of_stock":
       return "สินค้าบางรายการหมดสต็อก กรุณากลับไปแก้ไขตะกร้า";
@@ -220,13 +303,29 @@ function serverErrorMessage(code: string): string {
   }
 }
 
-export function CheckoutView({ cart }: { cart: Cart }) {
+export function CheckoutView({
+  cart,
+  omisePublicKey,
+}: {
+  cart: Cart;
+  omisePublicKey?: string;
+}) {
   const router = useRouter();
   const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
   const [errors, setErrors] = useState<FormErrors>({});
   const [pending, setPending] = useState(false);
   const [serverError, setServerError] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>("bankTransfer");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>(
+    omisePublicKey ? "card" : "bankTransfer",
+  );
+  const [card, setCard] = useState<CardInput>(EMPTY_CARD);
+  const [cardErrors, setCardErrors] = useState<CardErrors>({});
+  const [selectedBank, setSelectedBank] = useState<MobileBankingBank | "">("");
+  const [bankError, setBankError] = useState("");
+
+  const availablePaymentMethods: PaymentMethodOption[] = omisePublicKey
+    ? [...PAYMENT_METHODS, ...OMISE_PAYMENT_METHODS]
+    : PAYMENT_METHODS;
 
   function updateField(field: keyof FormValues, value: string) {
     setValues((prev) => {
@@ -245,6 +344,24 @@ export function CheckoutView({ cart }: { cart: Cart }) {
     }
   }
 
+  function updateCardField(field: keyof CardInput, value: string) {
+    setCard((prev) => ({ ...prev, [field]: value }));
+    setServerError("");
+    setCardErrors((prev) => {
+      if (!prev[field]) return prev;
+
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
+
+  function selectBank(bank: MobileBankingBank) {
+    setSelectedBank(bank);
+    setBankError("");
+    setServerError("");
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -260,8 +377,53 @@ export function CheckoutView({ cart }: { cart: Cart }) {
       return;
     }
 
+    let omiseToken: string | undefined;
+    let bank: MobileBankingBank | undefined;
+
+    if (paymentMethod === "card") {
+      const nextCardErrors = validateCard(card);
+      setCardErrors(nextCardErrors);
+
+      if (Object.keys(nextCardErrors).length > 0) {
+        return;
+      }
+    }
+
+    if (paymentMethod === "mobileBanking") {
+      if (!selectedBank) {
+        setBankError(checkoutStrings.bankRequired);
+        return;
+      }
+
+      bank = selectedBank;
+    }
+
     setPending(true);
     setServerError("");
+
+    if (paymentMethod === "card") {
+      if (!omisePublicKey) {
+        setServerError(checkoutStrings.paymentConnectionError);
+        setPending(false);
+        return;
+      }
+
+      const tokenResult = await createCardToken(omisePublicKey, card);
+
+      if (!tokenResult.ok) {
+        setServerError(
+          tokenResult.code === "card_declined"
+            ? checkoutStrings.cardDeclined
+            : checkoutStrings.paymentConnectionError,
+        );
+        setPending(false);
+        return;
+      }
+
+      omiseToken = tokenResult.token;
+      setCard(EMPTY_CARD);
+      setCardErrors({});
+    }
 
     const result = await placeOrder({
       email: values.email,
@@ -275,9 +437,16 @@ export function CheckoutView({ cart }: { cart: Cart }) {
       postcode: values.postcode,
       payment_method: PAYMENT_METHOD_CODES[paymentMethod],
       customer_note: values.notes,
+      ...(omiseToken ? { omise_token: omiseToken } : {}),
+      ...(bank ? { bank } : {}),
     });
 
     if (result.ok) {
+      if (result.redirectUrl) {
+        window.location.assign(result.redirectUrl);
+        return;
+      }
+
       router.push(`/checkout/success/?order=${result.orderId}&pm=${result.paymentMethod}`);
       return;
     }
@@ -571,7 +740,7 @@ export function CheckoutView({ cart }: { cart: Cart }) {
             <h2 className="font-head text-xl text-navy">{checkoutStrings.paymentMethodSection}</h2>
 
             <div className="mt-4 space-y-3">
-              {PAYMENT_METHODS.map((method) => (
+              {availablePaymentMethods.map((method) => (
                 <div key={method.id}>
                   <label
                     className={`flex cursor-pointer items-center gap-3 rounded-pill border px-5 py-4 focus-within:ring-2 focus-within:ring-navy/40 ${
@@ -591,6 +760,49 @@ export function CheckoutView({ cart }: { cart: Cart }) {
 
                   {paymentMethod === method.id && (
                     <p className="mt-2 text-sm text-body">{method.description}</p>
+                  )}
+
+                  {paymentMethod === method.id && method.id === "card" && (
+                    <div className="mt-4">
+                      <OmiseCardFields value={card} errors={cardErrors} onChange={updateCardField} />
+                    </div>
+                  )}
+
+                  {paymentMethod === method.id && method.id === "mobileBanking" && (
+                    <div
+                      className="mt-4 space-y-2"
+                      role="radiogroup"
+                      aria-label={checkoutStrings.bankSelectionLabel}
+                      aria-invalid={bankError ? true : undefined}
+                      aria-describedby={bankError ? "checkout-mobile-bank-error" : undefined}
+                    >
+                      {MOBILE_BANKING_BANKS.map((bankOption) => (
+                        <label
+                          key={bankOption.id}
+                          className={`flex cursor-pointer items-center gap-3 rounded-pill border px-5 py-4 focus-within:ring-2 focus-within:ring-navy/40 ${
+                            selectedBank === bankOption.id
+                              ? "border-navy bg-sky-soft"
+                              : "border-border bg-white"
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="mobileBankingBank"
+                            value={bankOption.id}
+                            checked={selectedBank === bankOption.id}
+                            onChange={() => selectBank(bankOption.id)}
+                            className="h-4 w-4 accent-navy"
+                          />
+                          <span className="text-sm font-semibold text-navy">{bankOption.label}</span>
+                        </label>
+                      ))}
+
+                      {bankError && (
+                        <p id="checkout-mobile-bank-error" className="mt-1 text-sm text-sale">
+                          {bankError}
+                        </p>
+                      )}
+                    </div>
                   )}
                 </div>
               ))}
