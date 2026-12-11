@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"headless/backend/internal/omise"
 	"headless/backend/internal/woo"
@@ -562,6 +563,24 @@ func TestP2cOmiseConfirmPendingPromptPayQR(t *testing.T) {
 	if !ok || !strings.HasPrefix(qr, "https://example.test/qr/") {
 		t.Fatalf("qr_url %v", pending["qr_url"])
 	}
+	total, ok := pending["total_minor"].(float64)
+	if !ok || total != 5000 {
+		t.Fatalf("total_minor %v", pending["total_minor"])
+	}
+	expiresAt, ok := pending["expires_at"].(string)
+	if !ok || expiresAt == "" {
+		t.Fatalf("expires_at %v", pending["expires_at"])
+	}
+	if expiresAt != charge.ExpiresAt {
+		t.Fatalf("expires_at %q, want %q", expiresAt, charge.ExpiresAt)
+	}
+	expires, err := time.Parse(time.RFC3339, expiresAt)
+	if err != nil {
+		t.Fatalf("expires_at %q: %v", expiresAt, err)
+	}
+	if !expires.After(time.Now()) {
+		t.Fatalf("expires_at %q is not in the future", expiresAt)
+	}
 
 	om.SetStatus(charge.ID, "successful")
 	code, resp = p2cPost(t, srv.URL+"/api/omise/confirm", []byte(`{"order":42,"key":"wc_order_abc123"}`), "")
@@ -577,6 +596,12 @@ func TestP2cOmiseConfirmPendingPromptPayQR(t *testing.T) {
 	}
 	if _, ok := paid["qr_url"]; ok {
 		t.Fatalf("qr_url present: %v", paid["qr_url"])
+	}
+	if _, ok := paid["total_minor"]; ok {
+		t.Fatalf("total_minor present: %v", paid["total_minor"])
+	}
+	if _, ok := paid["expires_at"]; ok {
+		t.Fatalf("expires_at present: %v", paid["expires_at"])
 	}
 }
 

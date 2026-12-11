@@ -40,6 +40,16 @@ type omiseConfirmResponse struct {
 	Status      string `json:"status"`
 	OrderNumber string `json:"order_number"`
 	QRURL       string `json:"qr_url,omitempty"`
+	TotalMinor  int    `json:"total_minor,omitempty"`
+	ExpiresAt   string `json:"expires_at,omitempty"`
+}
+
+type orderDetail struct {
+	Status     string
+	Number     string
+	QR         string
+	TotalMinor int
+	ExpiresAt  string
 }
 
 func (s *Server) omiseConfigured() bool {
@@ -103,7 +113,7 @@ func (s *Server) omiseConfirm(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request")
 		return
 	}
-	status, number, qr, err := s.reconcileOrderDetail(r.Context(), req.Order, req.Key, "")
+	detail, err := s.reconcileOrderDetail(r.Context(), req.Order, req.Key, "")
 	if err != nil {
 		if errors.Is(err, wporder.ErrNotFound) || errors.Is(err, omise.ErrNotFound) {
 			writeError(w, http.StatusNotFound, "not_found")
@@ -112,9 +122,11 @@ func (s *Server) omiseConfirm(w http.ResponseWriter, r *http.Request) {
 		s.upstreamError(w, err)
 		return
 	}
-	resp := omiseConfirmResponse{Status: status, OrderNumber: number}
-	if status == "pending" {
-		resp.QRURL = qr
+	resp := omiseConfirmResponse{Status: detail.Status, OrderNumber: detail.Number}
+	if detail.Status == "pending" {
+		resp.QRURL = detail.QR
+		resp.TotalMinor = detail.TotalMinor
+		resp.ExpiresAt = detail.ExpiresAt
 	}
 	writeJSON(w, http.StatusOK, resp)
 }
@@ -171,66 +183,84 @@ func (s *Server) omiseWebhook(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) reconcileOrder(ctx context.Context, id int, key, chargeID string) (status string, number string, err error) {
-	status, number, _, err = s.reconcileOrderDetail(ctx, id, key, chargeID)
-	return status, number, err
+	detail, err := s.reconcileOrderDetail(ctx, id, key, chargeID)
+	return detail.Status, detail.Number, err
 }
 
-func (s *Server) reconcileOrderDetail(ctx context.Context, id int, key, chargeID string) (status string, number string, qr string, err error) {
+func (s *Server) reconcileOrderDetail(ctx context.Context, id int, key, chargeID string) (orderDetail, error) {
 	if s.omise == nil || s.omise.Orders == nil {
-		return "", "", "", wporder.ErrUnavailable
+		return orderDetail{}, wporder.ErrUnavailable
 	}
 	order, err := s.omise.Orders.Order(ctx, id, key)
 	if err != nil {
-		return "", "", "", err
+		return orderDetail{}, err
 	}
-	number = order.Number
+	detail := orderDetail{
+		Number:     order.Number,
+		TotalMinor: order.TotalMinor,
+	}
 	if order.Status == "processing" || order.Status == "completed" {
-		return "paid", number, "", nil
+		detail.Status = "paid"
+		return detail, nil
 	}
 	if chargeID == "" {
 		chargeID = order.ChargeID
 	}
 	if chargeID == "" {
-		return "pending", number, "", nil
+		detail.Status = "pending"
+		return detail, nil
 	}
 	if s.omise.Client == nil {
-		return "", number, "", omise.ErrUnavailable
+		return detail, omise.ErrUnavailable
 	}
 	charge, err := s.omise.Client.GetCharge(ctx, chargeID)
 	if err != nil {
-		return "", number, "", err
+		return detail, err
 	}
+	detail.ExpiresAt = charge.ExpiresAt
 	qrURL := omiseHTTPSURL(charge.Source.ScannableImageURL, s.wooBaseURL)
 	if charge.Metadata["order_id"] != strconv.Itoa(id) {
 		s.omiseLogger().Warn("omise charge order mismatch", "order_id", id, "charge_id", charge.ID)
-		return "pending", number, qrURL, nil
+		detail.Status = "pending"
+		detail.QR = qrURL
+		return detail, nil
 	}
 	if strings.ToLower(charge.Currency) != "thb" {
 		s.omiseLogger().Warn("omise charge currency mismatch", "order_id", id, "charge_id", charge.ID, "currency", charge.Currency)
-		return "pending", number, qrURL, nil
+		detail.Status = "pending"
+		detail.QR = qrURL
+		return detail, nil
 	}
 	if charge.Status == "successful" && charge.Paid {
 		if charge.Amount != order.TotalMinor {
 			s.omiseLogger().Warn("omise charge amount mismatch", "order_id", id, "charge_id", charge.ID, "amount", charge.Amount, "order_total", order.TotalMinor)
-			return "pending", number, qrURL, nil
+			detail.Status = "pending"
+			detail.QR = qrURL
+			return detail, nil
 		}
 		if _, err := s.omise.Orders.ReportPayment(ctx, id, key, wporder.OutcomePaid, charge.ID, charge.Amount); err != nil {
 			if errors.Is(err, wporder.ErrAmountMismatch) || errors.Is(err, wporder.ErrChargeMismatch) {
 				s.omiseLogger().Warn("omise paid report refused", "order_id", id, "charge_id", charge.ID, "err", err)
-				return "pending", number, qrURL, nil
+				detail.Status = "pending"
+				detail.QR = qrURL
+				return detail, nil
 			}
-			return "", number, "", err
+			return detail, err
 		}
-		return "paid", number, "", nil
+		detail.Status = "paid"
+		return detail, nil
 	}
 	switch charge.Status {
 	case "failed", "expired", "reversed":
 		if _, err := s.omise.Orders.ReportPayment(ctx, id, key, wporder.OutcomeFailed, charge.ID, 0); err != nil {
-			return "", number, "", err
+			return detail, err
 		}
-		return "failed", number, "", nil
+		detail.Status = "failed"
+		return detail, nil
 	}
-	return "pending", number, qrURL, nil
+	detail.Status = "pending"
+	detail.QR = qrURL
+	return detail, nil
 }
 
 func (s *Server) checkoutOmise(w http.ResponseWriter, r *http.Request, req checkoutRequest, out checkoutOrderResponse) {

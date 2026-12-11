@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"time"
 )
 
 type Mock struct {
@@ -63,6 +64,7 @@ func (m *Mock) CreateCharge(_ context.Context, req ChargeRequest) (Charge, error
 		charge.Status = "pending"
 		if req.SourceType == "promptpay" {
 			charge.Source.ScannableImageURL = "https://example.test/qr/" + id + ".svg"
+			charge.ExpiresAt = time.Now().Add(15 * time.Minute).UTC().Format(time.RFC3339)
 		} else {
 			charge.AuthorizeURI = mockAuthorizeURI(id)
 		}

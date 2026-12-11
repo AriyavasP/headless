@@ -25,6 +25,8 @@ describe("confirmPaymentRequest", () => {
       status: "paid",
       orderNumber: "1234",
       qrUrl: "",
+      totalMinor: 0,
+      expiresAt: "",
     });
 
     const [url, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
@@ -61,6 +63,86 @@ describe("confirmPaymentRequest", () => {
       status: "pending",
       orderNumber: "1235",
       qrUrl: "https://payments.example.test/qr.png",
+      totalMinor: 0,
+      expiresAt: "",
+    });
+  });
+
+  it("maps pending total_minor and expires_at values", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: "pending",
+          order_number: "1237",
+          total_minor: 339100,
+          expires_at: "2026-12-12T08:00:00Z",
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+    );
+
+    await expect(confirmPaymentRequest(125, "wc_order_abc123")).resolves.toEqual({
+      ok: true,
+      status: "pending",
+      orderNumber: "1237",
+      qrUrl: "",
+      totalMinor: 339100,
+      expiresAt: "2026-12-12T08:00:00Z",
+    });
+  });
+
+  it("maps invalid total_minor values to 0", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          status: "pending",
+          order_number: "1238",
+          total_minor: -5,
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+    );
+
+    await expect(confirmPaymentRequest(126, "wc_order_abc123")).resolves.toEqual({
+      ok: true,
+      status: "pending",
+      orderNumber: "1238",
+      qrUrl: "",
+      totalMinor: 0,
+      expiresAt: "",
+    });
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          status: "pending",
+          order_number: "1239",
+          total_minor: "339100",
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+    );
+
+    await expect(confirmPaymentRequest(127, "wc_order_abc123")).resolves.toEqual({
+      ok: true,
+      status: "pending",
+      orderNumber: "1239",
+      qrUrl: "",
+      totalMinor: 0,
+      expiresAt: "",
     });
   });
 
@@ -86,6 +168,8 @@ describe("confirmPaymentRequest", () => {
       status: "pending",
       orderNumber: "1236",
       qrUrl: "",
+      totalMinor: 0,
+      expiresAt: "",
     });
   });
 

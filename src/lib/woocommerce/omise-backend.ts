@@ -4,6 +4,8 @@ type ConfirmPaymentResult =
       status: "paid" | "failed" | "pending";
       orderNumber: string;
       qrUrl: string;
+      totalMinor: number;
+      expiresAt: string;
     }
   | { ok: false; code: "not_found" | "unavailable" };
 
@@ -46,6 +48,7 @@ export async function confirmPaymentRequest(order: number, key: string): Promise
       if (typeof raw === "object" && raw !== null && !Array.isArray(raw)) {
         const data = raw as Record<string, unknown>;
         const status = data.status;
+        const totalMinor = data.total_minor;
 
         if (status === "paid" || status === "failed" || status === "pending") {
           return {
@@ -53,6 +56,13 @@ export async function confirmPaymentRequest(order: number, key: string): Promise
             status,
             orderNumber: typeof data.order_number === "string" ? data.order_number : "",
             qrUrl: readQrUrl(data.qr_url),
+            totalMinor:
+              typeof totalMinor === "number" &&
+              Number.isSafeInteger(totalMinor) &&
+              totalMinor >= 0
+                ? totalMinor
+                : 0,
+            expiresAt: typeof data.expires_at === "string" ? data.expires_at : "",
           };
         }
       }

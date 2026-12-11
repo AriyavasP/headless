@@ -43,6 +43,7 @@ type Charge struct {
 	Currency       string            `json:"currency"`
 	Paid           bool              `json:"paid"`
 	Expired        bool              `json:"expired"`
+	ExpiresAt      string            `json:"expires_at"`
 	AuthorizeURI   string            `json:"authorize_uri"`
 	FailureCode    string            `json:"failure_code"`
 	FailureMessage string            `json:"failure_message"`
@@ -271,6 +272,7 @@ type chargeJSON struct {
 	Currency       string `json:"currency"`
 	Paid           bool   `json:"paid"`
 	Expired        bool   `json:"expired"`
+	ExpiresAt      string `json:"expires_at"`
 	AuthorizeURI   string `json:"authorize_uri"`
 	FailureCode    string `json:"failure_code"`
 	FailureMessage string `json:"failure_message"`
@@ -298,6 +300,7 @@ func parseCharge(body []byte) (Charge, error) {
 		Currency:       raw.Currency,
 		Paid:           raw.Paid,
 		Expired:        raw.Expired,
+		ExpiresAt:      raw.ExpiresAt,
 		AuthorizeURI:   raw.AuthorizeURI,
 		FailureCode:    raw.FailureCode,
 		FailureMessage: raw.FailureMessage,

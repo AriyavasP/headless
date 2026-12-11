@@ -377,3 +377,7 @@
 - Next: `Cart` มี `needsShipping`, `shippingPackages`, `totals.shipping` (mapper ยอมให้ไม่มีฟิลด์), server actions `updateShippingAddress`/`selectShippingRate` ใน `src/app/checkout/actions.ts`, หน้า checkout ส่งที่อยู่เมื่อเลือกจังหวัดหรือออกจากช่องรหัสไปรษณีย์ แล้วแสดงตัวเลือกจัดส่งจริงพร้อมราคา, สรุปคำสั่งซื้อแสดง "ค่าจัดส่ง" ตามจริง, ไม่มีตัวเลือกสำหรับที่อยู่จะแจ้งเตือนและกันกดสั่งซื้อ
 - ergo เขียน (flash เขียนเทสต์ mapper) ผมแก้เองเล็กน้อย: อาร์กิวเมนต์ `requireFields` ที่ ergo ทำพัง, try/catch ใน action ฝั่ง client, decode ชื่อ rate ตรวจ: go vet, go test, tsc, Vitest 278 ผ่าน เรียก endpoint ใหม่ผ่าน Go ไป WooCommerce dev จริงได้ 200
 - **ข้อจำกัด:** dev ไม่มี shipping zone เลย (rates ว่าง จึงแสดง "จัดส่งฟรี" แบบเดิม) ยังไม่ได้เห็น rate จริงบน UI ถ้าจะทดสอบต้องสร้าง zone ทดสอบใน dev (ต้องขออนุญาตเจ้าของ) และต้องตั้ง zone ของ production ให้ตรงร้านจริง
+
+## หน้า PromptPay ตามต้นแบบ (2026-12-11)
+ต้นแบบ: `docs/features/promptpay-page/` (หน้า thank-you ของ live) หน้า `/checkout/pay/` ทำใหม่: การ์ดหัวข้อขอบคุณ, การ์ดสรุป (เลขคำสั่งซื้อ, รวมทั้งหมด, วิธีชำระ), การ์ด QR พร้อมปุ่มดาวน์โหลด, นับถอยหลังหมดอายุ (`QrCountdown`), ขั้นตอนการชำระเงิน, ปุ่มกลับหน้าหลัก Go `/api/omise/confirm` ส่ง `total_minor` และ `expires_at` เพิ่มตอน pending ergo เขียน ผมตรวจ go vet, go test, tsc, Vitest 280 ผ่าน
+**ยังไม่ทำ:** การ์ดวันที่, ตารางรายการสินค้า/ที่อยู่ (confirm ไม่มีข้อมูลนี้ ต้องขยาย wporder), ยังไม่ได้ดูหน้าจริงในเบราว์เซอร์เทียบต้นแบบ
