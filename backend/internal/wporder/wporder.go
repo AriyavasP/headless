@@ -30,13 +30,39 @@ var (
 )
 
 type Order struct {
-	ID            int    `json:"id"`
-	Number        string `json:"number"`
-	Status        string `json:"status"`
-	PaymentMethod string `json:"payment_method"`
-	Currency      string `json:"currency"`
-	TotalMinor    int    `json:"total_minor"`
-	ChargeID      string `json:"charge_id"`
+	ID            int         `json:"id"`
+	Number        string      `json:"number"`
+	Status        string      `json:"status"`
+	PaymentMethod string      `json:"payment_method"`
+	Currency      string      `json:"currency"`
+	TotalMinor    int         `json:"total_minor"`
+	ChargeID      string      `json:"charge_id"`
+	Detail        OrderDetail `json:"detail"`
+}
+
+type OrderItem struct {
+	Name       string `json:"name"`
+	Quantity   int    `json:"quantity"`
+	TotalMinor int    `json:"total_minor"`
+	Image      string `json:"image"`
+}
+
+type OrderParty struct {
+	Name  string   `json:"name"`
+	Lines []string `json:"lines"`
+	Phone string   `json:"phone"`
+	Email string   `json:"email"`
+}
+
+type OrderDetail struct {
+	Date          string      `json:"date"`
+	Items         []OrderItem `json:"items"`
+	SubtotalMinor int         `json:"subtotal_minor"`
+	DiscountMinor int         `json:"discount_minor"`
+	ShippingMinor int         `json:"shipping_minor"`
+	ShippingTitle string      `json:"shipping_title"`
+	Billing       OrderParty  `json:"billing"`
+	Shipping      OrderParty  `json:"shipping"`
 }
 
 type Outcome string

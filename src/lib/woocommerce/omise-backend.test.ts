@@ -27,6 +27,7 @@ describe("confirmPaymentRequest", () => {
       qrUrl: "",
       totalMinor: 0,
       expiresAt: "",
+      order: null,
     });
 
     const [url, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
@@ -65,6 +66,7 @@ describe("confirmPaymentRequest", () => {
       qrUrl: "https://payments.example.test/qr.png",
       totalMinor: 0,
       expiresAt: "",
+      order: null,
     });
   });
 
@@ -93,6 +95,156 @@ describe("confirmPaymentRequest", () => {
       qrUrl: "",
       totalMinor: 339100,
       expiresAt: "2026-12-12T08:00:00Z",
+      order: null,
+    });
+  });
+
+  it("maps a full pending order", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: "pending",
+          order_number: "1240",
+          qr_url: "https://payments.example.test/qr.png",
+          total_minor: 235000,
+          expires_at: "2026-12-12T08:00:00Z",
+          order: {
+            date: "2026-12-11T03:30:00Z",
+            items: [
+              {
+                name: "Herbal balm",
+                quantity: 2,
+                total_minor: 240000,
+                image: "https://shop.example.test/balm.jpg",
+              },
+              {
+                name: "Free sample",
+                quantity: 1,
+                total_minor: 0,
+                image: "",
+              },
+            ],
+            subtotal_minor: 240000,
+            discount_minor: 10000,
+            shipping_minor: 5000,
+            shipping_title: "Kerry Express",
+            billing: {
+              name: "Somchai Jaidee",
+              lines: ["123 Sukhumvit Road", "Bangkok 10110"],
+              phone: "0812345678",
+              email: "somchai@example.test",
+            },
+            shipping: {
+              name: "Somchai Jaidee",
+              lines: ["456 Silom Road", "Bangkok 10500"],
+              phone: "0898765432",
+              email: "somchai@example.test",
+            },
+          },
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+    );
+
+    await expect(confirmPaymentRequest(130, "wc_order_abc123")).resolves.toEqual({
+      ok: true,
+      status: "pending",
+      orderNumber: "1240",
+      qrUrl: "https://payments.example.test/qr.png",
+      totalMinor: 235000,
+      expiresAt: "2026-12-12T08:00:00Z",
+      order: {
+        date: "2026-12-11T03:30:00Z",
+        items: [
+          {
+            name: "Herbal balm",
+            quantity: 2,
+            totalMinor: 240000,
+            image: "https://shop.example.test/balm.jpg",
+          },
+          {
+            name: "Free sample",
+            quantity: 1,
+            totalMinor: 0,
+            image: "",
+          },
+        ],
+        subtotalMinor: 240000,
+        discountMinor: 10000,
+        shippingMinor: 5000,
+        shippingTitle: "Kerry Express",
+        billing: {
+          name: "Somchai Jaidee",
+          lines: ["123 Sukhumvit Road", "Bangkok 10110"],
+          phone: "0812345678",
+          email: "somchai@example.test",
+        },
+        shipping: {
+          name: "Somchai Jaidee",
+          lines: ["456 Silom Road", "Bangkok 10500"],
+          phone: "0898765432",
+          email: "somchai@example.test",
+        },
+      },
+    });
+  });
+
+  it("maps a malformed pending order to null", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: "pending",
+          order_number: "1241",
+          order: {
+            date: "2026-12-11T03:30:00Z",
+            items: [
+              {
+                name: "Herbal balm",
+                quantity: "2",
+                total_minor: 240000,
+                image: "",
+              },
+            ],
+            subtotal_minor: 240000,
+            discount_minor: 0,
+            shipping_minor: 0,
+            shipping_title: "",
+            billing: {
+              name: "Somchai Jaidee",
+              lines: ["123 Sukhumvit Road"],
+              phone: "0812345678",
+              email: "somchai@example.test",
+            },
+            shipping: {
+              name: "Somchai Jaidee",
+              lines: ["123 Sukhumvit Road"],
+              phone: "0812345678",
+              email: "somchai@example.test",
+            },
+          },
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+    );
+
+    await expect(confirmPaymentRequest(131, "wc_order_abc123")).resolves.toEqual({
+      ok: true,
+      status: "pending",
+      orderNumber: "1241",
+      qrUrl: "",
+      totalMinor: 0,
+      expiresAt: "",
+      order: null,
     });
   });
 
@@ -120,6 +272,7 @@ describe("confirmPaymentRequest", () => {
       qrUrl: "",
       totalMinor: 0,
       expiresAt: "",
+      order: null,
     });
 
     fetchMock.mockResolvedValueOnce(
@@ -143,6 +296,7 @@ describe("confirmPaymentRequest", () => {
       qrUrl: "",
       totalMinor: 0,
       expiresAt: "",
+      order: null,
     });
   });
 
@@ -170,6 +324,7 @@ describe("confirmPaymentRequest", () => {
       qrUrl: "",
       totalMinor: 0,
       expiresAt: "",
+      order: null,
     });
   });
 

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: API Gateway (GO)
  * Description: Connects WooCommerce to the API Gateway (GO): trusted login, registration and lookup endpoints, public coupons, and storefront settings.
- * Version: 1.3.0
+ * Version: 1.4.0
  * Requires PHP: 7.4
  * Author: Mind Edge Innovation
  * License: GPL-2.0-or-later
@@ -559,6 +559,33 @@ final class REA_Auth {
 			$charge_id = '';
 		}
 
+		$date_created = $order->get_date_created();
+		$items        = array();
+		$subtotal     = 0.0;
+
+		foreach ( $order->get_items() as $item ) {
+			$subtotal += (float) $item->get_subtotal();
+
+			$product  = $item->get_product();
+			$image_id = $product ? (int) $product->get_image_id() : 0;
+			$image    = $image_id > 0 ? wp_get_attachment_image_url( $image_id, 'thumbnail' ) : '';
+
+			$items[] = array(
+				'name'        => (string) $item->get_name(),
+				'quantity'    => (int) $item->get_quantity(),
+				'total_minor' => self::money_minor( $item->get_total() ),
+				'image'       => (string) $image,
+			);
+		}
+
+		$shipping_title = '';
+		foreach ( $order->get_items( 'shipping' ) as $shipping_item ) {
+			$shipping_title = (string) $shipping_item->get_name();
+			break;
+		}
+
+		$billing = self::order_billing_party( $order );
+
 		return new WP_REST_Response(
 			array(
 				'id'             => (int) $order->get_id(),
@@ -568,6 +595,16 @@ final class REA_Auth {
 				'currency'       => (string) $order->get_currency(),
 				'total_minor'    => self::order_total_minor( $order ),
 				'charge_id'      => $charge_id,
+				'detail'         => array(
+					'date'            => $date_created ? (string) $date_created->date( 'c' ) : '',
+					'items'           => $items,
+					'subtotal_minor'  => self::money_minor( $subtotal ),
+					'discount_minor'  => self::money_minor( $order->get_total_discount() ),
+					'shipping_minor'  => self::money_minor( $order->get_shipping_total() ),
+					'shipping_title'  => $shipping_title,
+					'billing'         => $billing,
+					'shipping'        => self::order_shipping_party( $order, $billing ),
+				),
 			),
 			200
 		);
@@ -855,13 +892,136 @@ final class REA_Auth {
 	}
 
 	/**
+	 * Money amount in minor units.
+	 *
+	 * @param mixed $amount Decimal amount.
+	 * @return int
+	 */
+	private static function money_minor( $amount ) {
+		return (int) round( (float) $amount * 100 );
+	}
+
+	/**
 	 * Order total in minor units.
 	 *
 	 * @param WC_Order $order Order object.
 	 * @return int
 	 */
 	private static function order_total_minor( $order ) {
-		return (int) round( (float) $order->get_total() * 100 );
+		return self::money_minor( $order->get_total() );
+	}
+
+	/**
+	 * Billing name, address lines and contact details.
+	 *
+	 * @param WC_Order $order Order object.
+	 * @return array
+	 */
+	private static function order_billing_party( $order ) {
+		return array(
+			'name'  => self::order_person_name( $order->get_billing_first_name(), $order->get_billing_last_name() ),
+			'lines' => self::order_address_lines(
+				$order->get_billing_address_1(),
+				$order->get_billing_address_2(),
+				$order->get_billing_city(),
+				self::order_state_label( $order->get_billing_country(), $order->get_billing_state() ),
+				$order->get_billing_postcode()
+			),
+			'phone' => (string) $order->get_billing_phone(),
+			'email' => (string) $order->get_billing_email(),
+		);
+	}
+
+	/**
+	 * Shipping name, address lines and contact details, falling back to billing
+	 * when no shipping address was entered.
+	 *
+	 * @param WC_Order $order   Order object.
+	 * @param array    $billing Billing party from order_billing_party().
+	 * @return array
+	 */
+	private static function order_shipping_party( $order, $billing ) {
+		$name  = self::order_person_name( $order->get_shipping_first_name(), $order->get_shipping_last_name() );
+		$lines = self::order_address_lines(
+			$order->get_shipping_address_1(),
+			$order->get_shipping_address_2(),
+			$order->get_shipping_city(),
+			self::order_state_label( $order->get_shipping_country(), $order->get_shipping_state() ),
+			$order->get_shipping_postcode()
+		);
+
+		if ( empty( $lines ) ) {
+			return $billing;
+		}
+
+		$phone = method_exists( $order, 'get_shipping_phone' ) ? (string) $order->get_shipping_phone() : '';
+		$email = method_exists( $order, 'get_shipping_email' ) ? (string) $order->get_shipping_email() : (string) $billing['email'];
+
+		return array(
+			'name'  => $name,
+			'lines' => $lines,
+			'phone' => $phone,
+			'email' => $email,
+		);
+	}
+
+	/**
+	 * Full name from first and last name.
+	 *
+	 * @param string $first First name.
+	 * @param string $last  Last name.
+	 * @return string
+	 */
+	private static function order_person_name( $first, $last ) {
+		return trim( (string) $first . ' ' . (string) $last );
+	}
+
+	/**
+	 * Non-empty address lines in display order.
+	 *
+	 * @param string $address_1 Street address.
+	 * @param string $address_2 Additional address.
+	 * @param string $city      City.
+	 * @param string $state     State label.
+	 * @param string $postcode  Postcode.
+	 * @return string[]
+	 */
+	private static function order_address_lines( $address_1, $address_2, $city, $state, $postcode ) {
+		$lines = array();
+
+		foreach ( array( $address_1, $address_2, $city, $state, $postcode ) as $line ) {
+			$line = (string) $line;
+			if ( '' !== trim( $line ) ) {
+				$lines[] = $line;
+			}
+		}
+
+		return $lines;
+	}
+
+	/**
+	 * State label for an order address, falling back to the raw code.
+	 *
+	 * @param string $country Country code.
+	 * @param string $state   State code.
+	 * @return string
+	 */
+	private static function order_state_label( $country, $state ) {
+		$state = (string) $state;
+		if ( '' === $state ) {
+			return '';
+		}
+
+		$states = array();
+		if ( function_exists( 'WC' ) && WC()->countries ) {
+			$states = WC()->countries->get_states( (string) $country );
+		}
+
+		if ( is_array( $states ) && isset( $states[ $state ] ) ) {
+			return (string) $states[ $state ];
+		}
+
+		return $state;
 	}
 
 	/**

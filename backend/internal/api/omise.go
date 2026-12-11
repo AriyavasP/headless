@@ -37,11 +37,12 @@ type OmiseDeps struct {
 }
 
 type omiseConfirmResponse struct {
-	Status      string `json:"status"`
-	OrderNumber string `json:"order_number"`
-	QRURL       string `json:"qr_url,omitempty"`
-	TotalMinor  int    `json:"total_minor,omitempty"`
-	ExpiresAt   string `json:"expires_at,omitempty"`
+	Status      string               `json:"status"`
+	OrderNumber string               `json:"order_number"`
+	QRURL       string               `json:"qr_url,omitempty"`
+	TotalMinor  int                  `json:"total_minor,omitempty"`
+	ExpiresAt   string               `json:"expires_at,omitempty"`
+	Order       *wporder.OrderDetail `json:"order,omitempty"`
 }
 
 type orderDetail struct {
@@ -50,6 +51,7 @@ type orderDetail struct {
 	QR         string
 	TotalMinor int
 	ExpiresAt  string
+	Detail     wporder.OrderDetail
 }
 
 func (s *Server) omiseConfigured() bool {
@@ -127,6 +129,7 @@ func (s *Server) omiseConfirm(w http.ResponseWriter, r *http.Request) {
 		resp.QRURL = detail.QR
 		resp.TotalMinor = detail.TotalMinor
 		resp.ExpiresAt = detail.ExpiresAt
+		resp.Order = &detail.Detail
 	}
 	writeJSON(w, http.StatusOK, resp)
 }
@@ -198,6 +201,7 @@ func (s *Server) reconcileOrderDetail(ctx context.Context, id int, key, chargeID
 	detail := orderDetail{
 		Number:     order.Number,
 		TotalMinor: order.TotalMinor,
+		Detail:     order.Detail,
 	}
 	if order.Status == "processing" || order.Status == "completed" {
 		detail.Status = "paid"

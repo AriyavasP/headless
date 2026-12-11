@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -59,7 +60,7 @@ func TestWPOrderHTTPClientOrder(t *testing.T) {
 		TotalMinor:    12345,
 		ChargeID:      "chrg_existing",
 	}
-	if got != want {
+	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("Order = %+v, want %+v", got, want)
 	}
 }
@@ -436,7 +437,7 @@ func TestWPOrderMockOrder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Order: %v", err)
 	}
-	if got != order {
+	if !reflect.DeepEqual(got, order) {
 		t.Fatalf("Order = %+v, want %+v", got, order)
 	}
 	if _, err := mock.Order(ctx, 1, "wrong-key"); !errors.Is(err, wporder.ErrNotFound) {

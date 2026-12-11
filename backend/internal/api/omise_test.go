@@ -116,6 +116,32 @@ func p2cAddOrder(orders *wporder.Mock, status string, total int, chargeID string
 		Currency:   "THB",
 		TotalMinor: total,
 		ChargeID:   chargeID,
+		Detail: wporder.OrderDetail{
+			Date: "2026-01-02T03:04:05+00:00",
+			Items: []wporder.OrderItem{
+				{
+					Name:       "PromptPay product",
+					Quantity:   2,
+					TotalMinor: total - 100,
+					Image:      "https://woo.example/product.jpg",
+				},
+			},
+			SubtotalMinor: total - 100,
+			ShippingMinor: 100,
+			ShippingTitle: "Flat rate",
+			Billing: wporder.OrderParty{
+				Name:  "Test Buyer",
+				Lines: []string{"1 Test Road", "Bangkok", "10110"},
+				Phone: "0812345678",
+				Email: "buyer@example.com",
+			},
+			Shipping: wporder.OrderParty{
+				Name:  "Test Buyer",
+				Lines: []string{"1 Test Road", "Bangkok", "10110"},
+				Phone: "0812345678",
+				Email: "buyer@example.com",
+			},
+		},
 	}, p2cOrderKey)
 }
 
@@ -582,6 +608,31 @@ func TestP2cOmiseConfirmPendingPromptPayQR(t *testing.T) {
 		t.Fatalf("expires_at %q is not in the future", expiresAt)
 	}
 
+	orderWire, ok := pending["order"].(map[string]any)
+	if !ok {
+		t.Fatalf("order missing: %v", pending["order"])
+	}
+	items, ok := orderWire["items"].([]any)
+	if !ok || len(items) != 1 {
+		t.Fatalf("order.items %v", orderWire["items"])
+	}
+	item, ok := items[0].(map[string]any)
+	if !ok {
+		t.Fatalf("order item %v", items[0])
+	}
+	if item["name"] != "PromptPay product" || item["quantity"] != float64(2) || item["total_minor"] != float64(4900) {
+		t.Fatalf("order item %+v", item)
+	}
+	if item["image"] != "https://woo.example/product.jpg" {
+		t.Fatalf("order item image %v", item["image"])
+	}
+	if orderWire["subtotal_minor"] != float64(4900) || orderWire["discount_minor"] != float64(0) || orderWire["shipping_minor"] != float64(100) {
+		t.Fatalf("order totals %+v", orderWire)
+	}
+	if orderWire["shipping_title"] != "Flat rate" {
+		t.Fatalf("shipping_title %v", orderWire["shipping_title"])
+	}
+
 	om.SetStatus(charge.ID, "successful")
 	code, resp = p2cPost(t, srv.URL+"/api/omise/confirm", []byte(`{"order":42,"key":"wc_order_abc123"}`), "")
 	if code != http.StatusOK {
@@ -602,6 +653,9 @@ func TestP2cOmiseConfirmPendingPromptPayQR(t *testing.T) {
 	}
 	if _, ok := paid["expires_at"]; ok {
 		t.Fatalf("expires_at present: %v", paid["expires_at"])
+	}
+	if _, ok := paid["order"]; ok {
+		t.Fatalf("order present: %v", paid["order"])
 	}
 }
 

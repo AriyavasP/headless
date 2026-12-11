@@ -4,11 +4,22 @@ import { PaymentStatusPoller } from "@/components/checkout/PaymentStatusPoller";
 import { QrCountdown } from "@/components/checkout/QrCountdown";
 import { formatMoney } from "@/lib/money";
 import { confirmPaymentRequest } from "@/lib/woocommerce/omise-backend";
+import type {
+  PaymentOrderAddress,
+  PaymentOrderDetail,
+} from "@/lib/woocommerce/omise-backend";
 import type { Money } from "@/lib/woocommerce/types";
 
 export const dynamic = "force-dynamic";
 
 const ORDER_KEY_PATTERN = /^wc_order_[A-Za-z0-9]{6,40}$/;
+
+const ORDER_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "Asia/Bangkok",
+});
 
 type CheckoutPayPageProps = {
   searchParams: Promise<{
@@ -34,6 +45,109 @@ function readPaymentParams(params: {
   }
 
   return { order, key };
+}
+
+function moneyFromMinor(amount: number): Money {
+  return { amount, currency: "THB", minorUnit: 2 };
+}
+
+function formatOrderDate(value: string): string {
+  if (value.trim() === "") {
+    return "";
+  }
+
+  const timestamp = Date.parse(value);
+  if (!Number.isFinite(timestamp)) {
+    return "";
+  }
+
+  return ORDER_DATE_FORMATTER.format(new Date(timestamp));
+}
+
+function shippingValue(order: PaymentOrderDetail): string {
+  if (order.shippingTitle !== "") {
+    return order.shippingTitle;
+  }
+
+  if (order.shippingMinor === 0) {
+    return "จัดส่งฟรี";
+  }
+
+  return formatMoney(moneyFromMinor(order.shippingMinor));
+}
+
+function OverviewCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-[10px] border border-border bg-white px-[18px] py-4">
+      <p className="text-[12px] font-medium text-slate">{label}</p>
+      <p className="mt-1 text-[16px] font-bold text-navy">{value}</p>
+    </div>
+  );
+}
+
+function OrderTotals({
+  order,
+  totalMinor,
+}: {
+  order: PaymentOrderDetail;
+  totalMinor: number;
+}) {
+  return (
+    <div className="ml-auto mt-6 grid w-fit grid-cols-[auto_auto] gap-x-8 gap-y-4 text-right">
+      <span className="text-[14px] text-slate">รวม:</span>
+      <span className="text-[16px] font-semibold text-navy">
+        {formatMoney(moneyFromMinor(order.subtotalMinor))}
+      </span>
+
+      {order.discountMinor > 0 ? (
+        <>
+          <span className="text-[14px] text-slate">ส่วนลด:</span>
+          <span className="text-[16px] font-semibold text-navy">
+            {`-${formatMoney(moneyFromMinor(order.discountMinor))}`}
+          </span>
+        </>
+      ) : null}
+
+      <span className="text-[14px] text-slate">การจัดส่ง:</span>
+      <span className="text-[16px] font-semibold text-navy">
+        {shippingValue(order)}
+      </span>
+
+      <span className="text-[14px] text-slate">วิธีการชำระเงิน:</span>
+      <span className="text-[16px] font-semibold text-navy">
+        จ่ายด้วย PromptPay
+      </span>
+
+      <div aria-hidden="true" className="col-span-2 border-t border-slate-line" />
+
+      <span className="text-[14px] font-bold text-navy">รวมทั้งหมด:</span>
+      <span className="text-[18px] font-bold text-navy">
+        {formatMoney(moneyFromMinor(totalMinor))}
+      </span>
+    </div>
+  );
+}
+
+function AddressBlock({
+  title,
+  address,
+}: {
+  title: string;
+  address: PaymentOrderAddress;
+}) {
+  return (
+    <div>
+      <h2 className="pb-[10px] text-[17px] font-bold text-navy">{title}</h2>
+      <div className="text-[15px] leading-[1.6] text-slate-ink">
+        {address.name !== "" ? <p>{address.name}</p> : null}
+        {address.lines.map((line, index) => (
+          <p key={`${line}-${index}`}>{line}</p>
+        ))}
+        {address.phone !== "" ? <p>{address.phone}</p> : null}
+        {address.email !== "" ? <p>{address.email}</p> : null}
+      </div>
+    </div>
+  );
 }
 
 function PaymentCheckingCard({ order, orderKey }: { order: number; orderKey: string }) {
@@ -69,20 +183,23 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
     }
 
     if (result.status === "pending" && result.qrUrl !== "") {
-      const total: Money = {
-        amount: result.totalMinor,
-        currency: "THB",
-        minorUnit: 2,
-      };
+      const total = moneyFromMinor(result.totalMinor);
+      const orderDetail = result.order;
+      const orderDate =
+        orderDetail === null ? "" : formatOrderDate(orderDetail.date);
 
       return (
-        <main className="container-home pt-[40px] pb-[80px]">
-          <div className="mx-auto max-w-[960px]">
-            <section className="rounded-[8px] border border-border bg-white p-6 text-center">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-navy text-white">
+        <main className="container-home pt-[60px] pb-[80px]">
+          <h1 className="text-center font-head text-[30px] font-semibold text-navy">
+            สั่งซื้อและชำระเงิน
+          </h1>
+
+          <div className="mx-auto mt-[40px] w-full max-w-[960px] px-4">
+            <section className="rounded-[10px] border border-border bg-white px-6 py-8 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-ok text-white">
                 <svg
                   aria-hidden="true"
-                  className="h-8 w-8"
+                  className="h-7 w-7"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -91,81 +208,152 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
               </div>
-              <h1 className="mt-5 font-head text-[28px] font-semibold leading-tight text-navy">
+              <h2 className="mt-4 text-[26px] font-bold text-navy">
                 ได้รับรายการสั่งซื้อเรียบร้อยแล้ว ขอบคุณค่ะ
-              </h1>
-              <p className="mx-auto mt-4 max-w-[760px] text-base leading-7 text-body">
-                ได้รับคำสั่งซื้อเรียบร้อยแล้ว ขอบคุณที่ไว้วางใจ 1577shop นะคะ 🙏 กรุณาชำระเงินด้วยการสแกน QR ด้านล่าง ร้านค้าจะดำเนินการจัดส่งสินค้าภายใน 3-5 วันทำการ หากมีข้อสงสัยเพิ่มเติม สามารถติดต่อ Line: @1577shop ได้เลยค่ะ
+              </h2>
+              <p className="mt-3 text-[15px] leading-[1.5] text-slate-ink">
+                ได้รับคำสั่งซื้อเรียบร้อยแล้ว ขอบคุณที่ไว้วางใจ 1577shop นะคะ 🙏 ร้านค้าจะดำเนินการจัดส่งสินค้าภายใน 3-5 วันทำการ หากมีข้อสงสัยเพิ่มเติม สามารถติดต่อ Line: @1577shop ได้เลยค่ะ
               </p>
             </section>
 
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
               {result.orderNumber !== "" ? (
-                <div className="rounded-[8px] border border-border bg-white p-4">
-                  <p className="text-sm text-muted">เลขที่คำสั่งซื้อ:</p>
-                  <p className="mt-1 text-base font-semibold text-navy">
-                    #{result.orderNumber}
-                  </p>
-                </div>
+                <OverviewCard
+                  label="เลขที่คำสั่งซื้อ:"
+                  value={`#${result.orderNumber}`}
+                />
               ) : null}
-              {result.totalMinor !== 0 ? (
-                <div className="rounded-[8px] border border-border bg-white p-4">
-                  <p className="text-sm text-muted">รวมทั้งหมด:</p>
-                  <p className="mt-1 text-base font-semibold text-navy">
-                    {formatMoney(total)}
-                  </p>
-                </div>
+              {orderDetail !== null && orderDate !== "" ? (
+                <OverviewCard label="วันที่:" value={orderDate} />
               ) : null}
-              <div className="rounded-[8px] border border-border bg-white p-4">
-                <p className="text-sm text-muted">วิธีการชำระเงิน:</p>
-                <p className="mt-1 text-base font-semibold text-navy">
-                  จ่ายด้วย PromptPay
-                </p>
-              </div>
+              <OverviewCard label="รวมทั้งหมด:" value={formatMoney(total)} />
+              <OverviewCard
+                label="วิธีการชำระเงิน:"
+                value="จ่ายด้วย PromptPay"
+              />
             </div>
 
-            <section className="mt-4 rounded-[8px] border border-border bg-white p-6 text-center">
-              <h2 className="font-head text-[22px] font-semibold text-navy">
+            <section className="mt-7 text-center">
+              <p className="text-[14px] font-semibold text-navy">
                 สแกน QR เพื่อชำระเงิน
-              </h2>
+              </p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={result.qrUrl}
                 alt="QR พร้อมเพย์"
                 width={240}
                 height={240}
-                className="mx-auto mt-6"
+                className="mx-auto mt-4 h-auto w-[240px]"
               />
-              <div className="mt-4">
-                <a
-                  href={result.qrUrl}
-                  download="qr_code.png"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center rounded-pill border border-navy px-6 py-2 text-sm font-semibold text-navy"
-                >
-                  ดาวน์โหลด QR
-                </a>
+              <a
+                href={result.qrUrl}
+                download="qr_code.png"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-block rounded-[4px] bg-action px-3 py-[6px] text-[14px] font-bold text-white"
+              >
+                ดาวน์โหลด QR
+              </a>
+              <div className="text-center text-[14px] text-navy [&_p]:text-[14px] [&_p]:text-navy">
+                <QrCountdown expiresAt={result.expiresAt} />
               </div>
-              <QrCountdown expiresAt={result.expiresAt} />
-              <PaymentStatusPoller order={order} orderKey={key} />
-              <div className="mt-6 rounded-[8px] bg-page p-4 text-left text-[14px]">
-                <p className="font-semibold text-navy">วิธีการชำระเงิน:</p>
-                <ol className="mt-2 list-decimal space-y-1 pl-5 text-body">
-                  <li>ดาวน์โหลด QR code หรือเปิดแอปธนาคารที่คุณใช้เพื่อสแกน</li>
-                  <li>ตรวจสอบรายละเอียดการชำระเงินให้ถูกต้อง</li>
-                  <li>นำภาพ QR code เข้าแอปธนาคารหรือสแกน QR code ด้วยแอปธนาคารเพื่อชำระเงิน</li>
-                  <li>หน้านี้จะอัปเดตอัตโนมัติเมื่อชำระเงินสำเร็จ</li>
-                </ol>
+              <div className="text-center text-[12px] text-slate [&_p]:mt-2 [&_p]:text-[12px] [&_p]:font-normal [&_p]:text-slate">
+                <PaymentStatusPoller order={order} orderKey={key} />
               </div>
             </section>
 
-            <div className="mt-6 text-center">
+            <div className="mt-8 border border-navy p-[15px]">
+              <p className="text-center text-[14px] font-bold text-navy">
+                วิธีการชำระเงิน:
+              </p>
+              <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] text-body">
+                <li>ดาวน์โหลด QR code หรือเปิดแอปธนาคารที่คุณใช้เพื่อสแกน</li>
+                <li>ตรวจสอบรายละเอียดการชำระเงินให้ถูกต้อง</li>
+                <li>นำภาพ QR code เข้าแอปธนาคารหรือสแกน QR code ด้วยแอปธนาคารเพื่อชำระเงิน</li>
+                <li>หน้านี้จะอัปเดตอัตโนมัติเมื่อชำระเงินสำเร็จ</li>
+              </ol>
+            </div>
+
+            {orderDetail !== null ? (
+              <section className="mt-10 rounded-[10px] border border-border bg-white px-[30px] py-7">
+                <h2 className="pb-[10px] text-[16px] font-bold text-navy">
+                  รายละเอียดการสั่งซื้อ
+                </h2>
+                <div className="flex items-center justify-between rounded-[6px] bg-slate-bg px-[14px] py-2 text-[12px] font-bold text-slate">
+                  <span>สินค้า</span>
+                  <span>รวม</span>
+                </div>
+
+                {orderDetail.items.map((item, index) => (
+                  <div
+                    key={`${item.name}-${index}`}
+                    className="flex min-h-[61px] items-center gap-3 border-b border-slate-line"
+                  >
+                    {item.image !== "" ? (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          width={40}
+                          height={40}
+                          className="h-10 w-10 shrink-0 rounded-[8px] border border-slate-line object-contain"
+                        />
+                      </>
+                    ) : (
+                      <div
+                        aria-hidden="true"
+                        className="h-10 w-10 shrink-0 rounded-[8px] border border-slate-line bg-slate-bg"
+                      />
+                    )}
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
+                      <span className="text-[14px] font-semibold text-navy">
+                        {item.name}
+                      </span>
+                      <span className="shrink-0 rounded-[10px] bg-slate-bg px-[6px] py-[2px] text-[12px] font-semibold text-slate-ink">
+                        × {item.quantity}
+                      </span>
+                    </div>
+                    <span className="shrink-0 pl-4 text-right text-[14px] font-semibold text-navy">
+                      {formatMoney(moneyFromMinor(item.totalMinor))}
+                    </span>
+                  </div>
+                ))}
+
+                <OrderTotals
+                  order={orderDetail}
+                  totalMinor={result.totalMinor}
+                />
+              </section>
+            ) : null}
+
+            {orderDetail !== null ? (
+              <section className="mt-6 rounded-[10px] border border-border bg-white px-[30px] py-7">
+                <div className="grid gap-8 sm:grid-cols-2">
+                  <AddressBlock
+                    title="ที่อยู่ในใบเสร็จ"
+                    address={orderDetail.billing}
+                  />
+                  <AddressBlock
+                    title="ที่อยู่จัดส่งสินค้า"
+                    address={orderDetail.shipping}
+                  />
+                </div>
+              </section>
+            ) : null}
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/"
-                className="inline-flex items-center justify-center rounded-pill bg-navy px-8 py-3 font-head text-base font-semibold text-white"
+                className="inline-flex items-center justify-center rounded-[4px] bg-navy px-6 py-3 text-[14px] font-semibold text-white"
               >
                 กลับหน้าหลัก
+              </Link>
+              <Link
+                href="/account/"
+                className="inline-flex items-center justify-center rounded-[4px] border border-border bg-slate-bg px-6 py-3 text-[14px] font-semibold text-navy"
+              >
+                ดูคำสั่งซื้อของฉัน
               </Link>
             </div>
           </div>
