@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -40,8 +41,8 @@ func (p *pgIdentities) Save(ctx context.Context, provider, subject string, wpUse
 	var got int64
 	err := p.pool.QueryRow(ctx, q, provider, subject, wpUserID).Scan(&got)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return errIdentityConflict
+		if errors.Is(err, pgx.ErrNoRows) || isPGUniqueViolation(err) {
+			return ErrIdentityConflict
 		}
 		return err
 	}
@@ -59,12 +60,34 @@ func (p *pgIdentities) SaveUnproven(ctx context.Context, provider, subject strin
 	var got int64
 	err := p.pool.QueryRow(ctx, q, provider, subject, wpUserID).Scan(&got)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return errIdentityConflict
+		if errors.Is(err, pgx.ErrNoRows) || isPGUniqueViolation(err) {
+			return ErrIdentityConflict
 		}
 		return err
 	}
 	return nil
+}
+
+func (p *pgIdentities) ReplaceForUser(ctx context.Context, provider, subject string, wpUserID int64) error {
+	tx, err := p.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	if _, err := tx.Exec(ctx, `DELETE FROM rea_identities WHERE provider = $1 AND wp_user_id = $2`, provider, wpUserID); err != nil {
+		return err
+	}
+	const q = `
+		INSERT INTO rea_identities (provider, subject, wp_user_id, email_proven, created_at, last_login_at)
+		VALUES ($1, $2, $3, true, now(), now())`
+	if _, err := tx.Exec(ctx, q, provider, subject, wpUserID); err != nil {
+		if isPGUniqueViolation(err) {
+			return ErrIdentityConflict
+		}
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 func (p *pgIdentities) RevokeUnproven(ctx context.Context, wpUserID int64) (int, error) {
@@ -82,4 +105,9 @@ func (p *pgIdentities) HasUnproven(ctx context.Context, wpUserID int64) (bool, e
 		return false, err
 	}
 	return ok, nil
+}
+
+func isPGUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }

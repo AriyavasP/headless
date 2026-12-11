@@ -2,7 +2,7 @@
 /**
  * Plugin Name: API Gateway (GO)
  * Description: Connects WooCommerce to the API Gateway (GO): trusted login, registration and lookup endpoints, public coupons, and storefront settings.
- * Version: 1.4.0
+ * Version: 1.4.1
  * Requires PHP: 7.4
  * Author: Mind Edge Innovation
  * License: GPL-2.0-or-later
@@ -448,16 +448,30 @@ final class REA_Auth {
 			return self::register_failed();
 		}
 
+		$email_verified = false;
+		if ( $request->has_param( 'email_verified' ) ) {
+			$email_verified = $request->get_param( 'email_verified' );
+			if ( ! is_bool( $email_verified ) ) {
+				return self::register_failed();
+			}
+		}
+
 		$existing = get_user_by( 'email', $email );
 
 		if ( $existing instanceof WP_User && self::is_elevated_user( $existing ) ) {
 			return self::register_failed();
 		}
 
+		// The 1577shop theme verifies email on user_register, then redirects and exits.
+		// Suspend it so this REST request can return JSON instead of dying with a 302.
+		$email_verification_hooks = self::remove_email_verification_hooks();
+
 		try {
 			$user_id = wc_create_new_customer( $email, '', $password );
 		} catch ( Throwable $e ) {
 			return self::register_failed();
+		} finally {
+			self::restore_email_verification_hooks( $email_verification_hooks );
 		}
 
 		if ( is_wp_error( $user_id ) || (int) $user_id <= 0 ) {
@@ -468,6 +482,10 @@ final class REA_Auth {
 
 		if ( ! $user instanceof WP_User || self::is_elevated_user( $user ) ) {
 			return self::register_failed();
+		}
+
+		if ( true === $email_verified ) {
+			update_user_meta( (int) $user_id, 'wc_email_verified', 1 );
 		}
 
 		return new WP_REST_Response(
@@ -712,6 +730,69 @@ final class REA_Auth {
 			),
 			200
 		);
+	}
+
+	/**
+	 * Remove 1577shop email verification callbacks from user_register.
+	 *
+	 * @return array Removed callbacks with their priorities and accepted args.
+	 */
+	private static function remove_email_verification_hooks() {
+		$removed = array();
+
+		global $wp_filter;
+
+		if ( ! isset( $wp_filter['user_register'] ) || ! is_object( $wp_filter['user_register'] ) ) {
+			return $removed;
+		}
+
+		$hook = $wp_filter['user_register'];
+		if ( ! isset( $hook->callbacks ) || ! is_array( $hook->callbacks ) ) {
+			return $removed;
+		}
+
+		$matches = array();
+		foreach ( $hook->callbacks as $priority => $callbacks ) {
+			if ( ! is_array( $callbacks ) ) {
+				continue;
+			}
+			foreach ( $callbacks as $callback ) {
+				if ( ! isset( $callback['function'] ) || ! is_array( $callback['function'] ) ) {
+					continue;
+				}
+
+				$callable = $callback['function'];
+				if ( ! array_key_exists( 1, $callable ) || 'wc_register_email_verification' !== $callable[1] ) {
+					continue;
+				}
+
+				$matches[] = array(
+					'function'      => $callable,
+					'priority'      => $priority,
+					'accepted_args' => isset( $callback['accepted_args'] ) ? (int) $callback['accepted_args'] : 1,
+				);
+			}
+		}
+
+		foreach ( $matches as $match ) {
+			if ( remove_action( 'user_register', $match['function'], $match['priority'] ) ) {
+				$removed[] = $match;
+			}
+		}
+
+		return $removed;
+	}
+
+	/**
+	 * Restore callbacks removed by remove_email_verification_hooks().
+	 *
+	 * @param array $hooks Removed callback data.
+	 * @return void
+	 */
+	private static function restore_email_verification_hooks( $hooks ) {
+		foreach ( $hooks as $hook ) {
+			add_action( 'user_register', $hook['function'], $hook['priority'], $hook['accepted_args'] );
+		}
 	}
 
 	/**

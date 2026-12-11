@@ -43,6 +43,7 @@ type Lookup struct {
 type Client interface {
 	Login(ctx context.Context, email, password string) (User, error)
 	Register(ctx context.Context, email, password string) (User, error)
+	RegisterOAuth(ctx context.Context, email, password string, emailVerified bool) (User, error)
 	Lookup(ctx context.Context, email string) (Lookup, error)
 	User(ctx context.Context, id int) (User, error)
 }
@@ -157,6 +158,26 @@ func (c *HTTPClient) Register(ctx context.Context, email, password string) (User
 		Email    string `json:"email"`
 		Password string `json:"password"`
 	}{Email: email, Password: password})
+	if err != nil {
+		return User{}, err
+	}
+	if code != http.StatusOK {
+		return User{}, statusError("register", code)
+	}
+
+	var u User
+	if err := json.Unmarshal(data, &u); err != nil {
+		return User{}, ErrUnavailable
+	}
+	return u, nil
+}
+
+func (c *HTTPClient) RegisterOAuth(ctx context.Context, email, password string, emailVerified bool) (User, error) {
+	code, data, err := c.do(ctx, http.MethodPost, "/register", struct {
+		Email         string `json:"email"`
+		Password      string `json:"password"`
+		EmailVerified bool   `json:"email_verified"`
+	}{Email: email, Password: password, EmailVerified: emailVerified})
 	if err != nil {
 		return User{}, err
 	}
@@ -313,6 +334,10 @@ func (m *Mock) Register(ctx context.Context, email, password string) (User, erro
 	m.users[key] = u
 	m.byID[id] = u
 	return User{ID: id, DisplayName: localPart(email)}, nil
+}
+
+func (m *Mock) RegisterOAuth(ctx context.Context, email, password string, emailVerified bool) (User, error) {
+	return m.Register(ctx, email, password)
 }
 
 func (m *Mock) Lookup(ctx context.Context, email string) (Lookup, error) {

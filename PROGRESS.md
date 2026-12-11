@@ -391,3 +391,15 @@
 - หน้า `/checkout/*` ใช้ header เปล่า (ปุ่มย้อนกลับอย่างเดียว ไม่มีเมนู/ค้นหา/ตะกร้า) ตาม live: `HeaderSwitch.tsx` (client, ดู pathname) ครอบ `Header` เดิม แถบประกาศด้านบนยังอยู่
 - วัดตำแหน่งจริงของ live เทียบ: หัวข้อ y200, hero y300 สูง 227, การ์ดสรุป y551 สูง 77, QR y694 กว้าง 306, ปุ่มดาวน์โหลด y1128, การ์ดรายละเอียด y1491 และคอลัมน์กว้าง 960 ตรงกันหมดบน dev (ความสูงส่วนรายการสินค้าขึ้นกับจำนวนสินค้า) ergo ปรับ ผมแก้ line-height ชื่อหัวข้อเอง และเขียน `HeaderSwitch` เอง (ชิ้นเล็ก)
 - ไม่มีส่วน "ข้อมูลเพิ่มเติม" ท้ายหน้า, ชื่อจังหวัดบน dev เป็นอังกฤษ
+
+## OAuth: รันทั้งสายจริงครั้งแรก (2026-12-11 บ่าย)
+ก่อนหน้านี้ทดสอบกับ server จำลองเท่านั้น รอบนี้รันสายจริงทั้งเส้น: Next + Go + Postgres (ฐานชั่วคราว ลบแล้ว) + WordPress dev จริงกับ plugin `rea-auth` + Google จำลอง (`~/.jcode/scratch/fakeidp`, ลงนาม id_token RS256 จริง ตรวจ PKCE) ผ่าน Chrome (สคริปต์ `~/.jcode/scratch/cmp/oauth-e2e*.mjs`) แพตช์ชั่วคราวใน `main.go` สำหรับชี้ endpoint ไป IdP จำลอง **ถอนออกแล้ว ไม่ได้ commit**
+**ผ่าน:** สมัครใหม่ด้วย Google, login ซ้ำ, ยกเลิกที่ผู้ให้บริการ, ลูกค้าเดิมอีเมลยืนยัน (ผูกอัตโนมัติ), อีเมลไม่ยืนยันของลูกค้าเดิม (ถามรหัสผ่าน), ผูกด้วยรหัสผ่านแล้ว login ซ้ำไม่ถามอีก, รหัสผ่านผิด, เล่น callback ซ้ำ (invalid_state), ไม่มีอีเมล
+**บั๊กที่เจอและแก้ (ergo เขียน ผมตรวจ):**
+1. **ธีมลูก `1577shop` ของร้าน** hook `user_register` (`wc_register_email_verification`) แล้ว `wp_redirect` + `exit` ทำให้ endpoint `/rea/v1/register` ตอบ 302 ไม่มี JSON (user ถูกสร้างแต่ Go เห็นว่า unavailable) แก้ใน plugin 1.4.1: ปิด hook นี้ชั่วคราวตอนสร้าง และรับ `email_verified` เพื่อตั้ง `wc_email_verified=1` สำหรับ Google ที่ยืนยันอีเมล (Go: `wpauth.RegisterOAuth`)
+2. ผูก LINE/Facebook ตัวที่สองเข้า user เดิมชน unique `(provider, wp_user_id)` แล้ว 502 แก้: `ErrIdentityConflict` กรณีผูกอัตโนมัติให้ถามรหัสผ่านแทน, หลังพิสูจน์รหัสผ่านใช้ `ReplaceForUser` สลับ identity ของ provider นั้น
+3. handler auth กลืน error ทำให้ 502 ไล่สาเหตุไม่ได้ เพิ่ม log `auth upstream failure` (route, step, err ไม่มีข้อมูลลับ)
+**ข้อค้นพบสำคัญสำหรับเจ้าของ:**
+- ธีมของร้านมีระบบยืนยันอีเมลของตัวเองอยู่แล้ว: บัญชีที่สมัครรหัสผ่านจะ `wc_email_verified=0` และ filter `authenticate` ไม่ให้ login จนกดลิงก์ในอีเมล (Nextend Social Login ของเดิมข้ามขั้นนี้) **การสมัครด้วยรหัสผ่านผ่าน headless ตอนนี้ข้ามการยืนยันนี้ (ไม่ส่งอีเมล ไม่ตั้ง 0)** ต่างจากหน้าเว็บเดิม ต้องตัดสินใจ: ให้ headless ทำตามธีม (ส่งอีเมลยืนยัน แล้วแจ้งผู้ใช้ให้ไปกดลิงก์) หรือยอมรับ ซึ่งสัมพันธ์กับเรื่องอีเมลยืนยัน (ก) ที่ค้างอยู่ (ธีมมีกลไกให้ใช้ซ้ำได้ ดู `themes/1577shop/inc/customizer/class-main.php`)
+- แถบ dev: ลูกค้าที่สร้างด้วย `wp user create` จะติด `wc_email_verified=0` login ด้วยรหัสผ่านไม่ได้
+**ที่เหลือก่อนเปิดจริง:** สมัคร app Google (แล้ว LINE, Facebook) ใส่ `.env` เอง ทดสอบกับของจริงทีละราย ตัดสินใจเรื่องอีเมลยืนยันด้านบน อัปเดต plugin 1.4.1 บน production ตั้ง `$_SERVER['HTTPS']` หลัง Cloudflare ให้คนอื่นตรวจโค้ด login ซ้ำ

@@ -2,6 +2,7 @@ package wpauth
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -158,6 +159,58 @@ func TestHTTPClientSuccessParsing(t *testing.T) {
 
 			c := NewHTTPClient(ts.URL, "sekret", time.Second, nil)
 			tt.check(t, c)
+		})
+	}
+}
+
+func TestHTTPClientRegisterOAuthSendsEmailVerified(t *testing.T) {
+	tests := []struct {
+		name          string
+		emailVerified bool
+	}{
+		{name: "true", emailVerified: true},
+		{name: "false", emailVerified: false},
+	}
+
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			type request struct {
+				Email         string `json:"email"`
+				Password      string `json:"password"`
+				EmailVerified *bool  `json:"email_verified"`
+			}
+
+			received := make(chan request, 1)
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var body request
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+					t.Errorf("decode request body: %v", err)
+				}
+				received <- body
+				io.WriteString(w, `{"id":8,"display_name":"Bob"}`)
+			}))
+			defer ts.Close()
+
+			c := NewHTTPClient(ts.URL, "sekret", time.Second, nil)
+			u, err := c.RegisterOAuth(context.Background(), "a@b.c", "pw", tt.emailVerified)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if u.ID != 8 || u.DisplayName != "Bob" {
+				t.Fatalf("got %+v", u)
+			}
+
+			body := <-received
+			if body.Email != "a@b.c" || body.Password != "pw" {
+				t.Fatalf("request body = %+v", body)
+			}
+			if body.EmailVerified == nil {
+				t.Fatal("email_verified missing from request body")
+			}
+			if *body.EmailVerified != tt.emailVerified {
+				t.Fatalf("email_verified = %v, want %v", *body.EmailVerified, tt.emailVerified)
+			}
 		})
 	}
 }

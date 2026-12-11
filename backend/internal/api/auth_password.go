@@ -67,14 +67,17 @@ func (s *Server) authPasswordLogin(w http.ResponseWriter, r *http.Request, d Aut
 			d.Limiter.Record(accountKey, 15*time.Minute)
 			writeError(w, http.StatusUnauthorized, "invalid credentials")
 		case wpauth.ErrUnavailable:
+			s.authLogger().Warn("auth upstream failure", "route", "/api/auth/login", "step", "login", "err", err)
 			writeError(w, http.StatusBadGateway, "upstream error")
 		default:
+			s.authLogger().Warn("auth upstream failure", "route", "/api/auth/login", "step", "login", "err", err)
 			writeError(w, http.StatusBadGateway, "upstream error")
 		}
 		return
 	}
 	if d.Linker != nil {
 		if err := d.Linker.ProveOwnership(r.Context(), int64(user.ID)); err != nil {
+			s.authLogger().Warn("auth upstream failure", "route", "/api/auth/login", "step", "link", "err", err)
 			writeError(w, http.StatusBadGateway, "upstream error")
 			return
 		}
@@ -82,11 +85,13 @@ func (s *Server) authPasswordLogin(w http.ResponseWriter, r *http.Request, d Aut
 	d.Limiter.Reset(accountKey)
 	token, err := d.Sessions.Create(r.Context(), int64(user.ID))
 	if err != nil {
+		s.authLogger().Warn("auth upstream failure", "route", "/api/auth/login", "step", "session_create", "err", err)
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
 	body, err := json.Marshal(map[string]string{"token": token, "redirect": "/"})
 	if err != nil {
+		s.authLogger().Warn("auth upstream failure", "route", "/api/auth/login", "step", "encode", "err", err)
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
@@ -121,19 +126,23 @@ func (s *Server) authPasswordRegister(w http.ResponseWriter, r *http.Request, d 
 		case wpauth.ErrRegisterFailed:
 			writeError(w, http.StatusBadRequest, "register failed")
 		case wpauth.ErrUnavailable:
+			s.authLogger().Warn("auth upstream failure", "route", "/api/auth/register", "step", "register", "err", err)
 			writeError(w, http.StatusBadGateway, "upstream error")
 		default:
+			s.authLogger().Warn("auth upstream failure", "route", "/api/auth/register", "step", "register", "err", err)
 			writeError(w, http.StatusBadGateway, "upstream error")
 		}
 		return
 	}
 	token, err := d.Sessions.Create(r.Context(), int64(user.ID))
 	if err != nil {
+		s.authLogger().Warn("auth upstream failure", "route", "/api/auth/register", "step", "session_create", "err", err)
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
 	body, err := json.Marshal(map[string]string{"token": token, "redirect": "/"})
 	if err != nil {
+		s.authLogger().Warn("auth upstream failure", "route", "/api/auth/register", "step", "encode", "err", err)
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}

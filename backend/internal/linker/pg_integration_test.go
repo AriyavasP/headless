@@ -170,22 +170,90 @@ func TestPGIdentitiesIntegration(t *testing.T) {
 		}
 	})
 
-	t.Run("provider and user pair is unique", func(t *testing.T) {
+	t.Run("provider and user pair conflict returns ErrIdentityConflict", func(t *testing.T) {
 		const provider = "google"
 		const wpUserID int64 = 1601
 
 		if err := ids.Save(ctx, provider, "unique-subject-a", wpUserID); err != nil {
 			t.Fatalf("Save first subject: %v", err)
 		}
-		if err := ids.Save(ctx, provider, "unique-subject-b", wpUserID); err == nil {
-			t.Fatal("Save second subject for the same provider and user succeeded, want error")
+		if err := ids.Save(ctx, provider, "unique-subject-b", wpUserID); !errors.Is(err, ErrIdentityConflict) {
+			t.Fatalf("Save second subject error = %v, want %v", err, ErrIdentityConflict)
 		}
-		_, ok, err := ids.Find(ctx, provider, "unique-subject-b")
-		if err != nil {
+		if _, ok, err := ids.Find(ctx, provider, "unique-subject-b"); err != nil {
 			t.Fatalf("Find second subject: %v", err)
-		}
-		if ok {
+		} else if ok {
 			t.Fatal("second subject was saved despite the unique constraint")
+		}
+		if err := ids.SaveUnproven(ctx, provider, "unique-subject-c", wpUserID); !errors.Is(err, ErrIdentityConflict) {
+			t.Fatalf("SaveUnproven second subject error = %v, want %v", err, ErrIdentityConflict)
+		}
+		if _, ok, err := ids.Find(ctx, provider, "unique-subject-c"); err != nil {
+			t.Fatalf("Find third subject: %v", err)
+		} else if ok {
+			t.Fatal("third subject was saved despite the unique constraint")
+		}
+	})
+
+	t.Run("ReplaceForUser switches provider subject", func(t *testing.T) {
+		const provider = "line"
+		const wpUserID int64 = 1701
+		const otherUserID int64 = 1702
+		const oldSubject = "replace-old-subject"
+		const newSubject = "replace-new-subject"
+		const otherSubject = "replace-other-user-subject"
+
+		if err := ids.Save(ctx, provider, oldSubject, wpUserID); err != nil {
+			t.Fatalf("Save old identity: %v", err)
+		}
+		if err := ids.Save(ctx, "google", "replace-google-subject", wpUserID); err != nil {
+			t.Fatalf("Save other provider identity: %v", err)
+		}
+		if err := ids.Save(ctx, provider, otherSubject, otherUserID); err != nil {
+			t.Fatalf("Save other user identity: %v", err)
+		}
+
+		if err := ids.ReplaceForUser(ctx, provider, newSubject, wpUserID); err != nil {
+			t.Fatalf("ReplaceForUser: %v", err)
+		}
+		if _, ok, err := ids.Find(ctx, provider, oldSubject); err != nil {
+			t.Fatalf("Find old subject: %v", err)
+		} else if ok {
+			t.Fatal("old provider identity still exists")
+		}
+		if got, ok, err := ids.Find(ctx, provider, newSubject); err != nil {
+			t.Fatalf("Find new subject: %v", err)
+		} else if !ok || got != wpUserID {
+			t.Fatalf("Find new subject = (%d, %v), want (%d, true)", got, ok, wpUserID)
+		}
+		if got, ok, err := ids.Find(ctx, "google", "replace-google-subject"); err != nil {
+			t.Fatalf("Find other provider identity: %v", err)
+		} else if !ok || got != wpUserID {
+			t.Fatalf("Find other provider identity = (%d, %v), want (%d, true)", got, ok, wpUserID)
+		}
+
+		var proven bool
+		if err := pool.QueryRow(ctx,
+			`SELECT email_proven FROM rea_identities WHERE provider = $1 AND subject = $2`,
+			provider, newSubject).Scan(&proven); err != nil {
+			t.Fatalf("query replacement identity: %v", err)
+		}
+		if !proven {
+			t.Fatal("replacement identity is unproven")
+		}
+
+		if err := ids.ReplaceForUser(ctx, provider, otherSubject, wpUserID); !errors.Is(err, ErrIdentityConflict) {
+			t.Fatalf("ReplaceForUser with another user's subject error = %v, want %v", err, ErrIdentityConflict)
+		}
+		if got, ok, err := ids.Find(ctx, provider, newSubject); err != nil {
+			t.Fatalf("Find new subject after conflict: %v", err)
+		} else if !ok || got != wpUserID {
+			t.Fatalf("failed replacement removed current identity: (%d, %v)", got, ok)
+		}
+		if got, ok, err := ids.Find(ctx, provider, otherSubject); err != nil {
+			t.Fatalf("Find other user's subject: %v", err)
+		} else if !ok || got != otherUserID {
+			t.Fatalf("Find other user's subject = (%d, %v), want (%d, true)", got, ok, otherUserID)
 		}
 	})
 }
@@ -239,6 +307,26 @@ func TestPGLinkerResolveAutoLinkIntegration(t *testing.T) {
 	if !ok || linkedUID != int64(autoID) {
 		t.Fatalf("Find Google identity = (%d, %v), want (%d, true)", linkedUID, ok, autoID)
 	}
+
+	conflictEmail := "pg-auto-link-conflict@example.com"
+	conflictID := wp.Add(conflictEmail, "pw", "Auto Link Conflict", true)
+	if err := ids.Save(ctx, "google", "pg-google-existing-subject", int64(conflictID)); err != nil {
+		t.Fatalf("Save existing Google identity: %v", err)
+	}
+	conflictLinker := New(ids, wp, map[string]bool{"google": true})
+	conflictUID, err := conflictLinker.Resolve(ctx, "google", authprov.Identity{
+		Subject:       "pg-google-conflict-subject",
+		Email:         conflictEmail,
+		EmailVerified: true,
+	})
+	if !errors.Is(err, ErrNeedsPassword) {
+		t.Fatalf("Resolve conflicting Google auto link = (%d, %v), want %v", conflictUID, err, ErrNeedsPassword)
+	}
+	if _, ok, err := ids.Find(ctx, "google", "pg-google-conflict-subject"); err != nil {
+		t.Fatalf("Find conflicting Google identity: %v", err)
+	} else if ok {
+		t.Fatal("conflicting Google identity was saved")
+	}
 }
 
 type pgRegisterRecorder struct {
@@ -249,6 +337,11 @@ type pgRegisterRecorder struct {
 func (r *pgRegisterRecorder) Register(ctx context.Context, email, password string) (wpauth.User, error) {
 	r.password = password
 	return r.Mock.Register(ctx, email, password)
+}
+
+func (r *pgRegisterRecorder) RegisterOAuth(ctx context.Context, email, password string, emailVerified bool) (wpauth.User, error) {
+	r.password = password
+	return r.Mock.RegisterOAuth(ctx, email, password, emailVerified)
 }
 
 func TestPGLinkerLinkWithPasswordIntegration(t *testing.T) {

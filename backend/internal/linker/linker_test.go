@@ -121,6 +121,184 @@ func TestResolve(t *testing.T) {
 	})
 }
 
+func TestResolveAutoLinkProviderUserConflictRegression(t *testing.T) {
+	ctx := context.Background()
+	wp := wpauth.NewMock()
+	customerID := wp.Add("line-conflict@example.com", "pw", "Line Conflict", true)
+	ids := NewMemoryIdentities()
+	if err := ids.Save(ctx, "line", "line-existing-subject", int64(customerID)); err != nil {
+		t.Fatal(err)
+	}
+	l := New(ids, wp, map[string]bool{"line": true})
+
+	uid, err := l.Resolve(ctx, "line", authprov.Identity{
+		Subject:       "line-second-subject",
+		Email:         "line-conflict@example.com",
+		EmailVerified: true,
+	})
+	if !errors.Is(err, ErrNeedsPassword) {
+		t.Fatalf("uid=%d err=%v want %v", uid, err, ErrNeedsPassword)
+	}
+	if _, ok, _ := ids.Find(ctx, "line", "line-second-subject"); ok {
+		t.Fatal("second subject was saved after conflict")
+	}
+	saved, ok, err := ids.Find(ctx, "line", "line-existing-subject")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok || saved != int64(customerID) {
+		t.Fatalf("existing identity = (%d, %v), want (%d, true)", saved, ok, customerID)
+	}
+}
+
+func TestMemoryIdentitiesProviderUserConflictRegression(t *testing.T) {
+	ctx := context.Background()
+	ids := NewMemoryIdentities()
+	const wpUserID int64 = 2001
+	const otherUserID int64 = 2002
+
+	if err := ids.Save(ctx, "line", "line-a", wpUserID); err != nil {
+		t.Fatal(err)
+	}
+	if err := ids.Save(ctx, "line", "line-b", wpUserID); !errors.Is(err, ErrIdentityConflict) {
+		t.Fatalf("Save error = %v, want %v", err, ErrIdentityConflict)
+	}
+	if err := ids.SaveUnproven(ctx, "line", "line-c", wpUserID); !errors.Is(err, ErrIdentityConflict) {
+		t.Fatalf("SaveUnproven error = %v, want %v", err, ErrIdentityConflict)
+	}
+	if _, ok, _ := ids.Find(ctx, "line", "line-b"); ok {
+		t.Fatal("conflicting Save stored a second subject")
+	}
+	if _, ok, _ := ids.Find(ctx, "line", "line-c"); ok {
+		t.Fatal("conflicting SaveUnproven stored a second subject")
+	}
+	if err := ids.SaveUnproven(ctx, "line", "line-a", wpUserID); err != nil {
+		t.Fatalf("SaveUnproven same subject: %v", err)
+	}
+	if err := ids.Save(ctx, "line", "line-a", otherUserID); !errors.Is(err, ErrIdentityConflict) {
+		t.Fatalf("Save other user error = %v, want %v", err, ErrIdentityConflict)
+	}
+	if err := ids.SaveUnproven(ctx, "line", "line-a", otherUserID); !errors.Is(err, ErrIdentityConflict) {
+		t.Fatalf("SaveUnproven other user error = %v, want %v", err, ErrIdentityConflict)
+	}
+	if err := ids.Save(ctx, "google", "line-b", wpUserID); err != nil {
+		t.Fatalf("Save same subject with another provider: %v", err)
+	}
+	has, err := ids.HasUnproven(ctx, wpUserID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if has {
+		t.Fatal("SaveUnproven on a proven identity made it unproven")
+	}
+}
+
+func TestMemoryIdentitiesReplaceForUserRegression(t *testing.T) {
+	ctx := context.Background()
+	ids := NewMemoryIdentities()
+	const wpUserID int64 = 2101
+	const otherUserID int64 = 2102
+
+	if err := ids.Save(ctx, "line", "line-old", wpUserID); err != nil {
+		t.Fatal(err)
+	}
+	if err := ids.Save(ctx, "google", "google-subject", wpUserID); err != nil {
+		t.Fatal(err)
+	}
+	if err := ids.Save(ctx, "line", "line-other-user", otherUserID); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := ids.ReplaceForUser(ctx, "line", "line-new", wpUserID); err != nil {
+		t.Fatalf("ReplaceForUser: %v", err)
+	}
+	if _, ok, _ := ids.Find(ctx, "line", "line-old"); ok {
+		t.Fatal("old provider identity still exists")
+	}
+	if got, ok, _ := ids.Find(ctx, "line", "line-new"); !ok || got != wpUserID {
+		t.Fatalf("new identity = (%d, %v), want (%d, true)", got, ok, wpUserID)
+	}
+	if got, ok, _ := ids.Find(ctx, "google", "google-subject"); !ok || got != wpUserID {
+		t.Fatalf("other provider identity = (%d, %v), want (%d, true)", got, ok, wpUserID)
+	}
+	has, err := ids.HasUnproven(ctx, wpUserID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if has {
+		t.Fatal("replacement identity is unproven")
+	}
+
+	if err := ids.ReplaceForUser(ctx, "line", "line-other-user", wpUserID); !errors.Is(err, ErrIdentityConflict) {
+		t.Fatalf("ReplaceForUser with another user's subject error = %v, want %v", err, ErrIdentityConflict)
+	}
+	if got, ok, _ := ids.Find(ctx, "line", "line-new"); !ok || got != wpUserID {
+		t.Fatalf("failed replacement removed current identity: (%d, %v)", got, ok)
+	}
+	if got, ok, _ := ids.Find(ctx, "line", "line-other-user"); !ok || got != otherUserID {
+		t.Fatalf("other user's identity = (%d, %v), want (%d, true)", got, ok, otherUserID)
+	}
+}
+
+func TestResolveRegisterOAuthEmailVerified(t *testing.T) {
+	ctx := context.Background()
+
+	tests := []struct {
+		name            string
+		provider        string
+		identity        authprov.Identity
+		trusted         map[string]bool
+		signupProviders []string
+		want            bool
+	}{
+		{
+			name:     "trusted verified google signup",
+			provider: "google",
+			identity: authprov.Identity{
+				Subject:       "google-oauth-verified",
+				Email:         "google-oauth-verified@example.com",
+				EmailVerified: true,
+			},
+			trusted: map[string]bool{"google": true},
+			want:    true,
+		},
+		{
+			name:     "unverified line signup",
+			provider: "line",
+			identity: authprov.Identity{
+				Subject:       "line-oauth-unverified",
+				Email:         "line-oauth-unverified@example.com",
+				EmailVerified: false,
+			},
+			trusted:         map[string]bool{"google": true},
+			signupProviders: []string{"line"},
+			want:            false,
+		},
+	}
+
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			wp := &oauthEmailVerifiedRecorder{Mock: wpauth.NewMock()}
+			l := New(NewMemoryIdentities(), wp, tt.trusted).WithUnverifiedSignup(tt.signupProviders...)
+
+			uid, err := l.Resolve(ctx, tt.provider, tt.identity)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if uid == 0 {
+				t.Fatal("zero uid")
+			}
+			if len(wp.emailVerified) != 1 {
+				t.Fatalf("RegisterOAuth calls=%d want 1", len(wp.emailVerified))
+			}
+			if wp.emailVerified[0] != tt.want {
+				t.Fatalf("emailVerified=%v want %v", wp.emailVerified[0], tt.want)
+			}
+		})
+	}
+}
+
 func TestResolveUnverifiedSignup(t *testing.T) {
 	ctx := context.Background()
 	trusted := map[string]bool{"google": true, "mock": true}
@@ -319,7 +497,7 @@ func TestLinkWithPasswordRevokesUnproven(t *testing.T) {
 			t.Fatalf("hook uid=%d want %d", hookUID, customerID)
 		}
 		if _, ok, _ := ids.Find(ctx, "line", "line-attacker"); ok {
-			t.Fatal("unproven LINE identity still present")
+			t.Fatal("unproven identity was revoked")
 		}
 		saved, ok, err := ids.Find(ctx, "line", "line-owner")
 		if err != nil {
@@ -374,6 +552,38 @@ func TestLinkWithPasswordRevokesUnproven(t *testing.T) {
 	})
 }
 
+func TestLinkWithPasswordReplaceForUserRegression(t *testing.T) {
+	ctx := context.Background()
+	wp := wpauth.NewMock()
+	customerID := wp.Add("replace-provider@example.com", "pw", "Replace Provider", true)
+	ids := NewMemoryIdentities()
+	if err := ids.Save(ctx, "line", "line-old-login", int64(customerID)); err != nil {
+		t.Fatal(err)
+	}
+	l := New(ids, wp, map[string]bool{"line": true})
+
+	uid, err := l.LinkWithPassword(ctx, "line", authprov.Identity{
+		Subject: "line-new-login",
+		Email:   "replace-provider@example.com",
+	}, "pw")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if uid != int64(customerID) {
+		t.Fatalf("uid=%d want %d", uid, customerID)
+	}
+	if _, ok, _ := ids.Find(ctx, "line", "line-old-login"); ok {
+		t.Fatal("old provider identity still exists")
+	}
+	saved, ok, err := ids.Find(ctx, "line", "line-new-login")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok || saved != int64(customerID) {
+		t.Fatalf("saved=%d ok=%v want %d", saved, ok, customerID)
+	}
+}
+
 func TestProveOwnership(t *testing.T) {
 	ctx := context.Background()
 	trusted := map[string]bool{"google": true, "mock": true}
@@ -420,6 +630,16 @@ func TestProveOwnership(t *testing.T) {
 			t.Fatalf("revoked=%d want 0", n)
 		}
 	})
+}
+
+type oauthEmailVerifiedRecorder struct {
+	*wpauth.Mock
+	emailVerified []bool
+}
+
+func (r *oauthEmailVerifiedRecorder) RegisterOAuth(ctx context.Context, email, password string, emailVerified bool) (wpauth.User, error) {
+	r.emailVerified = append(r.emailVerified, emailVerified)
+	return r.Mock.Register(ctx, email, password)
 }
 
 type unavailableClient struct {

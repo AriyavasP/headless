@@ -2,6 +2,10 @@
 
 Plugin WordPress ให้ backend (Go) เรียกเพื่อ login/สมัคร/ค้นหาลูกค้า ผ่าน `/wp-json/rea/v1`
 
+## เวอร์ชัน 1.4.1
+- แก้ `POST /register` ให้พัก hook `user_register` ของธีม 1577shop ที่ redirect และ `exit` ระหว่างสร้างลูกค้า แล้วคืน hook หลังสร้างเสร็จ เพื่อให้ backend ได้รับ JSON แทน HTTP 302
+- รองรับ `email_verified` เป็น boolean เมื่อเป็น `true` จะตั้ง user meta `wc_email_verified` เป็น `1`
+
 ## ติดตั้ง (เจ้าของทำเอง)
 1. คัดลอกโฟลเดอร์นี้ไป `wp-content/plugins/rea-auth/` แล้วเปิดใช้งาน
 2. สร้างค่าสุ่มยาว เช่น `openssl rand -hex 32`
@@ -18,7 +22,7 @@ Plugin WordPress ให้ backend (Go) เรียกเพื่อ login/ส
 | endpoint | body | ตอบ |
 |---|---|---|
 | POST /login | email, password | id, display_name (401 invalid_credentials) |
-| POST /register | email, password | id, display_name (400 register_failed) |
+| POST /register | email, password, email_verified (boolean, ไม่บังคับ) | id, display_name (400 register_failed) |
 | POST /lookup | email | id หรือ null, auto_link_allowed |
 | GET /coupons | | `{items:[{id,code,name,discountType,amount,minSpend,expiresAt}]}` คูปองที่ไม่หมดอายุ ไม่ผูกอีเมล ไม่ใช้ครบ (รวมรหัสคูปอง เพราะหน้าร้านจริงแสดงรหัสให้ทุกคนอยู่แล้ว) **เปิดสาธารณะ ไม่ต้องใช้ secret** (route อื่นต้องใช้) |
 | GET /users/{id} | | display_name (404 ถ้าไม่พบหรือเป็น admin/shop manager) |

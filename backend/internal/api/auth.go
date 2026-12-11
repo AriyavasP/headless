@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"headless/backend/internal/ratelimit"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -30,6 +31,13 @@ type AuthDeps struct {
 func (s *Server) WithAuth(d AuthDeps) *Server {
 	s.authDeps = &d
 	return s
+}
+
+func (s *Server) authLogger() *slog.Logger {
+	if s.log != nil {
+		return s.log
+	}
+	return slog.Default()
 }
 
 func (s *Server) authRoutes(mux *http.ServeMux) {
@@ -74,11 +82,13 @@ func (s *Server) authRoutes(mux *http.ServeMux) {
 		}
 		verifier, challenge, err := session.PKCE()
 		if err != nil {
+			s.authLogger().Warn("auth upstream failure", "route", "/api/auth/oauth/start", "step", "pkce", "err", err)
 			writeError(w, http.StatusInternalServerError, "internal error")
 			return
 		}
 		nonce, err := randomHex(32)
 		if err != nil {
+			s.authLogger().Warn("auth upstream failure", "route", "/api/auth/oauth/start", "step", "nonce", "err", err)
 			writeError(w, http.StatusInternalServerError, "internal error")
 			return
 		}
@@ -89,6 +99,7 @@ func (s *Server) authRoutes(mux *http.ServeMux) {
 			Redirect: session.SafeRedirect(req.Redirect),
 		})
 		if err != nil {
+			s.authLogger().Warn("auth upstream failure", "route", "/api/auth/oauth/start", "step", "state", "err", err)
 			writeError(w, http.StatusInternalServerError, "internal error")
 			return
 		}
@@ -132,6 +143,7 @@ func (s *Server) authRoutes(mux *http.ServeMux) {
 			if errors.Is(err, authprov.ErrExchange) {
 				writeError(w, http.StatusBadRequest, "login failed")
 			} else {
+				s.authLogger().Warn("auth upstream failure", "route", "/api/auth/oauth/callback", "step", "exchange", "err", err)
 				writeError(w, http.StatusBadGateway, "upstream error")
 			}
 			return
@@ -143,6 +155,7 @@ func (s *Server) authRoutes(mux *http.ServeMux) {
 				if d.Pending != nil {
 					token, perr := d.Pending.Put(flow.Provider, id)
 					if perr != nil {
+						s.authLogger().Warn("auth upstream failure", "route", "/api/auth/oauth/callback", "step", "pending", "err", perr)
 						writeError(w, http.StatusInternalServerError, "internal error")
 						return
 					}
@@ -154,8 +167,10 @@ func (s *Server) authRoutes(mux *http.ServeMux) {
 			case errors.Is(err, linker.ErrNoEmail), errors.Is(err, linker.ErrUnverifiedEmail):
 				writeError(w, http.StatusUnprocessableEntity, "email required")
 			case errors.Is(err, linker.ErrUnavailable):
+				s.authLogger().Warn("auth upstream failure", "route", "/api/auth/oauth/callback", "step", "resolve", "err", err)
 				writeError(w, http.StatusBadGateway, "upstream error")
 			default:
+				s.authLogger().Warn("auth upstream failure", "route", "/api/auth/oauth/callback", "step", "resolve", "err", err)
 				writeError(w, http.StatusBadGateway, "upstream error")
 			}
 			return
@@ -164,12 +179,14 @@ func (s *Server) authRoutes(mux *http.ServeMux) {
 			if errors.Is(err, wpauth.ErrNotFound) {
 				writeError(w, http.StatusBadRequest, "login failed")
 			} else {
+				s.authLogger().Warn("auth upstream failure", "route", "/api/auth/oauth/callback", "step", "wp_user", "err", err)
 				writeError(w, http.StatusBadGateway, "upstream error")
 			}
 			return
 		}
 		token, err := d.Sessions.Create(r.Context(), uid)
 		if err != nil {
+			s.authLogger().Warn("auth upstream failure", "route", "/api/auth/oauth/callback", "step", "session_create", "err", err)
 			writeError(w, http.StatusBadGateway, "upstream error")
 			return
 		}
@@ -225,10 +242,12 @@ func (s *Server) authRoutes(mux *http.ServeMux) {
 				}
 				writeError(w, http.StatusUnauthorized, "invalid credentials")
 			case errors.Is(err, linker.ErrUnavailable):
+				s.authLogger().Warn("auth upstream failure", "route", "/api/auth/oauth/link", "step", "link", "err", err)
 				writeError(w, http.StatusBadGateway, "upstream error")
 			case errors.Is(err, linker.ErrNoEmail):
 				writeError(w, http.StatusUnprocessableEntity, "email required")
 			default:
+				s.authLogger().Warn("auth upstream failure", "route", "/api/auth/oauth/link", "step", "link", "err", err)
 				writeError(w, http.StatusBadGateway, "upstream error")
 			}
 			return
@@ -237,12 +256,14 @@ func (s *Server) authRoutes(mux *http.ServeMux) {
 			if errors.Is(err, wpauth.ErrNotFound) {
 				writeError(w, http.StatusBadRequest, "login failed")
 			} else {
+				s.authLogger().Warn("auth upstream failure", "route", "/api/auth/oauth/link", "step", "wp_user", "err", err)
 				writeError(w, http.StatusBadGateway, "upstream error")
 			}
 			return
 		}
 		token, err := d.Sessions.Create(r.Context(), uid)
 		if err != nil {
+			s.authLogger().Warn("auth upstream failure", "route", "/api/auth/oauth/link", "step", "session_create", "err", err)
 			writeError(w, http.StatusBadGateway, "upstream error")
 			return
 		}
@@ -271,6 +292,7 @@ func (s *Server) authRoutes(mux *http.ServeMux) {
 			if errors.Is(err, wpauth.ErrNotFound) {
 				writeError(w, http.StatusUnauthorized, "unauthorized")
 			} else {
+				s.authLogger().Warn("auth upstream failure", "route", "/api/auth/me", "step", "wp_user", "err", err)
 				writeError(w, http.StatusBadGateway, "upstream error")
 			}
 			return
