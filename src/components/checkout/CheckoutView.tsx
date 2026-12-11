@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { placeOrder } from "@/app/checkout/actions";
+import {
+  FloatingInput,
+  type FloatingInputProps,
+} from "@/components/checkout/FloatingField";
 import { OmiseCardFields } from "@/components/checkout/OmiseCardFields";
 import { TH_PROVINCES } from "@/config/thProvinces";
 import { decodeHtmlEntities } from "@/lib/htmlEntities";
@@ -18,23 +22,22 @@ import type { Cart } from "@/lib/woocommerce/cart-types";
 
 const checkoutStrings = {
   title: "ชำระเงิน",
-  contactSection: "ข้อมูลติดต่อ",
-  emailLabel: "อีเมล*",
-  emailPlaceholder: "อีเมล",
-  phoneLabel: "เบอร์โทรศัพท์*",
-  phonePlaceholder: "เบอร์โทรศัพท์",
-  shippingSection: "ที่อยู่จัดส่ง",
-  firstNameLabel: "ชื่อ*",
-  lastNameLabel: "นามสกุล*",
-  addressLabel: "ที่อยู่ (บ้านเลขที่ ถนน)*",
-  subdistrictLabel: "แขวง/ตำบล*",
-  districtLabel: "เขต/อำเภอ*",
-  provinceLabel: "จังหวัด*",
-  postcodeLabel: "รหัสไปรษณีย์*",
-  shippingMethodSection: "วิธีจัดส่ง",
-  standardShipping: "จัดส่งมาตรฐาน",
+  contactSection: "ข้อมูลการติดต่อ",
+  emailLabel: "อีเมล",
+  phoneLabel: "โทรศัพท์",
+  shippingSection: "ที่อยู่จัดส่งสินค้า",
+  firstNameLabel: "ชื่อจริง",
+  lastNameLabel: "นามสกุล",
+  addressLabel: "ที่อยู่",
+  subdistrictLabel: "แขวง / ตำบล",
+  districtLabel: "เขต / อำเภอ",
+  provinceLabel: "จังหวัด",
+  postcodeLabel: "รหัสไปรษณีย์",
+  billingAddressSame: "ที่อยู่ใบเสร็จใช้ที่อยู่เดียวกันกับที่อยู่จัดส่ง",
+  shippingMethodSection: "ตัวเลือกการจัดส่ง",
+  standardShipping: "จัดส่งฟรี",
   free: "ฟรี",
-  paymentMethodSection: "วิธีชำระเงิน",
+  paymentMethodSection: "วิธีการชำระเงิน",
   bankTransfer: "โอนเงินผ่านธนาคาร",
   cashOnDelivery: "เก็บเงินปลายทาง",
   bankDescription: "กรุณาโอนเงินเข้าบัญชีร้านค้า แล้วแนบหลักฐานการโอน",
@@ -50,16 +53,19 @@ const checkoutStrings = {
   bankSelectionLabel: "เลือกธนาคาร",
   bankRequired: "กรุณาเลือกธนาคาร",
   cardDeclined: "ไม่สามารถใช้บัตรนี้ได้ กรุณาตรวจสอบข้อมูลบัตร",
-  paymentConnectionError: "เชื่อมต่อระบบชำระเงินไม่ได้ กรุณาลองใหม่อีกครั้ง",
-  notesSection: "หมายเหตุถึงร้าน",
+  paymentConnectionError: "เชื่อมต่อระบบชำระเงินไม่ได้ กรุณาลองใหม่ออีก einmal",
+  notesRequest: "คำขอเพิ่มเติมสำหรับการสั่งซื้อ (เช่น ขอใบกำกับภาษีเต็มรูปแบบ)",
   notesLabel: "หมายเหตุถึงร้าน",
   notesPlaceholder: "ข้อความถึงร้าน (ไม่บังคับ)",
+  termsError: "กรุณายอมรับข้อกำหนดและเงื่อนไข",
+  marketingOptIn:
+    "ยินดีให้ใช้ในการรับสิทธิพิเศษ ข่าวสาร และประชาสัมพันธ์เพื่อสิทธิประโยชน์ต่างๆ (ตัวเลือกเพิ่มเติม)",
   summaryHeading: "สรุปคำสั่งซื้อ",
-  itemsTotal: "ยอดรวมสินค้า",
+  itemsTotal: "ยอดรวม",
   discount: "ส่วนลด",
-  shipping: "ค่าจัดส่ง",
-  total: "ยอดสุทธิ",
-  submit: "สั่งซื้อ",
+  shipping: "จัดส่งฟรี",
+  total: "รวม",
+  submit: "ยืนยันสั่งซื้อ",
   submitting: "กำลังสั่งซื้อ...",
   editCart: "กลับไปแก้ไขตะกร้า",
   emailRequired: "กรุณากรอกอีเมล",
@@ -77,6 +83,7 @@ const checkoutStrings = {
 } as const;
 
 const PLACEHOLDER = "/mock/placeholder.svg";
+const TERMS_CHECKBOX_ID = "checkout-accept-terms";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_ALLOWED_PATTERN = /^[0-9\s()+-]+$/;
@@ -152,7 +159,6 @@ const FIELD_IDS: Record<RequiredField, string> = {
 
 const FIELD_ORDER: RequiredField[] = [
   "email",
-  "phone",
   "firstName",
   "lastName",
   "address",
@@ -160,6 +166,7 @@ const FIELD_ORDER: RequiredField[] = [
   "district",
   "province",
   "postcode",
+  "phone",
 ];
 
 // Shipping options will come from WooCommerce shipping zones.
@@ -225,11 +232,45 @@ const MOBILE_BANKING_BANKS = [
 
 type MobileBankingBank = (typeof MOBILE_BANKING_BANKS)[number]["id"];
 
-const inputClass =
-  "h-[50px] w-full rounded-pill border border-border bg-white px-5 text-base text-navy placeholder:text-muted focus-visible:ring-2 focus-visible:ring-navy/40";
+const sectionHeadingClass = "font-head text-[20px] font-semibold text-navy";
+
+const selectClass =
+  "h-[50px] w-full appearance-none rounded-pill border border-border bg-white px-5 pb-[3px] pt-[19px] text-[16px] leading-[20px] text-body focus-visible:ring-2 focus-visible:ring-navy/40";
 
 const textareaClass =
-  "min-h-[120px] w-full rounded-[20px] border border-border bg-white px-5 py-4 text-base text-navy placeholder:text-muted focus-visible:ring-2 focus-visible:ring-navy/40";
+  "min-h-[120px] w-full rounded-[20px] border border-border bg-white px-5 py-4 text-base text-body placeholder:text-muted focus-visible:ring-2 focus-visible:ring-navy/40";
+
+const checkboxClass = "h-5 w-5 shrink-0 rounded-[4px] accent-navy";
+
+type FloatingFieldProps = FloatingInputProps;
+
+function FloatingField({
+  id,
+  label,
+  value,
+  onChange,
+  error,
+  type,
+  inputMode,
+  autoComplete,
+  name,
+  maxLength,
+}: FloatingFieldProps) {
+  return (
+    <FloatingInput
+      id={id}
+      label={label}
+      value={value}
+      onChange={onChange}
+      error={error}
+      type={type}
+      inputMode={inputMode}
+      autoComplete={autoComplete}
+      name={name}
+      maxLength={maxLength}
+    />
+  );
+}
 
 function validate(values: FormValues): FormErrors {
   const errors: FormErrors = {};
@@ -303,6 +344,101 @@ function serverErrorMessage(code: string): string {
   }
 }
 
+function OrderSummary({ cart }: { cart: Cart }) {
+  return (
+    <>
+      <ul className="mt-4 space-y-4">
+        {cart.items.map((item) => {
+          const name = decodeHtmlEntities(item.name);
+          const hasDiscount = item.regularPrice.amount > item.price.amount;
+          const saveMoney = hasDiscount
+            ? {
+                ...item.price,
+                amount:
+                  (item.regularPrice.amount - item.price.amount) * item.quantity,
+              }
+            : null;
+
+          return (
+            <li key={item.key} className="grid grid-cols-[56px_minmax(0,1fr)_auto] gap-3">
+              <div className="relative h-14 w-14">
+                <img
+                  src={item.image?.src ?? PLACEHOLDER}
+                  alt={item.image?.alt && item.image.alt !== name ? item.image.alt : ""}
+                  width={56}
+                  height={56}
+                  loading="lazy"
+                  className="h-14 w-14 object-contain"
+                />
+                <span
+                  role="img"
+                  aria-label={`จำนวน ${item.quantity}`}
+                  className="absolute -right-2 -top-2 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-navy px-1 text-[11px] font-semibold leading-none text-white"
+                >
+                  {item.quantity}
+                </span>
+              </div>
+
+              <div className="min-w-0">
+                <p className="line-clamp-3 text-[13px] font-semibold leading-[1.4] text-navy">
+                  {name}
+                </p>
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  {hasDiscount && (
+                    <span className="text-[12px] text-muted line-through">
+                      {formatMoney(item.regularPrice)}
+                    </span>
+                  )}
+                  <span className="text-[13px] font-semibold text-sale">
+                    {formatMoney(item.price)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-col items-end gap-1">
+                <p className="text-[13px] font-semibold text-navy">
+                  {formatMoney(item.lineTotal)}
+                </p>
+                {saveMoney && (
+                  <span className="rounded-[4px] bg-page px-2 py-1 text-[11px] leading-none text-body">
+                    Save {formatMoney(saveMoney)}
+                  </span>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="mt-4 space-y-3 border-t border-border pt-4 text-[13px] text-body">
+        <div className="flex justify-between gap-3">
+          <span>{checkoutStrings.itemsTotal}</span>
+          <span className="font-semibold text-navy">{formatMoney(cart.totals.items)}</span>
+        </div>
+
+        {cart.totals.discount.amount > 0 && (
+          <div className="flex justify-between gap-3">
+            <span>{checkoutStrings.discount}</span>
+            <span>-{formatMoney(cart.totals.discount)}</span>
+          </div>
+        )}
+
+        <div className="flex justify-between gap-3">
+          <span>{checkoutStrings.shipping}</span>
+          <span>{checkoutStrings.free}</span>
+        </div>
+      </div>
+
+      <div className="mt-4 flex items-baseline justify-between gap-3 border-t-2 border-border pt-4 text-navy">
+        <span className="text-[20px] font-semibold">{checkoutStrings.total}</span>
+        <span className="text-[22px] font-semibold">
+          {formatMoney(cart.totals.total)}
+        </span>
+      </div>
+    </>
+  );
+}
+
 export function CheckoutView({
   cart,
   omisePublicKey,
@@ -324,6 +460,10 @@ export function CheckoutView({
   const [cardErrors, setCardErrors] = useState<CardErrors>({});
   const [selectedBank, setSelectedBank] = useState<MobileBankingBank | "">("");
   const [bankError, setBankError] = useState("");
+  const [notesRequested, setNotesRequested] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [termsError, setTermsError] = useState("");
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
 
   const availablePaymentMethods: PaymentMethodOption[] = omisePublicKey
     ? [...PAYMENT_METHODS, ...OMISE_PAYMENT_METHODS]
@@ -369,12 +509,20 @@ export function CheckoutView({
 
     const nextErrors = validate(values);
     setErrors(nextErrors);
+    setTermsError(acceptedTerms ? "" : checkoutStrings.termsError);
 
     const firstInvalid = FIELD_ORDER.find((field) => nextErrors[field]);
 
     if (firstInvalid) {
       window.requestAnimationFrame(() => {
         document.getElementById(FIELD_IDS[firstInvalid])?.focus();
+      });
+      return;
+    }
+
+    if (!acceptedTerms) {
+      window.requestAnimationFrame(() => {
+        document.getElementById(TERMS_CHECKBOX_ID)?.focus();
       });
       return;
     }
@@ -438,7 +586,7 @@ export function CheckoutView({
       state: values.province,
       postcode: values.postcode,
       payment_method: PAYMENT_METHOD_CODES[paymentMethod],
-      customer_note: values.notes,
+      customer_note: notesRequested ? values.notes : "",
       ...(omiseToken ? { omise_token: omiseToken } : {}),
       ...(bank ? { bank } : {}),
     });
@@ -465,456 +613,449 @@ export function CheckoutView({
   }
 
   return (
-    <main className="container-home">
-      <h1 className="pt-[60px] pb-[60px] text-center font-head text-[28px] font-semibold text-navy">
-        {checkoutStrings.title}
-      </h1>
+    <main className="container-home pt-5 pb-10">
+      <h1 className="sr-only">{checkoutStrings.title}</h1>
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_420px] lg:items-start">
-        <form id="checkout-form" noValidate onSubmit={handleSubmit} className="space-y-8">
-          {paymentFailed && (
-            <div role="alert" className="rounded-pill border border-border bg-page px-4 py-3 text-sm text-body">
-              ชำระเงินไม่สำเร็จ ตะกร้าของคุณยังอยู่ กรุณาลองใหม่อีกครั้งหรือเลือกวิธีชำระอื่น
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-[80px]">
+        <details className="group rounded-[20px] border border-border bg-white lg:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 border-b border-border px-4 py-4 [&::-webkit-details-marker]:hidden">
+            <h2 className="font-head text-[20px] font-semibold text-navy">
+              {checkoutStrings.summaryHeading}
+            </h2>
+            <svg
+              className="h-4 w-4 shrink-0 text-navy transition-transform group-open:rotate-180"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
+          <div className="p-4">
+            <OrderSummary cart={cart} />
+          </div>
+        </details>
+
+        <section className="min-w-0 rounded-[20px] border border-border bg-white p-[30px]">
+          {(paymentFailed || serverError) && (
+            <div className="mb-6 space-y-3">
+              {paymentFailed && (
+                <div
+                  role="alert"
+                  className="rounded-pill border border-border bg-page px-4 py-3 text-sm text-body"
+                >
+                  ชำระเงินไม่สำเร็จ ตะกร้าของคุณยังอยู่ กรุณาลองใหม่อีกครั้งหรือเลือกวิธีชำระอื่น
+                </div>
+              )}
+
+              {serverError && (
+                <div
+                  role="alert"
+                  className="rounded-pill border border-border bg-page px-4 py-3 text-sm text-body"
+                >
+                  {serverError}
+                </div>
+              )}
             </div>
           )}
 
-          {serverError && (
-            <div role="alert" className="rounded-pill border border-border bg-page px-4 py-3 text-sm text-body">
-              {serverError}
-            </div>
-          )}
-
-          <fieldset>
-            <legend className="sr-only">{checkoutStrings.contactSection}</legend>
-            <h2 className="font-head text-xl text-navy">{checkoutStrings.contactSection}</h2>
-
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="checkout-email" className="mb-2 block text-sm text-body">
-                  {checkoutStrings.emailLabel}
-                </label>
-                <input
-                  id="checkout-email"
+          <form id="checkout-form" noValidate onSubmit={handleSubmit} className="space-y-8">
+            <section>
+              <h2 className={sectionHeadingClass}>{checkoutStrings.contactSection}</h2>
+              <div className="mt-4">
+                <FloatingField
+                  id={FIELD_IDS.email}
                   name="email"
+                  label={checkoutStrings.emailLabel}
                   type="email"
                   autoComplete="email"
                   inputMode="email"
                   value={values.email}
-                  onChange={(event) => updateField("email", event.target.value)}
-                  placeholder={checkoutStrings.emailPlaceholder}
-                  aria-required="true"
-                  aria-invalid={errors.email ? true : undefined}
-                  aria-describedby={errors.email ? "checkout-email-error" : undefined}
-                  className={inputClass}
+                  onChange={(value) => updateField("email", value)}
+                  error={errors.email}
                 />
-                {errors.email && (
-                  <p id="checkout-email-error" className="mt-1 text-sm text-sale">
-                    {errors.email}
-                  </p>
-                )}
               </div>
+            </section>
 
-              <div>
-                <label htmlFor="checkout-phone" className="mb-2 block text-sm text-body">
-                  {checkoutStrings.phoneLabel}
-                </label>
-                <input
-                  id="checkout-phone"
-                  name="phone"
-                  type="tel"
-                  autoComplete="tel"
-                  inputMode="tel"
-                  value={values.phone}
-                  onChange={(event) => updateField("phone", event.target.value)}
-                  placeholder={checkoutStrings.phonePlaceholder}
-                  aria-required="true"
-                  aria-invalid={errors.phone ? true : undefined}
-                  aria-describedby={errors.phone ? "checkout-phone-error" : undefined}
-                  className={inputClass}
-                />
-                {errors.phone && (
-                  <p id="checkout-phone-error" className="mt-1 text-sm text-sale">
-                    {errors.phone}
-                  </p>
-                )}
-              </div>
-            </div>
-          </fieldset>
+            <section>
+              <h2 className={sectionHeadingClass}>{checkoutStrings.shippingSection}</h2>
 
-          <fieldset>
-            <legend className="sr-only">{checkoutStrings.shippingSection}</legend>
-            <h2 className="font-head text-xl text-navy">{checkoutStrings.shippingSection}</h2>
-
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="checkout-first-name" className="mb-2 block text-sm text-body">
-                  {checkoutStrings.firstNameLabel}
-                </label>
-                <input
-                  id="checkout-first-name"
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <FloatingField
+                  id={FIELD_IDS.firstName}
                   name="firstName"
+                  label={checkoutStrings.firstNameLabel}
                   type="text"
                   autoComplete="given-name"
                   value={values.firstName}
-                  onChange={(event) => updateField("firstName", event.target.value)}
-                  aria-required="true"
-                  aria-invalid={errors.firstName ? true : undefined}
-                  aria-describedby={errors.firstName ? "checkout-first-name-error" : undefined}
-                  className={inputClass}
+                  onChange={(value) => updateField("firstName", value)}
+                  error={errors.firstName}
                 />
-                {errors.firstName && (
-                  <p id="checkout-first-name-error" className="mt-1 text-sm text-sale">
-                    {errors.firstName}
-                  </p>
-                )}
-              </div>
 
-              <div>
-                <label htmlFor="checkout-last-name" className="mb-2 block text-sm text-body">
-                  {checkoutStrings.lastNameLabel}
-                </label>
-                <input
-                  id="checkout-last-name"
+                <FloatingField
+                  id={FIELD_IDS.lastName}
                   name="lastName"
+                  label={checkoutStrings.lastNameLabel}
                   type="text"
                   autoComplete="family-name"
                   value={values.lastName}
-                  onChange={(event) => updateField("lastName", event.target.value)}
-                  aria-required="true"
-                  aria-invalid={errors.lastName ? true : undefined}
-                  aria-describedby={errors.lastName ? "checkout-last-name-error" : undefined}
-                  className={inputClass}
+                  onChange={(value) => updateField("lastName", value)}
+                  error={errors.lastName}
                 />
-                {errors.lastName && (
-                  <p id="checkout-last-name-error" className="mt-1 text-sm text-sale">
-                    {errors.lastName}
-                  </p>
-                )}
-              </div>
 
-              <div className="sm:col-span-2">
-                <label htmlFor="checkout-address" className="mb-2 block text-sm text-body">
-                  {checkoutStrings.addressLabel}
-                </label>
-                <input
-                  id="checkout-address"
-                  name="address"
-                  type="text"
-                  autoComplete="street-address"
-                  value={values.address}
-                  onChange={(event) => updateField("address", event.target.value)}
-                  aria-required="true"
-                  aria-invalid={errors.address ? true : undefined}
-                  aria-describedby={errors.address ? "checkout-address-error" : undefined}
-                  className={inputClass}
-                />
-                {errors.address && (
-                  <p id="checkout-address-error" className="mt-1 text-sm text-sale">
-                    {errors.address}
-                  </p>
-                )}
-              </div>
+                <div className="sm:col-span-2">
+                  <FloatingField
+                    id={FIELD_IDS.address}
+                    name="address"
+                    label={checkoutStrings.addressLabel}
+                    type="text"
+                    autoComplete="street-address"
+                    value={values.address}
+                    onChange={(value) => updateField("address", value)}
+                    error={errors.address}
+                  />
+                </div>
 
-              <div>
-                <label htmlFor="checkout-subdistrict" className="mb-2 block text-sm text-body">
-                  {checkoutStrings.subdistrictLabel}
-                </label>
-                <input
-                  id="checkout-subdistrict"
-                  name="subdistrict"
-                  type="text"
-                  autoComplete="address-level3"
-                  value={values.subdistrict}
-                  onChange={(event) => updateField("subdistrict", event.target.value)}
-                  aria-required="true"
-                  aria-invalid={errors.subdistrict ? true : undefined}
-                  aria-describedby={errors.subdistrict ? "checkout-subdistrict-error" : undefined}
-                  className={inputClass}
-                />
-                {errors.subdistrict && (
-                  <p id="checkout-subdistrict-error" className="mt-1 text-sm text-sale">
-                    {errors.subdistrict}
-                  </p>
-                )}
-              </div>
+                <div className="sm:col-span-2">
+                  <FloatingField
+                    id={FIELD_IDS.subdistrict}
+                    name="subdistrict"
+                    label={checkoutStrings.subdistrictLabel}
+                    type="text"
+                    autoComplete="address-level3"
+                    value={values.subdistrict}
+                    onChange={(value) => updateField("subdistrict", value)}
+                    error={errors.subdistrict}
+                  />
+                </div>
 
-              <div>
-                <label htmlFor="checkout-district" className="mb-2 block text-sm text-body">
-                  {checkoutStrings.districtLabel}
-                </label>
-                <input
-                  id="checkout-district"
+                <FloatingField
+                  id={FIELD_IDS.district}
                   name="district"
+                  label={checkoutStrings.districtLabel}
                   type="text"
                   autoComplete="address-level2"
                   value={values.district}
-                  onChange={(event) => updateField("district", event.target.value)}
-                  aria-required="true"
-                  aria-invalid={errors.district ? true : undefined}
-                  aria-describedby={errors.district ? "checkout-district-error" : undefined}
-                  className={inputClass}
+                  onChange={(value) => updateField("district", value)}
+                  error={errors.district}
                 />
-                {errors.district && (
-                  <p id="checkout-district-error" className="mt-1 text-sm text-sale">
-                    {errors.district}
-                  </p>
-                )}
-              </div>
 
-              <div>
-                <label htmlFor="checkout-province" className="mb-2 block text-sm text-body">
-                  {checkoutStrings.provinceLabel}
-                </label>
-                <div className="relative">
-                  <select
-                    id="checkout-province"
-                    name="province"
-                    autoComplete="address-level1"
-                    value={values.province}
-                    onChange={(event) => updateField("province", event.target.value)}
-                    aria-required="true"
-                    aria-invalid={errors.province ? true : undefined}
-                    aria-describedby={errors.province ? "checkout-province-error" : undefined}
-                    className={`${inputClass} appearance-none pr-12`}
-                  >
-                    <option value="">เลือกจังหวัด</option>
-                    {TH_PROVINCES.map((province) => (
-                      <option key={province.code} value={province.code}>
-                        {province.name}
+                <div>
+                  <div className="relative">
+                    <select
+                      id={FIELD_IDS.province}
+                      name="province"
+                      autoComplete="address-level1"
+                      value={values.province}
+                      onChange={(event) => updateField("province", event.target.value)}
+                      aria-required="true"
+                      aria-invalid={errors.province ? true : undefined}
+                      aria-describedby={
+                        errors.province ? "checkout-province-error" : undefined
+                      }
+                      className={selectClass}
+                    >
+                      <option value="" disabled>
+                        เลือกจังหวัด
                       </option>
-                    ))}
-                  </select>
-                  <svg
-                    className="pointer-events-none absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-navy"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    aria-hidden="true"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
-                  </svg>
+                      {TH_PROVINCES.map((province) => (
+                        <option key={province.code} value={province.code}>
+                          {province.name}
+                        </option>
+                      ))}
+                    </select>
+                    <label
+                      htmlFor={FIELD_IDS.province}
+                      className="pointer-events-none absolute left-5 top-[7px] text-[13px] leading-4 text-navy"
+                    >
+                      {checkoutStrings.provinceLabel}
+                    </label>
+                    <svg
+                      className="pointer-events-none absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-navy"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      aria-hidden="true"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
+                    </svg>
+                  </div>
+                  {errors.province && (
+                    <p id="checkout-province-error" className="mt-1 text-sm text-sale">
+                      {errors.province}
+                    </p>
+                  )}
                 </div>
-                {errors.province && (
-                  <p id="checkout-province-error" className="mt-1 text-sm text-sale">
-                    {errors.province}
-                  </p>
-                )}
-              </div>
 
-              <div>
-                <label htmlFor="checkout-postcode" className="mb-2 block text-sm text-body">
-                  {checkoutStrings.postcodeLabel}
-                </label>
-                <input
-                  id="checkout-postcode"
+                <FloatingField
+                  id={FIELD_IDS.postcode}
                   name="postcode"
+                  label={checkoutStrings.postcodeLabel}
                   type="text"
                   autoComplete="postal-code"
                   inputMode="numeric"
                   maxLength={5}
                   value={values.postcode}
-                  onChange={(event) => updateField("postcode", event.target.value)}
-                  aria-required="true"
-                  aria-invalid={errors.postcode ? true : undefined}
-                  aria-describedby={errors.postcode ? "checkout-postcode-error" : undefined}
-                  className={inputClass}
+                  onChange={(value) => updateField("postcode", value)}
+                  error={errors.postcode}
                 />
-                {errors.postcode && (
-                  <p id="checkout-postcode-error" className="mt-1 text-sm text-sale">
-                    {errors.postcode}
-                  </p>
-                )}
+
+                <FloatingField
+                  id={FIELD_IDS.phone}
+                  name="phone"
+                  label={checkoutStrings.phoneLabel}
+                  type="tel"
+                  autoComplete="tel"
+                  inputMode="tel"
+                  value={values.phone}
+                  onChange={(value) => updateField("phone", value)}
+                  error={errors.phone}
+                />
               </div>
-            </div>
-          </fieldset>
 
-          <fieldset>
-            <legend className="sr-only">{checkoutStrings.shippingMethodSection}</legend>
-            <h2 className="font-head text-xl text-navy">{checkoutStrings.shippingMethodSection}</h2>
+              <label className="mt-4 flex items-start gap-2 text-[13px] leading-[1.5] text-navy">
+                <input
+                  type="checkbox"
+                  checked
+                  disabled
+                  readOnly
+                  className={`${checkboxClass} disabled:opacity-100`}
+                />
+                <span>{checkoutStrings.billingAddressSame}</span>
+              </label>
+            </section>
 
-            <div className="mt-4">
-              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-pill border border-border bg-white px-5 py-4 text-navy focus-within:ring-2 focus-within:ring-navy/40">
-                <span className="flex items-center gap-3">
+            <section>
+              <h2 className={sectionHeadingClass}>
+                {checkoutStrings.shippingMethodSection}
+              </h2>
+
+              <div className="mt-4 flex h-[50px] items-center justify-between gap-3 rounded-[4px] border border-border bg-white px-4">
+                <label className="flex cursor-pointer items-center gap-3">
                   <input
                     type="radio"
                     name="shippingMethod"
                     value={SHIPPING_METHOD.id}
                     defaultChecked
-                    className="h-4 w-4 accent-navy"
+                    className="h-5 w-5 accent-navy"
                   />
-                  <span className="text-base font-semibold">{SHIPPING_METHOD.label}</span>
-                </span>
-                <span className="text-sm font-semibold text-navy">{SHIPPING_METHOD.price}</span>
-              </label>
-            </div>
-          </fieldset>
+                  <span className="text-[15px] text-navy">{SHIPPING_METHOD.label}</span>
+                </label>
+                <span className="text-[15px] text-navy">{SHIPPING_METHOD.price}</span>
+              </div>
+            </section>
 
-          <fieldset>
-            <legend className="sr-only">{checkoutStrings.paymentMethodSection}</legend>
-            <h2 className="font-head text-xl text-navy">{checkoutStrings.paymentMethodSection}</h2>
+            <section>
+              <h2 className={sectionHeadingClass}>
+                {checkoutStrings.paymentMethodSection}
+              </h2>
 
-            <div className="mt-4 space-y-3">
-              {availablePaymentMethods.map((method) => (
-                <div key={method.id}>
-                  <label
-                    className={`flex cursor-pointer items-center gap-3 rounded-pill border px-5 py-4 focus-within:ring-2 focus-within:ring-navy/40 ${
-                      paymentMethod === method.id ? "border-navy bg-sky-soft" : "border-border bg-white"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value={method.id}
-                      checked={paymentMethod === method.id}
-                      onChange={() => setPaymentMethod(method.id)}
-                      className="h-4 w-4 accent-navy"
-                    />
-                    <span className="text-base font-semibold text-navy">{method.label}</span>
-                  </label>
+              <div className="mt-4 overflow-hidden rounded-[4px] border border-border bg-white">
+                {availablePaymentMethods.map((method) => {
+                  const isSelected = paymentMethod === method.id;
 
-                  {paymentMethod === method.id && (
-                    <p className="mt-2 text-sm text-body">{method.description}</p>
-                  )}
-
-                  {paymentMethod === method.id && method.id === "card" && (
-                    <div className="mt-4">
-                      <OmiseCardFields value={card} errors={cardErrors} onChange={updateCardField} />
-                    </div>
-                  )}
-
-                  {paymentMethod === method.id && method.id === "mobileBanking" && (
+                  return (
                     <div
-                      className="mt-4 space-y-2"
-                      role="radiogroup"
-                      aria-label={checkoutStrings.bankSelectionLabel}
-                      aria-invalid={bankError ? true : undefined}
-                      aria-describedby={bankError ? "checkout-mobile-bank-error" : undefined}
+                      key={method.id}
+                      className="border-b border-border last:border-b-0"
                     >
-                      {MOBILE_BANKING_BANKS.map((bankOption) => (
-                        <label
-                          key={bankOption.id}
-                          className={`flex cursor-pointer items-center gap-3 rounded-pill border px-5 py-4 focus-within:ring-2 focus-within:ring-navy/40 ${
-                            selectedBank === bankOption.id
-                              ? "border-navy bg-sky-soft"
-                              : "border-border bg-white"
-                          }`}
-                        >
-                          <input
-                            type="radio"
-                            name="mobileBankingBank"
-                            value={bankOption.id}
-                            checked={selectedBank === bankOption.id}
-                            onChange={() => selectBank(bankOption.id)}
-                            className="h-4 w-4 accent-navy"
-                          />
-                          <span className="text-sm font-semibold text-navy">{bankOption.label}</span>
-                        </label>
-                      ))}
+                      <label className="flex min-h-[50px] cursor-pointer items-center gap-3 px-4 py-2">
+                        <input
+                          type="radio"
+                          name="paymentMethod"
+                          value={method.id}
+                          checked={isSelected}
+                          onChange={() => setPaymentMethod(method.id)}
+                          className="h-5 w-5 shrink-0 accent-navy"
+                        />
+                        <span className="text-[15px] text-navy">{method.label}</span>
+                      </label>
 
-                      {bankError && (
-                        <p id="checkout-mobile-bank-error" className="mt-1 text-sm text-sale">
-                          {bankError}
-                        </p>
+                      {isSelected && (
+                        <div className="pb-4 pl-[48px] pr-4">
+                          <p className="text-[14px] leading-[1.5] text-body">
+                            {method.description}
+                          </p>
+
+                          {method.id === "card" && (
+                            <div className="mt-4">
+                              <OmiseCardFields
+                                value={card}
+                                errors={cardErrors}
+                                onChange={updateCardField}
+                              />
+                            </div>
+                          )}
+
+                          {method.id === "mobileBanking" && (
+                            <div
+                              className="mt-3 space-y-2"
+                              role="radiogroup"
+                              aria-label={checkoutStrings.bankSelectionLabel}
+                              aria-invalid={bankError ? true : undefined}
+                              aria-describedby={
+                                bankError ? "checkout-mobile-bank-error" : undefined
+                              }
+                            >
+                              {MOBILE_BANKING_BANKS.map((bankOption) => (
+                                <label
+                                  key={bankOption.id}
+                                  className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-pill border px-4 py-2 focus-within:ring-2 focus-within:ring-navy/40 ${
+                                    selectedBank === bankOption.id
+                                      ? "border-navy bg-sky-soft"
+                                      : "border-border bg-white"
+                                  }`}
+                                >
+                                  <input
+                                    type="radio"
+                                    name="mobileBankingBank"
+                                    value={bankOption.id}
+                                    checked={selectedBank === bankOption.id}
+                                    onChange={() => selectBank(bankOption.id)}
+                                    className="h-5 w-5 shrink-0 accent-navy"
+                                  />
+                                  <span className="text-[14px] text-navy">
+                                    {bankOption.label}
+                                  </span>
+                                </label>
+                              ))}
+
+                              {bankError && (
+                                <p
+                                  id="checkout-mobile-bank-error"
+                                  className="mt-1 text-sm text-sale"
+                                >
+                                  {bankError}
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       )}
                     </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </fieldset>
-
-          <fieldset>
-            <legend className="sr-only">{checkoutStrings.notesSection}</legend>
-            <h2 className="font-head text-xl text-navy">{checkoutStrings.notesSection}</h2>
-
-            <div className="mt-4">
-              <label htmlFor="checkout-notes" className="mb-2 block text-sm text-body">
-                {checkoutStrings.notesLabel}
-              </label>
-              <textarea
-                id="checkout-notes"
-                name="notes"
-                rows={4}
-                value={values.notes}
-                onChange={(event) => updateField("notes", event.target.value)}
-                placeholder={checkoutStrings.notesPlaceholder}
-                className={textareaClass}
-              />
-            </div>
-          </fieldset>
-        </form>
-
-        <aside className="rounded-[20px] border border-border bg-white p-6 lg:sticky lg:top-[90px]">
-          <h2 className="font-head text-xl text-navy">{checkoutStrings.summaryHeading}</h2>
-
-          <ul className="mt-4 space-y-4">
-            {cart.items.map((item) => {
-              const name = decodeHtmlEntities(item.name);
-
-              return (
-                <li key={item.key} className="grid grid-cols-[56px_minmax(0,1fr)_auto] gap-3">
-                  <img
-                    src={item.image?.src ?? PLACEHOLDER}
-                    alt={item.image?.alt && item.image.alt !== name ? item.image.alt : ""}
-                    width={56}
-                    height={56}
-                    loading="lazy"
-                    className="h-14 w-14 object-contain"
-                  />
-
-                  <div className="min-w-0">
-                    <p className="line-clamp-2 text-sm font-semibold leading-[1.4] text-navy">
-                      {name}
-                    </p>
-                    <p className="mt-1 text-sm text-body">x {item.quantity}</p>
-                  </div>
-
-                  <p className="text-sm font-semibold text-navy">{formatMoney(item.lineTotal)}</p>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="mt-5 space-y-3 border-t border-border pt-4 text-sm text-body">
-            <div className="flex justify-between gap-3">
-              <span>{checkoutStrings.itemsTotal}</span>
-              <span className="font-semibold text-navy">{formatMoney(cart.totals.items)}</span>
-            </div>
-
-            {cart.totals.discount.amount > 0 && (
-              <div className="flex justify-between gap-3">
-                <span>{checkoutStrings.discount}</span>
-                <span>-{formatMoney(cart.totals.discount)}</span>
+                  );
+                })}
               </div>
-            )}
+            </section>
 
-            <div className="flex justify-between gap-3">
-              <span>{checkoutStrings.shipping}</span>
-              <span>{checkoutStrings.free}</span>
+            <div className="space-y-4">
+              <div>
+                <label className="flex cursor-pointer items-start gap-2 text-[13px] leading-[1.5] text-navy">
+                  <input
+                    type="checkbox"
+                    checked={notesRequested}
+                    onChange={(event) => setNotesRequested(event.target.checked)}
+                    className={checkboxClass}
+                  />
+                  <span>{checkoutStrings.notesRequest}</span>
+                </label>
+
+                {notesRequested && (
+                  <div className="mt-3">
+                    <label htmlFor="checkout-notes" className="sr-only">
+                      {checkoutStrings.notesLabel}
+                    </label>
+                    <textarea
+                      id="checkout-notes"
+                      name="notes"
+                      rows={4}
+                      value={values.notes}
+                      onChange={(event) => updateField("notes", event.target.value)}
+                      placeholder={checkoutStrings.notesPlaceholder}
+                      className={textareaClass}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor={TERMS_CHECKBOX_ID}
+                  className="flex cursor-pointer items-start gap-2 text-[13px] leading-[1.5] text-navy"
+                >
+                  <input
+                    id={TERMS_CHECKBOX_ID}
+                    type="checkbox"
+                    checked={acceptedTerms}
+                    onChange={(event) => {
+                      setAcceptedTerms(event.target.checked);
+                      if (event.target.checked) {
+                        setTermsError("");
+                      }
+                    }}
+                    aria-required="true"
+                    aria-invalid={termsError ? true : undefined}
+                    aria-describedby={termsError ? "checkout-terms-error" : undefined}
+                    className={checkboxClass}
+                  />
+                  <span>
+                    ฉันได้อ่านและยอมรับ{" "}
+                    <Link
+                      href="/terms-and-conditions"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline"
+                    >
+                      ข้อกำหนดและเงื่อนไข
+                    </Link>{" "}
+                    พร้อมทั้งรับทราบถึง{" "}
+                    <Link
+                      href="/privacy/information"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline"
+                    >
+                      ประกาศคุ้มครองข้อมูลส่วนบุคคล
+                    </Link>{" "}
+                    ของ บริษัท 1577 อินฟินิท จำกัด ตามที่ปรากฏในลิงก์เรียบร้อยแล้ว
+                  </span>
+                </label>
+                {termsError && (
+                  <p id="checkout-terms-error" className="mt-1 text-sm text-sale">
+                    {termsError}
+                  </p>
+                )}
+              </div>
+
+              <label className="flex cursor-pointer items-start gap-2 text-[13px] leading-[1.5] text-navy">
+                <input
+                  type="checkbox"
+                  checked={marketingOptIn}
+                  onChange={(event) => setMarketingOptIn(event.target.checked)}
+                  className={checkboxClass}
+                />
+                <span>{checkoutStrings.marketingOptIn}</span>
+              </label>
             </div>
-          </div>
 
-          <div className="mt-4 flex justify-between gap-3 border-t border-border pt-4 text-xl font-semibold text-navy">
-            <span>{checkoutStrings.total}</span>
-            <span>{formatMoney(cart.totals.total)}</span>
-          </div>
+            <div className="border-t border-border pt-6">
+              <button
+                type="submit"
+                form="checkout-form"
+                disabled={pending}
+                className="inline-flex h-[50px] w-full items-center justify-center rounded-pill bg-navy px-6 text-[15px] font-semibold text-white focus-visible:ring-2 focus-visible:ring-navy/40 focus-visible:ring-offset-2 disabled:opacity-60 lg:h-[66px]"
+              >
+                {pending ? checkoutStrings.submitting : checkoutStrings.submit}
+              </button>
 
-          <button
-            type="submit"
-            form="checkout-form"
-            disabled={pending}
-            className="mt-5 inline-flex h-[50px] w-full items-center justify-center rounded-pill bg-navy px-6 text-base font-semibold text-white focus-visible:ring-2 focus-visible:ring-navy/40 focus-visible:ring-offset-2"
-          >
-            {pending ? checkoutStrings.submitting : checkoutStrings.submit}
-          </button>
+              <Link
+                href="/cart/"
+                className="mt-3 inline-flex w-full items-center justify-center rounded-pill text-[13px] text-body hover:text-navy focus-visible:ring-2 focus-visible:ring-navy/40"
+              >
+                {checkoutStrings.editCart}
+              </Link>
+            </div>
+          </form>
+        </section>
 
-          <Link
-            href="/cart/"
-            className="mt-3 inline-flex w-full items-center justify-center rounded-pill text-sm text-body hover:text-navy focus-visible:ring-2 focus-visible:ring-navy/40"
-          >
-            {checkoutStrings.editCart}
-          </Link>
+        <aside className="hidden rounded-[20px] border border-border bg-white p-4 lg:sticky lg:top-[90px] lg:block">
+          <h2 className="font-head text-[20px] font-semibold text-navy">
+            {checkoutStrings.summaryHeading}
+          </h2>
+          <OrderSummary cart={cart} />
         </aside>
       </div>
     </main>
