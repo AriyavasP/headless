@@ -1,3 +1,5 @@
+export type PaymentMethod = "bacs" | "cod" | "omise" | "omise_promptpay" | "omise_mobilebanking" | "omise_rabbit_linepay";
+
 export type CheckoutInput = {
   email: string;
   phone: string;
@@ -8,13 +10,46 @@ export type CheckoutInput = {
   city: string;
   state: string;
   postcode: string;
-  payment_method: "bacs" | "cod";
+  payment_method: PaymentMethod;
+  omise_token?: string;
+  bank?: string;
   customer_note?: string;
 };
 
 export type PlaceOrderResult =
-  | { ok: true; orderId: number; status: string; paymentMethod: string; token?: string }
+  | {
+      ok: true;
+      orderId: number;
+      status: string;
+      paymentMethod: PaymentMethod;
+      paymentStatus: string;
+      redirectUrl: string;
+      token?: string;
+    }
   | { ok: false; code: string; token?: string };
+
+function isPaymentMethod(value: unknown): value is PaymentMethod {
+  return (
+    value === "bacs" ||
+    value === "cod" ||
+    value === "omise" ||
+    value === "omise_promptpay" ||
+    value === "omise_mobilebanking" ||
+    value === "omise_rabbit_linepay"
+  );
+}
+
+function readPaymentResult(value: unknown): { paymentStatus: string; redirectUrl: string } {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return { paymentStatus: "", redirectUrl: "" };
+  }
+
+  const data = value as Record<string, unknown>;
+  return {
+    paymentStatus: typeof data.payment_status === "string" ? data.payment_status : "",
+    redirectUrl: typeof data.redirect_url === "string" ? data.redirect_url : "",
+  };
+}
 
 function backendBaseUrl(): string {
   return (process.env.BACKEND_URL || "http://localhost:8080").replace(/\/+$/, "");
@@ -34,6 +69,7 @@ async function readErrorCode(res: Response): Promise<string> {
         if (error === "invalid cart token") return "invalid_token";
         if (error === "redeem_threshold_not_met") return "redeem_threshold_not_met";
         if (error === "empty cart") return "empty_cart";
+        if (error === "payment_failed") return "payment_failed";
         if (error.startsWith("invalid ")) return "invalid_input";
         if (error.startsWith("woocommerce_rest_")) return error;
       }
@@ -77,10 +113,11 @@ export async function placeOrderRequest(token: string | undefined, input: Checko
           const status = data.status;
           const paymentMethod = data.payment_method;
 
-          if (typeof orderId === "number" && typeof status === "string" && typeof paymentMethod === "string") {
+          if (typeof orderId === "number" && typeof status === "string" && isPaymentMethod(paymentMethod)) {
+            const { paymentStatus, redirectUrl } = readPaymentResult(data.payment_result);
             return refreshed
-              ? { ok: true, orderId, status, paymentMethod, token: refreshed }
-              : { ok: true, orderId, status, paymentMethod };
+              ? { ok: true, orderId, status, paymentMethod, paymentStatus, redirectUrl, token: refreshed }
+              : { ok: true, orderId, status, paymentMethod, paymentStatus, redirectUrl };
           }
         }
 

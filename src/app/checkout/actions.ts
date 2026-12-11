@@ -1,18 +1,44 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { placeOrderRequest, type CheckoutInput } from "../../lib/woocommerce/checkout-backend";
+import { placeOrderRequest, type CheckoutInput, type PaymentMethod } from "../../lib/woocommerce/checkout-backend";
 import { clearCartToken, readCartToken } from "../../lib/woocommerce/cart-session";
 
 const MAX_FIELD_LENGTH = 500;
 const REQUIRED_FIELDS = ["email", "phone", "first_name", "last_name", "address_1", "city", "state", "postcode"] as const;
+const OMISE_TOKEN_PATTERN = /^tokn_[A-Za-z0-9_]{6,100}$/;
 
 type PlaceOrderResult =
-  | { ok: true; orderId: number; paymentMethod: "bacs" | "cod" }
+  | { ok: true; orderId: number; paymentMethod: PaymentMethod; redirectUrl: string }
   | { ok: false; code: string };
 
 function isBoundedString(value: unknown): value is string {
   return typeof value === "string" && value.length <= MAX_FIELD_LENGTH;
+}
+
+function isPaymentMethod(value: unknown): value is PaymentMethod {
+  return (
+    value === "bacs" ||
+    value === "cod" ||
+    value === "omise" ||
+    value === "omise_promptpay" ||
+    value === "omise_mobilebanking" ||
+    value === "omise_rabbit_linepay"
+  );
+}
+
+function isOmiseToken(value: unknown): value is string {
+  return typeof value === "string" && OMISE_TOKEN_PATTERN.test(value);
+}
+
+function isMobileBankingBank(value: unknown): boolean {
+  return (
+    value === "mobile_banking_kbank" ||
+    value === "mobile_banking_scb" ||
+    value === "mobile_banking_bay" ||
+    value === "mobile_banking_bbl" ||
+    value === "mobile_banking_ktb"
+  );
 }
 
 function isCheckoutInput(value: unknown): value is CheckoutInput {
@@ -22,8 +48,17 @@ function isCheckoutInput(value: unknown): value is CheckoutInput {
   if (!REQUIRED_FIELDS.every((field) => isBoundedString(data[field]))) return false;
   if (data.address_2 !== undefined && !isBoundedString(data.address_2)) return false;
   if (data.customer_note !== undefined && !isBoundedString(data.customer_note)) return false;
+  if (!isPaymentMethod(data.payment_method)) return false;
 
-  return data.payment_method === "bacs" || data.payment_method === "cod";
+  if (data.payment_method === "omise") {
+    return isOmiseToken(data.omise_token) && data.bank === undefined;
+  }
+
+  if (data.payment_method === "omise_mobilebanking") {
+    return isMobileBankingBank(data.bank) && data.omise_token === undefined;
+  }
+
+  return data.omise_token === undefined && data.bank === undefined;
 }
 
 export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
@@ -35,9 +70,18 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   const result = await placeOrderRequest(token, input);
 
   if (result.ok) {
+    if (result.paymentStatus === "failure") {
+      return { ok: false, code: "payment_failed" };
+    }
+
     await clearCartToken();
     revalidatePath("/cart/");
-    return { ok: true, orderId: result.orderId, paymentMethod: input.payment_method };
+    return {
+      ok: true,
+      orderId: result.orderId,
+      paymentMethod: result.paymentMethod,
+      redirectUrl: result.redirectUrl,
+    };
   }
 
   if (result.code === "invalid_token") {

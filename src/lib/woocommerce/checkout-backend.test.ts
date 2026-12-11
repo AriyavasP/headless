@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { placeOrderRequest } from "./checkout-backend";
+import { placeOrderRequest, type CheckoutInput } from "./checkout-backend";
 
-const input = {
+const input: CheckoutInput = {
   email: "test@example.com",
   phone: "0812345678",
   first_name: "Test",
@@ -10,7 +10,7 @@ const input = {
   city: "Bangkok",
   state: "Bangkok",
   postcode: "10110",
-  payment_method: "cod" as const,
+  payment_method: "cod",
   customer_note: "Leave at door",
 };
 
@@ -39,6 +39,8 @@ describe("placeOrderRequest", () => {
       orderId: 123,
       status: "pending",
       paymentMethod: "cod",
+      paymentStatus: "",
+      redirectUrl: "",
       token: "new-token",
     });
 
@@ -96,5 +98,184 @@ describe("placeOrderRequest", () => {
       ok: false,
       code: "unavailable",
     });
+  });
+
+  it("parses payment status and redirect URL from payment_result", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          order_id: 124,
+          status: "pending",
+          payment_method: "omise_promptpay",
+          payment_result: {
+            payment_status: "pending",
+            redirect_url: "https://payments.example.test/qr",
+          },
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+    );
+
+    const promptpayInput: CheckoutInput = { ...input, payment_method: "omise_promptpay" };
+    await expect(placeOrderRequest("token", promptpayInput)).resolves.toEqual({
+      ok: true,
+      orderId: 124,
+      status: "pending",
+      paymentMethod: "omise_promptpay",
+      paymentStatus: "pending",
+      redirectUrl: "https://payments.example.test/qr",
+    });
+  });
+
+  it("defaults payment details when payment_result is missing", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ order_id: 125, status: "pending", payment_method: "cod" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    await expect(placeOrderRequest("token", input)).resolves.toEqual({
+      ok: true,
+      orderId: 125,
+      status: "pending",
+      paymentMethod: "cod",
+      paymentStatus: "",
+      redirectUrl: "",
+    });
+  });
+
+  it("defaults payment details when payment_result is not an object", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          order_id: 126,
+          status: "pending",
+          payment_method: "cod",
+          payment_result: ["pending", "https://payments.example.test/qr"],
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+    );
+
+    await expect(placeOrderRequest("token", input)).resolves.toEqual({
+      ok: true,
+      orderId: 126,
+      status: "pending",
+      paymentMethod: "cod",
+      paymentStatus: "",
+      redirectUrl: "",
+    });
+  });
+
+  it("defaults payment details when payment_result fields have wrong types", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          order_id: 127,
+          status: "pending",
+          payment_method: "cod",
+          payment_result: { payment_status: 123, redirect_url: null },
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+    );
+
+    await expect(placeOrderRequest("token", input)).resolves.toEqual({
+      ok: true,
+      orderId: 127,
+      status: "pending",
+      paymentMethod: "cod",
+      paymentStatus: "",
+      redirectUrl: "",
+    });
+  });
+
+  it("maps payment_failed errors", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ error: "payment_failed" }), {
+        status: 402,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    await expect(placeOrderRequest("token", input)).resolves.toEqual({
+      ok: false,
+      code: "payment_failed",
+    });
+  });
+
+  it("forwards omise_token for card payments", async () => {
+    const cardInput: CheckoutInput = {
+      ...input,
+      payment_method: "omise",
+      omise_token: "tokn_abc123",
+    };
+
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ order_id: 128, status: "pending", payment_method: "omise" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    await placeOrderRequest("token", cardInput);
+
+    const [, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
+    expect(init.body).toBe(JSON.stringify(cardInput));
+
+    const body = JSON.parse(init.body as string) as Record<string, unknown>;
+    expect(body.omise_token).toBe("tokn_abc123");
+    expect(body).not.toHaveProperty("bank");
+  });
+
+  it("forwards bank for mobile banking payments", async () => {
+    const mobileBankingInput: CheckoutInput = {
+      ...input,
+      payment_method: "omise_mobilebanking",
+      bank: "mobile_banking_kbank",
+    };
+
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({ order_id: 129, status: "pending", payment_method: "omise_mobilebanking" }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+    );
+
+    await placeOrderRequest("token", mobileBankingInput);
+
+    const [, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
+    expect(init.body).toBe(JSON.stringify(mobileBankingInput));
+
+    const body = JSON.parse(init.body as string) as Record<string, unknown>;
+    expect(body.bank).toBe("mobile_banking_kbank");
+    expect(body).not.toHaveProperty("omise_token");
   });
 });
