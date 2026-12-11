@@ -26,14 +26,15 @@ type Fetcher interface {
 }
 
 type Server struct {
-	up        Fetcher
-	apiKey    string
-	log       *slog.Logger
-	checks    []Check
-	cart      Carter
-	authDeps  *AuthDeps
-	wishlist  wishlist.Store
-	collected collected.Store
+	up         Fetcher
+	apiKey     string
+	log        *slog.Logger
+	checks     []Check
+	cart       Carter
+	authDeps   *AuthDeps
+	wishlist   wishlist.Store
+	collected  collected.Store
+	wooBaseURL string
 }
 
 // Check is a dependency probe for /readyz. A failing critical check makes the service
@@ -49,6 +50,9 @@ func (s *Server) WithChecks(c ...Check) *Server {
 	s.checks = append(s.checks, c...)
 	return s
 }
+
+// WithWooBaseURL sets the WooCommerce site root, used to decide which redirect URLs are safe to hand to the browser.
+func (s *Server) WithWooBaseURL(u string) *Server { s.wooBaseURL = strings.TrimRight(u, "/"); return s }
 
 func New(up Fetcher, apiKey string, log *slog.Logger) *Server {
 	return &Server{up: up, apiKey: apiKey, log: log}

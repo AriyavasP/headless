@@ -110,7 +110,7 @@ func run(log *slog.Logger) error {
 		cart = woo.NewCartClient(cfg, nil)
 	}
 
-	apiSrv := api.New(up, cfg.APIKey, log).WithChecks(checks...).WithCart(cart)
+	apiSrv := api.New(up, cfg.APIKey, log).WithChecks(checks...).WithCart(cart).WithWooBaseURL(cfg.WooBaseURL)
 	if cfg.WooBaseURL == "" {
 		// Development only: in-memory sessions, a fake WordPress and a fake login provider.
 		wp := wpauth.NewMock()

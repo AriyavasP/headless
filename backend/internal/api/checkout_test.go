@@ -92,7 +92,7 @@ func (f *checkoutFakeFetcher) Get(ctx context.Context, path string, q url.Values
 func checkoutNewServer(t *testing.T, cart Carter, fetcher Fetcher) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	s := New(fetcher, "", log).WithCart(cart)
+	s := New(fetcher, "", log).WithCart(cart).WithWooBaseURL("http://woo.example")
 	mux := http.NewServeMux()
 	s.checkoutRoutes(mux)
 	mux.Handle("/", s.Routes())
@@ -167,6 +167,33 @@ func TestCheckoutValidation(t *testing.T) {
 		{"state format", func(m map[string]any) { m["state"] = "Bangkok" }, "invalid state"},
 		{"postcode", func(m map[string]any) { m["postcode"] = "1234" }, "invalid postcode"},
 		{"payment_method", func(m map[string]any) { m["payment_method"] = "paypal" }, "invalid payment_method"},
+		{"omise token required", func(m map[string]any) { m["payment_method"] = "omise" }, "invalid omise_token"},
+		{"omise token format", func(m map[string]any) {
+			m["payment_method"] = "omise"
+			m["omise_token"] = "tokn_short"
+		}, "invalid omise_token"},
+		{"omise token characters", func(m map[string]any) {
+			m["payment_method"] = "omise"
+			m["omise_token"] = "tokn_abc-12"
+		}, "invalid omise_token"},
+		{"mobile banking bank required", func(m map[string]any) {
+			m["payment_method"] = "omise_mobilebanking"
+		}, "invalid bank"},
+		{"mobile banking bank value", func(m map[string]any) {
+			m["payment_method"] = "omise_mobilebanking"
+			m["bank"] = "mobile_banking_other"
+		}, "invalid bank"},
+		{"bacs token", func(m map[string]any) {
+			m["payment_method"] = "bacs"
+			m["omise_token"] = "tokn_abc123"
+		}, "invalid request"},
+		{"promptpay token", func(m map[string]any) {
+			m["payment_method"] = "omise_promptpay"
+			m["omise_token"] = "tokn_abc123"
+		}, "invalid request"},
+		{"cod bank", func(m map[string]any) {
+			m["bank"] = "mobile_banking_kbank"
+		}, "invalid request"},
 		{"customer_note", func(m map[string]any) { m["customer_note"] = strings.Repeat("a", 501) }, "invalid customer_note"},
 		{"unknown field", func(m map[string]any) { m["x"] = 1 }, "invalid request"},
 		{"too large", func(m map[string]any) { m["pad"] = strings.Repeat("a", 9000) }, "invalid request"},
@@ -188,6 +215,231 @@ func TestCheckoutValidation(t *testing.T) {
 	}
 	if cart.callCount("GET /cart") != 0 {
 		t.Fatalf("invalid requests reached cart")
+	}
+}
+
+func TestCheckoutOmisePaymentData(t *testing.T) {
+	const token = "tokn_abc123"
+	cartBody := `{"items":[{"quantity":1,"categories":[],"totals":{"line_total":"1000"}}],"totals":{"currency_minor_unit":2}}`
+	orderBody := `{"order_id":42,"order_number":"42","status":"processing","payment_method":"omise","order_key":"wc_order_42","payment_result":{"payment_status":"pending","redirect_url":""}}`
+	cases := []struct {
+		name   string
+		mutate func(map[string]any)
+		want   []checkoutPaymentDatum
+	}{
+		{
+			name: "card",
+			mutate: func(m map[string]any) {
+				m["payment_method"] = "omise"
+				m["omise_token"] = token
+			},
+			want: []checkoutPaymentDatum{
+				{Key: "omise_token", Value: token},
+				{Key: "wc_block_payment", Value: "true"},
+			},
+		},
+		{
+			name: "promptpay",
+			mutate: func(m map[string]any) {
+				m["payment_method"] = "omise_promptpay"
+			},
+		},
+		{
+			name: "mobile banking",
+			mutate: func(m map[string]any) {
+				m["payment_method"] = "omise_mobilebanking"
+				m["bank"] = "mobile_banking_kbank"
+			},
+			want: []checkoutPaymentDatum{
+				{Key: "omise-offsite", Value: "mobile_banking_kbank"},
+			},
+		},
+		{
+			name: "rabbit linepay",
+			mutate: func(m map[string]any) {
+				m["payment_method"] = "omise_rabbit_linepay"
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cart := &checkoutFakeCarter{responses: map[string]woo.CartResponse{
+				"GET /cart":      {Status: http.StatusOK, Body: []byte(cartBody)},
+				"POST /checkout": {Status: http.StatusOK, Body: []byte(orderBody)},
+			}}
+			srv := checkoutNewServer(t, cart, nil)
+			code, _, _ := checkoutDo(t, srv, "token", checkoutJSON(t, tc.mutate))
+			if code != http.StatusOK {
+				t.Fatalf("status %d, want 200", code)
+			}
+			forwarded := cart.forwardedBody(t)
+			var fields map[string]json.RawMessage
+			if err := json.Unmarshal(forwarded, &fields); err != nil {
+				t.Fatal(err)
+			}
+			if _, ok := fields["omise_token"]; ok {
+				t.Fatal("forwarded top-level omise_token")
+			}
+			if _, ok := fields["bank"]; ok {
+				t.Fatal("forwarded top-level bank")
+			}
+			if tc.want == nil {
+				if _, ok := fields["payment_data"]; ok {
+					t.Fatal("payment_data should be omitted")
+				}
+				return
+			}
+			var sent struct {
+				PaymentData []checkoutPaymentDatum `json:"payment_data"`
+			}
+			if err := json.Unmarshal(forwarded, &sent); err != nil {
+				t.Fatal(err)
+			}
+			if len(sent.PaymentData) != len(tc.want) {
+				t.Fatalf("payment_data entries %d, want %d", len(sent.PaymentData), len(tc.want))
+			}
+			for i := range tc.want {
+				if sent.PaymentData[i].Key != tc.want[i].Key {
+					t.Fatalf("payment_data key %q, want %q", sent.PaymentData[i].Key, tc.want[i].Key)
+				}
+				if sent.PaymentData[i].Value != tc.want[i].Value {
+					t.Fatalf("payment_data value mismatch for %q", tc.want[i].Key)
+				}
+			}
+		})
+	}
+}
+
+func TestCheckoutRedirectURL(t *testing.T) {
+	cases := []struct {
+		name     string
+		redirect string
+		want     string
+	}{
+		{"untrusted http host", "http://evil.example/steal", ""},
+		{"http same host", "http://woo.example/order-received", "http://woo.example/order-received"},
+		{"omise https", "https://pay.omise.co/authorize", "https://pay.omise.co/authorize"},
+		{"relative", "/order-received", ""},
+		{"non http scheme", "javascript:alert(1)", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			upstreamBody, err := json.Marshal(map[string]any{
+				"order_id":       42,
+				"order_number":   "42",
+				"status":         "processing",
+				"payment_method": "omise",
+				"order_key":      "wc_order_42",
+				"payment_result": map[string]any{
+					"payment_status": "pending",
+					"redirect_url":   tc.redirect,
+				},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			cart := &checkoutFakeCarter{responses: map[string]woo.CartResponse{
+				"GET /cart":      {Status: http.StatusOK, Body: []byte(`{"items":[{"quantity":1,"categories":[],"totals":{"line_total":"1000"}}],"totals":{"currency_minor_unit":2}}`)},
+				"POST /checkout": {Status: http.StatusOK, Body: upstreamBody},
+			}}
+			srv := checkoutNewServer(t, cart, nil)
+			code, resp, _ := checkoutDo(t, srv, "token", checkoutJSON(t, nil))
+			if code != http.StatusOK {
+				t.Fatalf("status %d, want 200", code)
+			}
+			var out checkoutOrderResponse
+			if err := json.Unmarshal(resp, &out); err != nil {
+				t.Fatal(err)
+			}
+			if out.PaymentResult.RedirectURL != tc.want {
+				t.Fatalf("redirect_url %q, want %q", out.PaymentResult.RedirectURL, tc.want)
+			}
+			if out.PaymentResult.PaymentStatus != "pending" {
+				t.Fatalf("payment_status %q", out.PaymentResult.PaymentStatus)
+			}
+			var fields map[string]json.RawMessage
+			if err := json.Unmarshal(resp, &fields); err != nil {
+				t.Fatal(err)
+			}
+			if _, ok := fields["redirect_url"]; ok {
+				t.Fatal("top-level redirect_url")
+			}
+		})
+	}
+}
+
+func TestCheckoutSafeRedirectURL(t *testing.T) {
+	cases := []struct {
+		name string
+		raw  string
+		base string
+		want string
+	}{
+		{"https any host", "https://pay.omise.co/authorize", "", "https://pay.omise.co/authorize"},
+		{"http same host", "http://woo.example/order-received", "http://woo.example/shop", "http://woo.example/order-received"},
+		{"http same host and port", "http://woo.example:8080/order", "http://woo.example:8080", "http://woo.example:8080/order"},
+		{"http other host", "http://evil.example/order", "http://woo.example", ""},
+		{"http no base", "http://woo.example/order", "", ""},
+		{"relative", "/order", "http://woo.example", ""},
+		{"ftp", "ftp://woo.example/order", "http://woo.example", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := checkoutSafeRedirectURL(tc.raw, tc.base); got != tc.want {
+				t.Fatalf("redirect_url %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestCheckoutPaymentFailure(t *testing.T) {
+	cases := []struct {
+		name       string
+		body       string
+		wantStatus int
+		wantError  string
+		notWant    string
+	}{
+		{
+			"store api payment code",
+			`{"code":"woocommerce_rest_checkout_payment_error","message":"secret"}`,
+			http.StatusPaymentRequired,
+			"payment_failed",
+			"secret",
+		},
+		{
+			"checkout payment failure code",
+			`{"code":"woocommerce_rest_checkout_payment_failed"}`,
+			http.StatusPaymentRequired,
+			"payment_failed",
+			"",
+		},
+		{
+			"other upstream error",
+			`{"code":"unknown","message":"secret"}`,
+			http.StatusBadGateway,
+			"upstream failure",
+			"secret",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cart := &checkoutFakeCarter{responses: map[string]woo.CartResponse{
+				"GET /cart":      {Status: http.StatusOK, Body: []byte(`{"items":[{"quantity":1,"categories":[],"totals":{"line_total":"1000"}}],"totals":{"currency_minor_unit":2}}`)},
+				"POST /checkout": {Status: http.StatusBadRequest, Body: []byte(tc.body)},
+			}}
+			srv := checkoutNewServer(t, cart, nil)
+			code, resp, _ := checkoutDo(t, srv, "token", checkoutJSON(t, nil))
+			if code != tc.wantStatus {
+				t.Fatalf("status %d, want %d", code, tc.wantStatus)
+			}
+			if !strings.Contains(string(resp), tc.wantError) {
+				t.Fatalf("body %s, want %q", resp, tc.wantError)
+			}
+			if tc.notWant != "" && strings.Contains(string(resp), tc.notWant) {
+				t.Fatalf("upstream detail leaked: %s", resp)
+			}
+		})
 	}
 }
 

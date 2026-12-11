@@ -25,6 +25,8 @@ type checkoutRequest struct {
 	State         string `json:"state"`
 	Postcode      string `json:"postcode"`
 	PaymentMethod string `json:"payment_method"`
+	OmiseToken    string `json:"omise_token"`
+	Bank          string `json:"bank"`
 	CustomerNote  string `json:"customer_note"`
 }
 
@@ -62,12 +64,18 @@ type checkoutAddress struct {
 	Phone     string `json:"phone"`
 }
 
+type checkoutPaymentDatum struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
+}
+
 type checkoutForwardRequest struct {
-	BillingAddress  checkoutAddress `json:"billing_address"`
-	ShippingAddress checkoutAddress `json:"shipping_address"`
-	PaymentMethod   string          `json:"payment_method"`
-	CustomerNote    string          `json:"customer_note"`
-	CreateAccount   bool            `json:"create_account"`
+	BillingAddress  checkoutAddress        `json:"billing_address"`
+	ShippingAddress checkoutAddress        `json:"shipping_address"`
+	PaymentMethod   string                 `json:"payment_method"`
+	PaymentData     []checkoutPaymentDatum `json:"payment_data,omitempty"`
+	CustomerNote    string                 `json:"customer_note"`
+	CreateAccount   bool                   `json:"create_account"`
 }
 
 type checkoutPaymentResult struct {
@@ -90,6 +98,23 @@ var checkoutAllowedErrors = map[string]bool{
 	"woocommerce_rest_cart_empty":                      true,
 	"woocommerce_rest_invalid_address":                 true,
 	"woocommerce_rest_checkout_empty_cart":             true,
+}
+
+var checkoutAllowedPaymentMethods = map[string]bool{
+	"bacs":                 true,
+	"cod":                  true,
+	"omise":                true,
+	"omise_promptpay":      true,
+	"omise_mobilebanking":  true,
+	"omise_rabbit_linepay": true,
+}
+
+var checkoutAllowedBanks = map[string]bool{
+	"mobile_banking_kbank": true,
+	"mobile_banking_scb":   true,
+	"mobile_banking_bay":   true,
+	"mobile_banking_bbl":   true,
+	"mobile_banking_ktb":   true,
 }
 
 func (s *Server) checkoutRoutes(mux *http.ServeMux) {
@@ -169,6 +194,7 @@ func (s *Server) checkoutPost(w http.ResponseWriter, r *http.Request) {
 		BillingAddress:  address,
 		ShippingAddress: shipping,
 		PaymentMethod:   req.PaymentMethod,
+		PaymentData:     checkoutPaymentData(req),
 		CustomerNote:    req.CustomerNote,
 		CreateAccount:   false,
 	})
@@ -187,6 +213,9 @@ func (s *Server) checkoutPost(w http.ResponseWriter, r *http.Request) {
 			s.upstreamError(w, err)
 			return
 		}
+		if out.PaymentResult.RedirectURL != "" {
+			out.PaymentResult.RedirectURL = checkoutSafeRedirectURL(out.PaymentResult.RedirectURL, s.wooBaseURL)
+		}
 		if res.Token != "" {
 			w.Header().Set("Cart-Token", res.Token)
 		}
@@ -197,12 +226,21 @@ func (s *Server) checkoutPost(w http.ResponseWriter, r *http.Request) {
 		var e struct {
 			Code string `json:"code"`
 		}
-		if json.Unmarshal(res.Body, &e) == nil && checkoutAllowedError(e.Code) {
-			if res.Token != "" {
-				w.Header().Set("Cart-Token", res.Token)
+		if json.Unmarshal(res.Body, &e) == nil {
+			if checkoutAllowedError(e.Code) {
+				if res.Token != "" {
+					w.Header().Set("Cart-Token", res.Token)
+				}
+				writeError(w, res.Status, e.Code)
+				return
 			}
-			writeError(w, res.Status, e.Code)
-			return
+			if checkoutPaymentFailure(e.Code) {
+				if res.Token != "" {
+					w.Header().Set("Cart-Token", res.Token)
+				}
+				writeError(w, http.StatusPaymentRequired, "payment_failed")
+				return
+			}
 		}
 	}
 	s.upstreamError(w, errors.New("checkout upstream failure"))
@@ -294,8 +332,11 @@ func checkoutValidate(w http.ResponseWriter, req checkoutRequest) bool {
 		writeError(w, http.StatusBadRequest, "invalid postcode")
 		return false
 	}
-	if req.PaymentMethod != "bacs" && req.PaymentMethod != "cod" {
+	if !checkoutAllowedPaymentMethods[req.PaymentMethod] {
 		writeError(w, http.StatusBadRequest, "invalid payment_method")
+		return false
+	}
+	if !checkoutValidatePayment(w, req) {
 		return false
 	}
 	if utf8.RuneCountInString(req.CustomerNote) > 500 {
@@ -303,6 +344,93 @@ func checkoutValidate(w http.ResponseWriter, req checkoutRequest) bool {
 		return false
 	}
 	return true
+}
+
+func checkoutValidatePayment(w http.ResponseWriter, req checkoutRequest) bool {
+	switch req.PaymentMethod {
+	case "omise":
+		if !checkoutValidOmiseToken(req.OmiseToken) {
+			writeError(w, http.StatusBadRequest, "invalid omise_token")
+			return false
+		}
+	case "omise_mobilebanking":
+		if !checkoutAllowedBanks[req.Bank] {
+			writeError(w, http.StatusBadRequest, "invalid bank")
+			return false
+		}
+	default:
+		if req.OmiseToken != "" || req.Bank != "" {
+			writeError(w, http.StatusBadRequest, "invalid request")
+			return false
+		}
+	}
+	return true
+}
+
+func checkoutValidOmiseToken(s string) bool {
+	const prefix = "tokn_"
+	if !strings.HasPrefix(s, prefix) {
+		return false
+	}
+	suffix := s[len(prefix):]
+	if len(suffix) < 6 || len(suffix) > 100 {
+		return false
+	}
+	for i := 0; i < len(suffix); i++ {
+		b := suffix[i]
+		switch {
+		case b >= 'A' && b <= 'Z':
+		case b >= 'a' && b <= 'z':
+		case b >= '0' && b <= '9':
+		case b == '_':
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+func checkoutPaymentData(req checkoutRequest) []checkoutPaymentDatum {
+	switch req.PaymentMethod {
+	case "omise":
+		return []checkoutPaymentDatum{
+			{Key: "omise_token", Value: req.OmiseToken},
+			{Key: "wc_block_payment", Value: "true"},
+		}
+	case "omise_mobilebanking":
+		return []checkoutPaymentDatum{
+			{Key: "omise-offsite", Value: req.Bank},
+		}
+	default:
+		return nil
+	}
+}
+
+func checkoutPaymentFailure(code string) bool {
+	return strings.HasPrefix(code, "woocommerce_rest_checkout_payment_") ||
+		code == "woocommerce_rest_payment_error" ||
+		code == "payment_failed"
+}
+
+func checkoutSafeRedirectURL(raw, wooBaseURL string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return ""
+	}
+	if strings.EqualFold(u.Scheme, "https") {
+		return raw
+	}
+	if !strings.EqualFold(u.Scheme, "http") {
+		return ""
+	}
+	base, err := url.Parse(wooBaseURL)
+	if err != nil || base.Host == "" {
+		return ""
+	}
+	if strings.EqualFold(u.Host, base.Host) {
+		return raw
+	}
+	return ""
 }
 
 func checkoutValidEmail(s string) bool {

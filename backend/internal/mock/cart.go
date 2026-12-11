@@ -385,7 +385,9 @@ func (s *mockShop) mockCartCheckout(w http.ResponseWriter, r *http.Request, cart
 		return
 	}
 	pm := req.PaymentMethod
-	if pm != "bacs" && pm != "cod" {
+	switch pm {
+	case "bacs", "cod", "omise", "omise_promptpay", "omise_mobilebanking", "omise_rabbit_linepay":
+	default:
 		mockCartError(w, http.StatusBadRequest, "woocommerce_rest_checkout_invalid_payment_method", "Invalid payment method.")
 		return
 	}
