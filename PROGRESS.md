@@ -355,3 +355,16 @@
 ## หน้า /checkout/ ตรงกับ live (2026-12-11)
 เทียบกับหน้าชำระจริงของ live (ล็อกอินด้วยบัญชีเจ้าของใน Chrome profile `~/.jcode/scratch/chrome-live`, ไม่ได้สั่งซื้อ) ที่ 1280 และ 390 px แล้วปรับให้ตรง (ergo เขียน ผมตรวจภาพเทียบ): ไม่มีหัวข้อหน้า, การ์ดฟอร์มซ้ายและการ์ดสรุปคำสั่งซื้อขวา 360 px (sticky), ช่องกรอกแบบ floating label, ข้อมูลติดต่อมีแค่อีเมล เบอร์โทรย้ายไปคู่กับรหัสไปรษณีย์, ตัวเลือกจัดส่งและวิธีชำระเป็นกล่องแถวคั่นเส้น (ฟอร์มบัตร/เลือกธนาคารอยู่ในแถวที่เลือก), เช็กบ็อกซ์ใบกำกับภาษี/ยอมรับข้อกำหนด (บังคับ)/ข่าวสาร, ปุ่ม "ยืนยันสั่งซื้อ" เต็มความกว้างท้ายการ์ด, สรุปคำสั่งซื้อมีตัวเลขจำนวนบนรูป ราคาเดิมขีดฆ่า ป้าย Save และของแถม, มือถือสรุปคำสั่งซื้อพับได้อยู่บนสุด
 ไฟล์: `CheckoutView.tsx`, `OmiseCardFields.tsx`, `FloatingField.tsx` ตรวจ: tsc, Vitest 275, ทดสอบจ่ายบัตรผ่าน Go บน UI ใหม่สำเร็จ ยังไม่ได้ทำ: แถบคูปองในการ์ดสรุป (live มี), เช็กบ็อกซ์ "ข่าวสาร" และ "ที่อยู่ใบเสร็จ" เป็นแค่ UI ไม่ส่งไปไหน, ค่าส่งยังเป็น "ฟรี" ตายตัว
+
+## ส่งต่อ session ใหม่ (2026-12-11 บ่าย: Omise ผ่าน Go + หน้า checkout ตรง live)
+**สถานะ:** commit หมดแล้ว ไม่มีงานค้างในต้นไม้ `go vet`, `go test ./...`, `tsc`, Vitest 275 ผ่าน `php -l` 7.4 ผ่าน ไม่ได้รัน e2e (ตามกติกา) servers ที่ผมเปิดปิดหมดแล้ว (8080/3000) WordPress dev (docker ที่ `../wordpress`) ยังรันอยู่ ถ้าพอร์ต 8081 ไม่ตอบให้ `docker compose up -d` ที่นั่น Node อยู่ที่ `~/n/bin` (ต้องใส่ใน PATH)
+**เริ่มอ่านที่:** หัวข้อ "Omise ผ่าน Go" และ "หน้า /checkout/ ตรงกับ live" ด้านบน, `CLAUDE.md` (Ollama เขียนโค้ด Claude ตรวจ)
+**ค่าที่ต้องมีใน `.env` (gitignored):** `OMISE_PUBLIC_KEY` (Next), `OMISE_SECRET_KEY`, `FRONTEND_URL`, `REA_AUTH_SECRET` (ต้องตรงกับ `wp-config.php`), `BACKEND_API_KEY`, `WOOCOMMERCE_BASE_URL=http://localhost:8081` ตอนนี้ค่าเหล่านี้ใส่ไว้แล้วบนเครื่องนี้ (key เป็น test)
+**ที่ปรับใน WordPress dev:** plugin `rea-auth` 1.3.0 จาก repo (สำรองของเดิมที่ `~/.jcode/scratch/backup/`), `wp-config.php` เพิ่ม `REA_FRONTEND_URL` และ `WP_ENVIRONMENT_TYPE=local` (สำรอง `wp-config.php.bak`) ออเดอร์ทดสอบ #120-150 อยู่ใน dev
+**วิธีทดสอบจ่ายเงินบน dev:** รัน `npm run backend` และ `npm run dev` แล้วใช้สคริปต์ `~/.jcode/scratch/cmp/pay-flow.mjs <card|promptpay|mobileBanking|linePay> [paid|failed]` (ใช้ Chrome ผ่าน Playwright, บัตรทดสอบ 4242 4242 4242 4242) ระวัง backend ตัวเก่าค้างพอร์ต 8080 (`lsof -ti :8080 | xargs kill`) และ `next dev` อาจช้าหลังแก้ไฟล์ทำให้สคริปต์ timeout ให้รันซ้ำ
+**ค้างตามลำดับที่แนะนำ:**
+1. production: key จริง, ลงทะเบียน webhook ใน Omise Dashboard ชี้ `/api/omise/webhook` (เปิดให้ Omise เข้าถึงเฉพาะ path นี้), เปิด gateway `rea_omise`, ตั้ง `REA_FRONTEND_URL` ถ้ายังใช้ filter เดิม, ตั้ง `$_SERVER['HTTPS']` หลัง Cloudflare, ทดสอบ webhook จริงด้วย tunnel
+2. ผ่อนชำระ (`omise_installment`), คืนเงิน, อีเมลยืนยันคำสั่งซื้อ (dev ส่งเมลไม่ได้), ใบกำกับภาษี
+3. checkout: แถบคูปองในการ์ดสรุป, ค่าส่งจริงจาก shipping zone, ช่อง "รับข่าวสาร" ยังเป็น UI ล้วน
+4. งานเดิม: เทียบ drawer ตะกร้ากับ login บนมือถือ, e2e ที่ต้องเขียนใหม่ (รันเมื่อเจ้าของสั่ง), ตรวจโค้ด login ซ้ำก่อนเปิดจริง (ดู `docs/login-security-review.md`)
+**ความเป็นส่วนตัว:** `~/.jcode/scratch/chrome-live` เก็บ session ล็อกอินร้านจริงของเจ้าของ ลบได้เมื่อไม่ใช้ ห้ามส่งค่า key/secret ให้ Ollama
