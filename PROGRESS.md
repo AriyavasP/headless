@@ -330,7 +330,19 @@
 - กล่องคูปองหน้าสินค้ามือถือ 390px: เทียบ live แล้ว กล่องกว้าง 360 เท่ากัน (x15) ต่างเล็กน้อยที่ปุ่ม "เก็บคูปอง" ของเรากว้างกว่า (~83 ต่อ ~71) และ live สูง 79 ไม่ใช่ปัญหาที่ต้องแก้ด่วน
 - WordPress dev (docker compose ที่ `../wordpress`) ต้องสั่ง `docker compose up -d` ถ้าพอร์ต 8081 ไม่ตอบ
 
-## Omise (2026-12-11, test key บน WordPress dev)
+## Omise ผ่าน Go (2026-12-11, แทนที่แบบใช้ plugin Omise ของ WooCommerce ด้านบน)
+เจ้าของสั่งให้ Omise ทำงานผ่าน Go และทำ UI จ่ายเงินเอง ไม่ผ่าน plugin Omise ของ WooCommerce ทดสอบกับ Omise sandbox จริงบน dev แล้ว ไม่ได้รัน e2e
+- Go: `backend/internal/omise` (client สร้าง/อ่าน charge ด้วย secret key พร้อม mock), `backend/internal/wporder` (อ่านออเดอร์และรายงานผลชำระไป plugin `rea-auth`), `internal/api/omise.go` และ `checkout.go`: `POST /api/checkout` ส่งต่อ Store API ด้วย gateway `rea_omise` (ออเดอร์ค้าง pending) แล้ว Go สร้าง charge เองด้วยยอดจากออเดอร์ รายงานผลกลับ WooCommerce, `POST /api/omise/confirm` (ใช้ตอนกลับจาก 3DS/แอปธนาคารและ poll QR), `POST /api/omise/webhook` (ไม่ต้องใช้ Bearer key, ไม่เชื่อ payload แต่ดึง charge จาก Omise ซ้ำ ตรวจ order_id, สกุลเงิน, ยอด)
+- config: `OMISE_SECRET_KEY` (เฉพาะ backend), `FRONTEND_URL` (ค่าเริ่มต้น `PUBLIC_URL`), `OMISE_API_BASE` (ไม่บังคับ) ถ้าไม่ครบ ช่องทาง Omise ตอบ 503 `payment_unavailable` ส่วน UI จะซ่อนช่องทางเมื่อไม่มี `OMISE_PUBLIC_KEY`
+- plugin `rea-auth` 1.3.0: gateway `rea_omise` (มองเห็นเฉพาะ Store API ร้านเดิมไม่เห็น), `GET /orders/{id}?order_key=` และ `POST /orders/{id}/payment` (ใช้ secret ร่วมกับ login) ฟิลเตอร์ return URL ของ 1.2.0 ยังอยู่แต่ไม่จำเป็นกับ flow ใหม่
+- Next: `/checkout/return/` (กลับจาก 3DS/ธนาคาร ตรวจผลที่ Go แล้วไปหน้า success หรือกลับ `/checkout/?payment=failed` พร้อมข้อความ), `/checkout/pay/` (QR PromptPay ในหน้าของเรา poll ทุก 4 วินาที), `PaymentStatusPoller`, ตะกร้าไม่ถูกล้างจนกว่าจ่ายสำเร็จ (ล้างที่หน้า success)
+- ผลทดสอบบน dev: บัตร 4242... ได้ออเดอร์ `rea_omise` processing (#142), โมบายแบงก์กิ้ง paid -> success, failed -> `/checkout/` พร้อมข้อความและตะกร้ายังอยู่, PromptPay แสดง QR ในหน้าของเราเอง
+- สิ่งที่ปรับ dev: เพิ่ม `define('WP_ENVIRONMENT_TYPE','local')` ใน `wp-config.php` (ไม่งั้น plugin ปฏิเสธ endpoint ที่ใช้ secret ทุกตัวเมื่อเป็น http) ใส่ `OMISE_SECRET_KEY` (test) และ `FRONTEND_URL` ใน `.env` ที่ถูก gitignore
+- **production ต้องทำ:** ตั้ง `OMISE_SECRET_KEY`/`OMISE_PUBLIC_KEY` (live), `FRONTEND_URL`, ลงทะเบียน webhook ใน Omise Dashboard ชี้ `https://<backend>/api/omise/webhook` (ต้องเปิดพอร์ต backend ให้ Omise เข้าถึงเฉพาะ path นี้), เปิด gateway `rea_omise` ใน WooCommerce, ปิด gateway Omise ของ plugin เดิมถ้าไม่ใช้ร่วม
+**ค้าง:** ผ่อนชำระ (`omise_installment`), อีเมลยืนยัน (dev ส่งเมลไม่ได้), ทดสอบ webhook จริง (dev เข้าถึงจาก Omise ไม่ได้ ต้องใช้ tunnel), คืนเงิน/ยกเลิกออเดอร์, ตรวจ QR หมดอายุ (ตอนนี้ poll 5 นาทีแล้วแจ้งให้ติดต่อร้าน)
+
+<!-- ส่วนนี้เป็นแบบเดิม ใช้ plugin Omise ของ WooCommerce ถูกแทนที่แล้ว -->
+## (เดิม) Omise ผ่าน plugin WooCommerce
 **เสร็จและทดสอบกับ Omise sandbox จริงบน dev** (ไม่ได้รัน e2e, Vitest 268, `go test ./...`, `tsc`, `php -l` 7.4 ผ่าน)
 - Go: `POST /api/checkout` รับ `omise`, `omise_promptpay`, `omise_mobilebanking`, `omise_rabbit_linepay` (`omise_token` ต้องขึ้นต้น `tokn_`, `bank` 5 ค่า) backend สร้าง `payment_data` เอง ไม่ส่งต่อ key จาก client, redirect URL ที่ไม่ใช่ https หรือโฮสต์ Woo ถูกตัดทิ้ง (`Server.WithWooBaseURL`), ชำระไม่สำเร็จตอบ 402 `payment_failed`
 - Next: `src/lib/omise/omise-client.ts` (Omise.js สร้าง token ในเบราว์เซอร์ เลขบัตรไม่ผ่านเซิร์ฟเวอร์เรา, Luhn/วันหมดอายุ), `OmiseCardFields.tsx`, `CheckoutView` เลือกบัตร/พร้อมเพย์/โมบายแบงก์กิ้ง (เลือกธนาคาร)/LINE Pay, เปิดเมื่อมี `OMISE_PUBLIC_KEY` ใน `.env` (public key เท่านั้น ไม่ใส่ secret)

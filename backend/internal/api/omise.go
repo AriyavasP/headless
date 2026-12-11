@@ -335,6 +335,10 @@ func (s *Server) checkoutOmise(w http.ResponseWriter, r *http.Request, req check
 		RedirectURL:   omiseHTTPSURL(charge.AuthorizeURI, s.wooBaseURL),
 		QRURL:         omiseHTTPSURL(charge.Source.ScannableImageURL, s.wooBaseURL),
 	}
+	if out.PaymentResult.QRURL != "" {
+		// A scannable code is shown in our own UI; the sandbox also returns an authorize page that would skip it.
+		out.PaymentResult.RedirectURL = ""
+	}
 	writeJSON(w, http.StatusOK, out)
 }
 
