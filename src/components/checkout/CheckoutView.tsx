@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { placeOrder } from "@/app/checkout/actions";
+import { CheckoutCouponBar } from "@/components/checkout/CheckoutCouponBar";
 import {
   FloatingInput,
   type FloatingInputProps,
@@ -53,7 +54,7 @@ const checkoutStrings = {
   bankSelectionLabel: "เลือกธนาคาร",
   bankRequired: "กรุณาเลือกธนาคาร",
   cardDeclined: "ไม่สามารถใช้บัตรนี้ได้ กรุณาตรวจสอบข้อมูลบัตร",
-  paymentConnectionError: "เชื่อมต่อระบบชำระเงินไม่ได้ กรุณาลองใหม่ออีก einmal",
+  paymentConnectionError: "เชื่อมต่อระบบชำระเงินไม่ได้ กรุณาลองใหม่อีกครั้ง",
   notesRequest: "คำขอเพิ่มเติมสำหรับการสั่งซื้อ (เช่น ขอใบกำกับภาษีเต็มรูปแบบ)",
   notesLabel: "หมายเหตุถึงร้าน",
   notesPlaceholder: "ข้อความถึงร้าน (ไม่บังคับ)",
@@ -344,7 +345,15 @@ function serverErrorMessage(code: string): string {
   }
 }
 
-function OrderSummary({ cart }: { cart: Cart }) {
+function OrderSummary({
+  cart,
+  onCart,
+  idPrefix,
+}: {
+  cart: Cart;
+  onCart: (cart: Cart) => void;
+  idPrefix: string;
+}) {
   return (
     <>
       <ul className="mt-4 space-y-4">
@@ -410,6 +419,10 @@ function OrderSummary({ cart }: { cart: Cart }) {
         })}
       </ul>
 
+      <div className="mt-4 border-t border-border pt-4">
+        <CheckoutCouponBar cart={cart} onCart={onCart} idPrefix={idPrefix} />
+      </div>
+
       <div className="mt-4 space-y-3 border-t border-border pt-4 text-[13px] text-body">
         <div className="flex justify-between gap-3">
           <span>{checkoutStrings.itemsTotal}</span>
@@ -449,6 +462,7 @@ export function CheckoutView({
   paymentFailed?: boolean;
 }) {
   const router = useRouter();
+  const [currentCart, setCurrentCart] = useState(cart);
   const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
   const [errors, setErrors] = useState<FormErrors>({});
   const [pending, setPending] = useState(false);
@@ -634,7 +648,7 @@ export function CheckoutView({
             </svg>
           </summary>
           <div className="p-4">
-            <OrderSummary cart={cart} />
+            <OrderSummary cart={currentCart} onCart={setCurrentCart} idPrefix="m" />
           </div>
         </details>
 
@@ -1055,7 +1069,7 @@ export function CheckoutView({
           <h2 className="font-head text-[20px] font-semibold text-navy">
             {checkoutStrings.summaryHeading}
           </h2>
-          <OrderSummary cart={cart} />
+          <OrderSummary cart={currentCart} onCart={setCurrentCart} idPrefix="d" />
         </aside>
       </div>
     </main>

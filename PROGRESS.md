@@ -368,3 +368,6 @@
 3. checkout: แถบคูปองในการ์ดสรุป, ค่าส่งจริงจาก shipping zone, ช่อง "รับข่าวสาร" ยังเป็น UI ล้วน
 4. งานเดิม: เทียบ drawer ตะกร้ากับ login บนมือถือ, e2e ที่ต้องเขียนใหม่ (รันเมื่อเจ้าของสั่ง), ตรวจโค้ด login ซ้ำก่อนเปิดจริง (ดู `docs/login-security-review.md`)
 **ความเป็นส่วนตัว:** `~/.jcode/scratch/chrome-live` เก็บ session ล็อกอินร้านจริงของเจ้าของ ลบได้เมื่อไม่ใช้ ห้ามส่งค่า key/secret ให้ Ollama
+
+## แถบคูปองในหน้า checkout (2026-12-11 บ่าย)
+เพิ่ม `CheckoutCouponBar.tsx` ในการ์ดสรุปคำสั่งซื้อ (มือถือและเดสก์ท็อป) ใช้ `replaceCoupon`/`removeCoupon` เดิมของตะกร้า (หนึ่งคูปองต่อตะกร้า) ยอดรวมอัปเดตทันทีจาก cart ที่ได้กลับ (`currentCart` ใน `CheckoutView`) ergo เขียน ผมตรวจ diff แก้ข้อความ `paymentConnectionError` ที่พิมพ์ผิดเอง tsc, Vitest 275 ผ่าน ยังไม่ได้ตรวจภาพเทียบ live และยังไม่ได้ลองกับคูปองจริงบน dev
