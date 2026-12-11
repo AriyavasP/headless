@@ -40,3 +40,10 @@ define( 'REA_FRONTEND_URL', 'https://example.com' );
 - `woocommerce_get_checkout_url` ส่ง checkout ไป `<storefront>/checkout/` เมื่อ request เป็น `?wc-api=omise_callback` เพื่อให้การชำระเงินที่ไม่สำเร็จกลับไปหน้า checkout ของ storefront
 - PromptPay (`omise_promptpay`) ยังใช้หน้า thank-you ของ WooCommerce เพราะต้องแสดง QR code ซึ่ง storefront ยังแสดงไม่ได้
 - มีผลเฉพาะ payment method ที่ขึ้นต้นด้วย `omise` ถ้าไม่กำหนด `REA_FRONTEND_URL` หรือค่าไม่ถูกต้อง พฤติกรรมเดิมไม่เปลี่ยน
+
+## Omise ผ่าน Store API (rea_omise)
+- gateway `rea_omise` เป็น placeholder ให้ WooCommerce Store API สร้าง order สถานะ `pending` เท่านั้น และใช้ได้เฉพาะ request ที่มี path `/wc/store/` จึงไม่แสดงบนหน้าร้านหรือ checkout เดิม
+- flow นี้ backend Go สร้าง charge กับ Omise เอง ไม่ใช้ปลั๊กอิน Omise เดิม โดย WooCommerce ยังเป็นแหล่งข้อมูล order
+- `GET /wp-json/rea/v1/orders/{id}?order_key=...` อ่าน id, number, status, payment_method, currency, total_minor และ charge_id
+- `POST /wp-json/rea/v1/orders/{id}/payment` รับ `order_key`, `outcome` (`pending`, `paid`, `failed`), `charge_id` (ไม่บังคับ) และ `amount_minor` (จำนวนเต็มหน่วยย่อย บังคับเมื่อ `paid`)
+- ทั้งสอง route ใช้ header `X-REA-Secret` และค่า `REA_AUTH_SECRET` เดิม ไม่ต้องตั้ง secret ใหม่

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: API Gateway (GO)
  * Description: Connects WooCommerce to the API Gateway (GO): trusted login, registration and lookup endpoints, public coupons, and storefront settings.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Requires PHP: 7.4
  * Author: Mind Edge Innovation
  * License: GPL-2.0-or-later
@@ -18,11 +18,19 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class REA_Auth {
 
-	const REST_NAMESPACE      = 'rea/v1';
-	const MAX_PASSWORD_LENGTH = 256;
-	const SECRET_HEADER       = 'x-rea-secret';
-	const REDEEM_OPTION       = 'rea_redeem_min_amount';
-	const REDEEM_DEFAULT      = 2000;
+	const REST_NAMESPACE          = 'rea/v1';
+	const MAX_PASSWORD_LENGTH     = 256;
+	const SECRET_HEADER           = 'x-rea-secret';
+	const REDEEM_OPTION           = 'rea_redeem_min_amount';
+	const REDEEM_DEFAULT          = 2000;
+	const OMISE_GATEWAY_ID        = 'rea_omise';
+	const OMISE_CHARGE_META_KEY   = '_rea_omise_charge_id';
+	const MAX_ORDER_KEY_LENGTH    = 128;
+	const MAX_CHARGE_ID_LENGTH    = 69;
+	const MAX_OUTCOME_LENGTH      = 16;
+	const MAX_AMOUNT_MINOR        = 1000000000000;
+	const MAX_PAYMENT_BODY_SIZE   = 4096;
+	const MAX_PAYMENT_BODY_FIELDS = 8;
 
 	/**
 	 * Register hooks.
@@ -31,6 +39,8 @@ final class REA_Auth {
 	 */
 	public static function init() {
 		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
+		// The placeholder gateway must be registered after WooCommerce has loaded.
+		add_action( 'plugins_loaded', 'rea_auth_register_omise_gateway', 20 );
 		// WooCommerce > Settings > General gets the threshold field; WooCommerce saves it by its id.
 		add_filter( 'woocommerce_general_settings', array( __CLASS__, 'add_settings_fields' ) );
 		// The 1577shop theme reads this filter, so the old storefront and the new one use one number.
@@ -258,6 +268,26 @@ final class REA_Auth {
 			array(
 				'methods'             => 'GET',
 				'callback'            => array( __CLASS__, 'handle_get_user' ),
+				'permission_callback' => array( __CLASS__, 'permission_callback' ),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/orders/(?P<id>\d+)',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'handle_get_order' ),
+				'permission_callback' => array( __CLASS__, 'permission_callback' ),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/orders/(?P<id>\d+)/payment',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'handle_order_payment' ),
 				'permission_callback' => array( __CLASS__, 'permission_callback' ),
 			)
 		);
@@ -512,6 +542,142 @@ final class REA_Auth {
 	}
 
 	/**
+	 * Handle GET /orders/(?P<id>\d+).
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return WP_REST_Response
+	 */
+	public static function handle_get_order( WP_REST_Request $request ) {
+		$order = self::find_order( $request->get_param( 'id' ), $request->get_param( 'order_key' ) );
+
+		if ( ! $order instanceof WC_Order ) {
+			return self::order_not_found();
+		}
+
+		$charge_id = $order->get_meta( self::OMISE_CHARGE_META_KEY, true );
+		if ( ! is_string( $charge_id ) ) {
+			$charge_id = '';
+		}
+
+		return new WP_REST_Response(
+			array(
+				'id'             => (int) $order->get_id(),
+				'number'         => (string) $order->get_order_number(),
+				'status'         => self::order_status( $order ),
+				'payment_method' => (string) $order->get_payment_method(),
+				'currency'       => (string) $order->get_currency(),
+				'total_minor'    => self::order_total_minor( $order ),
+				'charge_id'      => $charge_id,
+			),
+			200
+		);
+	}
+
+	/**
+	 * Handle POST /orders/(?P<id>\d+)/payment.
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return WP_REST_Response
+	 */
+	public static function handle_order_payment( WP_REST_Request $request ) {
+		$body = self::payment_body( $request );
+
+		if ( null === $body ) {
+			return self::invalid_request();
+		}
+
+		$order_key = array_key_exists( 'order_key', $body ) ? $body['order_key'] : null;
+		$order     = self::find_order( $request->get_param( 'id' ), $order_key );
+
+		if ( ! $order instanceof WC_Order ) {
+			return self::order_not_found();
+		}
+
+		$outcome = array_key_exists( 'outcome', $body ) ? $body['outcome'] : null;
+		if ( ! self::is_valid_outcome( $outcome ) ) {
+			return self::invalid_request();
+		}
+
+		$has_charge_id = array_key_exists( 'charge_id', $body );
+		$charge_id     = $has_charge_id ? $body['charge_id'] : null;
+		if ( $has_charge_id && ! self::is_valid_charge_id( $charge_id ) ) {
+			return self::invalid_request();
+		}
+
+		$has_amount_minor = array_key_exists( 'amount_minor', $body );
+		$amount_minor     = $has_amount_minor ? $body['amount_minor'] : null;
+		if ( $has_amount_minor && ! self::is_valid_amount_minor( $amount_minor ) ) {
+			return self::invalid_request();
+		}
+
+		if ( 'paid' === $outcome && ! $has_amount_minor ) {
+			return self::invalid_request();
+		}
+
+		$stored_charge_id = $order->get_meta( self::OMISE_CHARGE_META_KEY, true );
+		if ( ! is_string( $stored_charge_id ) ) {
+			$stored_charge_id = '';
+		}
+
+		if ( $has_charge_id && 'paid' === $outcome && '' !== $stored_charge_id && $stored_charge_id !== $charge_id ) {
+			return self::api_error( 'charge_mismatch', 409 );
+		}
+
+		if ( 'paid' === $outcome && self::order_total_minor( $order ) !== $amount_minor ) {
+			return self::api_error( 'amount_mismatch', 409 );
+		}
+
+		$effective_charge_id = $has_charge_id ? $charge_id : $stored_charge_id;
+		$order_changed       = false;
+
+		if ( $has_charge_id && $stored_charge_id !== $charge_id ) {
+			$order->update_meta_data( self::OMISE_CHARGE_META_KEY, $charge_id );
+			$order_changed = true;
+		}
+
+		$payment_method = (string) $order->get_payment_method();
+		if ( '' === $payment_method || self::OMISE_GATEWAY_ID === $payment_method ) {
+			if ( self::OMISE_GATEWAY_ID !== $payment_method || 'Omise' !== (string) $order->get_payment_method_title() ) {
+				$order->set_payment_method( self::OMISE_GATEWAY_ID );
+				$order->set_payment_method_title( 'Omise' );
+				$order_changed = true;
+			}
+		}
+
+		if ( $order_changed ) {
+			$order->save();
+		}
+
+		if ( 'pending' === $outcome ) {
+			if ( '' !== $effective_charge_id ) {
+				$note = sprintf( 'Omise charge %s pending.', $effective_charge_id );
+			} else {
+				$note = 'Omise payment pending via the API Gateway (GO).';
+			}
+			$order->add_order_note( $note );
+		} elseif ( 'paid' === $outcome ) {
+			$status = self::order_status( $order );
+			if ( in_array( $status, array( 'pending', 'on-hold', 'failed' ), true ) ) {
+				$order->payment_complete( $effective_charge_id );
+			}
+			$order->add_order_note( sprintf( 'Omise charge %s paid.', $effective_charge_id ) );
+		} elseif ( 'failed' === $outcome ) {
+			$status = self::order_status( $order );
+			if ( in_array( $status, array( 'pending', 'on-hold' ), true ) ) {
+				$order->update_status( 'failed', sprintf( 'Omise charge %s failed.', $effective_charge_id ) );
+			}
+		}
+
+		return new WP_REST_Response(
+			array(
+				'id'     => (int) $order->get_id(),
+				'status' => self::order_status( $order ),
+			),
+			200
+		);
+	}
+
+	/**
 	 * Determine if a user has an elevated role or capability.
 	 *
 	 * @param WP_User $user User object.
@@ -591,6 +757,155 @@ final class REA_Auth {
 	}
 
 	/**
+	 * Read and validate the bounded JSON payment body.
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return array|null
+	 */
+	private static function payment_body( WP_REST_Request $request ) {
+		$raw = $request->get_body();
+
+		if ( ! is_string( $raw ) || '' === $raw || strlen( $raw ) > self::MAX_PAYMENT_BODY_SIZE ) {
+			return null;
+		}
+
+		$body = json_decode( $raw, true, 8 );
+
+		if ( JSON_ERROR_NONE !== json_last_error() || ! is_array( $body ) || count( $body ) > self::MAX_PAYMENT_BODY_FIELDS ) {
+			return null;
+		}
+
+		$allowed = array( 'order_key', 'outcome', 'charge_id', 'amount_minor' );
+
+		foreach ( $body as $key => $value ) {
+			if ( ! is_string( $key ) || ! in_array( $key, $allowed, true ) ) {
+				return null;
+			}
+
+			if ( is_array( $value ) || is_object( $value ) ) {
+				return null;
+			}
+		}
+
+		return $body;
+	}
+
+	/**
+	 * Find an order by ID and verify its key without leaking which part failed.
+	 *
+	 * @param mixed  $order_id  Order ID.
+	 * @param mixed  $order_key Order key.
+	 * @return WC_Order|null
+	 */
+	private static function find_order( $order_id, $order_key ) {
+		if ( ! is_string( $order_key ) || '' === $order_key || strlen( $order_key ) > self::MAX_ORDER_KEY_LENGTH ) {
+			return null;
+		}
+
+		$order_id = (int) $order_id;
+		if ( $order_id <= 0 || ! function_exists( 'wc_get_order' ) ) {
+			return null;
+		}
+
+		$order = wc_get_order( $order_id );
+		if ( ! $order instanceof WC_Order ) {
+			return null;
+		}
+
+		$expected = $order->get_order_key();
+		if ( ! is_string( $expected ) || '' === $expected || ! hash_equals( $expected, $order_key ) ) {
+			return null;
+		}
+
+		return $order;
+	}
+
+	/**
+	 * Check the outcome input.
+	 *
+	 * @param mixed $value Raw input.
+	 * @return bool
+	 */
+	private static function is_valid_outcome( $value ) {
+		return is_string( $value )
+			&& strlen( $value ) <= self::MAX_OUTCOME_LENGTH
+			&& in_array( $value, array( 'pending', 'paid', 'failed' ), true );
+	}
+
+	/**
+	 * Check the optional Omise charge ID.
+	 *
+	 * @param mixed $value Raw input.
+	 * @return bool
+	 */
+	private static function is_valid_charge_id( $value ) {
+		return is_string( $value )
+			&& strlen( $value ) <= self::MAX_CHARGE_ID_LENGTH
+			&& 1 === preg_match( '/^chrg_[A-Za-z0-9_]{6,64}$/D', $value );
+	}
+
+	/**
+	 * Check the amount in minor units.
+	 *
+	 * @param mixed $value Raw input.
+	 * @return bool
+	 */
+	private static function is_valid_amount_minor( $value ) {
+		return is_int( $value ) && $value >= 0 && $value <= self::MAX_AMOUNT_MINOR;
+	}
+
+	/**
+	 * Order total in minor units.
+	 *
+	 * @param WC_Order $order Order object.
+	 * @return int
+	 */
+	private static function order_total_minor( $order ) {
+		return (int) round( (float) $order->get_total() * 100 );
+	}
+
+	/**
+	 * Order status without the internal wc- prefix.
+	 *
+	 * @param WC_Order $order Order object.
+	 * @return string
+	 */
+	private static function order_status( $order ) {
+		$status = (string) $order->get_status();
+
+		return 0 === strpos( $status, 'wc-' ) ? substr( $status, 3 ) : $status;
+	}
+
+	/**
+	 * Generic error response for the trusted order endpoints.
+	 *
+	 * @param string $error  Error code.
+	 * @param int    $status HTTP status.
+	 * @return WP_REST_Response
+	 */
+	private static function api_error( $error, $status ) {
+		return new WP_REST_Response( array( 'error' => (string) $error ), (int) $status );
+	}
+
+	/**
+	 * Generic order not found response.
+	 *
+	 * @return WP_REST_Response
+	 */
+	private static function order_not_found() {
+		return self::api_error( 'not_found', 404 );
+	}
+
+	/**
+	 * Generic invalid request response.
+	 *
+	 * @return WP_REST_Response
+	 */
+	private static function invalid_request() {
+		return self::api_error( 'invalid_request', 400 );
+	}
+
+	/**
 	 * Generic forbidden response.
 	 *
 	 * @return WP_Error
@@ -616,6 +931,125 @@ final class REA_Auth {
 	private static function register_failed() {
 		return new WP_Error( 'register_failed', 'register_failed', array( 'status' => 400 ) );
 	}
+}
+
+/**
+ * Define and register the Store API only Omise gateway.
+ *
+ * @return void
+ */
+function rea_auth_register_omise_gateway() {
+	if ( ! class_exists( 'WC_Payment_Gateway' ) ) {
+		return;
+	}
+
+	if ( ! class_exists( 'REA_Omise_Gateway' ) ) {
+		/**
+		 * Placeholder gateway used only by the WooCommerce Store API.
+		 */
+		class REA_Omise_Gateway extends WC_Payment_Gateway {
+
+			/**
+			 * Gateway constructor.
+			 */
+			public function __construct() {
+				$this->id           = 'rea_omise';
+				$this->method_title = 'Omise (API Gateway GO)';
+				$this->title        = 'Omise';
+				$this->has_fields   = false;
+
+				$this->init_form_fields();
+				$this->init_settings();
+
+				$this->enabled = $this->get_option( 'enabled', 'yes' );
+
+				add_action( 'woocommerce_update_options_payment_gateways_' . $this->id, array( $this, 'process_admin_options' ) );
+			}
+
+			/**
+			 * Define the minimal settings form.
+			 *
+			 * @return void
+			 */
+			public function init_form_fields() {
+				$this->form_fields = array(
+					'enabled' => array(
+						'title'   => __( 'Enable/Disable', 'rea-auth' ),
+						'type'    => 'checkbox',
+						'label'   => __( 'Enable Omise (API Gateway GO)', 'rea-auth' ),
+						'default' => 'yes',
+					),
+				);
+			}
+
+			/**
+			 * Only expose the gateway to Store API requests.
+			 *
+			 * @return bool
+			 */
+			public function is_available() {
+				if ( 'yes' !== $this->enabled ) {
+					return false;
+				}
+
+				if ( ! defined( 'REST_REQUEST' ) || ! REST_REQUEST ) {
+					return false;
+				}
+
+				$request_uri = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] )
+					? (string) wp_unslash( $_SERVER['REQUEST_URI'] )
+					: '';
+
+				$path = wp_parse_url( $request_uri, PHP_URL_PATH );
+
+				return is_string( $path ) && false !== strpos( $path, '/wc/store/' );
+			}
+
+			/**
+			 * Keep the order pending until the Go backend reports the charge outcome.
+			 *
+			 * @param int $order_id Order ID.
+			 * @return array
+			 */
+			public function process_payment( $order_id ) {
+				$order = wc_get_order( $order_id );
+
+				if ( ! $order ) {
+					return array(
+						'result'   => 'failure',
+						'redirect' => '',
+					);
+				}
+
+				$order->add_order_note( 'Awaiting online payment through the API Gateway (GO).' );
+
+				if ( 'pending' !== $order->get_status() ) {
+					$order->update_status( 'pending' );
+				}
+
+				return array(
+					'result'   => 'success',
+					'redirect' => '',
+				);
+			}
+		}
+	}
+
+	add_filter( 'woocommerce_payment_gateways', 'rea_auth_add_omise_gateway' );
+}
+
+/**
+ * Add the gateway class to WooCommerce.
+ *
+ * @param array $gateways Registered gateway class names.
+ * @return array
+ */
+function rea_auth_add_omise_gateway( $gateways ) {
+	if ( class_exists( 'REA_Omise_Gateway' ) ) {
+		$gateways[] = 'REA_Omise_Gateway';
+	}
+
+	return $gateways;
 }
 
 REA_Auth::init();
