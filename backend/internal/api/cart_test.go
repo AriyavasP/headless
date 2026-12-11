@@ -316,3 +316,165 @@ func TestCartUnreadableTokenIsReportedAsInvalidToken(t *testing.T) {
 		t.Fatalf("status %d: %s", code, body)
 	}
 }
+
+type cartCapturedCall struct {
+	method string
+	path   string
+	body   []byte
+}
+
+type cartCaptureCarter struct {
+	calls []cartCapturedCall
+}
+
+func (c *cartCaptureCarter) Do(ctx context.Context, method, path, token string, body []byte) (woo.CartResponse, error) {
+	c.calls = append(c.calls, cartCapturedCall{
+		method: method,
+		path:   path,
+		body:   append([]byte(nil), body...),
+	})
+	return woo.CartResponse{Status: http.StatusOK, Body: []byte(`{"items":[]}`)}, nil
+}
+
+func cartNewCaptureAPI(t *testing.T, c Carter) *httptest.Server {
+	t.Helper()
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	srv := httptest.NewServer(New(nil, "", log).WithCart(c).Routes())
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestCartUpdateCustomerForwardsCleanAddress(t *testing.T) {
+	c := &cartCaptureCarter{}
+	api := cartNewCaptureAPI(t, c)
+	req := []byte(`{"shipping_address":{"country":"US","state":"CA","postcode":"90210-1234","city":"Los Angeles"}}`)
+	code, body, hdr := cartDo(t, api, http.MethodPost, "/api/cart/update-customer", "", "", req)
+	if code != http.StatusOK {
+		t.Fatalf("status %d: %s", code, body)
+	}
+	if got := hdr.Get("Cache-Control"); got != "no-store" {
+		t.Fatalf("cache-control %q", got)
+	}
+	if len(c.calls) != 1 {
+		t.Fatalf("calls %d", len(c.calls))
+	}
+	call := c.calls[0]
+	if call.method != http.MethodPost || call.path != "/cart/update-customer" {
+		t.Fatalf("forwarded %s %s", call.method, call.path)
+	}
+	want := `{"shipping_address":{"country":"US","state":"CA","postcode":"90210-1234","city":"Los Angeles"},"billing_address":{"country":"US","state":"CA","postcode":"90210-1234","city":"Los Angeles"}}`
+	if string(call.body) != want {
+		t.Fatalf("body %s, want %s", call.body, want)
+	}
+}
+
+func TestCartUpdateCustomerValidation(t *testing.T) {
+	api := cartNewMockAPI(t, "")
+	cases := []struct {
+		name string
+		body []byte
+	}{
+		{"lowercase country", []byte(`{"shipping_address":{"country":"us","state":"CA","postcode":"90210","city":"Los Angeles"}}`)},
+		{"short country", []byte(`{"shipping_address":{"country":"U","state":"CA","postcode":"90210","city":"Los Angeles"}}`)},
+		{"bad postcode character", []byte(`{"shipping_address":{"country":"US","state":"CA","postcode":"90210!","city":"Los Angeles"}}`)},
+		{"long postcode", []byte(`{"shipping_address":{"country":"US","state":"CA","postcode":"` + strings.Repeat("1", 21) + `","city":"Los Angeles"}}`)},
+		{"long state", []byte(`{"shipping_address":{"country":"US","state":"` + strings.Repeat("s", 101) + `","postcode":"90210","city":"Los Angeles"}}`)},
+		{"long city", []byte(`{"shipping_address":{"country":"US","state":"CA","postcode":"90210","city":"` + strings.Repeat("c", 101) + `"}}`)},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			code, body, hdr := cartDo(t, api, http.MethodPost, "/api/cart/update-customer", "", "", tc.body)
+			if code != http.StatusBadRequest {
+				t.Fatalf("status %d, want 400: %s", code, body)
+			}
+			if !strings.Contains(string(body), "invalid address") {
+				t.Fatalf("error %s", body)
+			}
+			if hdr.Get("Cache-Control") != "no-store" {
+				t.Errorf("cache-control %q", hdr.Get("Cache-Control"))
+			}
+		})
+	}
+}
+
+func TestCartUpdateCustomerRejectsUnknownField(t *testing.T) {
+	api := cartNewMockAPI(t, "")
+	req := []byte(`{"shipping_address":{"country":"US","state":"CA","postcode":"90210","city":"Los Angeles","address_1":"1 Main St"}}`)
+	code, body, _ := cartDo(t, api, http.MethodPost, "/api/cart/update-customer", "", "", req)
+	if code != http.StatusBadRequest {
+		t.Fatalf("status %d, want 400: %s", code, body)
+	}
+}
+
+func TestCartSelectShippingRateForwards(t *testing.T) {
+	c := &cartCaptureCarter{}
+	api := cartNewCaptureAPI(t, c)
+	req := []byte(`{"package_id":1,"rate_id":"flat_rate:1"}`)
+	code, body, hdr := cartDo(t, api, http.MethodPost, "/api/cart/select-shipping-rate", "", "", req)
+	if code != http.StatusOK {
+		t.Fatalf("status %d: %s", code, body)
+	}
+	if got := hdr.Get("Cache-Control"); got != "no-store" {
+		t.Fatalf("cache-control %q", got)
+	}
+	if len(c.calls) != 1 {
+		t.Fatalf("calls %d", len(c.calls))
+	}
+	call := c.calls[0]
+	if call.method != http.MethodPost || call.path != "/cart/select-shipping-rate" {
+		t.Fatalf("forwarded %s %s", call.method, call.path)
+	}
+	if string(call.body) != string(req) {
+		t.Fatalf("body %s, want %s", call.body, req)
+	}
+}
+
+func TestCartSelectShippingRateValidation(t *testing.T) {
+	api := cartNewMockAPI(t, "")
+	cases := []struct {
+		name string
+		body []byte
+	}{
+		{"missing package id", []byte(`{"rate_id":"flat_rate:1"}`)},
+		{"negative package id", []byte(`{"package_id":-1,"rate_id":"flat_rate:1"}`)},
+		{"large package id", []byte(`{"package_id":101,"rate_id":"flat_rate:1"}`)},
+		{"empty rate id", []byte(`{"package_id":1,"rate_id":""}`)},
+		{"bad rate id", []byte(`{"package_id":1,"rate_id":"flat/rate:1"}`)},
+		{"long rate id", []byte(`{"package_id":1,"rate_id":"` + strings.Repeat("r", 129) + `"}`)},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			code, body, hdr := cartDo(t, api, http.MethodPost, "/api/cart/select-shipping-rate", "", "", tc.body)
+			if code != http.StatusBadRequest {
+				t.Fatalf("status %d, want 400: %s", code, body)
+			}
+			if !strings.Contains(string(body), "invalid rate") {
+				t.Fatalf("error %s", body)
+			}
+			if hdr.Get("Cache-Control") != "no-store" {
+				t.Errorf("cache-control %q", hdr.Get("Cache-Control"))
+			}
+		})
+	}
+}
+
+func TestCartShippingMockEndpoints(t *testing.T) {
+	api := cartNewMockAPI(t, "")
+	req := []byte(`{"shipping_address":{"country":"US","state":"CA","postcode":"90210","city":"Los Angeles"}}`)
+	code, body, hdr := cartDo(t, api, http.MethodPost, "/api/cart/update-customer", "", "", req)
+	if code != http.StatusOK {
+		t.Fatalf("update customer: %d %s", code, body)
+	}
+	token := hdr.Get("Cart-Token")
+	if token == "" {
+		t.Fatal("missing cart token")
+	}
+	code, body, _ = cartDo(t, api, http.MethodPost, "/api/cart/select-shipping-rate", token, "", []byte(`{"package_id":0,"rate_id":"flat_rate:1"}`))
+	if code != http.StatusOK {
+		t.Fatalf("select shipping rate: %d %s", code, body)
+	}
+	var cart cartTestResponse
+	if err := json.Unmarshal(body, &cart); err != nil {
+		t.Fatal(err)
+	}
+}

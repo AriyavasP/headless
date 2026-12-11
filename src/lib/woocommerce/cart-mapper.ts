@@ -1,4 +1,4 @@
-import type { Cart, CartCoupon, CartItem } from "./cart-types";
+import type { Cart, CartCoupon, CartItem, CartShippingPackage, CartShippingRate } from "./cart-types";
 import { MappingError, type Money } from "./types";
 
 type Fields = Record<string, unknown>;
@@ -45,6 +45,11 @@ function requireString(value: unknown, subject: string, path: string): string {
 
 function requireText(value: unknown, subject: string, path: string): string {
   if (typeof value !== "string" || value === "") fail(subject, path);
+  return value;
+}
+
+function requireBoolean(value: unknown, subject: string, path: string): boolean {
+  if (typeof value !== "boolean") fail(subject, path);
   return value;
 }
 
@@ -141,6 +146,35 @@ function toCoupon(value: unknown, index: number): CartCoupon {
   return { code, discount };
 }
 
+function toShippingRate(value: unknown, packageIndex: number, rateIndex: number): CartShippingRate {
+  const subject = "cart";
+  const prefix = `shipping_rates[${packageIndex}].shipping_rates[${rateIndex}]`;
+  const rate = requireFields(value, subject, prefix);
+  const config = requireMoneyConfig(rate, subject, `${prefix}.`);
+
+  return {
+    rateId: requireText(rate.rate_id, subject, `${prefix}.rate_id`),
+    name: requireString(rate.name, subject, `${prefix}.name`),
+    price: toMoney(rate.price, config.currency, config.minorUnit, subject, `${prefix}.price`),
+    selected: requireBoolean(rate.selected, subject, `${prefix}.selected`),
+  };
+}
+
+function toShippingPackage(value: unknown, index: number): CartShippingPackage {
+  const subject = "cart";
+  const prefix = `shipping_rates[${index}]`;
+  const shippingPackage = requireFields(value, subject, prefix);
+  const rateValues =
+    shippingPackage.shipping_rates === undefined
+      ? []
+      : requireList(shippingPackage.shipping_rates, subject, `${prefix}.shipping_rates`);
+
+  return {
+    packageId: requireNonNegativeInt(shippingPackage.package_id, subject, `${prefix}.package_id`),
+    rates: rateValues.map((rate, rateIndex) => toShippingRate(rate, index, rateIndex)),
+  };
+}
+
 export function mapCart(raw: unknown): Cart {
   const subject = "cart";
   const fields = requireFields(raw, subject, "response");
@@ -148,14 +182,35 @@ export function mapCart(raw: unknown): Cart {
   const items = requireList(fields.items, subject, "items").map((value, index) => toCartItem(value, index));
   const coupons = requireList(fields.coupons, subject, "coupons").map((value, index) => toCoupon(value, index));
   const itemsCount = requireNonNegativeInt(fields.items_count, subject, "items_count");
+  const needsShipping =
+    fields.needs_shipping === undefined
+      ? false
+      : requireBoolean(fields.needs_shipping, subject, "needs_shipping");
+  const shippingPackageValues =
+    fields.shipping_rates === undefined
+      ? []
+      : requireList(fields.shipping_rates, subject, "shipping_rates");
+  const shippingPackages = shippingPackageValues.map((value, index) => toShippingPackage(value, index));
 
   const totals = requireFields(fields.totals, subject, "totals");
   const totalsConfig = requireMoneyConfig(totals, subject, "totals.");
+  const shipping =
+    totals.total_shipping === undefined || totals.total_shipping === null
+      ? null
+      : toMoney(
+          totals.total_shipping,
+          totalsConfig.currency,
+          totalsConfig.minorUnit,
+          subject,
+          "totals.total_shipping",
+        );
 
   return {
     items,
     coupons,
     itemsCount,
+    needsShipping,
+    shippingPackages,
     totals: {
       items: toMoney(totals.total_items, totalsConfig.currency, totalsConfig.minorUnit, subject, "totals.total_items"),
       discount: toMoney(
@@ -166,6 +221,7 @@ export function mapCart(raw: unknown): Cart {
         "totals.total_discount",
       ),
       total: toMoney(totals.total_price, totalsConfig.currency, totalsConfig.minorUnit, subject, "totals.total_price"),
+      shipping,
     },
   };
 }

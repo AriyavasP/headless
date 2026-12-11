@@ -64,6 +64,10 @@ func (s *mockShop) serveCart(w http.ResponseWriter, r *http.Request, path string
 		s.mockCartApplyCoupon(w, r, cart)
 	case "/cart/remove-coupon":
 		s.mockCartRemoveCoupon(w, r, cart)
+	case "/cart/update-customer":
+		s.mockCartUpdateCustomer(w, r, cart)
+	case "/cart/select-shipping-rate":
+		s.mockCartSelectShippingRate(w, r, cart)
 	case "/checkout":
 		s.mockCartCheckout(w, r, cart)
 	default:
@@ -364,6 +368,30 @@ func (s *mockShop) mockCartRemoveCoupon(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 	cart.Coupon = false
+	mockCartWrite(w, http.StatusOK, s.mockCartBuild(cart))
+}
+
+func (s *mockShop) mockCartUpdateCustomer(w http.ResponseWriter, r *http.Request, cart *mockCartState) {
+	var req struct {
+		ShippingAddress map[string]any `json:"shipping_address"`
+		BillingAddress  map[string]any `json:"billing_address"`
+	}
+	if !mockCartDecode(r, &req) {
+		mockCartError(w, http.StatusBadRequest, "woocommerce_rest_cart_invalid_request", "Invalid request.")
+		return
+	}
+	mockCartWrite(w, http.StatusOK, s.mockCartBuild(cart))
+}
+
+func (s *mockShop) mockCartSelectShippingRate(w http.ResponseWriter, r *http.Request, cart *mockCartState) {
+	var req struct {
+		PackageID int    `json:"package_id"`
+		RateID    string `json:"rate_id"`
+	}
+	if !mockCartDecode(r, &req) {
+		mockCartError(w, http.StatusBadRequest, "woocommerce_rest_cart_invalid_request", "Invalid request.")
+		return
+	}
 	mockCartWrite(w, http.StatusOK, s.mockCartBuild(cart))
 }
 

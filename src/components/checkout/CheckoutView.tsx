@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { placeOrder } from "@/app/checkout/actions";
+import { useRef, useState, type FormEvent } from "react";
+import { placeOrder, selectShippingRate, updateShippingAddress } from "@/app/checkout/actions";
 import { CheckoutCouponBar } from "@/components/checkout/CheckoutCouponBar";
 import {
   FloatingInput,
@@ -64,7 +64,10 @@ const checkoutStrings = {
   summaryHeading: "สรุปคำสั่งซื้อ",
   itemsTotal: "ยอดรวม",
   discount: "ส่วนลด",
-  shipping: "จัดส่งฟรี",
+  shipping: "ค่าจัดส่ง",
+  shippingCalculating: "กำลังคำนวณค่าจัดส่ง...",
+  shippingUnavailable: "ไม่มีตัวเลือกการจัดส่งสำหรับที่อยู่นี้",
+  shippingRequired: "กรุณาเลือกวิธีจัดส่ง",
   total: "รวม",
   submit: "ยืนยันสั่งซื้อ",
   submitting: "กำลังสั่งซื้อ...",
@@ -169,13 +172,6 @@ const FIELD_ORDER: RequiredField[] = [
   "postcode",
   "phone",
 ];
-
-// Shipping options will come from WooCommerce shipping zones.
-const SHIPPING_METHOD = {
-  id: "standard",
-  label: checkoutStrings.standardShipping,
-  price: checkoutStrings.free,
-};
 
 // Payment methods will come from the backend.
 const PAYMENT_METHODS: PaymentMethodOption[] = [
@@ -345,6 +341,14 @@ function serverErrorMessage(code: string): string {
   }
 }
 
+function formatShippingTotal(cart: Cart): string {
+  const shipping = cart.totals.shipping;
+  if (shipping === null) {
+    return cart.needsShipping ? "-" : checkoutStrings.free;
+  }
+  return shipping.amount === 0 ? checkoutStrings.free : formatMoney(shipping);
+}
+
 function OrderSummary({
   cart,
   onCart,
@@ -438,7 +442,7 @@ function OrderSummary({
 
         <div className="flex justify-between gap-3">
           <span>{checkoutStrings.shipping}</span>
-          <span>{checkoutStrings.free}</span>
+          <span>{formatShippingTotal(cart)}</span>
         </div>
       </div>
 
@@ -478,10 +482,84 @@ export function CheckoutView({
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [termsError, setTermsError] = useState("");
   const [marketingOptIn, setMarketingOptIn] = useState(false);
+  const [shippingRequestPending, setShippingRequestPending] = useState(false);
+  const [shippingUpdating, setShippingUpdating] = useState(false);
+  const shippingRequestId = useRef(0);
+  const lastShippingAddressKey = useRef("");
 
   const availablePaymentMethods: PaymentMethodOption[] = omisePublicKey
     ? [...PAYMENT_METHODS, ...OMISE_PAYMENT_METHODS]
     : PAYMENT_METHODS;
+
+  const shippingRates = currentCart.shippingPackages.flatMap((pkg) =>
+    pkg.rates.map((rate) => ({ packageId: pkg.packageId, rate })),
+  );
+  const shippingAddressEntered =
+    values.province !== "" && POSTCODE_PATTERN.test(values.postcode);
+  const hasSelectedShippingRate = currentCart.shippingPackages.some((pkg) =>
+    pkg.rates.some((rate) => rate.selected),
+  );
+
+  async function refreshShippingRates(state: string, postcode: string, city: string) {
+    if (state === "" || !POSTCODE_PATTERN.test(postcode)) return;
+
+    const addressKey = JSON.stringify([state, postcode, city]);
+    if (lastShippingAddressKey.current === addressKey) return;
+    lastShippingAddressKey.current = addressKey;
+
+    const requestId = ++shippingRequestId.current;
+    setShippingRequestPending(true);
+    setShippingUpdating(true);
+
+    let result: Awaited<ReturnType<typeof updateShippingAddress>>;
+    try {
+      result = await updateShippingAddress({ state, postcode, city });
+    } catch {
+      result = { ok: false, code: "unavailable" };
+    }
+    if (requestId !== shippingRequestId.current) return;
+
+    setShippingRequestPending(false);
+    setShippingUpdating(false);
+    if (!result.ok) lastShippingAddressKey.current = "";
+
+    if (result.ok) {
+      setCurrentCart(result.cart);
+    } else if (result.cart) {
+      setCurrentCart(result.cart);
+    }
+  }
+
+  async function handleShippingRateChange(packageId: number, rateId: string) {
+    const requestId = ++shippingRequestId.current;
+    setShippingRequestPending(true);
+    setShippingUpdating(false);
+
+    let result: Awaited<ReturnType<typeof selectShippingRate>>;
+    try {
+      result = await selectShippingRate(packageId, rateId);
+    } catch {
+      result = { ok: false, code: "unavailable" };
+    }
+    if (requestId !== shippingRequestId.current) return;
+
+    setShippingRequestPending(false);
+
+    if (result.ok) {
+      setCurrentCart(result.cart);
+    } else if (result.cart) {
+      setCurrentCart(result.cart);
+    }
+  }
+
+  function handleProvinceChange(province: string) {
+    updateField("province", province);
+    void refreshShippingRates(province, values.postcode, values.district);
+  }
+
+  function handlePostcodeBlur() {
+    void refreshShippingRates(values.province, values.postcode, values.district);
+  }
 
   function updateField(field: keyof FormValues, value: string) {
     setValues((prev) => {
@@ -538,6 +616,11 @@ export function CheckoutView({
       window.requestAnimationFrame(() => {
         document.getElementById(TERMS_CHECKBOX_ID)?.focus();
       });
+      return;
+    }
+
+    if (currentCart.needsShipping && !hasSelectedShippingRate) {
+      setServerError(checkoutStrings.shippingRequired);
       return;
     }
 
@@ -763,7 +846,7 @@ export function CheckoutView({
                       name="province"
                       autoComplete="address-level1"
                       value={values.province}
-                      onChange={(event) => updateField("province", event.target.value)}
+                      onChange={(event) => handleProvinceChange(event.target.value)}
                       aria-required="true"
                       aria-invalid={errors.province ? true : undefined}
                       aria-describedby={
@@ -804,18 +887,20 @@ export function CheckoutView({
                   )}
                 </div>
 
-                <FloatingField
-                  id={FIELD_IDS.postcode}
-                  name="postcode"
-                  label={checkoutStrings.postcodeLabel}
-                  type="text"
-                  autoComplete="postal-code"
-                  inputMode="numeric"
-                  maxLength={5}
-                  value={values.postcode}
-                  onChange={(value) => updateField("postcode", value)}
-                  error={errors.postcode}
-                />
+                <div onBlur={handlePostcodeBlur}>
+                  <FloatingField
+                    id={FIELD_IDS.postcode}
+                    name="postcode"
+                    label={checkoutStrings.postcodeLabel}
+                    type="text"
+                    autoComplete="postal-code"
+                    inputMode="numeric"
+                    maxLength={5}
+                    value={values.postcode}
+                    onChange={(value) => updateField("postcode", value)}
+                    error={errors.postcode}
+                  />
+                </div>
 
                 <FloatingField
                   id={FIELD_IDS.phone}
@@ -847,19 +932,53 @@ export function CheckoutView({
                 {checkoutStrings.shippingMethodSection}
               </h2>
 
-              <div className="mt-4 flex h-[50px] items-center justify-between gap-3 rounded-[4px] border border-border bg-white px-4">
-                <label className="flex cursor-pointer items-center gap-3">
-                  <input
-                    type="radio"
-                    name="shippingMethod"
-                    value={SHIPPING_METHOD.id}
-                    defaultChecked
-                    className="h-5 w-5 accent-navy"
-                  />
-                  <span className="text-[15px] text-navy">{SHIPPING_METHOD.label}</span>
-                </label>
-                <span className="text-[15px] text-navy">{SHIPPING_METHOD.price}</span>
-              </div>
+              {shippingRates.length > 0 ? (
+                <div className="mt-4 space-y-2">
+                  {shippingRates.map(({ packageId, rate }) => (
+                    <div
+                      key={`${packageId}:${rate.rateId}`}
+                      className="flex h-[50px] items-center justify-between gap-3 rounded-[4px] border border-border bg-white px-4"
+                    >
+                      <label className="flex cursor-pointer items-center gap-3">
+                        <input
+                          type="radio"
+                          name={`shippingMethod-${packageId}`}
+                          value={rate.rateId}
+                          checked={rate.selected}
+                          onChange={() => {
+                            void handleShippingRateChange(packageId, rate.rateId);
+                          }}
+                          disabled={shippingRequestPending}
+                          className="h-5 w-5 accent-navy"
+                        />
+                        <span className="text-[15px] text-navy">{decodeHtmlEntities(rate.name)}</span>
+                      </label>
+                      <span className="text-[15px] text-navy">
+                        {rate.price.amount === 0
+                          ? checkoutStrings.free
+                          : formatMoney(rate.price)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : !currentCart.needsShipping || !shippingAddressEntered ? (
+                <div className="mt-4 flex h-[50px] items-center justify-between gap-3 rounded-[4px] border border-border bg-white px-4">
+                  <span className="text-[15px] text-navy">
+                    {checkoutStrings.standardShipping}
+                  </span>
+                  <span className="text-[15px] text-navy">{checkoutStrings.free}</span>
+                </div>
+              ) : (
+                <p className="mt-4 text-[13px] text-sale">
+                  {checkoutStrings.shippingUnavailable}
+                </p>
+              )}
+
+              {shippingUpdating && (
+                <p className="mt-2 text-[13px] text-muted">
+                  {checkoutStrings.shippingCalculating}
+                </p>
+              )}
             </section>
 
             <section>

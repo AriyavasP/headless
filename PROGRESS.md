@@ -371,3 +371,9 @@
 
 ## แถบคูปองในหน้า checkout (2026-12-11 บ่าย)
 เพิ่ม `CheckoutCouponBar.tsx` ในการ์ดสรุปคำสั่งซื้อ (มือถือและเดสก์ท็อป) ใช้ `replaceCoupon`/`removeCoupon` เดิมของตะกร้า (หนึ่งคูปองต่อตะกร้า) ยอดรวมอัปเดตทันทีจาก cart ที่ได้กลับ (`currentCart` ใน `CheckoutView`) ergo เขียน ผมตรวจ diff แก้ข้อความ `paymentConnectionError` ที่พิมพ์ผิดเอง tsc, Vitest 275 ผ่าน ยังไม่ได้ตรวจภาพเทียบ live และยังไม่ได้ลองกับคูปองจริงบน dev
+
+## ค่าจัดส่งจาก shipping zone จริง (2026-12-11 บ่าย)
+- Go: `POST /api/cart/update-customer` (รับแค่ country/state/postcode/city ตรวจรูปแบบ ส่งเป็นทั้ง shipping และ billing ไป Store API) และ `POST /api/cart/select-shipping-rate` (package_id 0..100, rate_id `[A-Za-z0-9_:.-]{1,128}`) พร้อม mock และเทสต์
+- Next: `Cart` มี `needsShipping`, `shippingPackages`, `totals.shipping` (mapper ยอมให้ไม่มีฟิลด์), server actions `updateShippingAddress`/`selectShippingRate` ใน `src/app/checkout/actions.ts`, หน้า checkout ส่งที่อยู่เมื่อเลือกจังหวัดหรือออกจากช่องรหัสไปรษณีย์ แล้วแสดงตัวเลือกจัดส่งจริงพร้อมราคา, สรุปคำสั่งซื้อแสดง "ค่าจัดส่ง" ตามจริง, ไม่มีตัวเลือกสำหรับที่อยู่จะแจ้งเตือนและกันกดสั่งซื้อ
+- ergo เขียน (flash เขียนเทสต์ mapper) ผมแก้เองเล็กน้อย: อาร์กิวเมนต์ `requireFields` ที่ ergo ทำพัง, try/catch ใน action ฝั่ง client, decode ชื่อ rate ตรวจ: go vet, go test, tsc, Vitest 278 ผ่าน เรียก endpoint ใหม่ผ่าน Go ไป WooCommerce dev จริงได้ 200
+- **ข้อจำกัด:** dev ไม่มี shipping zone เลย (rates ว่าง จึงแสดง "จัดส่งฟรี" แบบเดิม) ยังไม่ได้เห็น rate จริงบน UI ถ้าจะทดสอบต้องสร้าง zone ทดสอบใน dev (ต้องขออนุญาตเจ้าของ) และต้องตั้ง zone ของ production ให้ตรงร้านจริง

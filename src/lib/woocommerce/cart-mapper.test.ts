@@ -101,3 +101,112 @@ describe("mapCart", () => {
     expect(cart.items[0]?.slug).toBe("tee");
   });
 });
+
+describe("shipping", () => {
+  it("defaults to no shipping when the cart has no shipping fields", () => {
+    const cart = mapCart(rawCart);
+
+    expect(cart.needsShipping).toBe(false);
+    expect(cart.shippingPackages).toEqual([]);
+    expect(cart.totals.shipping).toBeNull();
+  });
+
+  it("maps shipping packages and the shipping total", () => {
+    const cart = mapCart({
+      ...rawCart,
+      needs_shipping: true,
+      shipping_rates: [
+        {
+          package_id: 0,
+          shipping_rates: [
+            {
+              rate_id: "flat_rate:1",
+              name: "EMS",
+              price: "5000",
+              selected: true,
+              currency_code: "THB",
+              currency_minor_unit: 2,
+            },
+            {
+              rate_id: "free_shipping:2",
+              name: "Free",
+              price: "0",
+              selected: false,
+              currency_code: "THB",
+              currency_minor_unit: 2,
+            },
+          ],
+        },
+      ],
+      totals: {
+        ...rawCart.totals,
+        total_shipping: "5000",
+      },
+    });
+
+    expect(cart.needsShipping).toBe(true);
+    expect(cart.shippingPackages).toHaveLength(1);
+    expect(cart.shippingPackages[0]?.packageId).toBe(0);
+    expect(cart.shippingPackages[0]?.rates).toHaveLength(2);
+    expect(cart.shippingPackages[0]?.rates[0]).toEqual({
+      rateId: "flat_rate:1",
+      name: "EMS",
+      price: { amount: 5000, currency: "THB", minorUnit: 2 },
+      selected: true,
+    });
+    expect(cart.shippingPackages[0]?.rates[1]).toEqual({
+      rateId: "free_shipping:2",
+      name: "Free",
+      price: { amount: 0, currency: "THB", minorUnit: 2 },
+      selected: false,
+    });
+    expect(cart.totals.shipping).toEqual({ amount: 5000, currency: "THB", minorUnit: 2 });
+  });
+
+  it("throws MappingError for a malformed shipping rate", () => {
+    const shippingRates = [
+      {
+        package_id: 0,
+        shipping_rates: [
+          {
+            rate_id: "flat_rate:1",
+            name: "EMS",
+            price: "abc",
+            selected: true,
+            currency_code: "THB",
+            currency_minor_unit: 2,
+          },
+        ],
+      },
+    ];
+
+    expect(() =>
+      mapCart({
+        ...rawCart,
+        needs_shipping: true,
+        shipping_rates: shippingRates,
+      }),
+    ).toThrow(MappingError);
+
+    expect(() =>
+      mapCart({
+        ...rawCart,
+        needs_shipping: true,
+        shipping_rates: [
+          {
+            package_id: 0,
+            shipping_rates: [
+              {
+                rate_id: "flat_rate:1",
+                name: "EMS",
+                price: "5000",
+                currency_code: "THB",
+                currency_minor_unit: 2,
+              },
+            ],
+          },
+        ],
+      }),
+    ).toThrow(MappingError);
+  });
+});

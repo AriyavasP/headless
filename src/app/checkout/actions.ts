@@ -2,13 +2,19 @@
 
 import { revalidatePath } from "next/cache";
 import { placeOrderRequest, type CheckoutInput, type PaymentMethod } from "../../lib/woocommerce/checkout-backend";
-import { clearCartToken, readCartToken } from "../../lib/woocommerce/cart-session";
+import { cartRequest, type CartOperation } from "../../lib/woocommerce/cart-backend";
+import { clearCartToken, readCartToken, writeCartCount, writeCartToken } from "../../lib/woocommerce/cart-session";
+import type { Cart } from "../../lib/woocommerce/cart-types";
 import { confirmPaymentRequest } from "../../lib/woocommerce/omise-backend";
 
 const MAX_FIELD_LENGTH = 500;
 const REQUIRED_FIELDS = ["email", "phone", "first_name", "last_name", "address_1", "city", "state", "postcode"] as const;
 const OMISE_TOKEN_PATTERN = /^tokn_[A-Za-z0-9_]{6,100}$/;
 const ORDER_KEY_PATTERN = /^wc_order_[A-Za-z0-9]{6,40}$/;
+const SHIPPING_STATE_PATTERN = /^TH-[A-Z0-9]{2,3}$/;
+const SHIPPING_POSTCODE_PATTERN = /^\d{5}$/;
+const SHIPPING_RATE_ID_PATTERN = /^[A-Za-z0-9_:.-]{1,128}$/;
+const MAX_SHIPPING_CITY_LENGTH = 100;
 
 type PlaceOrderResult =
   | {
@@ -24,6 +30,14 @@ type PlaceOrderResult =
 type ConfirmPaymentResult =
   | { ok: true; status: "paid" | "failed" | "pending"; qrUrl: string }
   | { ok: false };
+
+type CartActionResult = { ok: true; cart: Cart } | { ok: false; code: string; cart?: Cart };
+
+type ShippingAddressInput = {
+  state: string;
+  postcode: string;
+  city: string;
+};
 
 function isBoundedString(value: unknown): value is string {
   return typeof value === "string" && value.length <= MAX_FIELD_LENGTH;
@@ -82,6 +96,46 @@ function isOrderKey(value: unknown): value is string {
   return typeof value === "string" && ORDER_KEY_PATTERN.test(value);
 }
 
+function isShippingAddressInput(value: unknown): value is ShippingAddressInput {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+
+  const data = value as Record<string, unknown>;
+  return (
+    typeof data.state === "string" &&
+    SHIPPING_STATE_PATTERN.test(data.state) &&
+    typeof data.postcode === "string" &&
+    SHIPPING_POSTCODE_PATTERN.test(data.postcode) &&
+    typeof data.city === "string" &&
+    data.city.length <= MAX_SHIPPING_CITY_LENGTH
+  );
+}
+
+function isShippingPackageId(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= 100;
+}
+
+function isShippingRateId(value: unknown): value is string {
+  return typeof value === "string" && SHIPPING_RATE_ID_PATTERN.test(value);
+}
+
+async function performCheckoutCartAction(op: CartOperation, body: unknown): Promise<CartActionResult> {
+  const token = await readCartToken();
+  const result = await cartRequest(op, token, body);
+
+  if (result.ok) {
+    if (result.token) await writeCartToken(result.token);
+    await writeCartCount(result.cart.itemsCount);
+    revalidatePath("/cart/");
+    return { ok: true, cart: result.cart };
+  }
+
+  if (result.code === "invalid_token") {
+    await clearCartToken();
+  }
+
+  return { ok: false, code: result.code };
+}
+
 export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   if (!isCheckoutInput(input)) return { ok: false, code: "invalid_input" };
 
@@ -133,6 +187,30 @@ export async function confirmPayment(order: unknown, key: unknown): Promise<Conf
     status: result.status,
     qrUrl: result.qrUrl,
   };
+}
+
+export async function updateShippingAddress(input: unknown): Promise<CartActionResult> {
+  if (!isShippingAddressInput(input)) return { ok: false, code: "invalid_input" };
+
+  return performCheckoutCartAction("update-customer", {
+    shipping_address: {
+      country: "TH",
+      state: input.state,
+      postcode: input.postcode,
+      city: input.city,
+    },
+  });
+}
+
+export async function selectShippingRate(packageId: unknown, rateId: unknown): Promise<CartActionResult> {
+  if (!isShippingPackageId(packageId) || !isShippingRateId(rateId)) {
+    return { ok: false, code: "invalid_input" };
+  }
+
+  return performCheckoutCartAction("select-shipping-rate", {
+    package_id: packageId,
+    rate_id: rateId,
+  });
 }
 
 export async function clearCartAfterOrder(): Promise<void> {

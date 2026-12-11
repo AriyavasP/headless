@@ -7,7 +7,9 @@ export type CartOperation =
   | "update-item"
   | "remove-item"
   | "apply-coupon"
-  | "remove-coupon";
+  | "remove-coupon"
+  | "update-customer"
+  | "select-shipping-rate";
 
 export type CartRequestResult =
   | { ok: true; cart: Cart; token?: string }

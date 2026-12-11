@@ -10,7 +10,9 @@ const cart: Cart = {
   items: [item("a", 2, 10000), item("b", 1, 5000)],
   coupons: [],
   itemsCount: 3,
-  totals: { items: money(25000), discount: money(0), total: money(25000) },
+  needsShipping: false,
+  shippingPackages: [],
+  totals: { items: money(25000), discount: money(0), total: money(25000), shipping: null },
 };
 
 describe("optimistic cart", () => {
@@ -57,7 +59,7 @@ describe("optimistic cart", () => {
       ...cart,
       items: [...cart.items, { ...item("r", 1, 5000), id: 99 }],
       itemsCount: 4,
-      totals: { items: money(30000), discount: money(0), total: money(30000) },
+      totals: { items: money(30000), discount: money(0), total: money(30000), shipping: null },
     };
     expect(redeemKeysToDrop(withRedeem, [99], 25000)).toEqual([]);
     expect(redeemKeysToDrop(withRedeem, [99], 25001)).toEqual(["r"]);

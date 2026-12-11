@@ -11,11 +11,15 @@ import (
 )
 
 const (
-	cartMaxBody     = 4 << 10
-	cartMaxTokenLen = 2048
-	cartMaxKeyLen   = 256
-	cartMaxCodeLen  = 128
-	cartMaxQuantity = 9999
+	cartMaxBody            = 4 << 10
+	cartMaxTokenLen        = 2048
+	cartMaxKeyLen          = 256
+	cartMaxCodeLen         = 128
+	cartMaxQuantity        = 9999
+	cartMaxAddressFieldLen = 100
+	cartMaxPostcodeLen     = 20
+	cartMaxRateIDLen       = 128
+	cartMaxPackageID       = 100
 )
 
 type Carter interface {
@@ -37,6 +41,8 @@ func (s *Server) cartRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/cart/remove-item", s.cartRemoveItem)
 	mux.HandleFunc("POST /api/cart/apply-coupon", s.cartApplyCoupon)
 	mux.HandleFunc("POST /api/cart/remove-coupon", s.cartRemoveCoupon)
+	mux.HandleFunc("POST /api/cart/update-customer", s.cartUpdateCustomer)
+	mux.HandleFunc("POST /api/cart/select-shipping-rate", s.cartSelectShippingRate)
 }
 
 var cartAllowedErrors = map[string]bool{
@@ -161,6 +167,104 @@ func (s *Server) cartRemoveCoupon(w http.ResponseWriter, r *http.Request) {
 	}
 	body, _ := json.Marshal(map[string]string{"code": req.Code})
 	s.cartForward(w, r, http.MethodPost, "/cart/remove-coupon", body)
+}
+
+func (s *Server) cartUpdateCustomer(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if !cartTokenOK(w, r) {
+		return
+	}
+	type address struct {
+		Country  string `json:"country"`
+		State    string `json:"state"`
+		Postcode string `json:"postcode"`
+		City     string `json:"city"`
+	}
+	var req struct {
+		ShippingAddress address `json:"shipping_address"`
+	}
+	if !cartDecodeJSON(w, r, &req) {
+		return
+	}
+	a := req.ShippingAddress
+	if len(a.Country) != 2 ||
+		a.Country[0] < 'A' || a.Country[0] > 'Z' ||
+		a.Country[1] < 'A' || a.Country[1] > 'Z' {
+		writeError(w, http.StatusBadRequest, "invalid address")
+		return
+	}
+	if len(a.State) > cartMaxAddressFieldLen || len(a.City) > cartMaxAddressFieldLen {
+		writeError(w, http.StatusBadRequest, "invalid address")
+		return
+	}
+	if !cartValidPostcode(a.Postcode) {
+		writeError(w, http.StatusBadRequest, "invalid address")
+		return
+	}
+	body, _ := json.Marshal(struct {
+		ShippingAddress address `json:"shipping_address"`
+		BillingAddress  address `json:"billing_address"`
+	}{ShippingAddress: a, BillingAddress: a})
+	s.cartForward(w, r, http.MethodPost, "/cart/update-customer", body)
+}
+
+func (s *Server) cartSelectShippingRate(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if !cartTokenOK(w, r) {
+		return
+	}
+	var req struct {
+		PackageID *int   `json:"package_id"`
+		RateID    string `json:"rate_id"`
+	}
+	if !cartDecodeJSON(w, r, &req) {
+		return
+	}
+	if req.PackageID == nil || *req.PackageID < 0 || *req.PackageID > cartMaxPackageID || !cartValidRateID(req.RateID) {
+		writeError(w, http.StatusBadRequest, "invalid rate")
+		return
+	}
+	body, _ := json.Marshal(struct {
+		PackageID int    `json:"package_id"`
+		RateID    string `json:"rate_id"`
+	}{PackageID: *req.PackageID, RateID: req.RateID})
+	s.cartForward(w, r, http.MethodPost, "/cart/select-shipping-rate", body)
+}
+
+func cartValidPostcode(postcode string) bool {
+	if len(postcode) > cartMaxPostcodeLen {
+		return false
+	}
+	for i := 0; i < len(postcode); i++ {
+		b := postcode[i]
+		switch {
+		case b >= 'A' && b <= 'Z':
+		case b >= 'a' && b <= 'z':
+		case b >= '0' && b <= '9':
+		case b == ' ', b == '-':
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+func cartValidRateID(rateID string) bool {
+	if rateID == "" || len(rateID) > cartMaxRateIDLen {
+		return false
+	}
+	for i := 0; i < len(rateID); i++ {
+		b := rateID[i]
+		switch {
+		case b >= 'A' && b <= 'Z':
+		case b >= 'a' && b <= 'z':
+		case b >= '0' && b <= '9':
+		case b == '_', b == ':', b == '.', b == '-':
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 func cartTokenOK(w http.ResponseWriter, r *http.Request) bool {

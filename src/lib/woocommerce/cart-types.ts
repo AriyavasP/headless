@@ -22,15 +22,30 @@ export interface CartCoupon {
   discount: Money;
 }
 
+export interface CartShippingRate {
+  rateId: string;
+  name: string;
+  price: Money;
+  selected: boolean;
+}
+
+export interface CartShippingPackage {
+  packageId: number;
+  rates: CartShippingRate[];
+}
+
 export interface CartTotals {
   items: Money;
   discount: Money;
   total: Money;
+  shipping: Money | null;
 }
 
 export interface Cart {
   items: CartItem[];
   coupons: CartCoupon[];
   itemsCount: number;
+  needsShipping: boolean;
+  shippingPackages: CartShippingPackage[];
   totals: CartTotals;
 }
