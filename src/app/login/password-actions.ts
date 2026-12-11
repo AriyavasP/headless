@@ -2,8 +2,9 @@
 
 import { redirect } from "next/navigation";
 import {
+  completeSignup,
   passwordLogin,
-  passwordRegister,
+  requestSignup,
   safeRedirect,
 } from "@/lib/auth/auth-backend";
 import { getClientIp } from "@/lib/auth/client-ip";
@@ -13,6 +14,7 @@ const EMAIL_MAX_LENGTH = 254;
 const PASSWORD_MAX_LENGTH = 256;
 const PASSWORD_MIN_LENGTH = 1;
 const REGISTER_PASSWORD_MIN_LENGTH = 8;
+const SIGNUP_TOKEN_PATTERN = /^[a-f0-9]{40}$/;
 
 function readEmail(formData: FormData): string | null {
   const value = formData.get("email");
@@ -28,8 +30,12 @@ function readEmail(formData: FormData): string | null {
   return email;
 }
 
-function readPassword(formData: FormData, minLength: number): string | null {
-  const value = formData.get("password");
+function readPasswordValue(
+  formData: FormData,
+  name: string,
+  minLength: number,
+): string | null {
+  const value = formData.get(name);
   if (typeof value !== "string") {
     return null;
   }
@@ -41,10 +47,40 @@ function readPassword(formData: FormData, minLength: number): string | null {
   return value;
 }
 
+function readPositiveInt(value: FormDataEntryValue | null): number | null {
+  if (typeof value !== "string" || !/^\d+$/.test(value)) {
+    return null;
+  }
+
+  const id = Number(value);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return null;
+  }
+
+  return id;
+}
+
+function readSignupToken(value: FormDataEntryValue | null): string | null {
+  if (typeof value !== "string" || !SIGNUP_TOKEN_PATTERN.test(value)) {
+    return null;
+  }
+
+  return value;
+}
+
+function readRawValue(formData: FormData, name: string): string {
+  const value = formData.get(name);
+  return typeof value === "string" ? value : "";
+}
+
+function verifyErrorPath(code: string, id: string, token: string): string {
+  return `/register/verify/?error=${encodeURIComponent(code)}&id=${encodeURIComponent(id)}&token=${encodeURIComponent(token)}`;
+}
+
 export async function passwordSignIn(formData: FormData): Promise<void> {
   const redirectTo = safeRedirect(formData.get("redirect"));
   const email = readEmail(formData);
-  const password = readPassword(formData, PASSWORD_MIN_LENGTH);
+  const password = readPasswordValue(formData, "password", PASSWORD_MIN_LENGTH);
 
   if (!email || !password) {
     redirect(
@@ -68,16 +104,15 @@ export async function passwordSignIn(formData: FormData): Promise<void> {
 export async function passwordSignUp(formData: FormData): Promise<void> {
   const redirectTo = safeRedirect(formData.get("redirect"));
   const email = readEmail(formData);
-  const password = readPassword(formData, REGISTER_PASSWORD_MIN_LENGTH);
 
-  if (!email || !password) {
+  if (!email) {
     redirect(
       `/register/?error=invalid_request&redirect=${encodeURIComponent(redirectTo)}`,
     );
   }
 
   const clientIp = await getClientIp();
-  const result = await passwordRegister({ email, password, clientIp });
+  const result = await requestSignup({ email, clientIp });
 
   if (!result.ok) {
     redirect(
@@ -85,6 +120,46 @@ export async function passwordSignUp(formData: FormData): Promise<void> {
     );
   }
 
+  redirect(`/register/?sent=1&redirect=${encodeURIComponent(redirectTo)}`);
+}
+
+export async function completeSignUp(formData: FormData): Promise<void> {
+  const idValue = formData.get("id");
+  const tokenValue = formData.get("token");
+  const id = readPositiveInt(idValue);
+  const token = readSignupToken(tokenValue);
+  const password = readPasswordValue(
+    formData,
+    "password",
+    REGISTER_PASSWORD_MIN_LENGTH,
+  );
+  const confirm = readPasswordValue(
+    formData,
+    "confirm",
+    REGISTER_PASSWORD_MIN_LENGTH,
+  );
+  const rawId = readRawValue(formData, "id");
+  const rawToken = readRawValue(formData, "token");
+
+  if (id === null || token === null || password === null || confirm === null) {
+    redirect(verifyErrorPath("invalid_request", rawId, rawToken));
+  }
+
+  if (password !== confirm) {
+    redirect(verifyErrorPath("password_mismatch", rawId, rawToken));
+  }
+
+  const clientIp = await getClientIp();
+  const result = await completeSignup({ id, token, password, clientIp });
+
+  if (!result.ok) {
+    if (result.code === "invalid_token") {
+      redirect("/register/verify/?error=invalid_token");
+    }
+
+    redirect(verifyErrorPath(result.code, String(id), token));
+  }
+
   await writeSessionToken(result.token);
-  redirect(redirectTo);
+  redirect(safeRedirect(result.redirect));
 }

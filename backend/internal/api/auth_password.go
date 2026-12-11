@@ -35,6 +35,15 @@ func (s *Server) authPasswordRoutes(mux *http.ServeMux, d AuthDeps) {
 		}
 		s.authPasswordRegister(w, r, d)
 	})
+	mux.HandleFunc("/api/auth/register/complete", func(w http.ResponseWriter, r *http.Request) {
+		noStore(w)
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", http.MethodPost)
+			writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+			return
+		}
+		s.authPasswordRegisterComplete(w, r, d)
+	})
 }
 
 func (s *Server) authPasswordLogin(w http.ResponseWriter, r *http.Request, d AuthDeps) {
@@ -107,45 +116,85 @@ func (s *Server) authPasswordRegister(w http.ResponseWriter, r *http.Request, d 
 		return
 	}
 	var req struct {
-		Email    string `json:"email"`
-		Password string `json:"password"`
+		Email string `json:"email"`
 	}
 	if !cartDecodeJSON(w, r, &req) {
 		return
 	}
 	email := strings.TrimSpace(req.Email)
-	password := req.Password
-	if !pwValidEmail(email) || len(password) < 8 || len(password) > 256 {
+	if !pwValidEmail(email) {
+		writeError(w, http.StatusBadRequest, "invalid request")
+		return
+	}
+	accountKey := "register:acct:" + pwSHA256Hex(strings.ToLower(email))
+	if d.Limiter.Blocked(accountKey, 3, time.Hour) {
+		pwWriteSignupSent(w)
+		return
+	}
+	d.Limiter.Record(ipKey, time.Hour)
+	d.Limiter.Record(accountKey, time.Hour)
+	if err := d.WP.Signup(r.Context(), email); err != nil {
+		s.authLogger().Warn("auth upstream failure", "route", "/api/auth/register", "step", "signup", "err", err)
+		writeError(w, http.StatusBadGateway, "upstream error")
+		return
+	}
+	pwWriteSignupSent(w)
+}
+
+func (s *Server) authPasswordRegisterComplete(w http.ResponseWriter, r *http.Request, d AuthDeps) {
+	ip := pwClientIP(r)
+	ipKey := "register-complete:ip:" + ip
+	if d.Limiter.Blocked(ipKey, 20, time.Hour) {
+		w.Header().Set("Retry-After", "3600")
+		writeError(w, http.StatusTooManyRequests, "too many attempts")
+		return
+	}
+	var req struct {
+		ID       int    `json:"id"`
+		Token    string `json:"token"`
+		Password string `json:"password"`
+	}
+	if !cartDecodeJSON(w, r, &req) {
+		return
+	}
+	if req.ID <= 0 || !pwValidSignupToken(req.Token) || len(req.Password) < 8 || len(req.Password) > 256 {
 		writeError(w, http.StatusBadRequest, "invalid request")
 		return
 	}
 	d.Limiter.Record(ipKey, time.Hour)
-	user, err := d.WP.Register(r.Context(), email, password)
+	user, err := d.WP.CompleteSignup(r.Context(), req.ID, req.Token, req.Password)
 	if err != nil {
 		switch err {
+		case wpauth.ErrInvalidToken:
+			writeError(w, http.StatusBadRequest, "invalid token")
 		case wpauth.ErrRegisterFailed:
-			writeError(w, http.StatusBadRequest, "register failed")
+			writeError(w, http.StatusBadRequest, "invalid request")
 		case wpauth.ErrUnavailable:
-			s.authLogger().Warn("auth upstream failure", "route", "/api/auth/register", "step", "register", "err", err)
+			s.authLogger().Warn("auth upstream failure", "route", "/api/auth/register/complete", "step", "signup_complete", "err", err)
 			writeError(w, http.StatusBadGateway, "upstream error")
 		default:
-			s.authLogger().Warn("auth upstream failure", "route", "/api/auth/register", "step", "register", "err", err)
+			s.authLogger().Warn("auth upstream failure", "route", "/api/auth/register/complete", "step", "signup_complete", "err", err)
 			writeError(w, http.StatusBadGateway, "upstream error")
 		}
 		return
 	}
 	token, err := d.Sessions.Create(r.Context(), int64(user.ID))
 	if err != nil {
-		s.authLogger().Warn("auth upstream failure", "route", "/api/auth/register", "step", "session_create", "err", err)
+		s.authLogger().Warn("auth upstream failure", "route", "/api/auth/register/complete", "step", "session_create", "err", err)
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
 	body, err := json.Marshal(map[string]string{"token": token, "redirect": "/"})
 	if err != nil {
-		s.authLogger().Warn("auth upstream failure", "route", "/api/auth/register", "step", "encode", "err", err)
+		s.authLogger().Warn("auth upstream failure", "route", "/api/auth/register/complete", "step", "encode", "err", err)
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
+	writeJSON(w, http.StatusOK, body)
+}
+
+func pwWriteSignupSent(w http.ResponseWriter) {
+	body, _ := json.Marshal(map[string]string{"status": "sent"})
 	writeJSON(w, http.StatusOK, body)
 }
 
@@ -174,6 +223,19 @@ func pwValidEmail(email string) bool {
 	}
 	if addr.Address != email {
 		return false
+	}
+	return true
+}
+
+func pwValidSignupToken(token string) bool {
+	if len(token) != 40 {
+		return false
+	}
+	for i := 0; i < len(token); i++ {
+		c := token[i]
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
 	}
 	return true
 }

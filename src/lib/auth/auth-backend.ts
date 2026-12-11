@@ -292,10 +292,16 @@ type PasswordAuthResult =
       ok: false;
       code:
         | "invalid_credentials"
-        | "register_failed"
         | "invalid_request"
         | "too_many_attempts"
         | "unavailable";
+    };
+
+type CompleteSignupResult =
+  | { ok: true; token: string; redirect: string }
+  | {
+      ok: false;
+      code: "invalid_token" | "invalid_request" | "too_many_attempts" | "unavailable";
     };
 
 function passwordHeaders(clientIp?: string): Record<string, string> {
@@ -308,7 +314,6 @@ function passwordHeaders(clientIp?: string): Record<string, string> {
 
 async function readPasswordAuthResponse(
   response: Response,
-  kind: "login" | "register",
 ): Promise<PasswordAuthResult> {
   if (response.ok) {
     const data = await readJson(response);
@@ -328,14 +333,6 @@ async function readPasswordAuthResponse(
   }
 
   if (response.status === 400) {
-    if (kind === "register") {
-      const message = (await readErrorMessage(response))?.toLowerCase() ?? "";
-      if (message.includes("invalid request") || message.includes("invalid_request")) {
-        return { ok: false, code: "invalid_request" };
-      }
-      return { ok: false, code: "register_failed" };
-    }
-
     return { ok: false, code: "invalid_request" };
   }
 
@@ -364,27 +361,107 @@ export async function passwordLogin(input: {
       signal: AbortSignal.timeout(10000),
     });
 
-    return await readPasswordAuthResponse(response, "login");
+    return await readPasswordAuthResponse(response);
   } catch {
     return { ok: false, code: "unavailable" };
   }
 }
 
-export async function passwordRegister(input: {
+export async function requestSignup(input: {
   email: string;
-  password: string;
   clientIp?: string;
-}): Promise<PasswordAuthResult> {
+}): Promise<
+  | { ok: true }
+  | {
+      ok: false;
+      code: "invalid_request" | "too_many_attempts" | "unavailable";
+    }
+> {
   try {
     const response = await fetch(backendUrl("/api/auth/register"), {
       method: "POST",
       headers: passwordHeaders(input.clientIp),
-      body: JSON.stringify({ email: input.email, password: input.password }),
+      body: JSON.stringify({ email: input.email }),
       cache: "no-store",
       signal: AbortSignal.timeout(10000),
     });
 
-    return await readPasswordAuthResponse(response, "register");
+    if (response.ok) {
+      const data = await readJson(response);
+      if (!isRecord(data) || data.status !== "sent") {
+        return { ok: false, code: "unavailable" };
+      }
+
+      return { ok: true };
+    }
+
+    if (response.status === 400) {
+      return { ok: false, code: "invalid_request" };
+    }
+
+    if (response.status === 429) {
+      return { ok: false, code: "too_many_attempts" };
+    }
+
+    if (response.status === 502) {
+      return { ok: false, code: "unavailable" };
+    }
+
+    return { ok: false, code: "unavailable" };
+  } catch {
+    return { ok: false, code: "unavailable" };
+  }
+}
+
+export async function completeSignup(input: {
+  id: number;
+  token: string;
+  password: string;
+  clientIp?: string;
+}): Promise<CompleteSignupResult> {
+  try {
+    const response = await fetch(backendUrl("/api/auth/register/complete"), {
+      method: "POST",
+      headers: passwordHeaders(input.clientIp),
+      body: JSON.stringify({
+        id: input.id,
+        token: input.token,
+        password: input.password,
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (response.ok) {
+      const data = await readJson(response);
+      if (
+        !isRecord(data) ||
+        !isNonEmptyString(data.token) ||
+        typeof data.redirect !== "string"
+      ) {
+        return { ok: false, code: "unavailable" };
+      }
+
+      return { ok: true, token: data.token, redirect: data.redirect };
+    }
+
+    if (response.status === 400) {
+      const message = (await readErrorMessage(response))?.toLowerCase() ?? "";
+      if (message.includes("invalid token") || message.includes("invalid_token")) {
+        return { ok: false, code: "invalid_token" };
+      }
+      return { ok: false, code: "invalid_request" };
+    }
+
+    if (response.status === 429) {
+      return { ok: false, code: "too_many_attempts" };
+    }
+
+    if (response.status === 502) {
+      return { ok: false, code: "unavailable" };
+    }
+
+    return { ok: false, code: "unavailable" };
   } catch {
     return { ok: false, code: "unavailable" };
   }

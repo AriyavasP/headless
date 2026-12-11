@@ -2,6 +2,12 @@
 
 Plugin WordPress ให้ backend (Go) เรียกเพื่อ login/สมัคร/ค้นหาลูกค้า ผ่าน `/wp-json/rea/v1`
 
+## เวอร์ชัน 1.5.0
+- เพิ่ม self signup แบบ email-first: `POST /signup` รับเฉพาะอีเมลและส่งลิงก์ให้ลูกค้าตั้งรหัสผ่านเอง โดยตอบ `{status:sent}` เสมอเมื่ออีเมลถูกต้อง เพื่อไม่เปิดเผยว่ามีบัญชีอยู่แล้วหรือไม่
+- เพิ่ม `POST /signup/complete` รับ `id`, `token`, `password` เพื่อยืนยันลิงก์และตั้งรหัสผ่าน ลิงก์มีอายุ 24 ชั่วโมง ใช้ได้ครั้งเดียว และจำกัดความพยายามยืนยันโทเค็นผิด 10 ครั้งต่อ 15 นาที
+- ลิงก์ชี้ไป `<REA_FRONTEND_URL>/register/verify/?id=<id>&token=<token>` ถ้าไม่ตั้ง `REA_FRONTEND_URL` หรือค่าไม่ถูกต้องจะไม่ส่งเมล
+- กันส่งลิงก์ซ้ำต่ออีเมล 60 วินาที และไม่ส่งให้ admin/shop manager หรือบัญชีที่ใช้งานได้อยู่แล้ว
+
 ## เวอร์ชัน 1.4.1
 - แก้ `POST /register` ให้พัก hook `user_register` ของธีม 1577shop ที่ redirect และ `exit` ระหว่างสร้างลูกค้า แล้วคืน hook หลังสร้างเสร็จ เพื่อให้ backend ได้รับ JSON แทน HTTP 302
 - รองรับ `email_verified` เป็น boolean เมื่อเป็น `true` จะตั้ง user meta `wc_email_verified` เป็น `1`
@@ -23,6 +29,8 @@ Plugin WordPress ให้ backend (Go) เรียกเพื่อ login/ส
 |---|---|---|
 | POST /login | email, password | id, display_name (401 invalid_credentials) |
 | POST /register | email, password, email_verified (boolean, ไม่บังคับ) | id, display_name (400 register_failed) |
+| POST /signup | email | `{status:"sent"}` เมื่ออีเมลถูกต้อง ไม่ว่าจะมีบัญชีหรือส่งเมลสำเร็จหรือไม่ (400 register_failed) |
+| POST /signup/complete | id (int), token, password | id, display_name (400 invalid_request หรือ invalid_token) |
 | POST /lookup | email | id หรือ null, auto_link_allowed |
 | GET /coupons | | `{items:[{id,code,name,discountType,amount,minSpend,expiresAt}]}` คูปองที่ไม่หมดอายุ ไม่ผูกอีเมล ไม่ใช้ครบ (รวมรหัสคูปอง เพราะหน้าร้านจริงแสดงรหัสให้ทุกคนอยู่แล้ว) **เปิดสาธารณะ ไม่ต้องใช้ secret** (route อื่นต้องใช้) |
 | GET /users/{id} | | display_name (404 ถ้าไม่พบหรือเป็น admin/shop manager) |

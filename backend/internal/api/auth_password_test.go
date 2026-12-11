@@ -70,14 +70,24 @@ func pwLogin(t *testing.T, mux *http.ServeMux, email, password, ip string) *http
 	return pwPost(t, mux, "/api/auth/login", body, headers)
 }
 
-func pwRegister(t *testing.T, mux *http.ServeMux, email, password, ip string) *httptest.ResponseRecorder {
+func pwRegister(t *testing.T, mux *http.ServeMux, email, ip string) *httptest.ResponseRecorder {
 	t.Helper()
-	body := pwJSONBody(t, map[string]string{"email": email, "password": password})
+	body := pwJSONBody(t, map[string]string{"email": email})
 	headers := map[string]string{}
 	if ip != "" {
 		headers["X-Client-IP"] = ip
 	}
 	return pwPost(t, mux, "/api/auth/register", body, headers)
+}
+
+func pwComplete(t *testing.T, mux *http.ServeMux, id int, token, password, ip string) *httptest.ResponseRecorder {
+	t.Helper()
+	body := pwJSONBody(t, map[string]any{"id": id, "token": token, "password": password})
+	headers := map[string]string{}
+	if ip != "" {
+		headers["X-Client-IP"] = ip
+	}
+	return pwPost(t, mux, "/api/auth/register/complete", body, headers)
 }
 
 func pwAssertNoSecrets(t *testing.T, rr *httptest.ResponseRecorder, secrets ...string) {
@@ -112,6 +122,22 @@ func pwAuthMe(t *testing.T, mux *http.ServeMux, token string, cookies []*http.Co
 	rr := httptest.NewRecorder()
 	mux.ServeHTTP(rr, req)
 	return rr
+}
+
+func pwAssertSignupSent(t *testing.T, rr *httptest.ResponseRecorder) {
+	t.Helper()
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", rr.Code, rr.Body.String())
+	}
+	if got := strings.TrimSpace(rr.Body.String()); got != `{"status":"sent"}` {
+		t.Fatalf("body = %s", got)
+	}
+	if rr.Header().Get("Set-Cookie") != "" {
+		t.Fatalf("unexpected Set-Cookie: %s", rr.Header().Get("Set-Cookie"))
+	}
+	if cookies := rr.Result().Cookies(); len(cookies) != 0 {
+		t.Fatalf("unexpected cookies: %v", cookies)
+	}
 }
 
 func TestPWLoginSuccessAndMe(t *testing.T) {
@@ -254,7 +280,7 @@ func TestPWSuccessResetsAccountCounter(t *testing.T) {
 	}
 	rr = pwLogin(t, mux, email, password, ip)
 	if rr.Code != http.StatusTooManyRequests {
-		t.Fatalf("expected 429 after 8 failures, got %d", rr.Code)
+		t.Fatalf("expected 429, got %d", rr.Code)
 	}
 }
 
@@ -322,14 +348,112 @@ func TestPWBadEmailNotCounted(t *testing.T) {
 	}
 }
 
-func TestPWRegisterSuccess(t *testing.T) {
-	_, mux, _, _ := pwNewTestServer(t)
+func TestEmailFirstSignup(t *testing.T) {
+	_, mux, wp, _ := pwNewTestServer(t)
 	email := "new@example.com"
+	rr := pwRegister(t, mux, email, "1.2.3.4")
+	pwAssertSignupSent(t, rr)
+
+	id, token, ok := wp.LastSignupToken(email)
+	if !ok {
+		t.Fatal("signup token not recorded")
+	}
+	if id <= 0 {
+		t.Fatalf("id = %d", id)
+	}
+	if !pwValidSignupToken(token) {
+		t.Fatalf("token = %q", token)
+	}
+
+	wp.Add("existing@example.com", "old-password", "Existing", true)
+	rr = pwRegister(t, mux, "existing@example.com", "1.2.3.5")
+	pwAssertSignupSent(t, rr)
+}
+
+func TestEmailFirstSignupInvalidEmail(t *testing.T) {
+	_, mux, _, _ := pwNewTestServer(t)
+	for _, email := range []string{"", "not-an-email"} {
+		rr := pwRegister(t, mux, email, "1.2.3.4")
+		if rr.Code != http.StatusBadRequest {
+			t.Fatalf("email %q: status = %d, body = %s", email, rr.Code, rr.Body.String())
+		}
+		if got := strings.TrimSpace(rr.Body.String()); got != `{"error":"invalid request"}` {
+			t.Fatalf("email %q: body = %s", email, got)
+		}
+	}
+}
+
+func TestEmailFirstSignupPerEmailLimit(t *testing.T) {
+	_, mux, wp, _ := pwNewTestServer(t)
+	email := "limited@example.com"
+	ip := "1.2.3.4"
+
+	for i := 0; i < 3; i++ {
+		rr := pwRegister(t, mux, email, ip)
+		pwAssertSignupSent(t, rr)
+	}
+	_, token, ok := wp.LastSignupToken(email)
+	if !ok {
+		t.Fatal("signup token not recorded")
+	}
+	for i := 0; i < 3; i++ {
+		rr := pwRegister(t, mux, email, ip)
+		pwAssertSignupSent(t, rr)
+	}
+	_, tokenAfter, ok := wp.LastSignupToken(email)
+	if !ok || tokenAfter != token {
+		t.Fatal("limited signup reached the upstream client")
+	}
+}
+
+func TestEmailFirstSignupPerIPLimit(t *testing.T) {
+	_, mux, _, _ := pwNewTestServer(t)
+	ip := "1.2.3.4"
+	for i := 0; i < 5; i++ {
+		email := fmt.Sprintf("reg%d@example.com", i)
+		rr := pwRegister(t, mux, email, ip)
+		pwAssertSignupSent(t, rr)
+	}
+	rr := pwRegister(t, mux, "reg5@example.com", ip)
+	if rr.Code != http.StatusTooManyRequests {
+		t.Fatalf("expected 429, got %d, body = %s", rr.Code, rr.Body.String())
+	}
+	if rr.Header().Get("Retry-After") != "3600" {
+		t.Fatalf("Retry-After = %q", rr.Header().Get("Retry-After"))
+	}
+	rr = pwRegister(t, mux, "reg6@example.com", "5.6.7.8")
+	pwAssertSignupSent(t, rr)
+}
+
+func TestEmailFirstSignupUnknownIPBucket(t *testing.T) {
+	_, mux, _, _ := pwNewTestServer(t)
+	for i := 0; i < 5; i++ {
+		email := fmt.Sprintf("n%d@example.com", i)
+		rr := pwRegister(t, mux, email, "")
+		pwAssertSignupSent(t, rr)
+	}
+	rr := pwRegister(t, mux, "n5@example.com", "garbage")
+	if rr.Code != http.StatusTooManyRequests {
+		t.Fatalf("garbage IP after missing: status = %d, body = %s", rr.Code, rr.Body.String())
+	}
+}
+
+func TestEmailFirstCompleteFlow(t *testing.T) {
+	_, mux, wp, _ := pwNewTestServer(t)
+	email := "complete@example.com"
 	password := "password123"
 	ip := "1.2.3.4"
-	rr := pwRegister(t, mux, email, password, ip)
+
+	rr := pwRegister(t, mux, email, ip)
+	pwAssertSignupSent(t, rr)
+	id, signupToken, ok := wp.LastSignupToken(email)
+	if !ok {
+		t.Fatal("signup token not recorded")
+	}
+
+	rr = pwComplete(t, mux, id, signupToken, password, ip)
 	if rr.Code != http.StatusOK {
-		t.Fatalf("status = %d, body = %s", rr.Code, rr.Body.String())
+		t.Fatalf("complete status = %d, body = %s", rr.Code, rr.Body.String())
 	}
 	pwAssertNoSecrets(t, rr, password, email)
 	var resp struct {
@@ -338,68 +462,106 @@ func TestPWRegisterSuccess(t *testing.T) {
 	}
 	pwDecodeJSON(t, rr, &resp)
 	if resp.Token == "" {
-		t.Fatal("token empty")
+		t.Fatal("token is empty")
 	}
 	if resp.Redirect != "/" {
 		t.Fatalf("redirect = %q", resp.Redirect)
 	}
+
 	meRR := pwAuthMe(t, mux, resp.Token, rr.Result().Cookies())
 	if meRR.Code != http.StatusOK {
 		t.Fatalf("me status = %d, body = %s", meRR.Code, meRR.Body.String())
 	}
-	pwAssertNoSecrets(t, meRR, password, email)
-}
-
-func TestPWRegisterDuplicate(t *testing.T) {
-	_, mux, _, _ := pwNewTestServer(t)
-	email := "dup@example.com"
-	password := "password123"
-	ip := "1.2.3.4"
-	rr := pwRegister(t, mux, email, password, ip)
-	if rr.Code != http.StatusOK {
-		t.Fatalf("first register: status = %d, body = %s", rr.Code, rr.Body.String())
+	loginRR := pwLogin(t, mux, email, password, ip)
+	if loginRR.Code != http.StatusOK {
+		t.Fatalf("login status = %d, body = %s", loginRR.Code, loginRR.Body.String())
 	}
-	rr = pwRegister(t, mux, email, password, ip)
+
+	rr = pwComplete(t, mux, id, signupToken, password, ip)
 	if rr.Code != http.StatusBadRequest {
-		t.Fatalf("duplicate register: status = %d, body = %s", rr.Code, rr.Body.String())
+		t.Fatalf("second use: status = %d, body = %s", rr.Code, rr.Body.String())
 	}
-	if strings.TrimSpace(rr.Body.String()) != `{"error":"register failed"}` {
-		t.Fatalf("duplicate body = %s", rr.Body.String())
+	if got := strings.TrimSpace(rr.Body.String()); got != `{"error":"invalid token"}` {
+		t.Fatalf("second use body = %s", got)
 	}
-	pwAssertNoSecrets(t, rr, password, email)
 }
 
-func TestPWRegisterLimit(t *testing.T) {
-	_, mux, _, _ := pwNewTestServer(t)
+func TestEmailFirstCompleteValidation(t *testing.T) {
+	_, mux, wp, _ := pwNewTestServer(t)
+	email := "validation@example.com"
 	ip := "1.2.3.4"
-	for i := 0; i < 5; i++ {
-		email := fmt.Sprintf("reg%d@example.com", i)
-		rr := pwRegister(t, mux, email, "password123", ip)
-		if rr.Code != http.StatusOK {
-			t.Fatalf("register %d: status = %d, body = %s", i+1, rr.Code, rr.Body.String())
+
+	rr := pwRegister(t, mux, email, ip)
+	pwAssertSignupSent(t, rr)
+	id, token, ok := wp.LastSignupToken(email)
+	if !ok {
+		t.Fatal("signup token not recorded")
+	}
+
+	badToken := strings.Repeat("0", 40)
+	if badToken == token {
+		badToken = strings.Repeat("1", 40)
+	}
+	rr = pwComplete(t, mux, id, badToken, "password123", ip)
+	if rr.Code != http.StatusBadRequest {
+		t.Fatalf("bad token: status = %d, body = %s", rr.Code, rr.Body.String())
+	}
+	if got := strings.TrimSpace(rr.Body.String()); got != `{"error":"invalid token"}` {
+		t.Fatalf("bad token body = %s", got)
+	}
+
+	rr = pwComplete(t, mux, id, "not-a-token", "password123", ip)
+	if rr.Code != http.StatusBadRequest {
+		t.Fatalf("malformed token: status = %d, body = %s", rr.Code, rr.Body.String())
+	}
+	if got := strings.TrimSpace(rr.Body.String()); got != `{"error":"invalid request"}` {
+		t.Fatalf("malformed token body = %s", got)
+	}
+
+	for _, password := range []string{"short", strings.Repeat("a", 257)} {
+		rr = pwComplete(t, mux, id, token, password, ip)
+		if rr.Code != http.StatusBadRequest {
+			t.Fatalf("password length %d: status = %d, body = %s", len(password), rr.Code, rr.Body.String())
+		}
+		if got := strings.TrimSpace(rr.Body.String()); got != `{"error":"invalid request"}` {
+			t.Fatalf("password length %d body = %s", len(password), got)
 		}
 	}
-	rr := pwRegister(t, mux, "reg5@example.com", "password123", ip)
+
+	rr = pwComplete(t, mux, 0, token, "password123", ip)
+	if rr.Code != http.StatusBadRequest {
+		t.Fatalf("bad id: status = %d, body = %s", rr.Code, rr.Body.String())
+	}
+	if got := strings.TrimSpace(rr.Body.String()); got != `{"error":"invalid request"}` {
+		t.Fatalf("bad id body = %s", got)
+	}
+}
+
+func TestEmailFirstCompleteIPLimit(t *testing.T) {
+	_, mux, wp, _ := pwNewTestServer(t)
+	email := "complete-limit@example.com"
+	rr := pwRegister(t, mux, email, "1.1.1.1")
+	pwAssertSignupSent(t, rr)
+	id, token, ok := wp.LastSignupToken(email)
+	if !ok {
+		t.Fatal("signup token not recorded")
+	}
+	badToken := strings.Repeat("0", 40)
+	if badToken == token {
+		badToken = strings.Repeat("1", 40)
+	}
+	ip := "9.9.9.9"
+	for i := 0; i < 20; i++ {
+		rr = pwComplete(t, mux, id, badToken, "password123", ip)
+		if rr.Code != http.StatusBadRequest {
+			t.Fatalf("attempt %d: status = %d, body = %s", i+1, rr.Code, rr.Body.String())
+		}
+	}
+	rr = pwComplete(t, mux, id, badToken, "password123", ip)
 	if rr.Code != http.StatusTooManyRequests {
 		t.Fatalf("expected 429, got %d, body = %s", rr.Code, rr.Body.String())
 	}
-	rr = pwRegister(t, mux, "reg6@example.com", "password123", "5.6.7.8")
-	if rr.Code != http.StatusOK {
-		t.Fatalf("different IP: status = %d, body = %s", rr.Code, rr.Body.String())
-	}
-}
-
-func TestPWRegisterUnknownIPBucket(t *testing.T) {
-	_, mux, _, _ := pwNewTestServer(t)
-	for i := 0; i < 5; i++ {
-		email := fmt.Sprintf("n%d@example.com", i)
-		rr := pwRegister(t, mux, email, "password123", "")
-		if rr.Code != http.StatusOK {
-			t.Fatalf("missing IP register %d: status = %d", i+1, rr.Code)
-		}
-	}
-	rr := pwRegister(t, mux, "n5@example.com", "password123", "garbage")
-	if rr.Code != http.StatusTooManyRequests {
-		t.Fatalf("garbage IP after missing: status = %d, body = %s", rr.Code, rr.Body.String())
+	if rr.Header().Get("Retry-After") != "3600" {
+		t.Fatalf("Retry-After = %q", rr.Header().Get("Retry-After"))
 	}
 }

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: API Gateway (GO)
  * Description: Connects WooCommerce to the API Gateway (GO): trusted login, registration and lookup endpoints, public coupons, and storefront settings.
- * Version: 1.4.1
+ * Version: 1.5.0
  * Requires PHP: 7.4
  * Author: Mind Edge Innovation
  * License: GPL-2.0-or-later
@@ -227,6 +227,26 @@ final class REA_Auth {
 			array(
 				'methods'             => 'POST',
 				'callback'            => array( __CLASS__, 'handle_register' ),
+				'permission_callback' => array( __CLASS__, 'permission_callback' ),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/signup',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'handle_signup' ),
+				'permission_callback' => array( __CLASS__, 'permission_callback' ),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/signup/complete',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'handle_signup_complete' ),
 				'permission_callback' => array( __CLASS__, 'permission_callback' ),
 			)
 		);
@@ -498,6 +518,127 @@ final class REA_Auth {
 	}
 
 	/**
+	 * Handle POST /signup.
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function handle_signup( WP_REST_Request $request ) {
+		$email = self::validate_email( $request->get_param( 'email' ) );
+
+		if ( '' === $email ) {
+			return self::register_failed();
+		}
+
+		$cooldown_key = 'rea_signup_' . md5( strtolower( $email ) );
+		if ( false !== get_transient( $cooldown_key ) ) {
+			return self::signup_sent();
+		}
+
+		$user = get_user_by( 'email', $email );
+
+		if ( $user instanceof WP_User ) {
+			if ( self::is_elevated_user( $user ) ) {
+				return self::signup_sent();
+			}
+
+			$is_pending = metadata_exists( 'user', (int) $user->ID, 'rea_signup_pending' )
+				|| '0' === (string) get_user_meta( (int) $user->ID, 'wc_email_verified', true );
+
+			if ( ! $is_pending ) {
+				return self::signup_sent();
+			}
+		} else {
+			if ( ! function_exists( 'wc_create_new_customer' ) ) {
+				return self::signup_sent();
+			}
+
+			$user = self::create_signup_customer( $email );
+			if ( ! $user instanceof WP_User ) {
+				return self::signup_sent();
+			}
+		}
+
+		set_transient( $cooldown_key, 1, 60 );
+
+		try {
+			self::send_signup_link( $user );
+		} catch ( Throwable $e ) {
+			// A valid signup request must not expose account or mail state.
+		}
+
+		return self::signup_sent();
+	}
+
+	/**
+	 * Handle POST /signup/complete.
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function handle_signup_complete( WP_REST_Request $request ) {
+		$id       = $request->get_param( 'id' );
+		$token    = $request->get_param( 'token' );
+		$password = $request->get_param( 'password' );
+
+		if ( ! is_int( $id ) || $id <= 0 || ! is_string( $token )
+			|| 1 !== preg_match( '/^[a-f0-9]{40}$/D', $token )
+			|| ! self::is_valid_password( $password ) ) {
+			return self::signup_invalid_request();
+		}
+
+		$user = get_user_by( 'id', $id );
+
+		if ( ! $user instanceof WP_User || self::is_elevated_user( $user ) ) {
+			return self::signup_invalid_token();
+		}
+
+		$user_id    = (int) $user->ID;
+		$is_pending = metadata_exists( 'user', $user_id, 'rea_signup_pending' )
+			|| '0' === (string) get_user_meta( $user_id, 'wc_email_verified', true );
+
+		if ( ! $is_pending ) {
+			return self::signup_invalid_token();
+		}
+
+		$fail_key = 'rea_signup_fail_' . $user_id;
+		$attempts = (int) get_transient( $fail_key );
+
+		if ( $attempts >= 10 ) {
+			return self::signup_invalid_token();
+		}
+
+		$stored_token = get_user_meta( $user_id, 'rea_signup_token', true );
+		$expires      = get_user_meta( $user_id, 'rea_signup_expires', true );
+
+		if ( ! metadata_exists( 'user', $user_id, 'rea_signup_token' )
+			|| ! is_string( $stored_token ) || '' === $stored_token
+			|| ! is_numeric( $expires ) || (int) $expires <= time()
+			|| ! hash_equals( $stored_token, hash( 'sha256', $token ) ) ) {
+			self::record_signup_failure( $user_id );
+			return self::signup_invalid_token();
+		}
+
+		wp_set_password( $password, $user_id );
+		update_user_meta( $user_id, 'wc_email_verified', 1 );
+		delete_user_meta( $user_id, 'rea_signup_token' );
+		delete_user_meta( $user_id, 'rea_signup_expires' );
+		delete_user_meta( $user_id, 'rea_signup_pending' );
+		update_user_meta( $user_id, 'wc_force_set_pass', 0 );
+		delete_user_meta( $user_id, 'wc_verification_token' );
+		delete_user_meta( $user_id, 'wc_verification_token_expiration' );
+		delete_transient( $fail_key );
+
+		return new WP_REST_Response(
+			array(
+				'id'           => $user_id,
+				'display_name' => (string) $user->display_name,
+			),
+			200
+		);
+	}
+
+	/**
 	 * Handle POST /lookup.
 	 *
 	 * @param WP_REST_Request $request Request object.
@@ -730,6 +871,84 @@ final class REA_Auth {
 			),
 			200
 		);
+	}
+
+	/**
+	 * Create a customer for email-first signup without theme verification redirects
+	 * or the default WooCommerce new account email.
+	 *
+	 * @param string $email Validated email address.
+	 * @return WP_User|null
+	 */
+	private static function create_signup_customer( $email ) {
+		$email_verification_hooks  = self::remove_email_verification_hooks();
+		$disable_new_account_email = static function () {
+			return false;
+		};
+
+		add_filter( 'woocommerce_email_enabled_customer_new_account', $disable_new_account_email );
+
+		try {
+			$user_id = wc_create_new_customer( $email, '', wp_generate_password( 32 ) );
+		} catch ( Throwable $e ) {
+			$user_id = 0;
+		} finally {
+			remove_filter( 'woocommerce_email_enabled_customer_new_account', $disable_new_account_email );
+			self::restore_email_verification_hooks( $email_verification_hooks );
+		}
+
+		if ( is_wp_error( $user_id ) || (int) $user_id <= 0 ) {
+			return null;
+		}
+
+		$user = get_user_by( 'id', (int) $user_id );
+		if ( ! $user instanceof WP_User ) {
+			return null;
+		}
+
+		update_user_meta( (int) $user_id, 'wc_email_verified', 0 );
+		update_user_meta( (int) $user_id, 'rea_signup_pending', 1 );
+
+		return $user;
+	}
+
+	/**
+	 * Issue a fresh email verification and password setup link.
+	 *
+	 * @param WP_User $user User object.
+	 * @return void
+	 */
+	private static function send_signup_link( WP_User $user ) {
+		$user_id = (int) $user->ID;
+		$token   = bin2hex( random_bytes( 20 ) );
+
+		update_user_meta( $user_id, 'rea_signup_token', hash( 'sha256', $token ) );
+		update_user_meta( $user_id, 'rea_signup_expires', time() + DAY_IN_SECONDS );
+
+		$base = self::frontend_base_url();
+		if ( '' === $base ) {
+			return;
+		}
+
+		$link  = $base . '/register/verify/?id=' . $user_id . '&token=' . rawurlencode( $token );
+		$email = (string) $user->user_email;
+
+		$blogname = wp_specialchars_decode( get_option( 'blogname' ), ENT_QUOTES );
+		$subject  = 'ยืนยันอีเมลและตั้งรหัสผ่านสำหรับ 1577Shop';
+		$message  = sprintf(
+			"สวัสดีจาก %s\n\nเปิดลิงก์นี้เพื่อยืนยันอีเมลและสร้างรหัสผ่าน:\n%s\n\nลิงก์นี้มีอายุ 24 ชั่วโมง\nหากคุณไม่ได้ขอสมัครสมาชิก สามารถเพิกเฉยต่ออีเมลนี้ได้\n",
+			$blogname,
+			$link
+		);
+
+		$send = apply_filters( 'rea_auth_signup_mail', true, $email, $link );
+
+		if ( false === $send ) {
+			do_action( 'rea_auth_signup_link_issued', $email, $link );
+			return;
+		}
+
+		wp_mail( $email, $subject, $message );
 	}
 
 	/**
@@ -1115,6 +1334,46 @@ final class REA_Auth {
 		$status = (string) $order->get_status();
 
 		return 0 === strpos( $status, 'wc-' ) ? substr( $status, 3 ) : $status;
+	}
+
+	/**
+	 * Record a failed signup token attempt.
+	 *
+	 * @param int $user_id User ID.
+	 * @return void
+	 */
+	private static function record_signup_failure( $user_id ) {
+		$key      = 'rea_signup_fail_' . (int) $user_id;
+		$attempts = (int) get_transient( $key );
+
+		set_transient( $key, $attempts + 1, 15 * MINUTE_IN_SECONDS );
+	}
+
+	/**
+	 * Generic accepted signup response.
+	 *
+	 * @return WP_REST_Response
+	 */
+	private static function signup_sent() {
+		return new WP_REST_Response( array( 'status' => 'sent' ), 200 );
+	}
+
+	/**
+	 * Generic invalid signup completion request.
+	 *
+	 * @return WP_Error
+	 */
+	private static function signup_invalid_request() {
+		return new WP_Error( 'invalid_request', 'invalid_request', array( 'status' => 400 ) );
+	}
+
+	/**
+	 * Generic invalid signup token response.
+	 *
+	 * @return WP_Error
+	 */
+	private static function signup_invalid_token() {
+		return new WP_Error( 'invalid_token', 'invalid_token', array( 'status' => 400 ) );
 	}
 
 	/**

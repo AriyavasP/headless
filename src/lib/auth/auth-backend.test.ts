@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  completeSignup,
   endSession,
   fetchMe,
   finishLogin,
   getProviders,
+  requestSignup,
   safeRedirect,
   startLogin,
 } from "./auth-backend";
@@ -201,6 +203,118 @@ describe("finishLogin", () => {
       ok: false,
       code: "unavailable",
     });
+  });
+});
+
+describe("requestSignup", () => {
+  it("posts the email and returns ok", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ status: "sent" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      requestSignup({ email: "customer@example.com", clientIp: "203.0.113.10" }),
+    ).resolves.toEqual({ ok: true });
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("http://localhost:8080/api/auth/register");
+    expect(init.method).toBe("POST");
+    expect(init.cache).toBe("no-store");
+    expect(init.headers).toMatchObject({
+      "Content-Type": "application/json",
+      "X-Client-IP": "203.0.113.10",
+    });
+    expect(JSON.parse(init.body as string)).toEqual({
+      email: "customer@example.com",
+    });
+  });
+
+  it("maps 429 to too_many_attempts", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({}, 429)));
+
+    await expect(
+      requestSignup({ email: "customer@example.com" }),
+    ).resolves.toEqual({ ok: false, code: "too_many_attempts" });
+  });
+
+  it("maps 400 to invalid_request", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(jsonResponse({ error: "invalid request" }, 400)),
+    );
+
+    await expect(
+      requestSignup({ email: "customer@example.com" }),
+    ).resolves.toEqual({ ok: false, code: "invalid_request" });
+  });
+
+  it("maps network failures to unavailable", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network")));
+
+    await expect(
+      requestSignup({ email: "customer@example.com" }),
+    ).resolves.toEqual({ ok: false, code: "unavailable" });
+  });
+});
+
+describe("completeSignup", () => {
+  const token = "a".repeat(40);
+
+  it("posts the signup completion and returns token and redirect", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ token: "session-1", redirect: "/account/" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      completeSignup({
+        id: 7,
+        token,
+        password: "password123",
+        clientIp: "203.0.113.10",
+      }),
+    ).resolves.toEqual({
+      ok: true,
+      token: "session-1",
+      redirect: "/account/",
+    });
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("http://localhost:8080/api/auth/register/complete");
+    expect(init.method).toBe("POST");
+    expect(init.cache).toBe("no-store");
+    expect(init.headers).toMatchObject({
+      "Content-Type": "application/json",
+      "X-Client-IP": "203.0.113.10",
+    });
+    expect(JSON.parse(init.body as string)).toEqual({
+      id: 7,
+      token,
+      password: "password123",
+    });
+  });
+
+  it("maps an invalid token error to invalid_token", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(jsonResponse({ error: "invalid token" }, 400)),
+    );
+
+    await expect(
+      completeSignup({ id: 7, token, password: "password123" }),
+    ).resolves.toEqual({ ok: false, code: "invalid_token" });
+  });
+
+  it("maps other 400 responses to invalid_request", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(jsonResponse({ error: "invalid request" }, 400)),
+    );
+
+    await expect(
+      completeSignup({ id: 7, token, password: "password123" }),
+    ).resolves.toEqual({ ok: false, code: "invalid_request" });
   });
 });
 

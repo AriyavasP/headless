@@ -10,8 +10,10 @@ package wpauth
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -25,6 +27,7 @@ import (
 var (
 	ErrInvalidCredentials = errors.New("wpauth: invalid credentials")
 	ErrRegisterFailed     = errors.New("wpauth: register failed")
+	ErrInvalidToken       = errors.New("wpauth: invalid token")
 	ErrNotFound           = errors.New("wpauth: not found")
 	ErrUnavailable        = errors.New("wpauth: unavailable")
 )
@@ -44,6 +47,8 @@ type Client interface {
 	Login(ctx context.Context, email, password string) (User, error)
 	Register(ctx context.Context, email, password string) (User, error)
 	RegisterOAuth(ctx context.Context, email, password string, emailVerified bool) (User, error)
+	Signup(ctx context.Context, email string) error
+	CompleteSignup(ctx context.Context, id int, token, password string) (User, error)
 	Lookup(ctx context.Context, email string) (Lookup, error)
 	User(ctx context.Context, id int) (User, error)
 }
@@ -118,7 +123,20 @@ func (c *HTTPClient) do(ctx context.Context, method, path string, in any) (int, 
 	return resp.StatusCode, data, nil
 }
 
-func statusError(op string, code int) error {
+func statusError(op string, code int, data []byte) error {
+	if op == "signup" || op == "signup_complete" {
+		if code != http.StatusBadRequest {
+			return ErrUnavailable
+		}
+		var wpErr struct {
+			Code string `json:"code"`
+		}
+		if json.Unmarshal(data, &wpErr) == nil && wpErr.Code == "invalid_token" {
+			return ErrInvalidToken
+		}
+		return ErrRegisterFailed
+	}
+
 	switch code {
 	case http.StatusUnauthorized:
 		if op == "login" {
@@ -143,7 +161,7 @@ func (c *HTTPClient) Login(ctx context.Context, email, password string) (User, e
 		return User{}, err
 	}
 	if code != http.StatusOK {
-		return User{}, statusError("login", code)
+		return User{}, statusError("login", code, data)
 	}
 
 	var u User
@@ -162,7 +180,7 @@ func (c *HTTPClient) Register(ctx context.Context, email, password string) (User
 		return User{}, err
 	}
 	if code != http.StatusOK {
-		return User{}, statusError("register", code)
+		return User{}, statusError("register", code, data)
 	}
 
 	var u User
@@ -182,7 +200,40 @@ func (c *HTTPClient) RegisterOAuth(ctx context.Context, email, password string, 
 		return User{}, err
 	}
 	if code != http.StatusOK {
-		return User{}, statusError("register", code)
+		return User{}, statusError("register", code, data)
+	}
+
+	var u User
+	if err := json.Unmarshal(data, &u); err != nil {
+		return User{}, ErrUnavailable
+	}
+	return u, nil
+}
+
+func (c *HTTPClient) Signup(ctx context.Context, email string) error {
+	code, data, err := c.do(ctx, http.MethodPost, "/signup", struct {
+		Email string `json:"email"`
+	}{Email: email})
+	if err != nil {
+		return err
+	}
+	if code != http.StatusOK {
+		return statusError("signup", code, data)
+	}
+	return nil
+}
+
+func (c *HTTPClient) CompleteSignup(ctx context.Context, id int, token, password string) (User, error) {
+	code, data, err := c.do(ctx, http.MethodPost, "/signup/complete", struct {
+		ID       int    `json:"id"`
+		Token    string `json:"token"`
+		Password string `json:"password"`
+	}{ID: id, Token: token, Password: password})
+	if err != nil {
+		return User{}, err
+	}
+	if code != http.StatusOK {
+		return User{}, statusError("signup_complete", code, data)
 	}
 
 	var u User
@@ -205,7 +256,7 @@ func (c *HTTPClient) Lookup(ctx context.Context, email string) (Lookup, error) {
 		return Lookup{}, err
 	}
 	if code != http.StatusOK {
-		return Lookup{}, statusError("lookup", code)
+		return Lookup{}, statusError("lookup", code, data)
 	}
 
 	var lr lookupResponse
@@ -227,7 +278,7 @@ func (c *HTTPClient) User(ctx context.Context, id int) (User, error) {
 		return User{}, err
 	}
 	if code != http.StatusOK {
-		return User{}, statusError("user", code)
+		return User{}, statusError("user", code, data)
 	}
 
 	var wire struct {
@@ -252,6 +303,9 @@ type mockUser struct {
 	password    string
 	displayName string
 	autoLink    bool
+	pending     bool
+	signupToken string
+	signupUsed  bool
 }
 
 func NewMock() *Mock {
@@ -303,7 +357,7 @@ func (m *Mock) Login(ctx context.Context, email, password string) (User, error) 
 	defer m.mu.Unlock()
 
 	u, ok := m.users[strings.ToLower(email)]
-	if !ok || !passwordEqual(u.password, password) {
+	if !ok || u.pending || !passwordEqual(u.password, password) {
 		return User{}, ErrInvalidCredentials
 	}
 	return User{ID: u.id, DisplayName: u.displayName}, nil
@@ -338,6 +392,68 @@ func (m *Mock) Register(ctx context.Context, email, password string) (User, erro
 
 func (m *Mock) RegisterOAuth(ctx context.Context, email, password string, emailVerified bool) (User, error) {
 	return m.Register(ctx, email, password)
+}
+
+func (m *Mock) Signup(ctx context.Context, email string) error {
+	if err := ctx.Err(); err != nil {
+		return ErrUnavailable
+	}
+
+	var raw [20]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return ErrUnavailable
+	}
+	token := hex.EncodeToString(raw[:])
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	key := strings.ToLower(email)
+	u, ok := m.users[key]
+	if !ok {
+		id := m.nextID
+		m.nextID++
+		u = &mockUser{
+			id:          id,
+			email:       email,
+			displayName: localPart(email),
+			pending:     true,
+		}
+		m.users[key] = u
+		m.byID[id] = u
+	}
+	u.signupToken = token
+	u.signupUsed = false
+	return nil
+}
+
+func (m *Mock) LastSignupToken(email string) (id int, token string, ok bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	u, ok := m.users[strings.ToLower(email)]
+	if !ok || u.signupToken == "" {
+		return 0, "", false
+	}
+	return u.id, u.signupToken, true
+}
+
+func (m *Mock) CompleteSignup(ctx context.Context, id int, token, password string) (User, error) {
+	if err := ctx.Err(); err != nil {
+		return User{}, ErrUnavailable
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	u, ok := m.byID[id]
+	if !ok || u.signupToken == "" || u.signupUsed || !passwordEqual(u.signupToken, token) {
+		return User{}, ErrInvalidToken
+	}
+	u.password = password
+	u.pending = false
+	u.signupUsed = true
+	return User{ID: u.id, DisplayName: u.displayName}, nil
 }
 
 func (m *Mock) Lookup(ctx context.Context, email string) (Lookup, error) {
