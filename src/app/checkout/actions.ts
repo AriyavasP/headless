@@ -3,14 +3,27 @@
 import { revalidatePath } from "next/cache";
 import { placeOrderRequest, type CheckoutInput, type PaymentMethod } from "../../lib/woocommerce/checkout-backend";
 import { clearCartToken, readCartToken } from "../../lib/woocommerce/cart-session";
+import { confirmPaymentRequest } from "../../lib/woocommerce/omise-backend";
 
 const MAX_FIELD_LENGTH = 500;
 const REQUIRED_FIELDS = ["email", "phone", "first_name", "last_name", "address_1", "city", "state", "postcode"] as const;
 const OMISE_TOKEN_PATTERN = /^tokn_[A-Za-z0-9_]{6,100}$/;
+const ORDER_KEY_PATTERN = /^wc_order_[A-Za-z0-9]{6,40}$/;
 
 type PlaceOrderResult =
-  | { ok: true; orderId: number; paymentMethod: PaymentMethod; redirectUrl: string }
+  | {
+      ok: true;
+      orderId: number;
+      paymentMethod: PaymentMethod;
+      redirectUrl: string;
+      orderKey: string;
+      qrUrl: string;
+    }
   | { ok: false; code: string };
+
+type ConfirmPaymentResult =
+  | { ok: true; status: "paid" | "failed" | "pending"; qrUrl: string }
+  | { ok: false };
 
 function isBoundedString(value: unknown): value is string {
   return typeof value === "string" && value.length <= MAX_FIELD_LENGTH;
@@ -61,6 +74,14 @@ function isCheckoutInput(value: unknown): value is CheckoutInput {
   return data.omise_token === undefined && data.bank === undefined;
 }
 
+function isPositiveSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+
+function isOrderKey(value: unknown): value is string {
+  return typeof value === "string" && ORDER_KEY_PATTERN.test(value);
+}
+
 export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   if (!isCheckoutInput(input)) return { ok: false, code: "invalid_input" };
 
@@ -74,7 +95,7 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
       return { ok: false, code: "payment_failed" };
     }
 
-    if (result.redirectUrl === "") {
+    if (result.redirectUrl === "" && result.qrUrl === "") {
       await clearCartToken();
       revalidatePath("/cart/");
     }
@@ -84,6 +105,8 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
       orderId: result.orderId,
       paymentMethod: result.paymentMethod,
       redirectUrl: result.redirectUrl,
+      orderKey: result.orderKey,
+      qrUrl: result.qrUrl,
     };
   }
 
@@ -93,6 +116,23 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   }
 
   return { ok: false, code: result.code };
+}
+
+export async function confirmPayment(order: unknown, key: unknown): Promise<ConfirmPaymentResult> {
+  if (!isPositiveSafeInteger(order) || !isOrderKey(key)) {
+    return { ok: false };
+  }
+
+  const result = await confirmPaymentRequest(order, key);
+  if (!result.ok) {
+    return { ok: false };
+  }
+
+  return {
+    ok: true,
+    status: result.status,
+    qrUrl: result.qrUrl,
+  };
 }
 
 export async function clearCartAfterOrder(): Promise<void> {

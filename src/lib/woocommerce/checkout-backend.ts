@@ -24,6 +24,8 @@ export type PlaceOrderResult =
       paymentMethod: PaymentMethod;
       paymentStatus: string;
       redirectUrl: string;
+      orderKey: string;
+      qrUrl: string;
       token?: string;
     }
   | { ok: false; code: string; token?: string };
@@ -39,15 +41,16 @@ function isPaymentMethod(value: unknown): value is PaymentMethod {
   );
 }
 
-function readPaymentResult(value: unknown): { paymentStatus: string; redirectUrl: string } {
+function readPaymentResult(value: unknown): { paymentStatus: string; redirectUrl: string; qrUrl: string } {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return { paymentStatus: "", redirectUrl: "" };
+    return { paymentStatus: "", redirectUrl: "", qrUrl: "" };
   }
 
   const data = value as Record<string, unknown>;
   return {
     paymentStatus: typeof data.payment_status === "string" ? data.payment_status : "",
     redirectUrl: typeof data.redirect_url === "string" ? data.redirect_url : "",
+    qrUrl: typeof data.qr_url === "string" ? data.qr_url : "",
   };
 }
 
@@ -114,10 +117,11 @@ export async function placeOrderRequest(token: string | undefined, input: Checko
           const paymentMethod = data.payment_method;
 
           if (typeof orderId === "number" && typeof status === "string" && isPaymentMethod(paymentMethod)) {
-            const { paymentStatus, redirectUrl } = readPaymentResult(data.payment_result);
+            const { paymentStatus, redirectUrl, qrUrl } = readPaymentResult(data.payment_result);
+            const orderKey = typeof data.order_key === "string" ? data.order_key : "";
             return refreshed
-              ? { ok: true, orderId, status, paymentMethod, paymentStatus, redirectUrl, token: refreshed }
-              : { ok: true, orderId, status, paymentMethod, paymentStatus, redirectUrl };
+              ? { ok: true, orderId, status, paymentMethod, paymentStatus, redirectUrl, orderKey, qrUrl, token: refreshed }
+              : { ok: true, orderId, status, paymentMethod, paymentStatus, redirectUrl, orderKey, qrUrl };
           }
         }
 

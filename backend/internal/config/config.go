@@ -19,6 +19,9 @@ type Config struct {
 	DatabaseURL                string        // optional, Postgres for our own data; empty means no database
 	AuthSecret                 string        // shared secret for the WordPress rea-auth plugin
 	PublicURL                  string        // public address of the web app, used for OAuth redirect URIs
+	FrontendURL                string        // storefront base for payment returns, from FRONTEND_URL; defaults to PublicURL
+	OmiseSecretKey             string        // OMISE_SECRET_KEY; empty disables Omise payments
+	OmiseAPIBase               string        // optional Omise API base, from OMISE_API_BASE
 	GoogleID, GoogleSecret     string
 	LineID, LineSecret         string
 	FacebookID, FacebookSecret string
@@ -28,18 +31,24 @@ type Config struct {
 
 func Load() (Config, error) {
 	c := Config{
-		Addr:        ":" + getenv("PORT", "8080"),
-		WooBaseURL:  strings.TrimRight(os.Getenv("WOOCOMMERCE_BASE_URL"), "/"),
-		APIKey:      os.Getenv("BACKEND_API_KEY"),
-		RedisURL:    os.Getenv("REDIS_URL"),
-		DatabaseURL: os.Getenv("DATABASE_URL"),
-		AuthSecret:  os.Getenv("REA_AUTH_SECRET"),
-		PublicURL:   strings.TrimRight(os.Getenv("PUBLIC_URL"), "/"),
-		GoogleID:    os.Getenv("GOOGLE_CLIENT_ID"), GoogleSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
+		Addr:           ":" + getenv("PORT", "8080"),
+		WooBaseURL:     strings.TrimRight(os.Getenv("WOOCOMMERCE_BASE_URL"), "/"),
+		APIKey:         os.Getenv("BACKEND_API_KEY"),
+		RedisURL:       os.Getenv("REDIS_URL"),
+		DatabaseURL:    os.Getenv("DATABASE_URL"),
+		AuthSecret:     os.Getenv("REA_AUTH_SECRET"),
+		PublicURL:      strings.TrimRight(os.Getenv("PUBLIC_URL"), "/"),
+		FrontendURL:    strings.TrimRight(os.Getenv("FRONTEND_URL"), "/"),
+		OmiseSecretKey: os.Getenv("OMISE_SECRET_KEY"),
+		OmiseAPIBase:   os.Getenv("OMISE_API_BASE"),
+		GoogleID:       os.Getenv("GOOGLE_CLIENT_ID"), GoogleSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
 		LineID: os.Getenv("LINE_CHANNEL_ID"), LineSecret: os.Getenv("LINE_CHANNEL_SECRET"),
 		FacebookID: os.Getenv("FACEBOOK_APP_ID"), FacebookSecret: os.Getenv("FACEBOOK_APP_SECRET"),
 		FacebookGraphVersion: os.Getenv("FACEBOOK_GRAPH_VERSION"),
 		MaxCacheKeys:         1000,
+	}
+	if c.FrontendURL == "" {
+		c.FrontendURL = c.PublicURL
 	}
 	var err error
 	if c.CacheTTL, err = duration("CACHE_TTL", 60*time.Second); err != nil {

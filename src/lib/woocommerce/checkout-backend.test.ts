@@ -41,6 +41,8 @@ describe("placeOrderRequest", () => {
       paymentMethod: "cod",
       paymentStatus: "",
       redirectUrl: "",
+      orderKey: "",
+      qrUrl: "",
       token: "new-token",
     });
 
@@ -100,7 +102,7 @@ describe("placeOrderRequest", () => {
     });
   });
 
-  it("parses payment status and redirect URL from payment_result", async () => {
+  it("parses order key, payment status, redirect URL and PromptPay QR", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockResolvedValue(
@@ -109,9 +111,11 @@ describe("placeOrderRequest", () => {
           order_id: 124,
           status: "pending",
           payment_method: "omise_promptpay",
+          order_key: "wc_order_abc123",
           payment_result: {
             payment_status: "pending",
             redirect_url: "https://payments.example.test/qr",
+            qr_url: "https://payments.example.test/qr.png",
           },
         }),
         {
@@ -129,6 +133,8 @@ describe("placeOrderRequest", () => {
       paymentMethod: "omise_promptpay",
       paymentStatus: "pending",
       redirectUrl: "https://payments.example.test/qr",
+      orderKey: "wc_order_abc123",
+      qrUrl: "https://payments.example.test/qr.png",
     });
   });
 
@@ -149,6 +155,8 @@ describe("placeOrderRequest", () => {
       paymentMethod: "cod",
       paymentStatus: "",
       redirectUrl: "",
+      orderKey: "",
+      qrUrl: "",
     });
   });
 
@@ -177,6 +185,8 @@ describe("placeOrderRequest", () => {
       paymentMethod: "cod",
       paymentStatus: "",
       redirectUrl: "",
+      orderKey: "",
+      qrUrl: "",
     });
   });
 
@@ -189,7 +199,8 @@ describe("placeOrderRequest", () => {
           order_id: 127,
           status: "pending",
           payment_method: "cod",
-          payment_result: { payment_status: 123, redirect_url: null },
+          order_key: 123,
+          payment_result: { payment_status: 123, redirect_url: null, qr_url: 123 },
         }),
         {
           status: 200,
@@ -205,6 +216,8 @@ describe("placeOrderRequest", () => {
       paymentMethod: "cod",
       paymentStatus: "",
       redirectUrl: "",
+      orderKey: "",
+      qrUrl: "",
     });
   });
 

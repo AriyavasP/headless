@@ -64,23 +64,18 @@ type checkoutAddress struct {
 	Phone     string `json:"phone"`
 }
 
-type checkoutPaymentDatum struct {
-	Key   string `json:"key"`
-	Value string `json:"value"`
-}
-
 type checkoutForwardRequest struct {
-	BillingAddress  checkoutAddress        `json:"billing_address"`
-	ShippingAddress checkoutAddress        `json:"shipping_address"`
-	PaymentMethod   string                 `json:"payment_method"`
-	PaymentData     []checkoutPaymentDatum `json:"payment_data,omitempty"`
-	CustomerNote    string                 `json:"customer_note"`
-	CreateAccount   bool                   `json:"create_account"`
+	BillingAddress  checkoutAddress `json:"billing_address"`
+	ShippingAddress checkoutAddress `json:"shipping_address"`
+	PaymentMethod   string          `json:"payment_method"`
+	CustomerNote    string          `json:"customer_note"`
+	CreateAccount   bool            `json:"create_account"`
 }
 
 type checkoutPaymentResult struct {
 	PaymentStatus string `json:"payment_status"`
 	RedirectURL   string `json:"redirect_url"`
+	QRURL         string `json:"qr_url,omitempty"`
 }
 
 type checkoutOrderResponse struct {
@@ -117,6 +112,17 @@ var checkoutAllowedBanks = map[string]bool{
 	"mobile_banking_ktb":   true,
 }
 
+var checkoutOmiseMethods = map[string]bool{
+	"omise":                true,
+	"omise_promptpay":      true,
+	"omise_mobilebanking":  true,
+	"omise_rabbit_linepay": true,
+}
+
+func checkoutOmiseMethod(method string) bool {
+	return checkoutOmiseMethods[method]
+}
+
 func (s *Server) checkoutRoutes(mux *http.ServeMux) {
 	if s.cart == nil {
 		return
@@ -139,6 +145,10 @@ func (s *Server) checkoutPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !checkoutValidate(w, req) {
+		return
+	}
+	if checkoutOmiseMethod(req.PaymentMethod) && !s.omiseConfigured() {
+		writeError(w, http.StatusServiceUnavailable, "payment_unavailable")
 		return
 	}
 	if s.cart == nil {
@@ -190,11 +200,14 @@ func (s *Server) checkoutPost(w http.ResponseWriter, r *http.Request) {
 	}
 	shipping := address
 	shipping.Email = ""
+	paymentMethod := req.PaymentMethod
+	if checkoutOmiseMethod(req.PaymentMethod) {
+		paymentMethod = "rea_omise"
+	}
 	body, err := json.Marshal(checkoutForwardRequest{
 		BillingAddress:  address,
 		ShippingAddress: shipping,
-		PaymentMethod:   req.PaymentMethod,
-		PaymentData:     checkoutPaymentData(req),
+		PaymentMethod:   paymentMethod,
 		CustomerNote:    req.CustomerNote,
 		CreateAccount:   false,
 	})
@@ -213,11 +226,15 @@ func (s *Server) checkoutPost(w http.ResponseWriter, r *http.Request) {
 			s.upstreamError(w, err)
 			return
 		}
-		if out.PaymentResult.RedirectURL != "" {
-			out.PaymentResult.RedirectURL = checkoutSafeRedirectURL(out.PaymentResult.RedirectURL, s.wooBaseURL)
-		}
 		if res.Token != "" {
 			w.Header().Set("Cart-Token", res.Token)
+		}
+		if checkoutOmiseMethod(req.PaymentMethod) {
+			s.checkoutOmise(w, r, req, out)
+			return
+		}
+		if out.PaymentResult.RedirectURL != "" {
+			out.PaymentResult.RedirectURL = checkoutSafeRedirectURL(out.PaymentResult.RedirectURL, s.wooBaseURL)
 		}
 		writeJSON(w, http.StatusOK, out)
 		return
@@ -388,22 +405,6 @@ func checkoutValidOmiseToken(s string) bool {
 		}
 	}
 	return true
-}
-
-func checkoutPaymentData(req checkoutRequest) []checkoutPaymentDatum {
-	switch req.PaymentMethod {
-	case "omise":
-		return []checkoutPaymentDatum{
-			{Key: "omise_token", Value: req.OmiseToken},
-			{Key: "wc_block_payment", Value: "true"},
-		}
-	case "omise_mobilebanking":
-		return []checkoutPaymentDatum{
-			{Key: "omise-offsite", Value: req.Bank},
-		}
-	default:
-		return nil
-	}
 }
 
 func checkoutPaymentFailure(code string) bool {

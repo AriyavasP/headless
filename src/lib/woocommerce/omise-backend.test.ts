@@ -1,0 +1,145 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { confirmPaymentRequest } from "./omise-backend";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe("confirmPaymentRequest", () => {
+  it("confirms a paid payment and sends the bearer request", async () => {
+    vi.stubEnv("BACKEND_URL", "http://backend.test");
+    vi.stubEnv("BACKEND_API_KEY", "test-key");
+
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ status: "paid", order_number: "1234" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    await expect(confirmPaymentRequest(123, "wc_order_abc123")).resolves.toEqual({
+      ok: true,
+      status: "paid",
+      orderNumber: "1234",
+      qrUrl: "",
+    });
+
+    const [url, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
+    expect(String(url)).toBe("http://backend.test/api/omise/confirm");
+    expect(init.method).toBe("POST");
+    expect(init.cache).toBe("no-store");
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(init.body).toBe(JSON.stringify({ order: 123, key: "wc_order_abc123" }));
+
+    const headers = new Headers(init.headers);
+    expect(headers.get("Content-Type")).toBe("application/json");
+    expect(headers.get("Authorization")).toBe("Bearer test-key");
+  });
+
+  it("returns a pending status with an HTTPS QR URL", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: "pending",
+          order_number: "1235",
+          qr_url: "https://payments.example.test/qr.png",
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+    );
+
+    await expect(confirmPaymentRequest(124, "wc_order_abc123")).resolves.toEqual({
+      ok: true,
+      status: "pending",
+      orderNumber: "1235",
+      qrUrl: "https://payments.example.test/qr.png",
+    });
+  });
+
+  it("drops a QR URL that is not HTTPS", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: "pending",
+          order_number: "1236",
+          qr_url: "http://payments.example.test/qr.png",
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+    );
+
+    await expect(confirmPaymentRequest(125, "wc_order_abc123")).resolves.toEqual({
+      ok: true,
+      status: "pending",
+      orderNumber: "1236",
+      qrUrl: "",
+    });
+  });
+
+  it("maps 404 responses to not_found", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ error: "not_found" }), {
+        status: 404,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    await expect(confirmPaymentRequest(126, "wc_order_abc123")).resolves.toEqual({
+      ok: false,
+      code: "not_found",
+    });
+  });
+
+  it("maps upstream failures to unavailable", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(new Response("Bad gateway", { status: 502 }));
+
+    await expect(confirmPaymentRequest(127, "wc_order_abc123")).resolves.toEqual({
+      ok: false,
+      code: "unavailable",
+    });
+  });
+
+  it("maps malformed success responses to unavailable", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ status: "unknown", order_number: "1237" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    await expect(confirmPaymentRequest(128, "wc_order_abc123")).resolves.toEqual({
+      ok: false,
+      code: "unavailable",
+    });
+  });
+
+  it("returns unavailable for network failures", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockRejectedValueOnce(new Error("network down"));
+
+    await expect(confirmPaymentRequest(129, "wc_order_abc123")).resolves.toEqual({
+      ok: false,
+      code: "unavailable",
+    });
+  });
+});

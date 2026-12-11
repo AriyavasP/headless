@@ -35,6 +35,7 @@ type Server struct {
 	wishlist   wishlist.Store
 	collected  collected.Store
 	wooBaseURL string
+	omise      *OmiseDeps
 }
 
 // Check is a dependency probe for /readyz. A failing critical check makes the service
@@ -53,6 +54,12 @@ func (s *Server) WithChecks(c ...Check) *Server {
 
 // WithWooBaseURL sets the WooCommerce site root, used to decide which redirect URLs are safe to hand to the browser.
 func (s *Server) WithWooBaseURL(u string) *Server { s.wooBaseURL = strings.TrimRight(u, "/"); return s }
+
+// WithOmise enables Omise payments using the provided dependencies.
+func (s *Server) WithOmise(d OmiseDeps) *Server {
+	s.omise = &d
+	return s
+}
 
 func New(up Fetcher, apiKey string, log *slog.Logger) *Server {
 	return &Server{up: up, apiKey: apiKey, log: log}
@@ -88,6 +95,9 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/categories/{slug}", s.getCategory)
 	s.cartRoutes(mux)
 	s.checkoutRoutes(mux)
+	if s.omise != nil {
+		s.omiseRoutes(mux)
+	}
 	s.authRoutes(mux)
 	s.wishlistRoutes(mux)
 	s.collectedRoutes(mux)
@@ -126,7 +136,7 @@ func (s *Server) accessLog(next http.Handler) http.Handler {
 
 func (s *Server) auth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if s.apiKey != "" && r.URL.Path != "/healthz" && r.URL.Path != "/readyz" {
+		if s.apiKey != "" && r.URL.Path != "/healthz" && r.URL.Path != "/readyz" && r.URL.Path != "/api/omise/webhook" {
 			got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 			if subtle.ConstantTimeCompare([]byte(got), []byte(s.apiKey)) != 1 {
 				writeError(w, http.StatusUnauthorized, "unauthorized")

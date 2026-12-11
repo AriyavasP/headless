@@ -12,7 +12,15 @@ export const metadata: Metadata = {
 
 const OMISE_PUBLIC_KEY_PATTERN = /^pkey_(test_)?[A-Za-z0-9]+$/;
 
-export default async function CheckoutPage() {
+type CheckoutPageProps = {
+  searchParams: Promise<{
+    payment?: string | string[];
+  }>;
+};
+
+export default async function CheckoutPage({ searchParams }: CheckoutPageProps) {
+  const params = await searchParams;
+  const paymentFailed = params.payment === "failed";
   const result = await getCart();
 
   if (result.status === "ok" && result.cart.items.length > 0) {
@@ -20,7 +28,13 @@ export default async function CheckoutPage() {
     const omisePublicKey =
       publicKey && OMISE_PUBLIC_KEY_PATTERN.test(publicKey) ? publicKey : undefined;
 
-    return <CheckoutView cart={result.cart} omisePublicKey={omisePublicKey} />;
+    return (
+      <CheckoutView
+        cart={result.cart}
+        omisePublicKey={omisePublicKey}
+        paymentFailed={paymentFailed}
+      />
+    );
   }
 
   redirect("/cart/");

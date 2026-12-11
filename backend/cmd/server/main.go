@@ -3,8 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"github.com/jackc/pgx/v5/pgxpool"
-	"headless/backend/internal/ratelimit"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -13,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
 	"headless/backend/internal/api"
@@ -23,10 +22,13 @@ import (
 	"headless/backend/internal/db"
 	"headless/backend/internal/linker"
 	"headless/backend/internal/mock"
+	"headless/backend/internal/omise"
+	"headless/backend/internal/ratelimit"
 	"headless/backend/internal/session"
 	"headless/backend/internal/wishlist"
 	"headless/backend/internal/woo"
 	"headless/backend/internal/wpauth"
+	"headless/backend/internal/wporder"
 )
 
 func main() {
@@ -111,6 +113,18 @@ func run(log *slog.Logger) error {
 	}
 
 	apiSrv := api.New(up, cfg.APIKey, log).WithChecks(checks...).WithCart(cart).WithWooBaseURL(cfg.WooBaseURL)
+	if cfg.OmiseSecretKey != "" && cfg.WooBaseURL != "" && cfg.AuthSecret != "" && cfg.FrontendURL != "" {
+		apiSrv.WithOmise(api.OmiseDeps{
+			Client:     omise.NewHTTPClient(cfg.OmiseSecretKey, cfg.OmiseAPIBase, cfg.Timeout, nil),
+			Orders:     wporder.NewHTTPClient(cfg.WooBaseURL, cfg.AuthSecret, cfg.Timeout, nil),
+			ReturnBase: cfg.FrontendURL,
+			Log:        log,
+		})
+		log.Info("omise payments enabled")
+	} else {
+		log.Info("omise payments are off", "needs", "OMISE_SECRET_KEY, WOOCOMMERCE_BASE_URL, REA_AUTH_SECRET and FRONTEND_URL (or PUBLIC_URL)")
+	}
+
 	if cfg.WooBaseURL == "" {
 		// Development only: in-memory sessions, a fake WordPress and a fake login provider.
 		wp := wpauth.NewMock()

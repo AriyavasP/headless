@@ -218,24 +218,16 @@ func TestCheckoutValidation(t *testing.T) {
 	}
 }
 
-func TestCheckoutOmisePaymentData(t *testing.T) {
-	const token = "tokn_abc123"
-	cartBody := `{"items":[{"quantity":1,"categories":[],"totals":{"line_total":"1000"}}],"totals":{"currency_minor_unit":2}}`
-	orderBody := `{"order_id":42,"order_number":"42","status":"processing","payment_method":"omise","order_key":"wc_order_42","payment_result":{"payment_status":"pending","redirect_url":""}}`
+func TestCheckoutOmiseRequiresConfiguration(t *testing.T) {
 	cases := []struct {
 		name   string
 		mutate func(map[string]any)
-		want   []checkoutPaymentDatum
 	}{
 		{
 			name: "card",
 			mutate: func(m map[string]any) {
 				m["payment_method"] = "omise"
-				m["omise_token"] = token
-			},
-			want: []checkoutPaymentDatum{
-				{Key: "omise_token", Value: token},
-				{Key: "wc_block_payment", Value: "true"},
+				m["omise_token"] = "tokn_abc123"
 			},
 		},
 		{
@@ -250,9 +242,6 @@ func TestCheckoutOmisePaymentData(t *testing.T) {
 				m["payment_method"] = "omise_mobilebanking"
 				m["bank"] = "mobile_banking_kbank"
 			},
-			want: []checkoutPaymentDatum{
-				{Key: "omise-offsite", Value: "mobile_banking_kbank"},
-			},
 		},
 		{
 			name: "rabbit linepay",
@@ -263,48 +252,23 @@ func TestCheckoutOmisePaymentData(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			cart := &checkoutFakeCarter{responses: map[string]woo.CartResponse{
-				"GET /cart":      {Status: http.StatusOK, Body: []byte(cartBody)},
-				"POST /checkout": {Status: http.StatusOK, Body: []byte(orderBody)},
-			}}
+			cart := &checkoutFakeCarter{}
 			srv := checkoutNewServer(t, cart, nil)
-			code, _, _ := checkoutDo(t, srv, "token", checkoutJSON(t, tc.mutate))
-			if code != http.StatusOK {
-				t.Fatalf("status %d, want 200", code)
+			code, resp, _ := checkoutDo(t, srv, "token", checkoutJSON(t, tc.mutate))
+			if code != http.StatusServiceUnavailable {
+				t.Fatalf("status %d, want 503: %s", code, resp)
 			}
-			forwarded := cart.forwardedBody(t)
-			var fields map[string]json.RawMessage
-			if err := json.Unmarshal(forwarded, &fields); err != nil {
+			var e struct {
+				Error string `json:"error"`
+			}
+			if err := json.Unmarshal(resp, &e); err != nil {
 				t.Fatal(err)
 			}
-			if _, ok := fields["omise_token"]; ok {
-				t.Fatal("forwarded top-level omise_token")
+			if e.Error != "payment_unavailable" {
+				t.Fatalf("error %q body %s", e.Error, resp)
 			}
-			if _, ok := fields["bank"]; ok {
-				t.Fatal("forwarded top-level bank")
-			}
-			if tc.want == nil {
-				if _, ok := fields["payment_data"]; ok {
-					t.Fatal("payment_data should be omitted")
-				}
-				return
-			}
-			var sent struct {
-				PaymentData []checkoutPaymentDatum `json:"payment_data"`
-			}
-			if err := json.Unmarshal(forwarded, &sent); err != nil {
-				t.Fatal(err)
-			}
-			if len(sent.PaymentData) != len(tc.want) {
-				t.Fatalf("payment_data entries %d, want %d", len(sent.PaymentData), len(tc.want))
-			}
-			for i := range tc.want {
-				if sent.PaymentData[i].Key != tc.want[i].Key {
-					t.Fatalf("payment_data key %q, want %q", sent.PaymentData[i].Key, tc.want[i].Key)
-				}
-				if sent.PaymentData[i].Value != tc.want[i].Value {
-					t.Fatalf("payment_data value mismatch for %q", tc.want[i].Key)
-				}
+			if cart.callCount("GET /cart") != 0 || cart.callCount("POST /checkout") != 0 {
+				t.Fatal("unconfigured Omise request reached WooCommerce")
 			}
 		})
 	}

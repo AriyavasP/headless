@@ -306,9 +306,11 @@ function serverErrorMessage(code: string): string {
 export function CheckoutView({
   cart,
   omisePublicKey,
+  paymentFailed = false,
 }: {
   cart: Cart;
   omisePublicKey?: string;
+  paymentFailed?: boolean;
 }) {
   const router = useRouter();
   const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
@@ -442,8 +444,15 @@ export function CheckoutView({
     });
 
     if (result.ok) {
-      if (result.redirectUrl) {
+      if (result.redirectUrl !== "") {
         window.location.assign(result.redirectUrl);
+        return;
+      }
+
+      if (result.qrUrl !== "") {
+        router.push(
+          `/checkout/pay/?order=${result.orderId}&key=${encodeURIComponent(result.orderKey)}`,
+        );
         return;
       }
 
@@ -463,6 +472,12 @@ export function CheckoutView({
 
       <div className="grid gap-10 lg:grid-cols-[1fr_420px] lg:items-start">
         <form id="checkout-form" noValidate onSubmit={handleSubmit} className="space-y-8">
+          {paymentFailed && (
+            <div role="alert" className="rounded-pill border border-border bg-page px-4 py-3 text-sm text-body">
+              ชำระเงินไม่สำเร็จ ตะกร้าของคุณยังอยู่ กรุณาลองใหม่อีกครั้งหรือเลือกวิธีชำระอื่น
+            </div>
+          )}
+
           {serverError && (
             <div role="alert" className="rounded-pill border border-border bg-page px-4 py-3 text-sm text-body">
               {serverError}

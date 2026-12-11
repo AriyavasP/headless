@@ -50,7 +50,11 @@ export default async function CheckoutSuccessPage({
         <p className="text-base text-navy font-semibold mt-3">
           หมายเลขคำสั่งซื้อ: #{order}
         </p>
-        {pm === "bacs" ? (
+        {pm.startsWith("omise") ? (
+          <p className="text-base text-body mt-3 leading-7">
+            ชำระเงินเรียบร้อยแล้ว เราจะจัดส่งสินค้าให้เร็วที่สุด
+          </p>
+        ) : pm === "bacs" ? (
           <p className="text-base text-body mt-3 leading-7">
             กรุณาโอนเงินเข้าบัญชีร้านค้า แล้วแจ้งหลักฐานการโอนกับร้าน คำสั่งซื้อจะถูกจัดส่งหลังตรวจสอบยอด
           </p>
