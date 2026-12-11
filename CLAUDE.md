@@ -1,5 +1,8 @@
 # กติกาการทำงานของ repo REA
 
+> **บังคับทุก session (เจ้าของกำหนด ไม่ต้องบอกซ้ำ):** การเขียนโค้ด (สร้าง/แก้ไฟล์ เทสต์ refactor แก้บั๊ก) และการหาข้อมูล (ค้นโค้ด สรุปไฟล์ หาเอกสาร เปรียบเทียบตัวเลือก) **ต้องทำผ่าน Ollama service ที่ `http://localhost:11434` ด้วยโมเดล DeepSeek เท่านั้น** ส่วน agent ใน session (Claude) ทำหน้าที่วางแผน เขียน instruction ตรวจ diff และรันเทสต์ ห้ามข้ามไปเขียนหรือค้นเอง ยกเว้นแก้เล็กน้อยมากตามข้อยกเว้นด้านล่าง ถ้า Ollama ใช้ไม่ได้ให้แจ้งเจ้าของ อย่าข้ามเงียบๆ
+> เรียกใช้: `DS_MODEL=deepseek-v4.1-flash:cloud python3 scripts/ollama-edit.py "instruction" ไฟล์ที่แก้ได้... @ไฟล์อ่านอย่างเดียว...` (งานใหญ่/วิเคราะห์ใช้ `deepseek-v4-pro:0813-cloud`) รายละเอียดด้านล่าง
+
 ## หลักการแบ่งงาน
 
 **Ollama เป็นผู้ลงมือ, Claude เป็นผู้ตรวจ**
@@ -18,7 +21,7 @@ Claude **ไม่เขียนโค้ดหลักเอง และไ�
 
 - Endpoint: `http://localhost:11434` (Ollama API)
 - Model: เลือกตามตารางด้านล่าง (ค่าเริ่มต้น `deepseek-v4.1-flash:cloud`)
-- ตัวช่วย: `~/.jcode/scratch/ds.py` (เลือก model ด้วย `DS_MODEL=deepseek-v4-pro:0813-cloud python3 ds.py ...`)
+- ตัวช่วย: `scripts/ollama-edit.py` (เลือก model ด้วย `DS_MODEL=deepseek-v4-pro:0813-cloud python3 scripts/ollama-edit.py ...`)
 - instruction ยาวให้เขียนลงไฟล์ด้วย write tool แล้วส่งด้วย `$(cat file)` (shell gate บล็อก path ที่เป็นตัวแปร)
 - ส่งเฉพาะไฟล์ที่เกี่ยวข้องกับงาน ให้ context พอ (path, ข้อกำหนด, ข้อห้าม)
 - **ห้ามส่ง `.env`, secret, token, ข้อมูลลูกค้า** ไปยัง Ollama เด็ดขาด

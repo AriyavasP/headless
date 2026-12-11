@@ -1,3 +1,7 @@
+# กติกาของ repo (อ่านก่อนทำงานทุกครั้ง)
+
+อ่าน `CLAUDE.md` ก่อน: **การเขียนโค้ดและการหาข้อมูลต้องทำผ่าน Ollama service (โมเดล DeepSeek) เสมอ** agent ใน session วางแผน ตรวจ diff และรันเทสต์เท่านั้น
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
