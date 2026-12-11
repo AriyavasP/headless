@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { menuItems } from "@/config/menu";
 import { AccountLink, AccountLinkFallback } from "./AccountLink";
 import { CartLink, CartLinkFallback } from "./CartLink";
+import { HeaderSwitch } from "./HeaderSwitch";
 import { Logo } from "./Logo";
 import { MobileMenu } from "./MobileMenu";
 import { NavLink } from "./NavLink";
@@ -11,30 +12,32 @@ import { WishlistLink } from "./WishlistLink";
 
 export function Header() {
   return (
-    <StickyHeader>
-      <div className="container-header grid h-[63px] grid-cols-[73px_1fr_85px] items-center gap-x-[10px] lg:h-[70px] lg:grid-cols-[1fr_auto_1fr] lg:gap-x-0">
-        <div className="justify-self-start lg:hidden">
-          <MobileMenu items={menuItems} />
+    <HeaderSwitch>
+      <StickyHeader>
+        <div className="container-header grid h-[63px] grid-cols-[73px_1fr_85px] items-center gap-x-[10px] lg:h-[70px] lg:grid-cols-[1fr_auto_1fr] lg:gap-x-0">
+          <div className="justify-self-start lg:hidden">
+            <MobileMenu items={menuItems} />
+          </div>
+          <Logo />
+          <nav className="hidden items-center gap-[34px] justify-self-center lg:flex">
+            {menuItems.map((item) => (
+              <NavLink key={item.href} href={item.href}>
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="flex items-center justify-self-end gap-[5px]">
+            <SearchButton />
+            <Suspense fallback={<AccountLinkFallback />}>
+              <AccountLink />
+            </Suspense>
+            <WishlistLink />
+            <Suspense fallback={<CartLinkFallback />}>
+              <CartLink />
+            </Suspense>
+          </div>
         </div>
-        <Logo />
-        <nav className="hidden items-center gap-[34px] justify-self-center lg:flex">
-          {menuItems.map((item) => (
-            <NavLink key={item.href} href={item.href}>
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="flex items-center justify-self-end gap-[5px]">
-          <SearchButton />
-          <Suspense fallback={<AccountLinkFallback />}>
-            <AccountLink />
-          </Suspense>
-          <WishlistLink />
-          <Suspense fallback={<CartLinkFallback />}>
-            <CartLink />
-          </Suspense>
-        </div>
-      </div>
-    </StickyHeader>
+      </StickyHeader>
+    </HeaderSwitch>
   );
 }

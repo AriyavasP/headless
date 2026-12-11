@@ -39,7 +39,7 @@ export function QrCountdown({ expiresAt }: { expiresAt: string }) {
 
   if (remainingSeconds === 0) {
     return (
-      <p className="mt-4 text-sm font-semibold text-navy">
+      <p className="mt-3 text-[14px] font-semibold leading-[23px] text-navy">
         QR หมดอายุแล้ว กรุณาสั่งซื้อใหม่
       </p>
     );
@@ -53,7 +53,7 @@ export function QrCountdown({ expiresAt }: { expiresAt: string }) {
     .join(":");
 
   return (
-    <p className="mt-4 text-sm text-body tabular-nums">
+    <p className="mt-3 text-[14px] font-normal leading-[23px] text-navy tabular-nums">
       {`ชำระเงินภายใน ${countdown}`}
     </p>
   );

@@ -79,8 +79,12 @@ function shippingValue(order: PaymentOrderDetail): string {
 function OverviewCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-[10px] border border-border bg-white px-[18px] py-4">
-      <p className="text-[12px] font-medium text-slate">{label}</p>
-      <p className="mt-1 text-[16px] font-bold text-navy">{value}</p>
+      <p className="text-[12px] font-medium leading-[21px] text-slate">
+        {label}
+      </p>
+      <p className="mt-[1px] text-[16px] font-bold leading-[21px] text-navy">
+        {value}
+      </p>
     </div>
   );
 }
@@ -93,37 +97,53 @@ function OrderTotals({
   totalMinor: number;
 }) {
   return (
-    <div className="ml-auto mt-6 grid w-fit grid-cols-[auto_auto] gap-x-8 gap-y-4 text-right">
-      <span className="text-[14px] text-slate">รวม:</span>
-      <span className="text-[16px] font-semibold text-navy">
-        {formatMoney(moneyFromMinor(order.subtotalMinor))}
-      </span>
+    <div className="w-full">
+      <div className="grid grid-cols-[1fr_269px] px-[14px] pb-2 pt-3">
+        <span className="text-right text-[16px] font-medium text-slate">
+          รวม:
+        </span>
+        <span className="text-right text-[16px] font-semibold text-navy">
+          {formatMoney(moneyFromMinor(order.subtotalMinor))}
+        </span>
+      </div>
 
       {order.discountMinor > 0 ? (
-        <>
-          <span className="text-[14px] text-slate">ส่วนลด:</span>
-          <span className="text-[16px] font-semibold text-navy">
+        <div className="grid grid-cols-[1fr_269px] px-[14px] py-2">
+          <span className="text-right text-[16px] font-medium text-slate">
+            ส่วนลด:
+          </span>
+          <span className="text-right text-[16px] font-semibold text-navy">
             {`-${formatMoney(moneyFromMinor(order.discountMinor))}`}
           </span>
-        </>
+        </div>
       ) : null}
 
-      <span className="text-[14px] text-slate">การจัดส่ง:</span>
-      <span className="text-[16px] font-semibold text-navy">
-        {shippingValue(order)}
-      </span>
+      <div className="grid grid-cols-[1fr_269px] px-[14px] py-2">
+        <span className="text-right text-[16px] font-medium text-slate">
+          การจัดส่ง:
+        </span>
+        <span className="text-right text-[16px] font-semibold text-navy">
+          {shippingValue(order)}
+        </span>
+      </div>
 
-      <span className="text-[14px] text-slate">วิธีการชำระเงิน:</span>
-      <span className="text-[16px] font-semibold text-navy">
-        จ่ายด้วย PromptPay
-      </span>
+      <div className="grid grid-cols-[1fr_269px] px-[14px] py-2">
+        <span className="text-right text-[16px] font-medium text-slate">
+          วิธีการชำระเงิน:
+        </span>
+        <span className="text-right text-[16px] font-semibold text-navy">
+          จ่ายด้วย PromptPay
+        </span>
+      </div>
 
-      <div aria-hidden="true" className="col-span-2 border-t border-slate-line" />
-
-      <span className="text-[14px] font-bold text-navy">รวมทั้งหมด:</span>
-      <span className="text-[18px] font-bold text-navy">
-        {formatMoney(moneyFromMinor(totalMinor))}
-      </span>
+      <div className="grid grid-cols-[1fr_269px] border-t border-slate-line px-[14px] py-[10px]">
+        <span className="text-right text-[15px] font-bold text-navy">
+          รวมทั้งหมด:
+        </span>
+        <span className="text-right text-[16px] font-bold text-navy">
+          {formatMoney(moneyFromMinor(totalMinor))}
+        </span>
+      </div>
     </div>
   );
 }
@@ -137,8 +157,10 @@ function AddressBlock({
 }) {
   return (
     <div>
-      <h2 className="pb-[10px] text-[17px] font-bold text-navy">{title}</h2>
-      <div className="text-[15px] leading-[1.6] text-slate-ink">
+      <h2 className="pb-[10px] text-[17px] font-bold leading-[22px] text-navy">
+        {title}
+      </h2>
+      <div className="text-[16px] leading-[26px] text-slate-ink">
         {address.name !== "" ? <p>{address.name}</p> : null}
         {address.lines.map((line, index) => (
           <p key={`${line}-${index}`}>{line}</p>
@@ -189,12 +211,12 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
         orderDetail === null ? "" : formatOrderDate(orderDetail.date);
 
       return (
-        <main className="container-home pt-[60px] pb-[80px]">
-          <h1 className="text-center font-head text-[30px] font-semibold text-navy">
-            สั่งซื้อและชำระเงิน
-          </h1>
+        <main className="px-4 pb-[80px]">
+          <div className="mx-auto w-full max-w-[960px]">
+            <h1 className="mb-[64px] mt-[88px] text-center font-head text-[30px] font-semibold leading-[36px] text-navy">
+              สั่งซื้อและชำระเงิน
+            </h1>
 
-          <div className="mx-auto mt-[40px] w-full max-w-[960px] px-4">
             <section className="rounded-[10px] border border-border bg-white px-6 py-8 text-center">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-ok text-white">
                 <svg
@@ -208,15 +230,15 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
               </div>
-              <h2 className="mt-4 text-[26px] font-bold text-navy">
+              <h2 className="mt-4 text-[26px] font-bold leading-[34px] text-navy">
                 ได้รับรายการสั่งซื้อเรียบร้อยแล้ว ขอบคุณค่ะ
               </h2>
-              <p className="mt-3 text-[15px] leading-[1.5] text-slate-ink">
+              <p className="mt-[10px] text-[15px] leading-[22.5px] text-slate-ink">
                 ได้รับคำสั่งซื้อเรียบร้อยแล้ว ขอบคุณที่ไว้วางใจ 1577shop นะคะ 🙏 ร้านค้าจะดำเนินการจัดส่งสินค้าภายใน 3-5 วันทำการ หากมีข้อสงสัยเพิ่มเติม สามารถติดต่อ Line: @1577shop ได้เลยค่ะ
               </p>
             </section>
 
-            <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
               {result.orderNumber !== "" ? (
                 <OverviewCard
                   label="เลขที่คำสั่งซื้อ:"
@@ -234,52 +256,52 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
             </div>
 
             <section className="mt-7 text-center">
-              <p className="text-[14px] font-semibold text-navy">
+              <p className="text-[14px] font-bold leading-[24px] text-navy">
                 สแกน QR เพื่อชำระเงิน
               </p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={result.qrUrl}
                 alt="QR พร้อมเพย์"
-                width={240}
-                height={240}
-                className="mx-auto mt-4 h-auto w-[240px]"
+                width={306}
+                height={434}
+                className="mx-auto mt-[14px] block h-auto w-[306px]"
               />
               <a
                 href={result.qrUrl}
                 download="qr_code.png"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-3 inline-block rounded-[4px] bg-action px-3 py-[6px] text-[14px] font-bold text-white"
+                className="inline-flex h-[36px] items-center rounded-[4px] bg-action px-3 text-[14px] font-bold text-white"
               >
                 ดาวน์โหลด QR
               </a>
-              <div className="text-center text-[14px] text-navy [&_p]:text-[14px] [&_p]:text-navy">
+              <div className="text-center">
                 <QrCountdown expiresAt={result.expiresAt} />
               </div>
-              <div className="text-center text-[12px] text-slate [&_p]:mt-2 [&_p]:text-[12px] [&_p]:font-normal [&_p]:text-slate">
+              <div className="sr-only">
                 <PaymentStatusPoller order={order} orderKey={key} />
               </div>
             </section>
 
-            <div className="mt-8 border border-navy p-[15px]">
-              <p className="text-center text-[14px] font-bold text-navy">
+            <div className="mt-[21px] min-h-[215px] border border-black px-[15px] pb-[29px] pt-[29px]">
+              <p className="mb-[14px] text-center text-[14px] font-bold leading-[24px] text-navy">
                 วิธีการชำระเงิน:
               </p>
-              <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] text-body">
-                <li>ดาวน์โหลด QR code หรือเปิดแอปธนาคารที่คุณใช้เพื่อสแกน</li>
-                <li>ตรวจสอบรายละเอียดการชำระเงินให้ถูกต้อง</li>
-                <li>นำภาพ QR code เข้าแอปธนาคารหรือสแกน QR code ด้วยแอปธนาคารเพื่อชำระเงิน</li>
-                <li>หน้านี้จะอัปเดตอัตโนมัติเมื่อชำระเงินสำเร็จ</li>
+              <ol className="list-decimal pb-[21px] pl-[18px] text-[14px] text-body">
+                <li className="leading-[24px]">ดาวน์โหลด QR code หรือเปิดแอปธนาคารที่คุณใช้เพื่อสแกน</li>
+                <li className="leading-[24px]">ตรวจสอบรายละเอียดการชำระเงินให้ถูกต้อง</li>
+                <li className="leading-[24px]">นำภาพ QR code เข้าแอปธนาคารหรือสแกน QR code ด้วยแอปธนาคารเพื่อชำระเงิน</li>
+                <li className="leading-[24px]">หน้านี้จะอัปเดตอัตโนมัติเมื่อชำระเงินสำเร็จ</li>
               </ol>
             </div>
 
             {orderDetail !== null ? (
-              <section className="mt-10 rounded-[10px] border border-border bg-white px-[30px] py-7">
-                <h2 className="pb-[10px] text-[16px] font-bold text-navy">
+              <section className="mt-14 rounded-[10px] border border-border bg-white px-[30px] py-7">
+                <h2 className="pb-[10px] text-[16px] font-bold leading-[20px] text-navy">
                   รายละเอียดการสั่งซื้อ
                 </h2>
-                <div className="flex items-center justify-between rounded-[6px] bg-slate-bg px-[14px] py-2 text-[12px] font-bold text-slate">
+                <div className="mt-[14px] flex h-[37px] items-center justify-between rounded-[6px] bg-slate-bg px-[14px] text-[12px] font-bold text-slate">
                   <span>สินค้า</span>
                   <span>รวม</span>
                 </div>
@@ -287,7 +309,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
                 {orderDetail.items.map((item, index) => (
                   <div
                     key={`${item.name}-${index}`}
-                    className="flex min-h-[61px] items-center gap-3 border-b border-slate-line"
+                    className="flex min-h-[61px] items-center border-b border-slate-line px-[14px] py-[10px]"
                   >
                     {item.image !== "" ? (
                       <>
@@ -306,15 +328,15 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
                         className="h-10 w-10 shrink-0 rounded-[8px] border border-slate-line bg-slate-bg"
                       />
                     )}
-                    <div className="flex min-w-0 flex-1 items-center gap-2">
-                      <span className="text-[14px] font-semibold text-navy">
+                    <div className="ml-[28px] flex min-w-0 flex-1 items-center">
+                      <span className="text-[16px] font-semibold leading-[27px] text-navy">
                         {item.name}
                       </span>
-                      <span className="shrink-0 rounded-[10px] bg-slate-bg px-[6px] py-[2px] text-[12px] font-semibold text-slate-ink">
+                      <span className="ml-2 shrink-0 rounded-[10px] bg-slate-bg px-[6px] py-[2px] text-[12px] font-semibold text-slate-ink">
                         × {item.quantity}
                       </span>
                     </div>
-                    <span className="shrink-0 pl-4 text-right text-[14px] font-semibold text-navy">
+                    <span className="ml-auto shrink-0 text-right text-[14px] font-semibold text-navy">
                       {formatMoney(moneyFromMinor(item.totalMinor))}
                     </span>
                   </div>
@@ -329,7 +351,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
 
             {orderDetail !== null ? (
               <section className="mt-6 rounded-[10px] border border-border bg-white px-[30px] py-7">
-                <div className="grid gap-8 sm:grid-cols-2">
+                <div className="grid gap-6 sm:grid-cols-2">
                   <AddressBlock
                     title="ที่อยู่ในใบเสร็จ"
                     address={orderDetail.billing}
@@ -342,17 +364,39 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
               </section>
             ) : null}
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-[31px] flex justify-center gap-[14px]">
               <Link
                 href="/"
-                className="inline-flex items-center justify-center rounded-[4px] bg-navy px-6 py-3 text-[14px] font-semibold text-white"
+                className="inline-flex h-12 items-center gap-2 rounded-[8px] bg-navy px-7 text-[14px] font-semibold text-white"
               >
+                <svg
+                  aria-hidden="true"
+                  className="h-4 w-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 14l-5-5 5-5" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 9h9a7 7 0 0 1 7 7v1" />
+                </svg>
                 กลับหน้าหลัก
               </Link>
               <Link
                 href="/account/"
-                className="inline-flex items-center justify-center rounded-[4px] border border-border bg-slate-bg px-6 py-3 text-[14px] font-semibold text-navy"
+                className="inline-flex h-[50px] items-center gap-2 rounded-[8px] border border-slate-edge bg-slate-bg px-7 text-[14px] font-semibold text-slate-ink"
               >
+                <svg
+                  aria-hidden="true"
+                  className="h-4 w-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 7v13h16V7" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h18v4H3zM9 11h6" />
+                </svg>
                 ดูคำสั่งซื้อของฉัน
               </Link>
             </div>
