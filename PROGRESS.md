@@ -323,3 +323,9 @@
 5. ให้คนหรือโมเดลอื่นตรวจโค้ด login ซ้ำก่อนเปิดจริง (สเปกบังคับ) ชุดไฟล์: `rea-auth.php`, `backend/internal/{api/auth*.go,linker,session,wpauth,authprov}`, `src/app/auth/callback/route.ts`, `src/lib/auth/*`
 6. งานค้างอื่น (ไม่เกี่ยวกับ login): ดูหัวข้อ "ค้าง" ด้านบน เช่น ค่าส่ง, Omise, ใบกำกับภาษี, drawer ตะกร้า/หน้า login/checkout เทียบ live, e2e, ขึ้น production
 **วิธีทำงาน:** งานโค้ดส่งให้ Ollama ก่อนเสมอ (`DS_MODEL=ergo:cloud python3 ~/.jcode/scratch/ds.py "$(cat $JCODE_SCRATCH_DIR/x.txt)" ไฟล์... @ไฟล์อ่านอย่างเดียว`) แล้วตรวจ diff และรันเทสต์ **รัน test ทั้งชุด (`npx vitest run`, `go test ./...`) ทุกครั้ง** ไม่ใช่แค่โฟลเดอร์ที่แก้ (ครั้งหนึ่ง style-rules ตกเพราะ hex ใน className) ตอบไทย ไม่ใช้ em dash ถ้าเปิด backend/dev ชั่วคราวให้ปิดหลังใช้ ตรวจอิสระด้วย `python3 $JCODE_SCRATCH_DIR/review.py <model> ไฟล์...` (สคริปต์อยู่ใน scratch ของ session นี้ อาจต้องเขียนใหม่)
+
+## ตรวจต่อ (2026-12-11)
+- เครื่องมี Node แล้ว (`~/n/bin`, v26.15.0) baseline: `go vet`, `go test ./...`, `tsc`, Vitest 250 ผ่าน ไม่ได้รัน e2e
+- breadcrumb `/products` เป็น "สินค้า" อยู่แล้ว (รายการในหัวข้อก่อนหน้าล้าสมัย)
+- กล่องคูปองหน้าสินค้ามือถือ 390px: เทียบ live แล้ว กล่องกว้าง 360 เท่ากัน (x15) ต่างเล็กน้อยที่ปุ่ม "เก็บคูปอง" ของเรากว้างกว่า (~83 ต่อ ~71) และ live สูง 79 ไม่ใช่ปัญหาที่ต้องแก้ด่วน
+- WordPress dev (docker compose ที่ `../wordpress`) ต้องสั่ง `docker compose up -d` ถ้าพอร์ต 8081 ไม่ตอบ
