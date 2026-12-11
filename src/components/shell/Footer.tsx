@@ -90,7 +90,7 @@ export function Footer() {
         <div className="flex flex-col items-center gap-5 border-t border-border pt-[29px] pb-[34px] lg:mt-[73px] lg:flex-row lg:justify-between lg:py-[32px]">
           <p className="text-base text-body">{company.copyright}</p>
           {/* eslint-disable-next-line @next/next/no-img-element -- fixed strip of payment logos */}
-          <img src={paymentsImage.src} alt="" width={paymentsImage.width} height={paymentsImage.height} loading="lazy" className="h-auto w-full max-w-full lg:w-auto" />
+          <img src={paymentsImage.src} alt="" width={paymentsImage.width} height={paymentsImage.height} loading="lazy" className="h-auto w-full max-w-full lg:w-[305px]" />
         </div>
       </div>
     </footer>
