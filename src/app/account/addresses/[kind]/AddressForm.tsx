@@ -4,17 +4,45 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { thaiProvinces } from "@/lib/account/provinces";
 import type { AddressDetail } from "@/lib/account/data";
+import { saveAddressAction } from "@/app/account/actions";
 
 const input = "h-[50px] w-full rounded-pill border border-border bg-white px-5 text-[15px] text-navy outline-none focus:border-navy";
 const label = "mb-2 block text-[15px] font-semibold text-navy";
 
-export function AddressForm({ detail }: { kind: "billing" | "shipping"; detail: AddressDetail }) {
+export function AddressForm({ kind, detail }: { kind: "billing" | "shipping"; detail: AddressDetail }) {
   const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const [pending, setPending] = useState(false);
 
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    // TODO: persist via backend later
-    setMessage("บันทึกข้อมูลแล้ว");
+    setPending(true);
+    setError(false);
+    setMessage(null);
+
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+    const data = {
+      firstName: String(formData.get("firstName") ?? ""),
+      lastName: String(formData.get("lastName") ?? ""),
+      address1: String(formData.get("address1") ?? ""),
+      address2: String(formData.get("address2") ?? ""),
+      district: String(formData.get("district") ?? ""),
+      province: String(formData.get("province") ?? ""),
+      postcode: String(formData.get("postcode") ?? ""),
+      phone: String(formData.get("phone") ?? ""),
+      email: String(formData.get("email") ?? ""),
+    };
+
+    const result = await saveAddressAction(kind, data);
+    if (result.ok) {
+      setMessage("บันทึกข้อมูลแล้ว");
+      setError(false);
+    } else {
+      setMessage(result.message);
+      setError(true);
+    }
+    setPending(false);
   }
 
   return (
@@ -78,11 +106,15 @@ export function AddressForm({ detail }: { kind: "billing" | "shipping"; detail: 
           <input id="email" name="email" type="email" required defaultValue={detail.email} className={input} />
         </div>
         {message && (
-          <p role="status" className="text-success">{message}</p>
+          <p role="status" className={error ? "text-sale" : "text-success"}>{message}</p>
         )}
         <div>
-          <button type="submit" className="h-[50px] rounded-pill bg-navy px-6 font-head text-[16px] font-semibold text-white">
-            บันทึกที่อยู่
+          <button
+            type="submit"
+            disabled={pending}
+            className="h-[50px] rounded-pill bg-navy px-6 font-head text-[16px] font-semibold text-white disabled:opacity-50"
+          >
+            {pending ? "กำลังบันทึก..." : "บันทึกที่อยู่"}
           </button>
         </div>
       </form>

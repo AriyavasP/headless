@@ -32,7 +32,7 @@ export default async function OrdersPage() {
             </thead>
             <tbody>
               {orders.map((o) => (
-                <tr key={o.number} className="border-t border-border">
+                <tr key={o.id} className="border-t border-border">
                   <td className="px-1 py-4 font-semibold text-navy">{o.number}</td>
                   <td className="px-1 py-4">{o.date}</td>
                   <td className="px-1 py-4 text-dim">{o.status}</td>
@@ -40,7 +40,7 @@ export default async function OrdersPage() {
                     {o.items} {t.ordersItems} - {formatMoney({ amount: o.total * 100, currency: "THB", minorUnit: 2 })}
                   </td>
                   <td className="px-1 py-4">
-                    <a href={`/account/orders/${o.number.replace("#", "")}/`} className="font-semibold text-navy underline">
+                    <a href={`/account/orders/${o.id}/`} className="font-semibold text-navy underline">
                       {t.ordersView}
                     </a>
                   </td>

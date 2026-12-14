@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { accountPageStrings as t } from "@/config/strings";
 import type { AccountProfile } from "@/lib/account/data";
+import { saveProfileAction } from "@/app/account/actions";
 
 const input = "h-[50px] w-full rounded-pill border border-border bg-white px-5 text-[15px] text-navy outline-none focus:border-navy";
 const label = "mb-2 block text-[15px] font-semibold text-navy";
@@ -35,19 +36,42 @@ function PasswordInput({ name, text }: { name: string; text: string }) {
 export function DetailsForm({ profile }: { profile: AccountProfile }) {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState(false);
+  const [pending, setPending] = useState(false);
 
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setPending(true);
+    setError(false);
+    setMessage(null);
+
     const data = new FormData(e.currentTarget);
     const next = String(data.get("new") ?? "");
     if (next !== String(data.get("confirm") ?? "")) {
       setError(true);
       setMessage(t.passwordMismatch);
+      setPending(false);
       return;
     }
-    // TODO: persist through the backend once a profile endpoint exists
-    setError(false);
-    setMessage(t.saved);
+
+    const input = {
+      firstName: String(data.get("first") ?? ""),
+      lastName: String(data.get("last") ?? ""),
+      displayName: String(data.get("display") ?? ""),
+      email: String(data.get("email") ?? ""),
+      birthMonth: profile.birthMonth,
+      currentPassword: next ? String(data.get("current") ?? "") : undefined,
+      newPassword: next || undefined,
+    };
+
+    const result = await saveProfileAction(input);
+    if (result.ok) {
+      setMessage(t.saved);
+      setError(false);
+    } else {
+      setMessage(result.message);
+      setError(true);
+    }
+    setPending(false);
   }
 
   return (
@@ -86,8 +110,12 @@ export function DetailsForm({ profile }: { profile: AccountProfile }) {
         <p role="status" className={error ? "text-sale" : "text-success"}>{message}</p>
       )}
       <div>
-        <button type="submit" className="h-[50px] rounded-pill bg-navy px-6 font-head text-[16px] font-semibold text-white">
-          {t.save}
+        <button
+          type="submit"
+          disabled={pending}
+          className="h-[50px] rounded-pill bg-navy px-6 font-head text-[16px] font-semibold text-white disabled:opacity-50"
+        >
+          {pending ? "กำลังบันทึก..." : t.save}
         </button>
       </div>
     </form>
