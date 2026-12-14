@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Anuphan, IBM_Plex_Sans_Thai_Looped, Noto_Sans_Thai, Prompt } from "next/font/google";
 import { CartDrawer } from "@/components/cart/CartDrawer";
@@ -35,6 +36,17 @@ const anuphan = Anuphan({
   variable: "--font-anuphan-loaded",
   display: "swap",
 });
+
+// Tab icon, the same file as the live site's favicon. Pages set their own title and inherit this.
+export const metadata: Metadata = {
+  icons: {
+    icon: [
+      { url: "/brand/favicon.webp", sizes: "32x32", type: "image/webp" },
+      { url: "/brand/favicon.webp", sizes: "192x192", type: "image/webp" },
+    ],
+    apple: "/brand/favicon.webp",
+  },
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
