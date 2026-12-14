@@ -33,14 +33,14 @@ export default function PasswordField({
         minLength={minLength}
         maxLength={256}
         placeholder={placeholder}
-        className="h-[50px] w-full rounded-pill border border-border bg-white pl-5 pr-14 text-base text-navy placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
+        className="h-[50px] w-full rounded-pill border border-border bg-white pl-5 pr-14 text-base text-navy placeholder:text-muted transition-colors duration-200 ease-out hover:border-navy/50 focus:border-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
       />
       <button
         type="button"
         onClick={() => setVisible((current) => !current)}
         aria-label={visible ? hidePasswordLabel : showPasswordLabel}
         aria-pressed={visible}
-        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-muted hover:text-body focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
+        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-muted transition-colors duration-200 hover:text-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
       >
         {visible ? <EyeOffIcon /> : <EyeIcon />}
       </button>

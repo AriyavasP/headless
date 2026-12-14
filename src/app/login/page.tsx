@@ -144,18 +144,18 @@ function ProviderIcon({ provider }: { provider: string }) {
 
 function providerButtonClass(provider: string): string {
   const base =
-    "relative flex h-[46px] w-full items-center justify-center rounded-[10px] text-base font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40";
+    "relative flex h-[46px] w-full cursor-pointer items-center justify-center rounded-[10px] text-base font-semibold transition duration-200 ease-out hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 active:brightness-90";
 
   if (provider === "facebook") {
-    return `${base} bg-brand-facebook text-white`;
+    return `${base} bg-brand-facebook text-white hover:brightness-95`;
   }
   if (provider === "google") {
-    return `${base} border border-border bg-white text-ink`;
+    return `${base} border border-border bg-white text-ink hover:bg-light-grey`;
   }
   if (provider === "line") {
-    return `${base} bg-brand-line text-white`;
+    return `${base} bg-brand-line text-white hover:brightness-95`;
   }
-  return `${base} border border-navy bg-white text-navy`;
+  return `${base} border border-navy bg-white text-navy hover:bg-navy hover:text-white`;
 }
 
 function getLostPasswordUrl(): string | null {
@@ -243,7 +243,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                     required
                     maxLength={254}
                     placeholder={emailPlaceholder}
-                    className="h-[50px] w-full rounded-pill border border-border bg-white px-5 text-base text-navy placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
+                    className="h-[50px] w-full rounded-pill border border-border bg-white px-5 text-base text-navy placeholder:text-muted transition-colors duration-200 ease-out hover:border-navy/50 focus:border-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
                   />
                 </div>
 
@@ -263,7 +263,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                         href={lostPasswordUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm text-muted hover:text-body"
+                        className="text-sm text-muted transition-colors hover:text-navy hover:underline"
                       >
                         {forgotPasswordText}
                       </a>
@@ -273,7 +273,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
                 <button
                   type="submit"
-                  className="h-[50px] w-full rounded-[12px] bg-navy text-base font-semibold text-white shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
+                  className="h-[50px] w-full cursor-pointer rounded-[12px] bg-navy text-base font-semibold text-white shadow-md transition duration-200 ease-out hover:bg-navy/90 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 active:shadow-md"
                 >
                   {emailAuthStrings.signInButton}
                 </button>
@@ -316,7 +316,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             <p className="my-5 text-base text-body">{newCustomerText}</p>
             <Link
               href={registerHref}
-              className="flex h-[41px] w-full items-center justify-center rounded-[8px] border border-navy text-base font-semibold text-navy"
+              className="flex h-[41px] w-full cursor-pointer items-center justify-center rounded-[8px] border border-navy text-base font-semibold text-navy transition duration-200 ease-out hover:bg-navy hover:text-white motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0"
             >
               {registerButtonLabel}
             </Link>
