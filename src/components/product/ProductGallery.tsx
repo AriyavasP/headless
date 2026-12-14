@@ -84,7 +84,7 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
       role="dialog"
       aria-modal="true"
       aria-label="รูปสินค้า"
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-black"
       onClick={(event) => {
         if (event.target === event.currentTarget) closeLightbox();
       }}
