@@ -91,10 +91,11 @@ export const salesTile = {
   href: "/products/",
 };
 
-export const PROMO_COUNT = 12;
+export const PROMO_COUNT = 10;
 export const promoSections = [
-  { slug: "skincare", label: "สินค้าโปรโมชั่นบำรุงผิว" },
-  { slug: "healthy", label: "สินค้าโปรโมชั่นอาหารเสริม" },
+  // As live: both deal rows read the "Dubleday" campaign category, oldest first.
+  { slug: "dubleday", label: "สินค้าโปรโมชั่น Dubleday" },
+  { slug: "dubleday", label: "สินค้าโปรโมชั่น Dubleday ชุดที่สอง" },
 ] as const;
 
 // The live home page lists one banner plus a product carousel per brand, in this order (title, banner and count as live).

@@ -25,7 +25,7 @@ function DealSkeleton() {
 
 async function Deals({ slug, label }: { slug: string; label: string }) {
   const result = await loadSection(async () => {
-    const page = await getWooClient().listProducts({ categorySlug: slug, page: 1, perPage: PROMO_COUNT });
+    const page = await getWooClient().listProducts({ categorySlug: slug, orderby: "date-asc", page: 1, perPage: PROMO_COUNT });
     return page.products;
   });
   if (result.status !== "ok") return <div aria-hidden="true" />;
