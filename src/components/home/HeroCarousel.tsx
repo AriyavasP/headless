@@ -8,6 +8,7 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 import type { HeroSlide } from "@/config/home";
 import { strings } from "@/config/strings";
+import { CarouselControls } from "./CarouselControls";
 import { getReducedMotion, getServerReducedMotion, subscribeReducedMotion } from "./swiperShared";
 
 const REGION_NAME = "แบนเนอร์โปรโมชั่น";
@@ -42,38 +43,48 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
 
   return (
     <section aria-label={REGION_NAME}>
-      <Swiper
-        className={`touch-pan-y ${WIDTH_VARS}`}
-        modules={[Autoplay]}
-        loop
-        slidesPerView={1}
-        breakpoints={breakpoints}
-        speed={reducedMotion ? 0 : 800}
-        autoplay={{ delay: 3000, disableOnInteraction: false, pauseOnMouseEnter: true }}
-        onSwiper={setSwiper}
-      >
-        {slides.map(({ label, image, href }, i) => (
-          <SwiperSlide key={label} style={slideStyle}>
-            <Link href={href} aria-label={`${strings.heroShop} ${label}`} className="block">
-              <span className="relative block">
-                {/* eslint-disable-next-line @next/next/no-img-element -- plain img with width/height, as ShopCard */}
-                <img
-                  src={`/home/${image.file}`}
-                  alt=""
-                  width={image.width}
-                  height={image.height}
-                  loading={i === 0 ? "eager" : "lazy"}
-                  fetchPriority={i === 0 ? "high" : undefined}
-                  className="aspect-square w-full rounded-media object-cover"
-                />
-                <span className="absolute bottom-[25px] left-[25px] inline-flex h-[50px] items-center rounded-pill bg-white px-6 font-anuphan text-base text-navy">
-                  {strings.heroShop}
+      <div className="relative [container-type:inline-size]">
+        <Swiper
+          className={`touch-pan-y ${WIDTH_VARS}`}
+          modules={[Autoplay]}
+          loop
+          slidesPerView={1}
+          breakpoints={breakpoints}
+          speed={reducedMotion ? 0 : 800}
+          autoplay={{ delay: 3000, disableOnInteraction: false, pauseOnMouseEnter: true }}
+          onSwiper={setSwiper}
+        >
+          {slides.map(({ label, image, href }, i) => (
+            <SwiperSlide key={label} style={slideStyle}>
+              <Link href={href} aria-label={`${strings.heroShop} ${label}`} className="block">
+                <span className="relative block">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- plain img with width/height, as ShopCard */}
+                  <img
+                    src={`/home/${image.file}`}
+                    alt=""
+                    width={image.width}
+                    height={image.height}
+                    loading={i === 0 ? "eager" : "lazy"}
+                    fetchPriority={i === 0 ? "high" : undefined}
+                    className="aspect-square w-full rounded-media object-cover"
+                  />
+                  <span className="absolute bottom-[25px] left-[25px] inline-flex h-[50px] items-center rounded-pill bg-white px-6 font-anuphan text-base text-navy">
+                    {strings.heroShop}
+                  </span>
                 </span>
-              </span>
-            </Link>
-          </SwiperSlide>
-        ))}
-      </Swiper>
+              </Link>
+            </SwiperSlide>
+          ))}
+        </Swiper>
+        <CarouselControls
+          canPrevious={true}
+          canNext={true}
+          title={REGION_NAME}
+          onPrevious={() => swiper?.slidePrev()}
+          onNext={() => swiper?.slideNext()}
+          topClass="top-1/2 -translate-y-1/2"
+        />
+      </div>
     </section>
   );
 }

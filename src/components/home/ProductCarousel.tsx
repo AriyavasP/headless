@@ -29,11 +29,11 @@ const SPEED_MS = 200;
 // A slow swipe pages once it passes this share of a screenful (Swiper's default 0.5 needs 165 px at 360 px; UX-005 swipes 150).
 const LONG_SWIPE_RATIO = 0.2;
 
-// Next moves one screenful: the group is as large as the view.
+// An arrow press moves one card at a time (group of 1), not a whole screenful.
 const breakpoints = Object.fromEntries(
   SLIDES_PER_VIEW.map(({ minWidth, slides, gap }) => [
     minWidth,
-    { slidesPerView: slides, slidesPerGroup: slides, spaceBetween: gap },
+    { slidesPerView: slides, slidesPerGroup: 1, spaceBetween: gap },
   ]),
 );
 
@@ -79,7 +79,7 @@ export function ProductCarousel({ title, products, headingId, subtitle, align = 
         <Swiper
           className="touch-pan-y"
           slidesPerView={SLIDES_PER_VIEW[0].slides}
-          slidesPerGroup={SLIDES_PER_VIEW[0].slides}
+          slidesPerGroup={1}
           breakpoints={breakpoints}
           speed={reducedMotion ? 0 : SPEED_MS}
           longSwipesRatio={LONG_SWIPE_RATIO}
