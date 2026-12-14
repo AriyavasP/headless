@@ -39,7 +39,8 @@ const breakpoints = Object.fromEntries(
 
 // Before Swiper measures, its CSS makes every slide 100% wide and beats Tailwind classes; the inline width holds the
 // layout until then, and Swiper later writes the same width in pixels.
-const slideStyle = { width: "var(--slide-width)", height: "auto" };
+// The gap is set here too so the slides are already apart before Swiper measures; Swiper then writes the same margin.
+const slideStyle = { width: "var(--slide-width)", height: "auto", marginRight: "var(--gap)" };
 
 export function ProductCarousel({ title, products, headingId, subtitle, align = "center" }: Props) {
   const fallbackId = useId();

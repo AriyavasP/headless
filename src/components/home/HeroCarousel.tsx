@@ -22,7 +22,8 @@ const breakpoints = {
 
 // Before Swiper measures, its CSS makes every slide 100% wide; the inline width holds the layout until then.
 const WIDTH_VARS = "[--slide-width:100%] md:[--slide-width:calc((100%-16px)/2)] min-[75rem]:[--slide-width:calc((100%-32px)/3)]";
-const slideStyle = { width: "var(--slide-width)", height: "auto" };
+// The gap is set here too so the slides are already apart before Swiper measures; Swiper then writes the same margin.
+const slideStyle = { width: "var(--slide-width)", height: "auto", marginRight: "16px" };
 
 export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const reducedMotion = useSyncExternalStore(

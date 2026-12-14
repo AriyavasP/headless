@@ -11,7 +11,8 @@ import { getReducedMotion, getServerReducedMotion, subscribeReducedMotion } from
 
 /** One product per view (two at 360), looping, 3 s delay, 0.8 s slide, as on the live deal row. */
 const WIDTH_VARS = "[--slide-width:calc((100%-15px)/2)] md:[--slide-width:100%]";
-const slideStyle = { width: "var(--slide-width)", height: "auto" };
+// The gap is set here too so the slides are already apart before Swiper measures; Swiper then writes the same margin.
+const slideStyle = { width: "var(--slide-width)", height: "auto", marginRight: "var(--gap)" };
 
 export function DealCarousel({ label, products }: { label: string; products: CardProduct[] }) {
   const [swiper, setSwiper] = useState<SwiperInstance | null>(null);

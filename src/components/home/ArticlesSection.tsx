@@ -18,7 +18,8 @@ const breakpoints = {
 } as const;
 
 const WIDTH_VARS = "[--slide-width:100%] md:[--slide-width:calc((100%-30px)/2)] lg:[--slide-width:calc((100%-60px)/3)]";
-const slideStyle = { width: "var(--slide-width)", height: "auto" };
+// The gap is set here too so the slides are already apart before Swiper measures; Swiper then writes the same margin.
+const slideStyle = { width: "var(--slide-width)", height: "auto", marginRight: "30px" };
 
 export function ArticlesSection({ title, subtitle, articles }: Props) {
   const [swiper, setSwiper] = useState<SwiperInstance | null>(null);
