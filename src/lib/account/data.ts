@@ -28,3 +28,21 @@ export async function getAddresses(): Promise<AccountAddress[]> {
 export async function getProfile(displayName: string): Promise<AccountProfile> {
   return { firstName: "", lastName: "", displayName, email: "", birthMonth: null };
 }
+
+export type AddressDetail = { firstName: string; lastName: string; address1: string; address2: string; district: string; province: string; postcode: string; phone: string; email: string };
+
+// Placeholder until the backend has an address endpoint.
+export async function getAddressDetail(kind: "billing" | "shipping"): Promise<AddressDetail> {
+  void kind;
+  return {
+    firstName: "Ariyavas",
+    lastName: "Praipong",
+    address1: "426/9",
+    address2: "บึงพระ",
+    district: "พิษณุโลก",
+    province: "กรุงเทพมหานคร",
+    postcode: "65000",
+    phone: "+66992439788",
+    email: "ariyavasp@mindedge.co.th",
+  };
+}
