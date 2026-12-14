@@ -311,6 +311,67 @@ final class REA_Auth {
 				'permission_callback' => array( __CLASS__, 'permission_callback' ),
 			)
 		);
+
+		// Customer account routes.
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/customers/(?P<id>\d+)/orders',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'handle_customer_orders' ),
+				'permission_callback' => array( __CLASS__, 'permission_callback' ),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/customers/(?P<id>\d+)/orders/(?P<order_id>\d+)',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'handle_customer_order' ),
+				'permission_callback' => array( __CLASS__, 'permission_callback' ),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/customers/(?P<id>\d+)/addresses',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'handle_customer_addresses' ),
+				'permission_callback' => array( __CLASS__, 'permission_callback' ),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/customers/(?P<id>\d+)/addresses',
+			array(
+				'methods'             => 'PUT',
+				'callback'            => array( __CLASS__, 'handle_customer_address_update' ),
+				'permission_callback' => array( __CLASS__, 'permission_callback' ),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/customers/(?P<id>\d+)/profile',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'handle_customer_profile' ),
+				'permission_callback' => array( __CLASS__, 'permission_callback' ),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/customers/(?P<id>\d+)/profile',
+			array(
+				'methods'             => 'PUT',
+				'callback'            => array( __CLASS__, 'handle_customer_profile_update' ),
+				'permission_callback' => array( __CLASS__, 'permission_callback' ),
+			)
+		);
 	}
 
 	/**
@@ -871,6 +932,500 @@ final class REA_Auth {
 			),
 			200
 		);
+	}
+
+	/**
+	 * Handle GET /customers/(?P<id>\d+)/orders.
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function handle_customer_orders( WP_REST_Request $request ) {
+		$user = self::get_customer( $request->get_param( 'id' ) );
+		if ( is_wp_error( $user ) ) {
+			return $user;
+		}
+
+		$page     = max( 1, (int) $request->get_param( 'page' ) );
+		$per_page = max( 1, min( 100, (int) $request->get_param( 'per_page' ) ) );
+		if ( $per_page <= 0 ) {
+			$per_page = 10;
+		}
+		if ( $page <= 0 ) {
+			$page = 1;
+		}
+
+		$statuses = array_keys( wc_get_order_statuses() );
+		$statuses = array_filter(
+			$statuses,
+			static function ( $status ) {
+				return ! in_array( $status, array( 'trash', 'checkout-draft' ), true );
+			}
+		);
+
+		$orders = wc_get_orders(
+			array(
+				'customer_id' => (int) $user->ID,
+				'paginate'    => true,
+				'limit'       => $per_page,
+				'paged'       => $page,
+				'orderby'     => 'date',
+				'order'       => 'DESC',
+				'status'      => $statuses,
+			)
+		);
+
+		$items = array();
+		foreach ( $orders->orders as $order ) {
+			$date = $order->get_date_created();
+			$items[] = array(
+				'id'           => (int) $order->get_id(),
+				'number'       => (string) $order->get_order_number(),
+				'date'         => $date ? $date->date( 'c' ) : '',
+				'status'       => self::order_status( $order ),
+				'status_label' => wc_get_order_status_name( $order->get_status() ),
+				'item_count'   => (int) $order->get_item_count(),
+				'total_minor'  => self::order_total_minor( $order ),
+				'currency'     => (string) $order->get_currency(),
+			);
+		}
+
+		return new WP_REST_Response(
+			array(
+				'items'       => $items,
+				'total'       => (int) $orders->total,
+				'total_pages' => (int) $orders->max_num_pages,
+			),
+			200
+		);
+	}
+
+	/**
+	 * Handle GET /customers/(?P<id>\d+)/orders/(?P<order_id>\d+).
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function handle_customer_order( WP_REST_Request $request ) {
+		$user = self::get_customer( $request->get_param( 'id' ) );
+		if ( is_wp_error( $user ) ) {
+			return $user;
+		}
+
+		$order_id = (int) $request->get_param( 'order_id' );
+		$order    = wc_get_order( $order_id );
+
+		if ( ! $order instanceof WC_Order || (int) $order->get_customer_id() !== (int) $user->ID ) {
+			return new WP_Error( 'rea_not_found', 'not_found', array( 'status' => 404 ) );
+		}
+
+		$date  = $order->get_date_created();
+		$lines = array();
+		foreach ( $order->get_items() as $item ) {
+			$product  = $item->get_product();
+			$image_id = $product ? (int) $product->get_image_id() : 0;
+			$image    = $image_id > 0 ? wp_get_attachment_image_url( $image_id, 'thumbnail' ) : null;
+
+			$lines[] = array(
+				'name'        => (string) $item->get_name(),
+				'quantity'    => (int) $item->get_quantity(),
+				'total_minor' => self::money_minor( $item->get_total() ),
+				'image'       => $image,
+			);
+		}
+
+		$billing  = self::format_order_address( $order, 'billing' );
+		$shipping = self::format_order_address( $order, 'shipping' );
+
+		return new WP_REST_Response(
+			array(
+				'id'                   => (int) $order->get_id(),
+				'number'               => (string) $order->get_order_number(),
+				'date'                 => $date ? $date->date( 'c' ) : '',
+				'status'               => self::order_status( $order ),
+				'status_label'         => wc_get_order_status_name( $order->get_status() ),
+				'item_count'           => (int) $order->get_item_count(),
+				'total_minor'          => self::order_total_minor( $order ),
+				'currency'             => (string) $order->get_currency(),
+				'lines'                => $lines,
+				'billing'              => $billing,
+				'shipping'             => $shipping,
+				'payment_method_title' => (string) $order->get_payment_method_title(),
+			),
+			200
+		);
+	}
+
+	/**
+	 * Handle GET /customers/(?P<id>\d+)/addresses.
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function handle_customer_addresses( WP_REST_Request $request ) {
+		$user = self::get_customer( $request->get_param( 'id' ) );
+		if ( is_wp_error( $user ) ) {
+			return $user;
+		}
+
+		return new WP_REST_Response(
+			array(
+				'billing'  => self::format_customer_address( $user->ID, 'billing' ),
+				'shipping' => self::format_customer_address( $user->ID, 'shipping' ),
+			),
+			200
+		);
+	}
+
+	/**
+	 * Handle PUT /customers/(?P<id>\d+)/addresses.
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function handle_customer_address_update( WP_REST_Request $request ) {
+		$user = self::get_customer( $request->get_param( 'id' ) );
+		if ( is_wp_error( $user ) ) {
+			return $user;
+		}
+
+		$kind = $request->get_param( 'kind' );
+		if ( ! in_array( $kind, array( 'billing', 'shipping' ), true ) ) {
+			return new WP_Error( 'rea_invalid', 'invalid', array( 'status' => 422, 'field' => 'kind' ) );
+		}
+
+		$address = $request->get_param( 'address' );
+		if ( ! is_array( $address ) ) {
+			return new WP_Error( 'rea_invalid', 'invalid', array( 'status' => 422, 'field' => 'address' ) );
+		}
+
+		$error_field = self::validate_address( $address, $kind );
+		if ( null !== $error_field ) {
+			return new WP_Error( 'rea_invalid', 'invalid', array( 'status' => 422, 'field' => $error_field ) );
+		}
+
+		self::save_customer_address( $user->ID, $kind, $address );
+
+		$billing  = self::format_customer_address( $user->ID, 'billing' );
+		$shipping = self::format_customer_address( $user->ID, 'shipping' );
+
+		return new WP_REST_Response(
+			array(
+				'billing'  => $billing,
+				'shipping' => $shipping,
+			),
+			200
+		);
+	}
+
+	/**
+	 * Handle GET /customers/(?P<id>\d+)/profile.
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function handle_customer_profile( WP_REST_Request $request ) {
+		$user = self::get_customer( $request->get_param( 'id' ) );
+		if ( is_wp_error( $user ) ) {
+			return $user;
+		}
+
+		$birth_month = get_user_meta( $user->ID, 'rea_birth_month', true );
+		if ( ! is_string( $birth_month ) || '' === $birth_month ) {
+			$birth_month = null;
+		}
+
+		return new WP_REST_Response(
+			array(
+				'first_name'   => (string) $user->first_name,
+				'last_name'    => (string) $user->last_name,
+				'display_name' => (string) $user->display_name,
+				'email'        => (string) $user->user_email,
+				'birth_month'  => $birth_month,
+			),
+			200
+		);
+	}
+
+	/**
+	 * Handle PUT /customers/(?P<id>\d+)/profile.
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function handle_customer_profile_update( WP_REST_Request $request ) {
+		$user = self::get_customer( $request->get_param( 'id' ) );
+		if ( is_wp_error( $user ) ) {
+			return $user;
+		}
+
+		$first_name       = $request->get_param( 'first_name' );
+		$last_name        = $request->get_param( 'last_name' );
+		$display_name     = $request->get_param( 'display_name' );
+		$email            = self::validate_email( $request->get_param( 'email' ) );
+		$current_password = $request->get_param( 'current_password' );
+		$new_password     = $request->get_param( 'new_password' );
+
+		if ( ! is_string( $first_name ) || '' === trim( $first_name ) ) {
+			return self::invalid_field( 'first_name' );
+		}
+		if ( ! is_string( $last_name ) || '' === trim( $last_name ) ) {
+			return self::invalid_field( 'last_name' );
+		}
+		if ( ! is_string( $display_name ) || '' === trim( $display_name ) ) {
+			return self::invalid_field( 'display_name' );
+		}
+		if ( '' === $email ) {
+			return self::invalid_field( 'email' );
+		}
+
+		$existing_email_user = get_user_by( 'email', $email );
+		if ( $existing_email_user instanceof WP_User && (int) $existing_email_user->ID !== (int) $user->ID ) {
+			return new WP_Error( 'rea_email_taken', 'email_taken', array( 'status' => 409 ) );
+		}
+
+		if ( null !== $new_password && '' !== $new_password ) {
+			if ( ! is_string( $current_password ) || '' === $current_password || ! wp_check_password( $current_password, $user->user_pass, $user->ID ) ) {
+				return new WP_Error( 'rea_wrong_password', 'wrong_password', array( 'status' => 403 ) );
+			}
+			if ( ! self::is_valid_password( $new_password ) ) {
+				return self::invalid_field( 'new_password' );
+			}
+			wp_set_password( $new_password, $user->ID );
+		}
+
+		wp_update_user(
+			array(
+				'ID'           => $user->ID,
+				'first_name'   => $first_name,
+				'last_name'    => $last_name,
+				'display_name' => $display_name,
+				'user_email'   => $email,
+			)
+		);
+
+		$updated_user = get_user_by( 'id', $user->ID );
+		$birth_month  = get_user_meta( $user->ID, 'rea_birth_month', true );
+		if ( ! is_string( $birth_month ) || '' === $birth_month ) {
+			$birth_month = null;
+		}
+
+		return new WP_REST_Response(
+			array(
+				'first_name'   => (string) $updated_user->first_name,
+				'last_name'    => (string) $updated_user->last_name,
+				'display_name' => (string) $updated_user->display_name,
+				'email'        => (string) $updated_user->user_email,
+				'birth_month'  => $birth_month,
+			),
+			200
+		);
+	}
+
+	/**
+	 * Get a non-elevated customer by ID or a 404 error.
+	 *
+	 * @param mixed $id User ID.
+	 * @return WP_User|WP_Error
+	 */
+	private static function get_customer( $id ) {
+		$user_id = (int) $id;
+		$user    = $user_id > 0 ? get_user_by( 'id', $user_id ) : false;
+
+		if ( ! $user instanceof WP_User || self::is_elevated_user( $user ) ) {
+			return new WP_Error( 'rea_not_found', 'not_found', array( 'status' => 404 ) );
+		}
+
+		return $user;
+	}
+
+	/**
+	 * Format a customer address as the API address shape.
+	 *
+	 * @param int    $user_id User ID.
+	 * @param string $kind    'billing' or 'shipping'.
+	 * @return array
+	 */
+	private static function format_customer_address( $user_id, $kind ) {
+		$prefix  = 'billing' === $kind ? 'billing_' : 'shipping_';
+		$country = get_user_meta( $user_id, $prefix . 'country', true );
+		if ( ! is_string( $country ) || '' === $country ) {
+			$country = 'TH';
+		}
+		$state_code  = get_user_meta( $user_id, $prefix . 'state', true );
+		$state_label = self::state_code_to_label( $country, $state_code );
+
+		return array(
+			'first_name' => (string) get_user_meta( $user_id, $prefix . 'first_name', true ),
+			'last_name'  => (string) get_user_meta( $user_id, $prefix . 'last_name', true ),
+			'address_1'  => (string) get_user_meta( $user_id, $prefix . 'address_1', true ),
+			'address_2'  => (string) get_user_meta( $user_id, $prefix . 'address_2', true ),
+			'city'       => (string) get_user_meta( $user_id, $prefix . 'city', true ),
+			'state'      => $state_label,
+			'postcode'   => (string) get_user_meta( $user_id, $prefix . 'postcode', true ),
+			'phone'      => (string) get_user_meta( $user_id, $prefix . 'phone', true ),
+			'email'      => (string) get_user_meta( $user_id, $prefix . 'email', true ),
+		);
+	}
+
+	/**
+	 * Format an order address as the API address shape.
+	 *
+	 * @param WC_Order $order Order object.
+	 * @param string   $kind  'billing' or 'shipping'.
+	 * @return array
+	 */
+	private static function format_order_address( $order, $kind ) {
+		$getter = 'billing' === $kind ? 'get_billing_' : 'get_shipping_';
+		$country = $order->{$getter . 'country'}();
+		$state_code = $order->{$getter . 'state'}();
+		$state_label = self::state_code_to_label( $country, $state_code );
+
+		$phone = '';
+		$email = '';
+		if ( 'shipping' === $kind ) {
+			$phone = method_exists( $order, 'get_shipping_phone' ) ? (string) $order->get_shipping_phone() : '';
+			$email = method_exists( $order, 'get_shipping_email' ) ? (string) $order->get_shipping_email() : '';
+		} else {
+			$phone = (string) $order->get_billing_phone();
+			$email = (string) $order->get_billing_email();
+		}
+
+		return array(
+			'first_name' => (string) $order->{$getter . 'first_name'}(),
+			'last_name'  => (string) $order->{$getter . 'last_name'}(),
+			'address_1'  => (string) $order->{$getter . 'address_1'}(),
+			'address_2'  => (string) $order->{$getter . 'address_2'}(),
+			'city'       => (string) $order->{$getter . 'city'}(),
+			'state'      => $state_label,
+			'postcode'   => (string) $order->{$getter . 'postcode'}(),
+			'phone'      => $phone,
+			'email'      => $email,
+		);
+	}
+
+	/**
+	 * Validate an address array for the given kind.
+	 *
+	 * @param array  $address Address data.
+	 * @param string $kind    'billing' or 'shipping'.
+	 * @return string|null Error field name or null when valid.
+	 */
+	private static function validate_address( $address, $kind ) {
+		$required = array( 'first_name', 'last_name', 'address_1', 'city', 'state', 'postcode' );
+		if ( 'billing' === $kind ) {
+			$required[] = 'phone';
+			$required[] = 'email';
+		}
+
+		foreach ( $required as $field ) {
+			if ( ! isset( $address[ $field ] ) || ! is_string( $address[ $field ] ) || '' === trim( $address[ $field ] ) ) {
+				return $field;
+			}
+		}
+
+		if ( 'billing' === $kind && '' === self::validate_email( $address['email'] ) ) {
+			return 'email';
+		}
+
+		if ( ! preg_match( '/^\d{5}$/', $address['postcode'] ) ) {
+			return 'postcode';
+		}
+
+		return null;
+	}
+
+	/**
+	 * Save a customer address.
+	 *
+	 * @param int    $user_id User ID.
+	 * @param string $kind    'billing' or 'shipping'.
+	 * @param array  $address Address data.
+	 * @return void
+	 */
+	private static function save_customer_address( $user_id, $kind, $address ) {
+		$prefix = 'billing' === $kind ? 'billing_' : 'shipping_';
+		$fields = array( 'first_name', 'last_name', 'address_1', 'address_2', 'city', 'state', 'postcode', 'phone', 'email' );
+
+		foreach ( $fields as $field ) {
+			$value = isset( $address[ $field ] ) ? $address[ $field ] : '';
+			if ( 'state' === $field ) {
+				$value = self::state_label_to_code( $value );
+			}
+			update_user_meta( $user_id, $prefix . $field, $value );
+		}
+
+		// Keep the user's main name fields in sync.
+		update_user_meta( $user_id, 'first_name', $address['first_name'] );
+		update_user_meta( $user_id, 'last_name', $address['last_name'] );
+	}
+
+	/**
+	 * Convert a state code to its label (Thai province name).
+	 *
+	 * @param string $country Country code.
+	 * @param string $state   State code.
+	 * @return string
+	 */
+	private static function state_code_to_label( $country, $state ) {
+		$state = (string) $state;
+		if ( '' === $state ) {
+			return '';
+		}
+
+		$states = array();
+		if ( function_exists( 'WC' ) && WC()->countries ) {
+			$states = WC()->countries->get_states( (string) $country );
+		}
+
+		if ( is_array( $states ) && isset( $states[ $state ] ) ) {
+			return (string) $states[ $state ];
+		}
+
+		return $state;
+	}
+
+	/**
+	 * Convert a state label (Thai province name) to its code.
+	 *
+	 * @param string $label State label.
+	 * @return string
+	 */
+	private static function state_label_to_code( $label ) {
+		$label = (string) $label;
+		if ( '' === $label ) {
+			return '';
+		}
+
+		$states = array();
+		if ( function_exists( 'WC' ) && WC()->countries ) {
+			$states = WC()->countries->get_states( 'TH' );
+		}
+
+		if ( is_array( $states ) ) {
+			foreach ( $states as $code => $state_label ) {
+				if ( function_exists( 'mb_strtolower' ) ) {
+					if ( mb_strtolower( $state_label ) === mb_strtolower( $label ) ) {
+						return $code;
+					}
+				} elseif ( strtolower( $state_label ) === strtolower( $label ) ) {
+					return $code;
+				}
+			}
+		}
+
+		// Fallback: store the provided label as is.
+		return $label;
+	}
+
+	/**
+	 * Create a field validation error response.
+	 *
+	 * @param string $field Field name.
+	 * @return WP_Error
+	 */
+	private static function invalid_field( $field ) {
+		return new WP_Error( 'rea_invalid', 'invalid', array( 'status' => 422, 'field' => $field ) );
 	}
 
 	/**

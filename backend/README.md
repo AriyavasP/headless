@@ -51,6 +51,12 @@ Next.js เรียก `http://localhost:8080` เป็นค่าเริ�
 | `POST /api/cart/update-item` | `{key, quantity}` |
 | `POST /api/cart/remove-item` | `{key}` |
 | `POST /api/cart/apply-coupon`, `/remove-coupon` | `{code}` (mock รับเฉพาะ `MOCK10`) |
+| `GET /api/account/orders?page=&per_page=` | `{items, total, totalPages}` คำสั่งซื้อของบัญชี (ต้องล็อกอิน) |
+| `GET /api/account/orders/{id}` | รายละเอียดคำสั่งซื้อ หรือ 404 |
+| `GET /api/account/addresses` | `{billing, shipping}` |
+| `PUT /api/account/addresses/{kind}` | บันทึกที่อยู่ (`billing` หรือ `shipping`) |
+| `GET /api/account/profile` | ข้อมูลโปรไฟล์ |
+| `PUT /api/account/profile` | แก้ไขโปรไฟล์ |
 
 ตะกร้าไม่ถูก cache ข้อผิดพลาดที่ผู้ใช้ต้องรู้ตอบเป็น `{"error": "<รหัสของ Woo>"}`
 
@@ -74,4 +80,3 @@ Next.js เรียก `http://localhost:8080` เป็นค่าเริ�
 ```bash
 go vet ./... && go test ./...
 docker build -t rea-backend .
-```

@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"headless/backend/internal/account"
 	"headless/backend/internal/collected"
 	"headless/backend/internal/wishlist"
 	"headless/backend/internal/woo"
@@ -34,6 +35,7 @@ type Server struct {
 	authDeps   *AuthDeps
 	wishlist   wishlist.Store
 	collected  collected.Store
+	account    account.Client
 	wooBaseURL string
 	omise      *OmiseDeps
 }
@@ -101,6 +103,7 @@ func (s *Server) Routes() http.Handler {
 	s.authRoutes(mux)
 	s.wishlistRoutes(mux)
 	s.collectedRoutes(mux)
+	s.accountRoutes(mux)
 	return s.accessLog(s.auth(mux))
 }
 

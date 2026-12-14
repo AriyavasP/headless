@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	"headless/backend/internal/account"
 	"headless/backend/internal/api"
 	"headless/backend/internal/authprov"
 	"headless/backend/internal/cache"
@@ -142,7 +143,7 @@ func run(log *slog.Logger) error {
 			Pending:   linker.NewPending(10*time.Minute, time.Now),
 			Limiter:   ratelimit.New(time.Now, 50000),
 		})
-		apiSrv.WithWishlist(wishlist.NewMemory()).WithCollected(collected.NewMemory())
+		apiSrv.WithWishlist(wishlist.NewMemory()).WithCollected(collected.NewMemory()).WithAccount(account.NewMock())
 		log.Info("login: mock providers enabled (development only)")
 	} else if pool == nil || cfg.APIKey == "" || cfg.AuthSecret == "" || cfg.PublicURL == "" {
 		log.Info("login is off: it needs DATABASE_URL, BACKEND_API_KEY, REA_AUTH_SECRET and PUBLIC_URL")
@@ -183,7 +184,7 @@ func run(log *slog.Logger) error {
 				Limiter:      ratelimit.New(time.Now, 50000),
 				RedirectBase: cfg.PublicURL,
 			})
-			apiSrv.WithWishlist(wishlist.NewPG(pool)).WithCollected(collected.NewPG(pool))
+			apiSrv.WithWishlist(wishlist.NewPG(pool)).WithCollected(collected.NewPG(pool)).WithAccount(account.NewHTTPClient(cfg.WooBaseURL, cfg.AuthSecret, cfg.Timeout, nil))
 			log.Info("login enabled", "providers", len(provs))
 		}
 	}
