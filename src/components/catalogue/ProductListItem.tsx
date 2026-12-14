@@ -43,7 +43,7 @@ export function ProductListItem({ product }: { product: CardProduct }) {
           >
             {strings.addToCart}
           </AddToCartButton>
-          <CardWishlistButton productId={product.id} name={product.name} className="size-[49px]" />
+          <CardWishlistButton productId={product.id} name={product.name} className="size-[49px]" tooltipSide="top" />
         </div>
       </div>
     </div>

@@ -114,9 +114,19 @@ export function ProductActions({
           onClick={handleWishlist}
           aria-label={addToWishlistLabel(name)}
           aria-pressed={wishlisted}
-          className="inline-flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-pill border border-border bg-white text-ink"
+          className="group/fav relative inline-flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-pill border border-border bg-white text-ink transition-colors duration-250 hover:border-navy hover:bg-navy hover:text-white focus-visible:bg-navy focus-visible:text-white"
         >
           <HeartIcon className={wishlisted ? "size-5 fill-current text-sale" : "size-5"} />
+          <span
+            role="tooltip"
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-full left-1/2 z-10 hidden -translate-x-1/2 overflow-hidden pb-2 lg:block"
+          >
+            <span className="relative block translate-y-[calc(100%+0.75rem)] whitespace-nowrap rounded-md bg-navy px-3 py-1.5 font-head text-[11px] font-light text-white opacity-0 transition duration-250 ease-out group-hover/fav:translate-y-0 group-hover/fav:opacity-100 group-focus-visible/fav:translate-y-0 group-focus-visible/fav:opacity-100">
+              {wishlisted ? "นำออกจากสินค้าถูกใจ" : "เพิ่มเป็นสินค้าถูกใจ"}
+              <span className="absolute -bottom-1 left-1/2 size-2 -translate-x-1/2 rotate-45 bg-navy" />
+            </span>
+          </span>
         </button>
       </div>
 

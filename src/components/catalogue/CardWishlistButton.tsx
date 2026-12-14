@@ -11,10 +11,12 @@ export function CardWishlistButton({
   productId,
   name,
   className,
+  tooltipSide = "left",
 }: {
   productId: number;
   name: string;
   className: string;
+  tooltipSide?: "left" | "top";
 }) {
   const [saved, setSaved] = useState(false);
   const pathname = usePathname();
@@ -47,16 +49,29 @@ export function CardWishlistButton({
       {isWishlistPage && (
         <CloseIcon className="hidden size-4 group-hover/fav:block group-focus-visible/fav:block" />
       )}
-      <span
-        role="tooltip"
-        aria-hidden="true"
-        className="pointer-events-none absolute right-full top-1/2 -translate-y-1/2 overflow-hidden pr-2"
-      >
-        <span className="relative block translate-x-[calc(100%+0.5rem)] whitespace-nowrap rounded-md bg-navy px-3 py-1.5 font-head text-[11px] font-light text-white transition-transform duration-250 ease-out group-hover/fav:translate-x-0 group-focus-visible/fav:translate-x-0">
-          {tooltipText}
-          <span className="absolute -right-1 top-1/2 size-2 -translate-y-1/2 rotate-45 bg-navy" />
+      {tooltipSide === "left" ? (
+        <span
+          role="tooltip"
+          aria-hidden="true"
+          className="pointer-events-none absolute right-full top-1/2 -translate-y-1/2 overflow-hidden pr-2"
+        >
+          <span className="relative block translate-x-[calc(100%+0.75rem)] whitespace-nowrap rounded-md bg-navy px-3 py-1.5 font-head text-[11px] font-light text-white opacity-0 transition duration-250 ease-out group-hover/fav:translate-x-0 group-hover/fav:opacity-100 group-focus-visible/fav:translate-x-0 group-focus-visible/fav:opacity-100">
+            {tooltipText}
+            <span className="absolute -right-1 top-1/2 size-2 -translate-y-1/2 rotate-45 bg-navy" />
+          </span>
         </span>
-      </span>
+      ) : (
+        <span
+          role="tooltip"
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-full left-1/2 z-10 -translate-x-1/2 overflow-hidden pb-2"
+        >
+          <span className="relative block translate-y-[calc(100%+0.75rem)] whitespace-nowrap rounded-md bg-navy px-3 py-1.5 font-head text-[11px] font-light text-white opacity-0 transition duration-250 ease-out group-hover/fav:translate-y-0 group-hover/fav:opacity-100 group-focus-visible/fav:translate-y-0 group-focus-visible/fav:opacity-100">
+            {tooltipText}
+            <span className="absolute -bottom-1 left-1/2 size-2 -translate-x-1/2 rotate-45 bg-navy" />
+          </span>
+        </span>
+      )}
     </>
   );
 
