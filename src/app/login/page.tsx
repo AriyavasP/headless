@@ -316,7 +316,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             <p className="my-5 text-base text-body">{newCustomerText}</p>
             <Link
               href={registerHref}
-              className="flex h-[41px] w-full cursor-pointer items-center justify-center rounded-[8px] border border-navy text-base font-semibold text-navy transition duration-200 ease-out hover:bg-navy hover:text-white motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0"
+              className="flex h-[41px] w-full cursor-pointer items-center justify-center rounded-[8px] border border-navy bg-[linear-gradient(var(--color-navy),var(--color-navy))] bg-[length:0%_100%] bg-left bg-no-repeat text-base font-semibold text-navy transition-[background-size,color,transform] duration-300 ease-out hover:bg-[length:100%_100%] hover:text-white motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0"
             >
               {registerButtonLabel}
             </Link>
