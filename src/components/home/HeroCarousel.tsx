@@ -56,8 +56,8 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
         >
           {slides.map(({ label, image, href }, i) => (
             <SwiperSlide key={label} style={slideStyle}>
-              <Link href={href} aria-label={`${strings.heroShop} ${label}`} className="block">
-                <span className="relative block">
+              <Link href={href} aria-label={`${strings.heroShop} ${label}`} className="group/slide block">
+                <span className="relative block overflow-hidden rounded-media">
                   {/* eslint-disable-next-line @next/next/no-img-element -- plain img with width/height, as ShopCard */}
                   <img
                     src={`/home/${image.file}`}
@@ -66,7 +66,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                     height={image.height}
                     loading={i === 0 ? "eager" : "lazy"}
                     fetchPriority={i === 0 ? "high" : undefined}
-                    className="aspect-square w-full rounded-media object-cover"
+                    className="aspect-square w-full rounded-media object-cover transition-transform duration-500 ease-out group-hover/slide:scale-125 group-focus-visible/slide:scale-125 motion-reduce:transition-none"
                   />
                   <span className="absolute bottom-[25px] left-[25px] inline-flex h-[50px] items-center rounded-pill bg-white px-6 font-anuphan text-base text-navy">
                     {strings.heroShop}
