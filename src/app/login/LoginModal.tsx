@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getLoginModalData } from "@/app/login/modal-actions";
 import LoginForm from "@/app/login/LoginForm";
@@ -99,20 +98,20 @@ export default function LoginModal({
         ref={dialogRef}
         onClose={() => setOpen(false)}
         onClick={handleBackdropClick}
-        className="m-auto w-[calc(100%-20px)] max-w-[460px] rounded-[24px] border border-border bg-white p-8 text-navy shadow-xl backdrop:bg-black/40 backdrop:backdrop-blur-sm motion-safe:open:animate-[fadeIn_0.2s_ease-out]"
+        className="m-auto w-[calc(100%-10px)] max-w-[500px] overflow-visible rounded-[24px] border-0 bg-white p-0 text-navy backdrop:bg-black/50 motion-safe:open:animate-[fadeIn_0.2s_ease-out]"
       >
         {open ? (
-          <div className="relative">
+          <div className="relative px-10 pb-[50px] pt-8">
             <button
               type="button"
               aria-label="ปิด"
               onClick={closeModal}
-              className="absolute -top-2 right-0 flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-light-grey hover:text-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
+              className="absolute right-3.5 top-3.5 flex h-8 w-8 items-center justify-center rounded-full text-navy transition-colors hover:bg-light-grey focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
             >
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
-                className="h-4 w-4"
+                className="h-[14px] w-[14px]"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
@@ -121,31 +120,25 @@ export default function LoginModal({
               </svg>
             </button>
 
-            <h2 className="font-head text-[22px] font-medium text-navy">
+            <h2 className="text-center font-head text-[28px] font-semibold leading-tight text-navy">
               เข้าสู่ระบบ
             </h2>
-            <div className="mt-2 h-[3px] w-9 bg-coupon" />
+            <p className="mt-3 text-center text-base text-navy">
+              กรุณากรอกข้อมูลด้านล่างเพื่อเข้าสู่ระบบ
+            </p>
 
             {loading ? (
-              <p className="mt-8 text-base text-muted">กำลังโหลด...</p>
+              <p className="mt-8 text-center text-base text-muted">
+                กำลังโหลด...
+              </p>
             ) : data ? (
-              <>
-                <LoginForm
-                  providers={data.providers}
-                  redirectTo={redirectTo}
-                  lostPasswordUrl={data.lostPasswordUrl}
-                  idPrefix="modal-"
-                />
-                <div className="mt-8 text-center text-base text-body">
-                  ยังไม่มีบัญชี?{" "}
-                  <Link
-                    href={`/register/?redirect=${encodeURIComponent(redirectTo)}`}
-                    className="font-medium text-navy underline-offset-4 hover:underline"
-                  >
-                    สร้างบัญชีใหม่
-                  </Link>
-                </div>
-              </>
+              <LoginForm
+                providers={data.providers}
+                redirectTo={redirectTo}
+                lostPasswordUrl={data.lostPasswordUrl}
+                idPrefix="modal-"
+                variant="modal"
+              />
             ) : null}
           </div>
         ) : null}

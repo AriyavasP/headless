@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { beginLogin } from "@/app/login/actions";
 import { passwordSignIn } from "@/app/login/password-actions";
 import PasswordField from "@/app/login/PasswordField";
@@ -85,7 +86,26 @@ function ProviderIcon({ provider }: { provider: string }) {
   return null;
 }
 
-function providerButtonClass(provider: string): string {
+function providerButtonClass(
+  provider: string,
+  variant: "page" | "modal" = "page",
+): string {
+  if (variant === "modal") {
+    const base =
+      "relative flex h-[50px] w-full cursor-pointer items-center justify-center rounded-pill text-[17px] font-semibold transition duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 active:brightness-90";
+
+    if (provider === "facebook") {
+      return `${base} bg-brand-facebook text-white hover:brightness-95`;
+    }
+    if (provider === "google") {
+      return `${base} border border-icon-grey bg-brand-google text-ink hover:bg-light-grey`;
+    }
+    if (provider === "line") {
+      return `${base} bg-brand-line text-white hover:brightness-95`;
+    }
+    return `${base} border border-navy bg-white text-navy hover:bg-navy hover:text-white`;
+  }
+
   const base =
     "relative flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[10px] text-[17px] font-medium transition duration-200 ease-out hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 active:brightness-90";
 
@@ -107,6 +127,7 @@ type LoginFormProps = {
   errorMessage?: string | null;
   lostPasswordUrl?: string | null;
   idPrefix?: string;
+  variant?: "page" | "modal";
 };
 
 export default function LoginForm({
@@ -115,7 +136,9 @@ export default function LoginForm({
   errorMessage,
   lostPasswordUrl,
   idPrefix,
+  variant = "page",
 }: LoginFormProps) {
+  const isModal = variant === "modal";
   const providerOrder = ["facebook", "google", "line"];
   const sortedProviders = [...providers].sort((a, b) => {
     const indexA = providerOrder.indexOf(a);
@@ -134,15 +157,19 @@ export default function LoginForm({
       {errorMessage ? (
         <div
           role="alert"
-          className="mt-6 rounded-[8px] border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+          className={
+            isModal
+              ? "mt-4 rounded-[8px] border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+              : "mt-6 rounded-[8px] border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+          }
         >
           {errorMessage}
         </div>
       ) : null}
 
-      <form action={passwordSignIn} className="mt-8">
+      <form action={passwordSignIn} className={isModal ? "mt-6" : "mt-8"}>
         <input type="hidden" name="redirect" value={redirectTo} />
-        <div className="space-y-6">
+        <div className={isModal ? "space-y-4" : "space-y-6"}>
           <div className="relative">
             <input
               id={emailId}
@@ -152,9 +179,20 @@ export default function LoginForm({
               required
               maxLength={254}
               placeholder=" "
-              className="peer h-[56px] w-full rounded-pill border border-border bg-white px-5 pt-4 text-[17px] text-navy transition-colors duration-200 ease-out hover:border-navy/50 focus:border-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
+              className={`peer w-full rounded-pill border border-border bg-white px-5 text-[17px] text-navy transition-colors duration-200 ease-out hover:border-navy/50 focus:border-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 ${
+                isModal ? "h-[50px] pt-3.5" : "h-[56px] pt-4"
+              }`}
             />
-            <label htmlFor={emailId} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-[17px] text-muted transition-all duration-200 ease-out peer-focus:top-[18px] peer-focus:text-xs peer-focus:text-navy peer-[:not(:placeholder-shown)]:top-[18px] peer-[:not(:placeholder-shown)]:text-xs">{emailPlaceholder}</label>
+            <label
+              htmlFor={emailId}
+              className={`pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-[17px] text-muted transition-all duration-200 ease-out ${
+                isModal
+                  ? "peer-focus:top-[16px] peer-focus:text-xs peer-focus:text-navy peer-[:not(:placeholder-shown)]:top-[16px] peer-[:not(:placeholder-shown)]:text-xs"
+                  : "peer-focus:top-[18px] peer-focus:text-xs peer-focus:text-navy peer-[:not(:placeholder-shown)]:top-[18px] peer-[:not(:placeholder-shown)]:text-xs"
+              }`}
+            >
+              {emailPlaceholder}
+            </label>
           </div>
 
           <div>
@@ -163,14 +201,23 @@ export default function LoginForm({
               name="password"
               placeholder={passwordPlaceholder}
               autoComplete="current-password"
+              compact={isModal}
             />
             {lostPasswordUrl ? (
-              <div className="mt-2 text-right">
+              <div
+                className={
+                  isModal ? "mt-3 mb-5 text-right" : "mt-2 text-right"
+                }
+              >
                 <a
                   href={lostPasswordUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-base text-muted transition-colors hover:text-navy hover:underline"
+                  className={
+                    isModal
+                      ? "text-base text-ink transition-colors hover:underline"
+                      : "text-base text-muted transition-colors hover:text-navy hover:underline"
+                  }
                 >
                   {forgotPasswordText}
                 </a>
@@ -180,30 +227,59 @@ export default function LoginForm({
 
           <button
             type="submit"
-            className="h-[50px] w-full cursor-pointer rounded-[12px] bg-navy text-[17px] font-medium text-white shadow-md transition duration-200 ease-out hover:bg-navy/90 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 active:shadow-md"
+            className={
+              isModal
+                ? "mt-0 h-[50px] w-full cursor-pointer rounded-pill bg-navy text-[17px] font-semibold text-white transition duration-200 ease-out hover:bg-navy/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 motion-safe:active:scale-[0.99]"
+                : "h-[50px] w-full cursor-pointer rounded-[12px] bg-navy text-[17px] font-medium text-white shadow-md transition duration-200 ease-out hover:bg-navy/90 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 active:shadow-md"
+            }
           >
             {emailAuthStrings.signInButton}
           </button>
         </div>
       </form>
 
+      {isModal ? (
+        <Link
+          href={`/register/?redirect=${encodeURIComponent(redirectTo)}`}
+          className="mt-[10px] flex h-[50px] w-full cursor-pointer items-center justify-center rounded-pill border border-navy bg-[linear-gradient(var(--color-navy),var(--color-navy))] bg-[length:0%_100%] bg-left bg-no-repeat text-[17px] font-semibold text-navy transition-[background-size,color] duration-300 ease-out hover:bg-[length:100%_100%] hover:text-white"
+        >
+          สร้างบัญชีใหม่
+        </Link>
+      ) : null}
+
       {sortedProviders.length > 0 ? (
-        <div className="mt-8">
-          <div className="flex items-center gap-3 text-base text-muted">
-            <span className="flex-1 border-t border-border" />
-            <span className="shrink-0">{providersDividerLabel}</span>
-            <span className="flex-1 border-t border-border" />
-          </div>
-          <div className="mt-4 flex flex-col gap-3">
+        <div className={isModal ? "mt-0" : "mt-8"}>
+          {isModal ? (
+            <p className="mt-4 mb-[18px] text-center text-base text-navy">
+              {providersDividerLabel}
+            </p>
+          ) : (
+            <div className="flex items-center gap-3 text-base text-muted">
+              <span className="flex-1 border-t border-border" />
+              <span className="shrink-0">{providersDividerLabel}</span>
+              <span className="flex-1 border-t border-border" />
+            </div>
+          )}
+          <div
+            className={
+              isModal ? "flex flex-col gap-[10px]" : "mt-4 flex flex-col gap-3"
+            }
+          >
             {sortedProviders.map((provider) => (
               <form key={provider} action={beginLogin}>
                 <input type="hidden" name="provider" value={provider} />
                 <input type="hidden" name="redirect" value={redirectTo} />
                 <button
                   type="submit"
-                  className={providerButtonClass(provider)}
+                  className={providerButtonClass(provider, variant)}
                 >
-                  <span className="absolute left-[18px] top-1/2 flex -translate-y-1/2">
+                  <span
+                    className={
+                      isModal
+                        ? "absolute left-[14px] top-1/2 flex -translate-y-1/2"
+                        : "absolute left-[18px] top-1/2 flex -translate-y-1/2"
+                    }
+                  >
                     <ProviderIcon provider={provider} />
                   </span>
                   {providerLabels[provider] ?? provider}
