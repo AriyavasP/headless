@@ -28,6 +28,7 @@
   --color-brand-facebook: #1776f1; /* sign-in buttons, owner-specified */
   --color-brand-line: #03c754; /* owner-specified */
   --color-brand-google: #fffefe; /* owner-specified */
+  --color-panel-soft: #f5f8fa; /* login new-customer panel, owner-specified */
   --color-success: #55b685; /* rgb(85 182 133), measured on the live discount rows */
   /* the live mini-cart footer and coupon cards (theme CSS: light-grey and the slate / emerald coupon states) */
   --color-light-grey: #f5f5f5;
