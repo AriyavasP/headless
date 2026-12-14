@@ -3,13 +3,13 @@
 อัปเดต 2026-12-14 | ประวัติเต็ม (งานที่เสร็จแล้ว รายละเอียดทุกรอบ) อยู่ที่ `docs/progress-archive.md` **ไม่ต้องอ่านเว้นแต่ต้องย้อนดูเหตุผลเก่า** (ค้นด้วย grep หัวข้อ)
 
 ## กติกา (เจ้าของสั่ง)
-- Ollama เขียนโค้ดหลัก (`DS_MODEL=ergo:cloud python3 ~/.jcode/scratch/ds.py ...`) Claude ตรวจ แก้ รันเทสต์ ห้ามส่ง `.env`/key/secret ให้ Ollama รายละเอียดใน `CLAUDE.md`
+- Ollama (DeepSeek) เขียนโค้ดหลัก (`DS_MODEL=deepseek-v4.1-flash:cloud python3 scripts/ollama-edit.py "instruction" ไฟล์... @อ่านอย่างเดียว`, งานใหญ่ใช้ `deepseek-v4-pro:0813-cloud`) Claude ตรวจ แก้ รันเทสต์ ห้ามส่ง `.env`/key/secret ให้ Ollama รายละเอียดใน `CLAUDE.md`
 - **ไม่รัน e2e เอง** รัน `go vet`, `go test ./...`, `tsc`, `npx vitest run` (ทั้งชุดทุกครั้ง) e2e รันเมื่อเจ้าของสั่ง (ตั้ง `WOOCOMMERCE_BASE_URL=` ว่างให้ backend เป็น mock)
 - ตอบไทย ไม่ใช้ em dash ไฟล์ใน `docs/` ถูก gitignore ใช้ `git add -f`
 - แก้ Go ต้องรีสตาร์ท backend (`npm run backend`) ระวัง `pkill` กว้างเกิน (`lsof -ti :8080 | xargs kill`) เปิดชั่วคราวแล้วปิดหลังใช้
 
 ## สถานะปัจจุบัน (commit หมด ไม่มีงานค้างในต้นไม้)
-ผ่าน: `go vet`, `go test ./...`, `tsc`, Vitest 289, `php -l` 7.4 | ไม่ได้รัน e2e
+ผ่าน: `go vet`, `go test ./...`, `tsc`, Vitest 313, `php -l` 7.4 | ไม่ได้รัน e2e
 เสร็จแล้ว (รายละเอียดใน archive):
 - ตะกร้า drawer + `/cart/` แบบ optimistic, คูปองจาก WooCommerce, สินค้าแลกซื้อ + เกณฑ์ตั้งจาก WooCommerce
 - UI ตรง live: header, หมวด/สินค้า, wishlist, ค้นหา, บทความ, หน้าเนื้อหา footer, cart, checkout, PromptPay
@@ -17,6 +17,8 @@
 - Checkout: bacs/cod, Omise ผ่าน Go (บัตร, PromptPay, mobile banking, LINE Pay) ทดสอบ sandbox จริง, คูปองในหน้า checkout, ค่าส่งจาก shipping zone (dev ไม่มี zone)
 - OAuth ทดสอบกับของจริงผ่าน ngrok (2026-12-14): Google และ Facebook ล็อกอินได้ (บัญชีใหม่ role `customer`, Facebook เก็บ `email_proven=false`), LINE ล็อกอินผ่านแต่ LINE ยังไม่ส่งอีเมล (รออนุมัติสิทธิ์ Email address) จึงขึ้น `email_required`
 - UI login ใหม่: floating label, ปุ่ม provider (ลำดับ Facebook, Google, LINE, สี `#1776f1` `#03c754` `#fffefe`), hover animation, modal จากไอคอนคนในหัวเว็บ (ตามภาพต้นแบบ), ชำระเงิน/เก็บคูปองตอนยังไม่ login พาไป `/login/?redirect=` แล้วกลับ โค้ดฟอร์มอยู่ใน `src/app/login/` (`LoginForm`, `LoginModal`) ไม่ใช่ `src/components` เพราะกฎ style (`style-rules.test.ts`) ห้ามเงา/outline-none/สี hex ใน components
+- พื้นที่บัญชี `/account/*` (2026-12-14): drawer ขวาจากไอคอนคน (`components/shell/AccountDrawer.tsx`), layout + แท็บ + เมนูซ้าย (`src/app/account/layout.tsx`, `AccountNav.tsx`, `nav.ts`), หน้า orders (+ `[id]`), wishlist, coupons (การ์ดตั๋ว ใช้ token `ticket-red` #fe3b40), addresses (+ `[kind]` ฟอร์มแก้ไข), details (โปรไฟล์ + เปลี่ยนรหัสผ่าน) ข้อมูลจริงผ่าน Go `/api/account/*` (`backend/internal/account` + `api/account.go`) -> plugin route `rea/v1/customers/{id}/...` ฝั่ง Next อยู่ที่ `src/lib/auth/account-backend.ts`, `src/lib/account/data.ts`, `src/app/account/actions.ts` คูปองของฉัน = คูปองที่เก็บ (`/api/collected-coupons`) ตัดกับคูปองร้านที่ยังไม่หมดอายุ
+- หน้า `/coupons/` (landing เก็บคูปอง) + ปุ่ม `CollectButton` (loading แล้วเปลี่ยน "เก็บ" เป็น "ใช้" กดแล้วใส่ตะกร้า) ใช้ร่วมกับหน้าแรกผ่าน `CouponTicket`
 - plugin WordPress `rea-auth` v1.5.0 ("API Gateway (GO)", route `/wp-json/rea/v1/...` ห้ามเปลี่ยนชื่อโฟลเดอร์/route)
 
 ## เครื่อง dev
@@ -33,16 +35,17 @@
 1. **ก่อนเปิด production:**
    - ขออนุมัติสิทธิ์ Email address ของ LINE Login channel (แท็บ OpenID Connect) แล้วทดสอบ LINE ซ้ำ, ตั้ง Facebook app เป็น Live, Google consent screen เป็น In production, เพิ่ม Redirect URI ของโดเมนจริงทั้ง 3 ราย
    - ตั้ง key จริง Omise, ลงทะเบียน webhook `https://<backend>/api/omise/webhook` (เปิดพอร์ตเฉพาะ path นี้), เปิด gateway `rea_omise`, ทดสอบ webhook จริงด้วย tunnel
-   - อัปเดต plugin เป็น 1.5.0, ตั้ง `REA_FRONTEND_URL`, `REA_AUTH_SECRET`, `$_SERVER['HTTPS']` ตาม X-Forwarded-Proto (หลัง Cloudflare, origin รับเฉพาะ Cloudflare)
+   - อัปเดต plugin (มี route account ใหม่ `customers/{id}/orders|addresses|profile` ยังไม่เคยทดสอบกับ WordPress จริง ต้องทดสอบก่อน), อัปเดต plugin เป็น 1.5.0, ตั้ง `REA_FRONTEND_URL`, `REA_AUTH_SECRET`, `$_SERVER['HTTPS']` ตาม X-Forwarded-Proto (หลัง Cloudflare, origin รับเฉพาะ Cloudflare)
    - SMTP/อีเมลต้องส่งได้จริง (สมัครสมาชิกและอีเมลยืนยันคำสั่งซื้อ) ตรวจ junk
    - ให้คนหรือโมเดลอื่นตรวจโค้ด login ซ้ำ (บังคับ, `docs/login-security-review.md`) ไฟล์: `rea-auth.php`, `backend/internal/{api/auth*.go,linker,session,wpauth,authprov}`, `src/app/auth/callback/route.ts`, `src/lib/auth/*`
    - ตั้ง shipping zone ของร้านจริง, เปิด gateway bacs/cod ตามต้องการ
 2. Omise: ผ่อนชำระ (`omise_installment`), คืนเงิน/ยกเลิกออเดอร์, QR หมดอายุ (ตอนนี้ poll 5 นาทีแล้วแจ้งติดต่อร้าน), ใบกำกับภาษี
 3. Checkout: ช่อง "รับข่าวสาร" และ "ที่อยู่ใบเสร็จ" เป็น UI ล้วน, แถบคูปองยังไม่ตรวจภาพเทียบ live, ยังไม่เห็น shipping rate จริงบน UI
-4. PromptPay page: ปุ่ม "ดูคำสั่งซื้อของฉัน" ไม่มีลิงก์ `/account/` จริง ชื่อจังหวัดบน dev เป็นอังกฤษ
+4. PromptPay page: ปุ่ม "ดูคำสั่งซื้อของฉัน" ควรลิงก์ `/account/orders/` (หน้ามีแล้ว) ชื่อจังหวัดบน dev เป็นอังกฤษ
+4a. **พื้นที่บัญชี (session หน้า):** ยังไม่ได้เทียบ UI กับภาพต้นแบบในเบราว์เซอร์ (แท็บ, ตั๋วคูปอง, ฟอร์ม), หน้ารายละเอียดคำสั่งซื้อ `/account/orders/[id]/` ยังไม่มีภาพต้นแบบ, `pushCollectedCoupon` กลืน error จึงแจ้งเก็บคูปองไม่สำเร็จไม่ได้ (ต้องให้ server action คืนสถานะ), คูปองที่ผูกกับอีเมล/วันเกิดยังไม่ดึง (ต้องเพิ่ม route ใน plugin), เดือนเกิดอ่านอย่างเดียว, ไม่มีเทสต์ UI ของ `CollectButton`/ฟอร์ม, ปุ่ม "ใช้คูปอง" ใน `/account/coupons/` ยังเป็นข้อความเดิม (หน้าแรกใช้ "ใช้")
 4b. Login modal: รหัสผ่านผิดยังพาไปหน้า `/login/?error=` (ยังไม่แสดง error ใน modal), บังคับ login ตอนชำระเงินทำที่หน้า `/checkout/` อย่างเดียว (server action สั่งซื้อยังไม่ตรวจซ้ำ), ยังไม่ได้เทียบ modal กับภาพต้นแบบแบบพิกเซลในเบราว์เซอร์จริง
 5. เพิ่มเทสต์: บัญชี pending (ยังไม่กดลิงก์ยืนยัน) กับการผูก OAuth อัตโนมัติ (`Lookup`)
-6. UI: เทียบ drawer ตะกร้า/login บนมือถือ 360px, dropdown "All Products" + ช่วงราคา (ต้องเพิ่ม `on_sale`/`featured` ใน Go), สินค้าหมวด `redeem` โผล่ในรายการบน dev (ควรซ่อน), "เก็บคูปอง" เก็บแค่ localStorage `rea.collectedCoupons`, สินค้า variable ยังไม่รองรับ, ตะกร้าหมดอายุไม่มีข้อความตอนเปิดหน้า
+6. UI: เทียบ drawer ตะกร้า/login บนมือถือ 360px, dropdown "All Products" + ช่วงราคา (ต้องเพิ่ม `on_sale`/`featured` ใน Go), สินค้าหมวด `redeem` โผล่ในรายการบน dev (ควรซ่อน), สินค้า variable ยังไม่รองรับ, ตะกร้าหมดอายุไม่มีข้อความตอนเปิดหน้า
 7. e2e: ต้องเขียนใหม่หลายสเปก (หมวด/สินค้า, drawer, cart, checkout) และ `login.spec.ts`, `shell-header.spec.ts` ให้ตรงกับ modal login ใหม่ รันเมื่อเจ้าของสั่ง
 8. อื่นๆ: webhook ล้าง cache backend จาก plugin (ตอนนี้รอ ~60 วินาที), ตะกร้าใน Redis (ต้องวัดด้วย k6 ก่อน), rate limit อยู่ในหน่วยความจำ (หลาย instance ต้องย้ายไป Redis)
 
