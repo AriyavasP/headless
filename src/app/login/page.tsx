@@ -144,7 +144,7 @@ function ProviderIcon({ provider }: { provider: string }) {
 
 function providerButtonClass(provider: string): string {
   const base =
-    "relative flex h-[46px] w-full cursor-pointer items-center justify-center rounded-[10px] text-base font-semibold transition duration-200 ease-out hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 active:brightness-90";
+    "relative flex h-[54px] w-full cursor-pointer items-center justify-center rounded-[10px] text-[17px] font-medium transition duration-200 ease-out hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 active:brightness-90";
 
   if (provider === "facebook") {
     return `${base} bg-brand-facebook text-white hover:brightness-95`;
@@ -211,10 +211,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         {authStrings.loginTitle}
       </h1>
 
-      <div className="mx-2.5 mb-16 w-auto max-w-[1000px] rounded-[24px] border border-border bg-white p-8 lg:mx-auto lg:mb-[87px] lg:w-full">
+      <div className="mx-2.5 mb-16 w-auto max-w-[1000px] rounded-[24px] border border-border bg-white p-8 lg:p-12 lg:mx-auto lg:mb-[87px] lg:w-full">
         <div className="grid gap-10 lg:grid-cols-[1fr_461px] lg:gap-[60px]">
           <div>
-            <h2 className="font-head text-[22px] font-semibold text-navy">
+            <h2 className="font-head text-[26px] font-medium text-navy">
               {loginHeading}
             </h2>
             <div className="mt-2 h-[3px] w-9 bg-coupon" />
@@ -228,9 +228,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               </div>
             ) : null}
 
-            <form action={passwordSignIn} className="mt-6">
+            <form action={passwordSignIn} className="mt-8">
               <input type="hidden" name="redirect" value={redirectTo} />
-              <div className="space-y-5">
+              <div className="space-y-6">
                 <div>
                   <label htmlFor="email" className="sr-only">
                     {emailAuthStrings.emailLabel}
@@ -243,7 +243,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                     required
                     maxLength={254}
                     placeholder={emailPlaceholder}
-                    className="h-[50px] w-full rounded-pill border border-border bg-white px-5 text-base text-navy placeholder:text-muted transition-colors duration-200 ease-out hover:border-navy/50 focus:border-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
+                    className="h-[56px] w-full rounded-pill border border-border bg-white px-5 text-[17px] text-navy placeholder:text-muted transition-colors duration-200 ease-out hover:border-navy/50 focus:border-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
                   />
                 </div>
 
@@ -263,7 +263,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                         href={lostPasswordUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm text-muted transition-colors hover:text-navy hover:underline"
+                        className="text-base text-muted transition-colors hover:text-navy hover:underline"
                       >
                         {forgotPasswordText}
                       </a>
@@ -273,7 +273,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
                 <button
                   type="submit"
-                  className="h-[50px] w-full cursor-pointer rounded-[12px] bg-navy text-base font-semibold text-white shadow-md transition duration-200 ease-out hover:bg-navy/90 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 active:shadow-md"
+                  className="h-[56px] w-full cursor-pointer rounded-[12px] bg-navy text-[17px] font-medium text-white shadow-md transition duration-200 ease-out hover:bg-navy/90 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 active:shadow-md"
                 >
                   {emailAuthStrings.signInButton}
                 </button>
@@ -281,13 +281,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             </form>
 
             {sortedProviders.length > 0 ? (
-              <div className="mt-6">
-                <div className="flex items-center gap-3 text-sm text-muted">
+              <div className="mt-8">
+                <div className="flex items-center gap-3 text-base text-muted">
                   <span className="flex-1 border-t border-border" />
                   <span className="shrink-0">{providersDividerLabel}</span>
                   <span className="flex-1 border-t border-border" />
                 </div>
-                <div className="mt-4 flex flex-col gap-[10px]">
+                <div className="mt-4 flex flex-col gap-3">
                   {sortedProviders.map((provider) => (
                     <form key={provider} action={beginLogin}>
                       <input type="hidden" name="provider" value={provider} />
@@ -308,15 +308,15 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             ) : null}
           </div>
 
-          <div className="flex flex-col justify-center rounded-[16px] bg-panel-soft p-6">
-            <h2 className="font-head text-[22px] font-semibold text-navy">
+          <div className="flex flex-col justify-center rounded-[16px] bg-panel-soft p-8">
+            <h2 className="font-head text-[26px] font-medium text-navy">
               {newCustomerHeading}
             </h2>
             <div className="mt-2 h-[3px] w-9 bg-coupon" />
-            <p className="my-5 text-base text-body">{newCustomerText}</p>
+            <p className="my-5 text-[17px] text-body">{newCustomerText}</p>
             <Link
               href={registerHref}
-              className="flex h-[41px] w-full cursor-pointer items-center justify-center rounded-[8px] border border-navy bg-[linear-gradient(var(--color-navy),var(--color-navy))] bg-[length:0%_100%] bg-left bg-no-repeat text-base font-semibold text-navy transition-[background-size,color,transform] duration-300 ease-out hover:bg-[length:100%_100%] hover:text-white motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0"
+              className="flex h-[50px] w-full cursor-pointer items-center justify-center rounded-[8px] border border-navy bg-[linear-gradient(var(--color-navy),var(--color-navy))] bg-[length:0%_100%] bg-left bg-no-repeat text-[17px] font-medium text-navy transition-[background-size,color,transform] duration-300 ease-out hover:bg-[length:100%_100%] hover:text-white motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0"
             >
               {registerButtonLabel}
             </Link>

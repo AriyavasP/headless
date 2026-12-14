@@ -33,7 +33,7 @@ export default function PasswordField({
         minLength={minLength}
         maxLength={256}
         placeholder={placeholder}
-        className="h-[50px] w-full rounded-pill border border-border bg-white pl-5 pr-14 text-base text-navy placeholder:text-muted transition-colors duration-200 ease-out hover:border-navy/50 focus:border-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
+        className="h-[56px] w-full rounded-pill border border-border bg-white pl-5 pr-14 text-[17px] text-navy placeholder:text-muted transition-colors duration-200 ease-out hover:border-navy/50 focus:border-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
       />
       <button
         type="button"
