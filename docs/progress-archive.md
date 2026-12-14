@@ -412,3 +412,10 @@
 - ทดสอบกับ WordPress dev จริง (จับลิงก์ด้วย mu-plugin ชั่วคราวที่ลบแล้ว เพราะ dev ส่งเมลไม่ได้): โทเคนผิด 400, ใช้ถูก 200, ใช้ซ้ำ 400, login ด้วยรหัสผ่านหลังตั้งสำเร็จ, หน้าตั้งรหัสผ่านแจ้งเมื่อรหัสผ่านไม่ตรง ตรวจ: go vet, go test, tsc, Vitest 289
 - **ยังไม่ได้ทดสอบ:** การส่งเมลจริง (`wp_mail` บน production ต้องตั้ง SMTP/ผู้ให้บริการอีเมลให้ใช้งานได้, ตรวจ junk), หน้าตาอีเมล (ตอนนี้เป็นข้อความล้วน), สคริปต์ `signup-e2e.mjs` ของ ergo ยังไม่เสถียร (ใช้ตรวจมือแทน)
 - ข้อสังเกต: บัญชี pending (ยังไม่กดลิงก์) ไม่ถูกผูกกับ Google/LINE/Facebook อัตโนมัติจนกว่าจะผ่านการตรวจของ `Lookup` (ยังไม่ได้ตรวจกรณีนี้โดยตรง ควรเพิ่มเทสต์)
+
+## 2026-12-14 OAuth จริง + UI login
+- ตั้งค่า `.env` (BACKEND_API_KEY สุ่มใหม่, PUBLIC_URL, DATABASE_URL dev), ผ่าน ngrok, เพิ่ม `allowedDevOrigins`
+- ผลรีวิว provider โดย DeepSeek: Graph API v26.0 ถูกต้อง (ล่าสุด 29 ก.ค. 2026), Google รับ issuer ทั้งสองรูปแบบถูกต้อง, ไม่ต้องแก้โค้ด provider
+- Google consent screen ต้องเป็น External (Internal ล็อกอินได้เฉพาะบัญชีองค์กร), redirect URI ต้องตรงรวม `/` ท้าย
+- ลบบัญชีทดสอบที่ Google สร้าง (WP ID 15) และแถว `rea_identities`/`rea_sessions`; อีเมล admin dev เปลี่ยนเป็น `ariyavasp@mindedge.co.th`
+- UI: floating label, ปุ่ม provider, hover/press animation, ปุ่มสร้างบัญชีไล่สีซ้ายไปขวา, modal login, gate ชำระเงินและเก็บคูปอง (`isCouponsAccountLinked()` ใช้แยกผู้ใช้ที่ login), หน้า `/login/` ที่ login แล้วและมี `?redirect=` จะส่งกลับไปที่นั่น

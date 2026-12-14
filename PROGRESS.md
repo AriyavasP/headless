@@ -1,6 +1,6 @@
 # Progress
 
-อัปเดต 2026-12-11 | ประวัติเต็ม (งานที่เสร็จแล้ว รายละเอียดทุกรอบ) อยู่ที่ `docs/progress-archive.md` **ไม่ต้องอ่านเว้นแต่ต้องย้อนดูเหตุผลเก่า** (ค้นด้วย grep หัวข้อ)
+อัปเดต 2026-12-14 | ประวัติเต็ม (งานที่เสร็จแล้ว รายละเอียดทุกรอบ) อยู่ที่ `docs/progress-archive.md` **ไม่ต้องอ่านเว้นแต่ต้องย้อนดูเหตุผลเก่า** (ค้นด้วย grep หัวข้อ)
 
 ## กติกา (เจ้าของสั่ง)
 - Ollama เขียนโค้ดหลัก (`DS_MODEL=ergo:cloud python3 ~/.jcode/scratch/ds.py ...`) Claude ตรวจ แก้ รันเทสต์ ห้ามส่ง `.env`/key/secret ให้ Ollama รายละเอียดใน `CLAUDE.md`
@@ -15,6 +15,8 @@
 - UI ตรง live: header, หมวด/สินค้า, wishlist, ค้นหา, บทความ, หน้าเนื้อหา footer, cart, checkout, PromptPay
 - Login: Google/LINE/Facebook (ทดสอบสายจริงกับ IdP จำลอง), อีเมล+รหัสผ่าน, สมัครแบบกรอกอีเมลก่อน + ลิงก์ยืนยัน, rate limit, ทบทวนความปลอดภัย 2 รอบ
 - Checkout: bacs/cod, Omise ผ่าน Go (บัตร, PromptPay, mobile banking, LINE Pay) ทดสอบ sandbox จริง, คูปองในหน้า checkout, ค่าส่งจาก shipping zone (dev ไม่มี zone)
+- OAuth ทดสอบกับของจริงผ่าน ngrok (2026-12-14): Google และ Facebook ล็อกอินได้ (บัญชีใหม่ role `customer`, Facebook เก็บ `email_proven=false`), LINE ล็อกอินผ่านแต่ LINE ยังไม่ส่งอีเมล (รออนุมัติสิทธิ์ Email address) จึงขึ้น `email_required`
+- UI login ใหม่: floating label, ปุ่ม provider (ลำดับ Facebook, Google, LINE, สี `#1776f1` `#03c754` `#fffefe`), hover animation, modal จากไอคอนคนในหัวเว็บ (ตามภาพต้นแบบ), ชำระเงิน/เก็บคูปองตอนยังไม่ login พาไป `/login/?redirect=` แล้วกลับ โค้ดฟอร์มอยู่ใน `src/app/login/` (`LoginForm`, `LoginModal`) ไม่ใช่ `src/components` เพราะกฎ style (`style-rules.test.ts`) ห้ามเงา/outline-none/สี hex ใน components
 - plugin WordPress `rea-auth` v1.5.0 ("API Gateway (GO)", route `/wp-json/rea/v1/...` ห้ามเปลี่ยนชื่อโฟลเดอร์/route)
 
 ## เครื่อง dev
@@ -22,23 +24,26 @@
 - Node ที่ `~/n/bin` (ใส่ใน PATH) plugin บน dev คือสำเนาของ `wordpress-plugin/rea-auth/` ต้อง copy ไป `../wordpress/wp-content/plugins/rea-auth/` เมื่อแก้
 - `.env` (gitignored) ต้องมี: `WOOCOMMERCE_BASE_URL=http://localhost:8081`, `OMISE_PUBLIC_KEY`, `OMISE_SECRET_KEY`, `FRONTEND_URL`, `REA_AUTH_SECRET` (ตรงกับ `wp-config.php`), `BACKEND_API_KEY` (ใส่ไว้แล้ว key เป็น test)
 - `wp-config.php` dev: `REA_FRONTEND_URL`, `WP_ENVIRONMENT_TYPE=local` (สำรอง `.bak`) ออเดอร์ทดสอบ #109-150 อยู่ใน dev
+- ทดสอบ OAuth ต้องผ่าน ngrok: `PUBLIC_URL` ใน `.env` = URL ngrok, ต้องตรงกับ Redirect URI `<URL>/auth/callback/` ใน Google/Facebook/LINE (ngrok ฟรีเปลี่ยน URL ทุกครั้งที่รีสตาร์ท ต้องแก้ทั้ง 3 ที่และ `.env` แล้วรีสตาร์ท backend) `next.config.ts` มี `allowedDevOrigins` ของ ngrok, เปิดเว็บผ่าน URL ngrok เท่านั้น (cookie state) แก้ `.env` แล้วต้องรีสตาร์ท backend
+- Docker ผ่าน Colima (`colima start` ก่อน) ผู้ใช้ WordPress dev: ID 1 admin (อีเมล `ariyavasp@mindedge.co.th`, อีเมลเดิมสำรองไว้ที่ `~/.jcode/scratch/admin_email_original.txt`), OAuth ปฏิเสธ role administrator/shop_manager โดยตั้งใจ จึงทดสอบด้วยอีเมลอื่น
 - ทดสอบจ่ายเงิน: `npm run backend` + `npm run dev` แล้ว `~/.jcode/scratch/cmp/pay-flow.mjs <card|promptpay|mobileBanking|linePay> [paid|failed]` (บัตรทดสอบ 4242 4242 4242 4242)
 - `~/.jcode/scratch/chrome-live` เก็บ session ล็อกอินร้านจริงของเจ้าของ ลบเมื่อไม่ใช้
 
 ## ค้าง (เรียงตามความสำคัญ)
 1. **ก่อนเปิด production:**
+   - ขออนุมัติสิทธิ์ Email address ของ LINE Login channel (แท็บ OpenID Connect) แล้วทดสอบ LINE ซ้ำ, ตั้ง Facebook app เป็น Live, Google consent screen เป็น In production, เพิ่ม Redirect URI ของโดเมนจริงทั้ง 3 ราย
    - ตั้ง key จริง Omise, ลงทะเบียน webhook `https://<backend>/api/omise/webhook` (เปิดพอร์ตเฉพาะ path นี้), เปิด gateway `rea_omise`, ทดสอบ webhook จริงด้วย tunnel
    - อัปเดต plugin เป็น 1.5.0, ตั้ง `REA_FRONTEND_URL`, `REA_AUTH_SECRET`, `$_SERVER['HTTPS']` ตาม X-Forwarded-Proto (หลัง Cloudflare, origin รับเฉพาะ Cloudflare)
    - SMTP/อีเมลต้องส่งได้จริง (สมัครสมาชิกและอีเมลยืนยันคำสั่งซื้อ) ตรวจ junk
-   - สมัคร app Google (แล้ว LINE, Facebook) ใส่ `.env` เอง ทดสอบกับของจริงทีละราย (`docs/login-setup.md`)
    - ให้คนหรือโมเดลอื่นตรวจโค้ด login ซ้ำ (บังคับ, `docs/login-security-review.md`) ไฟล์: `rea-auth.php`, `backend/internal/{api/auth*.go,linker,session,wpauth,authprov}`, `src/app/auth/callback/route.ts`, `src/lib/auth/*`
    - ตั้ง shipping zone ของร้านจริง, เปิด gateway bacs/cod ตามต้องการ
 2. Omise: ผ่อนชำระ (`omise_installment`), คืนเงิน/ยกเลิกออเดอร์, QR หมดอายุ (ตอนนี้ poll 5 นาทีแล้วแจ้งติดต่อร้าน), ใบกำกับภาษี
 3. Checkout: ช่อง "รับข่าวสาร" และ "ที่อยู่ใบเสร็จ" เป็น UI ล้วน, แถบคูปองยังไม่ตรวจภาพเทียบ live, ยังไม่เห็น shipping rate จริงบน UI
 4. PromptPay page: ปุ่ม "ดูคำสั่งซื้อของฉัน" ไม่มีลิงก์ `/account/` จริง ชื่อจังหวัดบน dev เป็นอังกฤษ
+4b. Login modal: รหัสผ่านผิดยังพาไปหน้า `/login/?error=` (ยังไม่แสดง error ใน modal), บังคับ login ตอนชำระเงินทำที่หน้า `/checkout/` อย่างเดียว (server action สั่งซื้อยังไม่ตรวจซ้ำ), ยังไม่ได้เทียบ modal กับภาพต้นแบบแบบพิกเซลในเบราว์เซอร์จริง
 5. เพิ่มเทสต์: บัญชี pending (ยังไม่กดลิงก์ยืนยัน) กับการผูก OAuth อัตโนมัติ (`Lookup`)
 6. UI: เทียบ drawer ตะกร้า/login บนมือถือ 360px, dropdown "All Products" + ช่วงราคา (ต้องเพิ่ม `on_sale`/`featured` ใน Go), สินค้าหมวด `redeem` โผล่ในรายการบน dev (ควรซ่อน), "เก็บคูปอง" เก็บแค่ localStorage `rea.collectedCoupons`, สินค้า variable ยังไม่รองรับ, ตะกร้าหมดอายุไม่มีข้อความตอนเปิดหน้า
-7. e2e: ต้องเขียนใหม่หลายสเปก (หมวด/สินค้า, drawer, cart, checkout) รันเมื่อเจ้าของสั่ง
+7. e2e: ต้องเขียนใหม่หลายสเปก (หมวด/สินค้า, drawer, cart, checkout) และ `login.spec.ts`, `shell-header.spec.ts` ให้ตรงกับ modal login ใหม่ รันเมื่อเจ้าของสั่ง
 8. อื่นๆ: webhook ล้าง cache backend จาก plugin (ตอนนี้รอ ~60 วินาที), ตะกร้าใน Redis (ต้องวัดด้วย k6 ก่อน), rate limit อยู่ในหน่วยความจำ (หลาย instance ต้องย้ายไป Redis)
 
 ## ข้อควรรู้
