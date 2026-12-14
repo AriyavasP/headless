@@ -12,7 +12,7 @@ const contactLinkClass = "relative block w-fit text-[15px] leading-[15px] text-i
 
 export function Footer() {
   return (
-    <footer>
+    <footer className="bg-white">
       {/* As live: same container as the home page, columns 2.35 : 1 : 1 : 2.4 with a 50 px gap, 64 px (80 px) above the headings. */}
       <div className="container-home grid grid-cols-1 gap-x-[50px] pt-[65px] lg:grid-cols-[2.35fr_1fr_1fr_2.4fr] lg:pt-20">
         <section className="pb-[13px] lg:pb-0">

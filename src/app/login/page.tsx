@@ -308,7 +308,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             ) : null}
           </div>
 
-          <div className="flex flex-col justify-end rounded-[16px] bg-sky-soft p-6">
+          <div className="flex flex-col justify-center rounded-[16px] bg-sky-soft p-6">
             <h2 className="font-head text-[22px] font-semibold text-navy">
               {newCustomerHeading}
             </h2>
