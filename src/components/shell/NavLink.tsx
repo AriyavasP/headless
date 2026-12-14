@@ -8,7 +8,7 @@ type NavLinkProps = { href: string; className?: string; children: ReactNode };
 
 export function NavLink({ href, className = "", children }: NavLinkProps) {
   const current = usePathname() === href;
-  const base = "text-base font-semibold font-head text-navy hover:underline underline-offset-4";
+  const base = "relative text-base font-semibold font-head text-navy transition-colors duration-200 hover:text-sky focus-visible:text-sky after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:bg-sky after:transition-transform after:duration-200 after:content-[''] hover:after:scale-x-100 aria-[current=page]:after:scale-x-100";
   return (
     <Link
       href={href}

@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/auth/auth-session";
 import LoginModal from "@/app/login/LoginModal";
 
 const linkClassName =
-  "relative flex h-10 w-10 items-center justify-center text-ink after:absolute after:-inset-0.5 after:content-[''] lg:after:hidden";
+  "relative flex h-10 w-10 items-center justify-center text-ink transition-colors duration-200 hover:text-sky focus-visible:text-sky after:absolute after:-inset-0.5 after:content-[''] lg:after:hidden";
 
 export async function AccountLink() {
   const currentUser = await getCurrentUser();
