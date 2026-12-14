@@ -211,7 +211,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         {authStrings.loginTitle}
       </h1>
 
-      <div className="mx-2.5 mb-16 w-auto max-w-[1000px] rounded-[24px] border border-border bg-white p-8 lg:p-12 lg:mx-auto lg:mb-[87px] lg:w-full">
+      <div className="mx-2.5 mb-16 w-auto max-w-[1000px] rounded-[24px] border border-border bg-white p-6 lg:p-9 lg:mx-auto lg:mb-[87px] lg:w-full">
         <div className="grid gap-10 lg:grid-cols-[1fr_461px] lg:gap-[60px]">
           <div>
             <h2 className="font-head text-[26px] font-medium text-navy">
@@ -313,7 +313,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               {newCustomerHeading}
             </h2>
             <div className="mt-2 h-[3px] w-9 bg-coupon" />
-            <p className="my-5 text-[17px] text-body">{newCustomerText}</p>
+            <p className="my-5 text-sm text-body">{newCustomerText}</p>
             <Link
               href={registerHref}
               className="flex h-[50px] w-full cursor-pointer items-center justify-center rounded-[8px] border border-navy bg-[linear-gradient(var(--color-navy),var(--color-navy))] bg-[length:0%_100%] bg-left bg-no-repeat text-[17px] font-medium text-navy transition-[background-size,color,transform] duration-300 ease-out hover:bg-[length:100%_100%] hover:text-white motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0"
