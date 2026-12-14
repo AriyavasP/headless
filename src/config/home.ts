@@ -13,13 +13,13 @@ export const CATEGORY_SECTION_COUNT = 8;
 
 // The live home hero: one looping carousel of seven brand banners, in the live order.
 export const heroSlides: HeroSlide[] = [
-  { label: "Trylagina 15X", image: { file: "hero-1.webp", alt: "Trylagina 15X", width: 1080, height: 1080 }, href: "/products/" },
-  { label: "Trylagina Hya", image: { file: "hero-2.webp", alt: "Trylagina Hya", width: 1080, height: 1080 }, href: "/products/" },
-  { label: "Trylagina Bright", image: { file: "banner-1.webp", alt: "Trylagina Bright", width: 1080, height: 1080 }, href: "/products/" },
-  { label: "Minus20", image: { file: "banner-3.webp", alt: "Minus20", width: 1080, height: 1080 }, href: "/products/" },
-  { label: "Promys", image: { file: "banner-4.webp", alt: "Promys", width: 1080, height: 1080 }, href: "/products/" },
-  { label: "Collakenko", image: { file: "hero-3.webp", alt: "Collakenko", width: 1040, height: 1040 }, href: "/products/" },
-  { label: "Laura", image: { file: "banner-5.webp", alt: "Laura", width: 1254, height: 1254 }, href: "/products/" },
+  { label: "Trylagina 15X", image: { file: "hero-1.webp", alt: "Trylagina 15X", width: 1080, height: 1080 }, href: "/products/?brands=trylagina" },
+  { label: "Trylagina Hya", image: { file: "hero-2.webp", alt: "Trylagina Hya", width: 1080, height: 1080 }, href: "/products/?brands=trylagina-hya" },
+  { label: "Trylagina Bright", image: { file: "banner-1.webp", alt: "Trylagina Bright", width: 1080, height: 1080 }, href: "/products/?brands=trylagina-bright" },
+  { label: "Minus20", image: { file: "banner-3.webp", alt: "Minus20", width: 1080, height: 1080 }, href: "/products/?brands=minus20" },
+  { label: "Promys", image: { file: "banner-4.webp", alt: "Promys", width: 1080, height: 1080 }, href: "/products/?brands=promys" },
+  { label: "Collakenko", image: { file: "hero-3.webp", alt: "Collakenko", width: 1040, height: 1040 }, href: "/products/?brands=collakenko" },
+  { label: "Laura", image: { file: "banner-5.webp", alt: "Laura", width: 1254, height: 1254 }, href: "/products/?brands=laura" },
 ];
 
 export const categoryTiles: CategoryTile[] = [
@@ -101,12 +101,12 @@ export const promoSections = [
 export const BRAND_SECTION_COUNT = 10;
 const brandBanner = (slug: string, alt: string): HomeImage => ({ file: `brand-${slug}.webp`, alt, width: 2560, height: 850 });
 export const brandSections: BrandSection[] = [
-  { slug: "trylagina", title: "สินค้า Trylagina", banner: brandBanner("trylagina", "แบนเนอร์ Trylagina"), href: "/products/" },
-  { slug: "minus20", title: "สินค้า Minus 20", banner: brandBanner("minus20", "แบนเนอร์ Minus 20"), href: "/products/" },
-  { slug: "trylagina-hya", title: "สินค้า Trylagina Hya", banner: brandBanner("hya", "แบนเนอร์ Trylagina Hya"), href: "/products/" },
-  { slug: "trylagina-bright", title: "สินค้า Trylagina Bright", banner: brandBanner("bright", "แบนเนอร์ Trylagina Bright"), href: "/products/" },
-  { slug: "collakenko", title: "สินค้า Collakenko", banner: brandBanner("collakenko", "แบนเนอร์ Collakenko"), href: "/products/" },
-  { slug: "laura", title: "สินค้า L'aura", banner: brandBanner("laura", "แบนเนอร์ L'aura"), href: "/products/" },
+  { slug: "trylagina", title: "สินค้า Trylagina", banner: brandBanner("trylagina", "แบนเนอร์ Trylagina"), href: "/products/?brands=trylagina" },
+  { slug: "minus20", title: "สินค้า Minus 20", banner: brandBanner("minus20", "แบนเนอร์ Minus 20"), href: "/products/?brands=minus20" },
+  { slug: "trylagina-hya", title: "สินค้า Trylagina Hya", banner: brandBanner("hya", "แบนเนอร์ Trylagina Hya"), href: "/products/?brands=trylagina-hya" },
+  { slug: "trylagina-bright", title: "สินค้า Trylagina Bright", banner: brandBanner("bright", "แบนเนอร์ Trylagina Bright"), href: "/products/?brands=trylagina-bright" },
+  { slug: "collakenko", title: "สินค้า Collakenko", banner: brandBanner("collakenko", "แบนเนอร์ Collakenko"), href: "/products/?brands=collakenko" },
+  { slug: "laura", title: "สินค้า L'aura", banner: brandBanner("laura", "แบนเนอร์ L'aura"), href: "/products/?brands=laura" },
 ];
 
 // The six articles of the live home page carousel (titles, excerpts and photos as live, newest first).
