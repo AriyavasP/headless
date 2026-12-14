@@ -68,7 +68,7 @@ function FacebookIcon() {
       <circle cx="12" cy="12" r="12" fill="white" />
       <path
         d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.6-1.5H17V5c-.3 0-1.3-.1-2.4-.1-2.4 0-4.1 1.5-4.1 4.3V11H8v3h2.5v8h3z"
-        fill="#1559c8"
+        fill="#3b76e6"
         transform="translate(4, 4) scale(0.67)"
       />
     </svg>
@@ -121,7 +121,7 @@ function LineIcon() {
         textAnchor="middle"
         fontSize="5"
         fontWeight="bold"
-        fill="#04803a"
+        fill="#5bc664"
       >
         LINE
       </text>
@@ -150,7 +150,7 @@ function providerButtonClass(provider: string): string {
     return `${base} bg-brand-facebook text-white hover:brightness-95`;
   }
   if (provider === "google") {
-    return `${base} border border-neutral-400 bg-white text-ink hover:border-ink hover:bg-light-grey`;
+    return `${base} border border-border bg-white text-ink hover:border-neutral-400 hover:bg-light-grey`;
   }
   if (provider === "line") {
     return `${base} bg-brand-line text-white hover:brightness-95`;
