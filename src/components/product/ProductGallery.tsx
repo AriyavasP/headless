@@ -53,7 +53,7 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
       ref={zoomButtonRef}
       type="button"
       aria-label="ขยายรูป"
-      className="absolute top-[15px] right-[15px] z-20 hidden h-10 w-10 items-center justify-center group/zoom cursor-zoom-in rounded-pill bg-transparent text-ink transition-colors duration-250 hover:bg-navy hover:text-white focus-visible:bg-navy focus-visible:text-white lg:flex"
+      className="absolute top-[15px] right-[15px] z-20 hidden h-12 w-12 items-center justify-center group/zoom cursor-zoom-in rounded-pill bg-transparent text-ink transition-colors duration-250 hover:bg-navy hover:text-white focus-visible:bg-navy focus-visible:text-white lg:flex"
       onClick={() => setIsLightboxOpen(true)}
     >
       <svg
@@ -65,7 +65,7 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
-        className="h-[18px] w-[18px] transition-transform duration-250 group-hover/zoom:scale-110 group-focus-visible/zoom:scale-110"
+        className="h-[22px] w-[22px] transition-transform duration-250 group-hover/zoom:scale-110 group-focus-visible/zoom:scale-110"
       >
         <path d="M14 4h6v6" />
         <path d="m20 4-6 6" />
