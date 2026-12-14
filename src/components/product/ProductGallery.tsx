@@ -67,13 +67,13 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
         aria-hidden="true"
         className="h-[22px] w-[22px] transition-transform duration-250 group-hover/zoom:scale-110 group-focus-visible/zoom:scale-110"
       >
-        <path d="M14 4h6v6" />
+        <path d="M16 4h4v4" />
         <path d="m20 4-6 6" />
-        <path d="M10 20H4v-6" />
+        <path d="M8 20H4v-4" />
         <path d="m4 20 6-6" />
-        <path d="M20 14v6h-6" />
+        <path d="M20 16v4h-4" />
         <path d="m20 20-6-6" />
-        <path d="M4 10V4h6" />
+        <path d="M4 8V4h4" />
         <path d="m4 4 6 6" />
       </svg>
     </button>
