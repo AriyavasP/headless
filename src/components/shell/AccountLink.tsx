@@ -2,6 +2,7 @@ import Link from "next/link";
 import { HeaderUserIcon } from "@/components/icons";
 import { authStrings } from "@/config/strings";
 import { getCurrentUser } from "@/lib/auth/auth-session";
+import { AccountDrawer } from "./AccountDrawer";
 import LoginModal from "@/app/login/LoginModal";
 
 const linkClassName =
@@ -13,13 +14,13 @@ export async function AccountLink() {
 
   if (signedIn) {
     return (
-      <Link
-        href="/account/"
-        aria-label={authStrings.accountSignedIn}
+      <AccountDrawer
+        displayName={currentUser.user.displayName}
+        ariaLabel={authStrings.accountSignedIn}
         className={linkClassName}
       >
         <HeaderUserIcon className="h-4 w-4" />
-      </Link>
+      </AccountDrawer>
     );
   }
 
