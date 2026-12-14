@@ -53,13 +53,13 @@ function CouponCard({ coupon }: { coupon: AccountCoupon }) {
     <li className="group/ticket relative transition-[transform,filter] duration-300 ease-out [filter:drop-shadow(0_2px_8px_rgba(15,41,66,0.12))] hover:-translate-y-[5px] hover:[filter:drop-shadow(0_8px_16px_rgba(15,41,66,0.18))] motion-reduce:transform-none motion-reduce:hover:translate-y-0">
       <div className="ticket-zigzag">
         <div className="ticket-notches relative flex min-h-[96px] overflow-hidden bg-white">
-          <div className="flex w-[124px] shrink-0 flex-col items-center justify-center bg-total-red px-3 py-4 text-white">
+          <div className="flex w-[124px] shrink-0 flex-col items-center justify-center bg-ticket-red px-3 py-4 text-white">
             <span className="font-head text-[30px] leading-none font-semibold">{coupon.value}</span>
             <span className="mt-2 text-[12px]">{coupon.minSpend}</span>
           </div>
           <span aria-hidden="true" className="absolute top-3 bottom-3 left-[123px] border-l border-dashed border-white/70" />
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5 px-[22px] py-[16px] pr-[26px]">
-            <p className="truncate font-head text-[19px] font-medium text-navy transition-colors duration-300 group-hover/ticket:text-total-red">
+            <p className="truncate font-head text-[19px] font-medium text-navy transition-colors duration-300 group-hover/ticket:text-ticket-red">
               {coupon.title}
             </p>
             <div className="flex items-center justify-between gap-2">
@@ -71,7 +71,7 @@ function CouponCard({ coupon }: { coupon: AccountCoupon }) {
                 type="button"
                 disabled={pending}
                 onClick={handleUse}
-                className="shrink-0 whitespace-nowrap rounded-pill border border-total-red px-4 h-[30px] font-head text-[13px] font-semibold text-total-red transition-colors duration-300 hover:bg-total-red hover:text-white focus-visible:bg-total-red focus-visible:text-white disabled:opacity-50 group-hover/ticket:bg-total-red group-hover/ticket:text-white"
+                className="shrink-0 whitespace-nowrap rounded-pill border border-ticket-red px-4 h-[30px] font-head text-[13px] font-semibold text-ticket-red transition-colors duration-300 hover:bg-ticket-red hover:text-white focus-visible:bg-ticket-red focus-visible:text-white disabled:opacity-50 group-hover/ticket:bg-ticket-red group-hover/ticket:text-white"
               >
                 {accountPageStrings.useCoupon}
               </button>

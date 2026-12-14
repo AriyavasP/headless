@@ -25,6 +25,7 @@
   --color-notch: #f0f4f8;
   --color-dim: #8a9ba8;
   --color-icon-grey: #8c8c8c; /* the live empty-cart basket */
+  --color-ticket-red: #fe3b40; /* account coupon ticket, owner-specified */
   --color-total-red: #dd524c; /* rgb(221 82 76), the live drawer total */
   --color-brand-facebook: #1776f1; /* sign-in buttons, owner-specified */
   --color-brand-line: #03c754; /* owner-specified */
