@@ -15,7 +15,7 @@ const imageClass = "h-full w-full object-contain";
 const arrowClass =
   "absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-pill border border-navy bg-white text-navy disabled:opacity-40";
 
-const ZOOM = 2.5;
+const ZOOM = 3.5;
 const PANE_WIDTH = 570;
 const PANE_GAP = 30;
 
