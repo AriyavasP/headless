@@ -13,7 +13,7 @@ export default async function AddressesPage() {
         <section key={a.kind} className="rounded-[16px] border border-border p-7">
           <header className="flex items-center justify-between gap-3 border-b border-border pb-4">
             <h2 className="font-head text-[18px] font-semibold text-navy">{a.title}</h2>
-            <a href={`/account/addresses/${a.kind}/`} className="rounded-pill bg-slate-bg px-4 py-1.5 text-[14px] text-slate">
+            <a href={`/account/addresses/${a.kind}/`} className="rounded-pill bg-slate-bg bg-[linear-gradient(var(--color-navy),var(--color-navy))] bg-[length:0%_100%] bg-left bg-no-repeat px-4 py-1.5 text-[14px] text-slate transition-[background-size,color] duration-500 ease-out hover:bg-[length:100%_100%] hover:text-white focus-visible:bg-[length:100%_100%] focus-visible:text-white motion-reduce:transition-none">
               {accountPageStrings.editPrefix} {a.title}
             </a>
           </header>
