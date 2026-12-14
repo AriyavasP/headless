@@ -19,7 +19,7 @@ function ClockIcon() {
 
 export default function CouponList({ coupons }: { coupons: AccountCoupon[] }) {
   return (
-    <ul className="mt-5 grid gap-6 xl:grid-cols-2">
+    <ul className="mt-5 grid grid-cols-1 gap-4">
       {coupons.map((coupon) => (
         <CouponCard key={coupon.id} coupon={coupon} />
       ))}
