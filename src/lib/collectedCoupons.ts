@@ -81,6 +81,28 @@ export function collectCoupon(code: string): void {
   }
 }
 
+export async function collectCouponSynced(code: string): Promise<boolean> {
+  if (typeof code !== "string" || !CODE_PATTERN.test(code)) {
+    return false;
+  }
+
+  const codes = readCollectedCoupons();
+  const nextCodes = Array.from(new Set([...codes, code]));
+  writeCollectedCoupons(nextCodes);
+  dispatchCollectedCoupons();
+
+  if (!isCouponsAccountLinked()) {
+    return false;
+  }
+
+  try {
+    await pushCollectedCoupon(code);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function setCouponsAccountLinked(linked: boolean): void {
   if (!isBrowser()) return;
   try {

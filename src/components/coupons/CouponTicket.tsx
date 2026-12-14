@@ -16,11 +16,11 @@ type Props = {
   card: Coupon;
   code: string;
   collectLabel: string;
-  collectedLabel: string;
+  useLabel: string;
   redirectTo: string;
 };
 
-export default function CouponTicket({ card, code, collectLabel, collectedLabel, redirectTo }: Props) {
+export default function CouponTicket({ card, code, collectLabel, useLabel, redirectTo }: Props) {
   return (
     <li className="coupon-ticket group/coupon relative flex min-h-[112px] overflow-hidden rounded-[20px] border border-[rgb(15_41_66/0.03)] bg-white">
       <div className="flex w-[112px] shrink-0 flex-col items-center justify-center bg-coupon px-2 text-center text-white">
@@ -47,11 +47,11 @@ export default function CouponTicket({ card, code, collectLabel, collectedLabel,
           <CollectButton
             code={code}
             label={collectLabel}
-            collectedLabel={collectedLabel}
+            useLabel={useLabel}
             redirectTo={redirectTo}
             ariaLabel={`${collectLabel} ${card.title}`}
             className="inline-flex h-11 items-center rounded-pill border border-coupon px-[18px] font-head text-[12px] font-semibold text-coupon transition-colors duration-300 group-hover/coupon:bg-coupon/15 lg:h-[25px]"
-            collectedClassName="!border-border !text-dim !group-hover/coupon:bg-transparent"
+            useClassName="!bg-coupon !text-white !border-coupon hover:opacity-90"
           />
         </div>
       </div>
