@@ -107,10 +107,10 @@ export default function CollectButton({
     }
   };
 
-  const buttonClassName = `${className}${isCollected && useClassName ? ` ${useClassName}` : ''} min-w-[5rem]`;
+  const buttonClassName = `${className}${isCollected && useClassName ? ` ${useClassName}` : ''} min-w-[5rem] justify-center whitespace-nowrap`;
 
   return (
-    <div className="inline-flex flex-col items-start">
+    <div className="inline-flex shrink-0 flex-col items-start">
       <button
         type="button"
         aria-label={ariaLabel}
@@ -120,7 +120,7 @@ export default function CollectButton({
         onClick={handleClick}
         className={buttonClassName}
       >
-        <span className="flex items-center justify-center gap-1">
+        <span className="flex items-center justify-center gap-1 whitespace-nowrap">
           {pending && <Spinner />}
           {isCollected ? useLabel : label}
         </span>
