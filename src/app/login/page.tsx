@@ -144,7 +144,7 @@ function ProviderIcon({ provider }: { provider: string }) {
 
 function providerButtonClass(provider: string): string {
   const base =
-    "relative flex h-[54px] w-full cursor-pointer items-center justify-center rounded-[10px] text-[17px] font-medium transition duration-200 ease-out hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 active:brightness-90";
+    "relative flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[10px] text-[17px] font-medium transition duration-200 ease-out hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 active:brightness-90";
 
   if (provider === "facebook") {
     return `${base} bg-brand-facebook text-white hover:brightness-95`;
@@ -273,7 +273,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
                 <button
                   type="submit"
-                  className="h-[56px] w-full cursor-pointer rounded-[12px] bg-navy text-[17px] font-medium text-white shadow-md transition duration-200 ease-out hover:bg-navy/90 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 active:shadow-md"
+                  className="h-[50px] w-full cursor-pointer rounded-[12px] bg-navy text-[17px] font-medium text-white shadow-md transition duration-200 ease-out hover:bg-navy/90 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 active:shadow-md"
                 >
                   {emailAuthStrings.signInButton}
                 </button>
@@ -316,7 +316,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             <p className="my-5 text-sm text-body">{newCustomerText}</p>
             <Link
               href={registerHref}
-              className="flex h-[50px] w-full cursor-pointer items-center justify-center rounded-[8px] border border-navy bg-[linear-gradient(var(--color-navy),var(--color-navy))] bg-[length:0%_100%] bg-left bg-no-repeat text-[17px] font-medium text-navy transition-[background-size,color,transform] duration-300 ease-out hover:bg-[length:100%_100%] hover:text-white motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0"
+              className="flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[8px] border border-navy bg-[linear-gradient(var(--color-navy),var(--color-navy))] bg-[length:0%_100%] bg-left bg-no-repeat text-[17px] font-medium text-navy transition-[background-size,color,transform] duration-300 ease-out hover:bg-[length:100%_100%] hover:text-white motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0"
             >
               {registerButtonLabel}
             </Link>
