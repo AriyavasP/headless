@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperInstance } from "swiper/types";
 import "swiper/css";
@@ -15,6 +15,12 @@ const imageClass = "h-full w-full object-contain";
 const arrowClass =
   "absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-pill border border-navy bg-white text-navy disabled:opacity-40";
 
+const ZOOM = 2.5;
+const PANE_WIDTH = 570;
+const PANE_GAP = 30;
+
+type HoverZoom = { x: number; y: number; w: number; h: number };
+
 export function ProductGallery({ images, name }: { images: Image[]; name: string }) {
   const [swiper, setSwiper] = useState<SwiperInstance | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -23,6 +29,8 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
   const nextRef = useRef<HTMLButtonElement>(null);
   const zoomButtonRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<HoverZoom | null>(null);
   const total = images.length;
   const lightboxImage = images[activeIndex] ?? images[0];
 
@@ -119,11 +127,50 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
     </div>
   ) : null;
 
+  function moveZoom(event: MouseEvent<HTMLDivElement>) {
+    const box = boxRef.current;
+    if (!box || !window.matchMedia("(min-width: 1024px) and (hover: hover)").matches) return;
+    const rect = box.getBoundingClientRect();
+    const lensW = PANE_WIDTH / ZOOM;
+    const lensH = rect.height / ZOOM;
+    const x = Math.min(Math.max(event.clientX - rect.left - lensW / 2, 0), rect.width - lensW);
+    const y = Math.min(Math.max(event.clientY - rect.top - lensH / 2, 0), rect.height - lensH);
+    setHover({ x, y, w: rect.width, h: rect.height });
+  }
+
+  const zoomSrc = images[activeIndex]?.src ?? images[0]?.src;
+  const hoverZoom = {
+    onMouseMove: moveZoom,
+    onMouseLeave: () => setHover(null),
+  };
+  const lens = hover ? (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute z-10 bg-black/35"
+      style={{ left: hover.x, top: hover.y, width: PANE_WIDTH / ZOOM, height: hover.h / ZOOM }}
+    />
+  ) : null;
+  const pane = hover && zoomSrc ? (
+    <div
+      aria-hidden="true"
+      data-testid="gallery-zoom-pane"
+      className="pointer-events-none absolute top-0 z-30 hidden overflow-hidden rounded-media bg-white bg-no-repeat lg:block"
+      style={{
+        left: hover.w + PANE_GAP,
+        width: PANE_WIDTH,
+        height: hover.h,
+        backgroundImage: `url("${zoomSrc}")`,
+        backgroundSize: `${hover.w * ZOOM}px ${hover.h * ZOOM}px`,
+        backgroundPosition: `${-hover.x * ZOOM}px ${-hover.y * ZOOM}px`,
+      }}
+    />
+  ) : null;
+
   if (total <= 1) {
     const image = images[0];
     return (
-      <div role="region" aria-label={strings.galleryLabel} className="-mx-[15px] lg:mx-0">
-        <div data-testid="gallery-box" className={boxClass}>
+      <div role="region" aria-label={strings.galleryLabel} className="relative -mx-[15px] lg:mx-0">
+        <div ref={boxRef} data-testid="gallery-box" className={boxClass} {...hoverZoom}>
           <img
             src={image?.src ?? PLACEHOLDER}
             alt={image ? image.alt || name : ""}
@@ -132,8 +179,10 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
             loading="eager"
             className={imageClass}
           />
+          {lens}
           {zoomButton}
         </div>
+        {pane}
         {lightbox}
       </div>
     );
@@ -155,8 +204,8 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
   }
 
   return (
-    <div role="region" aria-label={strings.galleryLabel} className="-mx-[15px] lg:mx-0">
-      <div data-testid="gallery-box" className={boxClass}>
+    <div role="region" aria-label={strings.galleryLabel} className="relative -mx-[15px] lg:mx-0">
+      <div ref={boxRef} data-testid="gallery-box" className={boxClass} {...hoverZoom}>
         <Swiper className="h-full" speed={0} onSwiper={setSwiper} onSlideChange={(s) => setActiveIndex(s.activeIndex)}>
           {images.map((image, i) => (
             <SwiperSlide key={image.id} aria-hidden={i !== activeIndex}>
@@ -171,6 +220,7 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
             </SwiperSlide>
           ))}
         </Swiper>
+        {lens}
         {zoomButton}
         <button
           ref={previousRef}
@@ -193,6 +243,7 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
           <NextIcon className="h-5 w-5" />
         </button>
       </div>
+      {pane}
 
       <div className="mt-2 flex gap-2 overflow-x-auto p-1 px-[19px] lg:px-1">
         {images.map((image, i) => (
