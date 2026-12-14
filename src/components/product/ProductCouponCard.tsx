@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { getCoupons } from '@/components/cart/couponCache';
 import type { DrawerCoupon } from '@/app/cart/actions';
-import { collectCoupon, readCollectedCoupons, subscribeCollectedCoupons } from '@/lib/collectedCoupons';
+import { collectCoupon, isCouponsAccountLinked, readCollectedCoupons, subscribeCollectedCoupons } from '@/lib/collectedCoupons';
 
 const SECTION_LABEL = 'คูปอง';
 const DISCOUNT_PREFIX = 'ลด';
@@ -15,6 +16,8 @@ export default function ProductCouponCard({
 }: {
   initialCoupons?: DrawerCoupon[];
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const hasInitialCoupons = (initialCoupons?.length ?? 0) > 0;
   const [coupons, setCoupons] = useState<DrawerCoupon[]>(initialCoupons ?? []);
   const [isLoaded, setIsLoaded] = useState(hasInitialCoupons);
@@ -62,6 +65,11 @@ export default function ProductCouponCard({
 
   const handleCollect = () => {
     if (isCollected) {
+      return;
+    }
+
+    if (!isCouponsAccountLinked()) {
+      router.push("/login/?redirect=" + encodeURIComponent(pathname || "/"));
       return;
     }
 

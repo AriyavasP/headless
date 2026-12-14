@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { CheckoutView } from "@/components/checkout/CheckoutView";
 import { pageTitle } from "@/config/site";
+import { getCurrentUser } from "@/lib/auth/auth-session";
 import { getCart } from "@/lib/woocommerce/cart-session";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,11 @@ type CheckoutPageProps = {
 };
 
 export default async function CheckoutPage({ searchParams }: CheckoutPageProps) {
+  const user = await getCurrentUser();
+  if (user.status !== "signed-in") {
+    redirect("/login/?redirect=%2Fcheckout%2F");
+  }
+
   const params = await searchParams;
   const paymentFailed = params.payment === "failed";
   const result = await getCart();

@@ -1,4 +1,5 @@
 import { SectionHeading } from "./SectionHeading";
+import CollectCouponLink from "./CollectCouponLink";
 import { COUPON_COLLECT_URL, COUPON_SUBTITLE, couponSection } from "@/config/home";
 import { loadSection } from "@/lib/loadSection";
 import { getWooClient } from "@/lib/woocommerce";
@@ -75,13 +76,13 @@ export async function CouponSection() {
                 ) : (
                   <span />
                 )}
-                <a
+                <CollectCouponLink
                   href={COUPON_COLLECT_URL}
-                  aria-label={`${collect} ${coupon.title}`}
+                  ariaLabel={`${collect} ${coupon.title}`}
                   className="inline-flex h-11 items-center rounded-pill border border-coupon px-[18px] font-head text-[12px] font-semibold text-coupon transition-colors duration-300 group-hover/coupon:bg-coupon/15 lg:h-[25px]"
                 >
                   {collect}
-                </a>
+                </CollectCouponLink>
               </div>
             </div>
           </li>
