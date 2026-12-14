@@ -127,9 +127,6 @@ export default async function VerifyPage({ searchParams }: VerifyPageProps) {
           <input type="hidden" name="token" value={token ?? ""} />
           <div className="space-y-5">
             <div>
-              <label htmlFor="password" className="sr-only">
-                {emailAuthStrings.passwordLabel}
-              </label>
               <PasswordField
                 id="password"
                 name="password"
@@ -140,9 +137,6 @@ export default async function VerifyPage({ searchParams }: VerifyPageProps) {
             </div>
 
             <div>
-              <label htmlFor="confirm" className="sr-only">
-                {emailAuthStrings.confirmPasswordLabel}
-              </label>
               <PasswordField
                 id="confirm"
                 name="confirm"

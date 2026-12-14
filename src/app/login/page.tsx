@@ -213,10 +213,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             <form action={passwordSignIn} className="mt-8">
               <input type="hidden" name="redirect" value={redirectTo} />
               <div className="space-y-6">
-                <div>
-                  <label htmlFor="email" className="sr-only">
-                    {emailAuthStrings.emailLabel}
-                  </label>
+                <div className="relative">
                   <input
                     id="email"
                     name="email"
@@ -224,15 +221,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                     autoComplete="email"
                     required
                     maxLength={254}
-                    placeholder={emailPlaceholder}
-                    className="h-[56px] w-full rounded-pill border border-border bg-white px-5 text-[17px] text-navy placeholder:text-muted transition-colors duration-200 ease-out hover:border-navy/50 focus:border-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
+                    placeholder=" "
+                    className="peer h-[56px] w-full rounded-pill border border-border bg-white px-5 pt-4 text-[17px] text-navy transition-colors duration-200 ease-out hover:border-navy/50 focus:border-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
                   />
+                  <label htmlFor="email" className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-[17px] text-muted transition-all duration-200 ease-out peer-focus:top-[18px] peer-focus:text-xs peer-focus:text-navy peer-[:not(:placeholder-shown)]:top-[18px] peer-[:not(:placeholder-shown)]:text-xs">{emailPlaceholder}</label>
                 </div>
 
                 <div>
-                  <label htmlFor="password" className="sr-only">
-                    {emailAuthStrings.passwordLabel}
-                  </label>
                   <PasswordField
                     id="password"
                     name="password"

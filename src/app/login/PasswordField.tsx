@@ -32,9 +32,10 @@ export default function PasswordField({
         required
         minLength={minLength}
         maxLength={256}
-        placeholder={placeholder}
-        className="h-[56px] w-full rounded-pill border border-border bg-white pl-5 pr-14 text-[17px] text-navy placeholder:text-muted transition-colors duration-200 ease-out hover:border-navy/50 focus:border-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
+        placeholder=" "
+        className="peer h-[56px] w-full rounded-pill border border-border bg-white pl-5 pr-14 pt-4 text-[17px] text-navy transition-colors duration-200 ease-out hover:border-navy/50 focus:border-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
       />
+      <label htmlFor={id} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-[17px] text-muted transition-all duration-200 ease-out peer-focus:top-[18px] peer-focus:text-xs peer-focus:text-navy peer-[:not(:placeholder-shown)]:top-[18px] peer-[:not(:placeholder-shown)]:text-xs">{placeholder}</label>
       <button
         type="button"
         onClick={() => setVisible((current) => !current)}
