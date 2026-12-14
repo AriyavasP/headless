@@ -60,7 +60,7 @@ function CouponCard({ coupon }: { coupon: AccountCoupon }) {
       <span aria-hidden="true" className="absolute left-[142px] -bottom-2 size-4 rounded-full bg-white" />
       <span
         aria-hidden="true"
-        className="absolute top-0 right-0 bottom-0 w-[6px] bg-[radial-gradient(circle_at_100%_50%,white_3px,transparent_3.5px)] bg-[size:6px_10px] bg-repeat-y"
+        className="absolute top-0 right-0 bottom-0 w-[6px] bg-[radial-gradient(circle_at_100%_50%,white_3px,transparent_3.5px)] bg-[length:6px_10px] bg-repeat-y"
       />
 
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-3.5 px-[26px] py-[22px]">
