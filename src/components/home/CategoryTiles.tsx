@@ -39,7 +39,7 @@ export function CategoryTiles({ tiles }: { tiles: CategoryTile[] }) {
   return (
     <section aria-labelledby="category-tiles-heading" className="deal-carousel">
       <SectionHeading id="category-tiles-heading" title={strings.shopByCategory} subtitle={strings.shopByCategoryText} />
-      <div className="relative [container-type:inline-size] mt-8">
+      <div className="group/carousel relative [container-type:inline-size] mt-8">
         <Swiper
           className={`touch-pan-y ${WIDTH_VARS}`}
           modules={[Pagination]}

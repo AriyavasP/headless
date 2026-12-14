@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { flushSync } from "react-dom";
-import { NextIcon, PrevIcon } from "@/components/icons";
+import { BarNextIcon, BarPrevIcon } from "@/components/icons";
 import { carouselNextLabel, carouselPreviousLabel } from "@/config/strings";
 
 type Props = {
@@ -19,7 +19,15 @@ type Props = {
 // `100cqw` is the carousel's width (its wrapper is a size container), `--per` and `--gap` come from SLIDE_WIDTH_VARS.
 const PRODUCT_TOP = "top-[calc((100cqw-(var(--per)-1)*var(--gap))/var(--per)/2-25px)]";
 const arrowClass =
-  "absolute z-10 flex size-[50px] items-center justify-center rounded-pill border border-border bg-white text-navy disabled:opacity-50";
+  "absolute z-10 flex size-[50px] items-center justify-center rounded-pill border border-arrow-border bg-white text-ink overflow-hidden transition-[opacity,margin,background-color,color,border-color] duration-[400ms] hover:bg-ink hover:text-white hover:border-ink focus-visible:bg-ink focus-visible:text-white focus-visible:border-ink";
+const arrowEnabledClass =
+  "opacity-0 group-hover/carousel:opacity-100 group-focus-within/carousel:opacity-100 [@media(hover:none)]:opacity-100";
+const arrowDisabledClass =
+  "opacity-0 group-hover/carousel:opacity-75 group-focus-within/carousel:opacity-75 [@media(hover:none)]:opacity-75";
+const previousSlideClass =
+  "left-0 ml-0 group-hover/carousel:ml-2.5 group-focus-within/carousel:ml-2.5 [@media(hover:none)]:ml-2.5";
+const nextSlideClass =
+  "right-0 mr-0 group-hover/carousel:mr-2.5 group-focus-within/carousel:mr-2.5 [@media(hover:none)]:mr-2.5";
 
 export function CarouselControls({ title, canPrevious, canNext, onPrevious, onNext, topClass = PRODUCT_TOP }: Props) {
   const previousRef = useRef<HTMLButtonElement>(null);
@@ -43,20 +51,20 @@ export function CarouselControls({ title, canPrevious, canNext, onPrevious, onNe
         type="button"
         aria-label={carouselPreviousLabel(title)}
         disabled={!canPrevious}
-        className={`${arrowClass} ${topClass} left-2.5`}
+        className={`${arrowClass} ${topClass} ${canPrevious ? arrowEnabledClass : arrowDisabledClass} ${previousSlideClass}`}
         onClick={previous}
       >
-        <PrevIcon className="h-5 w-5" />
+        <BarPrevIcon className="h-[11px] w-[7px]" />
       </button>
       <button
         ref={nextRef}
         type="button"
         aria-label={carouselNextLabel(title)}
         disabled={!canNext}
-        className={`${arrowClass} ${topClass} right-2.5`}
+        className={`${arrowClass} ${topClass} ${canNext ? arrowEnabledClass : arrowDisabledClass} ${nextSlideClass}`}
         onClick={next}
       >
-        <NextIcon className="h-5 w-5" />
+        <BarNextIcon className="h-[11px] w-[7px]" />
       </button>
     </>
   );

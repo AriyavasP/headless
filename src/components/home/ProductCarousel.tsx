@@ -75,7 +75,7 @@ export function ProductCarousel({ title, products, headingId, subtitle, align = 
   return (
     <section aria-labelledby={id}>
       <SectionHeading id={id} title={title} subtitle={subtitle} align={align} />
-      <div className={`relative [container-type:inline-size] ${subtitle ? "mt-8" : align === "left" ? "mt-5" : "mt-[33px]"} ${SLIDE_WIDTH_VARS}`}>
+      <div className={`group/carousel relative [container-type:inline-size] ${subtitle ? "mt-8" : align === "left" ? "mt-5" : "mt-[33px]"} ${SLIDE_WIDTH_VARS}`}>
         <Swiper
           className="touch-pan-y"
           slidesPerView={SLIDES_PER_VIEW[0].slides}

@@ -43,7 +43,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
 
   return (
     <section aria-label={REGION_NAME}>
-      <div className="relative [container-type:inline-size]">
+      <div className="group/carousel relative [container-type:inline-size]">
         <Swiper
           className={`touch-pan-y ${WIDTH_VARS}`}
           modules={[Autoplay]}

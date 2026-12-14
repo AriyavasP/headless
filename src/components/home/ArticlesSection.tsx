@@ -43,7 +43,7 @@ export function ArticlesSection({ title, subtitle, articles }: Props) {
   return (
     <section aria-labelledby="articles-heading" className="deal-carousel pb-5">
       <SectionHeading id="articles-heading" title={title} subtitle={subtitle} />
-      <div className="relative [container-type:inline-size] mt-8 [--per:1] md:[--per:2] lg:[--per:3]">
+      <div className="group/carousel relative [container-type:inline-size] mt-8 [--per:1] md:[--per:2] lg:[--per:3]">
         <Swiper
           className={`touch-pan-y ${WIDTH_VARS}`}
           slidesPerView={1}
