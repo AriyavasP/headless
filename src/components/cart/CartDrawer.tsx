@@ -80,7 +80,7 @@ function ItemRow({ item, busy, onRemove, onQuantity }: { item: CartItem; busy: b
   return (
     <li aria-busy={busy} className={`flex gap-[14px] border-b border-dashed border-border py-5 transition-opacity last:border-b-0 ${busy ? "opacity-50" : ""}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={item.image?.src ?? PLACEHOLDER} alt={item.image?.alt || name} width={90} height={90} className="size-[90px] shrink-0 object-contain" />
+      <img src={item.image?.src ?? PLACEHOLDER} alt={item.image?.alt || name} width={90} height={90} loading="lazy" className="size-[90px] shrink-0 object-contain" />
       <div className="flex min-w-0 flex-1 flex-col">
         <Link href={`/product/${item.slug}/`} onClick={closeDrawer} className="text-[15px] leading-[1.4] font-medium text-navy">
           {name}

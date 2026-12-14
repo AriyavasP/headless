@@ -37,6 +37,7 @@ export async function EmptyCart() {
                     <img
                       src={product.images[0]?.src ?? "/mock/placeholder.svg"}
                       alt=""
+                      loading="lazy"
                       className="aspect-square w-full object-cover"
                     />
                     {product.onSale ? (

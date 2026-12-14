@@ -319,6 +319,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
                           alt={item.name}
                           width={40}
                           height={40}
+                          loading="lazy"
                           className="h-10 w-10 shrink-0 rounded-[8px] border border-slate-line object-contain"
                         />
                       </>

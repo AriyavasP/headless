@@ -52,6 +52,7 @@ export default async function BlogsPage({ searchParams }: { searchParams: Search
                   <img
                     src={post.image.src}
                     alt={post.image.alt}
+                    loading="lazy"
                     className="aspect-[387/221] w-full object-cover"
                   />
                 ) : (
