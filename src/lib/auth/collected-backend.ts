@@ -75,3 +75,28 @@ async function postCollected(
 export async function addCollectedCoupons(token: string, codes: string[]): Promise<string[] | null> {
   return postCollected("/api/collected-coupons/add", token, { codes });
 }
+
+export async function fetchCollectedCoupons(token: string): Promise<string[] | null> {
+  if (!token) {
+    return null;
+  }
+
+  try {
+    const response = await fetch(backendUrl("/api/collected-coupons"), {
+      method: "GET",
+      headers: buildHeaders({
+        "Session-Token": token,
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    return readCodes(await readJson(response));
+  } catch {
+    return null;
+  }
+}

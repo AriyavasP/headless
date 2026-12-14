@@ -8,6 +8,9 @@ import {
   type OrderSummary,
   type OrderDetail as BackendOrderDetail,
 } from "@/lib/auth/account-backend";
+import { fetchCollectedCoupons } from "@/lib/auth/collected-backend";
+import { getWooClient } from "@/lib/woocommerce";
+import { stillValid, toCouponCard } from "@/lib/woocommerce/coupons";
 import { formatPostDate } from "@/lib/formatDate";
 
 export type AccountOrder = {
@@ -19,7 +22,14 @@ export type AccountOrder = {
   total: number;
 };
 
-export type AccountCoupon = { id: string; value: string; minSpend: string; title: string; expiry: string };
+export type AccountCoupon = {
+  id: string;
+  code: string;
+  value: string;
+  minSpend: string;
+  title: string;
+  expiry: string;
+};
 export type AccountAddress = { kind: "billing" | "shipping"; title: string; lines: string[] };
 export type AccountProfile = {
   firstName: string;
@@ -105,11 +115,32 @@ export async function getOrders(): Promise<AccountOrder[]> {
 }
 
 export async function getCoupons(): Promise<AccountCoupon[]> {
-  // Coupons are not connected to the backend yet.
-  return [
-    { id: "privilege", value: "฿150", minSpend: "ขั้นต่ำ ฿2,500", title: "คูปอง Privilege Card", expiry: "ใช้ได้ถึง 31 มี.ค. 70" },
-    { id: "returning", value: "฿300", minSpend: "ขั้นต่ำ ฿2,500", title: "คูปองลูกค้าเก่า", expiry: "ใช้ได้ถึง 31 ธ.ค. 69" },
-  ];
+  const token = await readSessionToken();
+  if (!token) return [];
+
+  try {
+    const collectedCodes = await fetchCollectedCoupons(token);
+    if (collectedCodes === null) return [];
+
+    const shopCoupons = stillValid(await getWooClient().listCoupons());
+    const collectedSet = new Set(collectedCodes.map((code) => code.toLowerCase()));
+
+    return shopCoupons
+      .filter((coupon) => collectedSet.has(coupon.code.toLowerCase()))
+      .map((coupon) => {
+        const card = toCouponCard(coupon, "");
+        return {
+          id: String(coupon.id),
+          code: coupon.code,
+          value: card.value,
+          minSpend: card.minSpend,
+          title: card.title,
+          expiry: card.expiry,
+        };
+      });
+  } catch {
+    return [];
+  }
 }
 
 export async function getAddresses(): Promise<AccountAddress[]> {
