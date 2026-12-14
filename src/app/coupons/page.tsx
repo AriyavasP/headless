@@ -64,7 +64,7 @@ export default async function CouponsPage() {
               card={card}
               code={coupon.code}
               collectLabel={collect}
-              useLabel="ใช้คูปอง"
+              useLabel="ใช้"
               redirectTo="/coupons/"
             />
           );
