@@ -107,7 +107,7 @@ export default function CollectButton({
     }
   };
 
-  const buttonClassName = `${className}${isCollected && useClassName ? ` ${useClassName}` : ''} min-w-[5rem] justify-center whitespace-nowrap`;
+  const buttonClassName = `${className}${isCollected && useClassName ? ` ${useClassName}` : ''} min-w-[3.5rem] justify-center whitespace-nowrap`;
 
   return (
     <div className="inline-flex shrink-0 flex-col items-start">
