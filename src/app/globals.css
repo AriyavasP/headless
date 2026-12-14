@@ -323,3 +323,25 @@ button:disabled,
 [aria-disabled="true"] {
   cursor: not-allowed;
 }
+
+/* Account coupon ticket: the shadow is a drop-shadow on the li so it follows the notched and zigzag outline. */
+.ticket-zigzag {
+  border-radius: 8px;
+  -webkit-mask:
+    conic-gradient(from 225deg at 5px 5px, #000 90deg, #0000 0) right / 5px 10px repeat-y,
+    linear-gradient(#000 0 0) left / calc(100% - 5px) 100% no-repeat;
+  mask:
+    conic-gradient(from 225deg at 5px 5px, #000 90deg, #0000 0) right / 5px 10px repeat-y,
+    linear-gradient(#000 0 0) left / calc(100% - 5px) 100% no-repeat;
+}
+.ticket-notches {
+  border-radius: 8px;
+  -webkit-mask:
+    radial-gradient(circle 8px at 124px 0, #0000 99%, #000 100%),
+    radial-gradient(circle 8px at 124px 100%, #0000 99%, #000 100%);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle 8px at 124px 0, #0000 99%, #000 100%),
+    radial-gradient(circle 8px at 124px 100%, #0000 99%, #000 100%);
+  mask-composite: intersect;
+}
