@@ -168,7 +168,7 @@ export const authStrings = {
   errorCancelled: "การเข้าสู่ระบบถูกยกเลิก",
   errorInvalidState: "สถานะการเข้าสู่ระบบไม่ถูกต้อง",
   errorPasswordRequired: "บัญชีนี้ต้องใช้รหัสผ่าน",
-  errorEmailRequired: "จำเป็นต้องใช้อีเมล",
+  errorEmailRequired: "ผู้ให้บริการไม่ได้ส่งอีเมลมาให้ กรุณาอนุญาตการเข้าถึงอีเมลในบัญชีของคุณ หรือเลือกเข้าสู่ระบบด้วยวิธีอื่น",
   errorFailed: "เข้าสู่ระบบไม่สำเร็จ",
   errorUnavailable: "ไม่สามารถเข้าสู่ระบบได้ในขณะนี้",
   noProviders: "ยังไม่มีผู้ให้บริการเข้าสู่ระบบ",

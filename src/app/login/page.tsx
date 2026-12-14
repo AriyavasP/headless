@@ -182,7 +182,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             {errorMessage ? (
               <div
                 role="alert"
-                className="mt-6 rounded-[8px] border border-border bg-sky-soft px-4 py-3 text-sm text-body"
+                className="mt-6 rounded-[8px] border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
               >
                 {errorMessage}
               </div>
