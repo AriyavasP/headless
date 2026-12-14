@@ -32,9 +32,9 @@ export function AccountTabs() {
             <Link
               href={t.href}
               aria-current={on ? "page" : undefined}
-              className={`flex h-full min-h-[120px] flex-col justify-between rounded-[16px] p-4 lg:h-[134px] ${on ? "bg-navy text-white shadow-lg" : "bg-page text-navy"}`}
+              className={`flex h-full min-h-[104px] flex-col justify-between rounded-[16px] p-4 lg:h-[112px] ${on ? "bg-navy text-white shadow-lg" : "bg-page text-navy"}`}
             >
-              <span className={`flex size-[55px] items-center justify-center rounded-[12px] ${on ? "bg-sky text-navy" : "bg-navy text-white"}`}>
+              <span className={`flex size-[46px] items-center justify-center rounded-[12px] ${on ? "bg-sky text-navy" : "bg-navy text-white"}`}>
                 <Icon name={t.icon} />
               </span>
               <span className="flex items-center justify-between font-head text-[18px] font-semibold">
@@ -61,7 +61,7 @@ export function AccountSidebar() {
               <Link
                 href={l.href}
                 aria-current={on ? "page" : undefined}
-                className={`block border-l-2 px-8 py-3.5 text-[18px] text-navy ${on ? "border-navy" : "border-transparent hover:text-sky"}`}
+                className={`block border-l-2 px-8 py-3 text-[18px] text-navy ${on ? "border-navy" : "border-transparent hover:text-sky"}`}
               >
                 {l.label}
               </Link>

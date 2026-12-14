@@ -11,12 +11,12 @@ export default async function AccountLayout({ children }: { children: ReactNode 
   if (currentUser.status === "anonymous") redirect("/login/?redirect=%2Faccount%2F");
 
   return (
-    <div className="container-page pb-20">
-      <h1 className="pt-[87px] pb-[60px] text-center font-head text-[28px] font-semibold text-navy">
+    <div className="container-page pb-14">
+      <h1 className="pt-[60px] pb-[40px] text-center font-head text-[28px] font-semibold text-navy">
         {authStrings.accountPageTitle}
       </h1>
-      <div className="mx-auto max-w-[1130px]">
-        <div className="rounded-[16px] border border-border bg-white p-4 lg:p-[22px]">
+      <div className="mx-auto max-w-[1280px]">
+        <div className="rounded-[16px] border border-border bg-white p-4 lg:p-[18px]">
           <AccountTabs />
         </div>
         <div className="mt-4 grid gap-4 lg:grid-cols-[262px_1fr]">
