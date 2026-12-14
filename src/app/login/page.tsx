@@ -211,7 +211,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         {authStrings.loginTitle}
       </h1>
 
-      <div className="mx-2.5 w-auto max-w-[1000px] rounded-[24px] border border-border bg-white p-8 lg:mx-auto lg:w-full">
+      <div className="mx-2.5 mb-16 w-auto max-w-[1000px] rounded-[24px] border border-border bg-white p-8 lg:mx-auto lg:mb-[87px] lg:w-full">
         <div className="grid gap-10 lg:grid-cols-[1fr_461px] lg:gap-[60px]">
           <div>
             <h2 className="font-head text-[22px] font-semibold text-navy">
@@ -308,7 +308,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             ) : null}
           </div>
 
-          <div className="flex flex-col justify-center rounded-[16px] bg-sky-soft p-6">
+          <div className="flex flex-col justify-center rounded-[16px] bg-light-grey p-6">
             <h2 className="font-head text-[22px] font-semibold text-navy">
               {newCustomerHeading}
             </h2>
