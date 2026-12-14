@@ -66,7 +66,6 @@ export const usps: Usp[] = [
 
 // Copied from the live home page (2026-12-07). The "collect" buttons there open the account page of the live shop;
 // this storefront has no accounts yet, so they send the visitor to that same page.
-export const COUPON_COLLECT_URL = "https://www.1577shop.co.th/my-account?state=get_coupon";
 
 // The live theme shows the redeem products once the cart total (after coupons) reaches this many baht
 // (1577shop theme: glozin_child_marketing_bar_min_amount, default 2000). This is only the fallback: the shop owner sets
