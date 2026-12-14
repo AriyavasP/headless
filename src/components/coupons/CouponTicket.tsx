@@ -50,7 +50,7 @@ export default function CouponTicket({ card, code, collectLabel, useLabel, redir
             useLabel={useLabel}
             redirectTo={redirectTo}
             ariaLabel={`${collectLabel} ${card.title}`}
-            className="inline-flex h-11 items-center rounded-pill border border-coupon px-[10px] font-head text-[12px] font-semibold text-coupon transition-colors duration-300 group-hover/coupon:bg-coupon/15 lg:h-[25px]"
+            className="inline-flex h-11 items-center rounded-pill border border-coupon px-[12px] font-head text-[12px] font-semibold text-coupon transition-colors duration-300 group-hover/coupon:bg-coupon/15 lg:h-[25px]"
           />
         </div>
       </div>
