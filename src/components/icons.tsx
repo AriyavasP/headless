@@ -52,6 +52,17 @@ export function CartIcon({ className }: IconProps) {
   );
 }
 
+export function ChatIcon({ className }: IconProps) {
+  return (
+    <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3.5c-4.7 0-8.5 3.4-8.5 7.7 0 2.1.9 4 2.4 5.4L4.7 20.5l4.1-1.4c1 .3 2 .4 3.2.4 4.7 0 8.5-3.4 8.5-7.7S16.7 3.5 12 3.5z" />
+      <circle cx="8.5" cy="11.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="11.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="15.5" cy="11.5" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 export function PrevIcon({ className }: IconProps) {
   return (
     <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
