@@ -28,6 +28,7 @@ const footer = Prompt({
   subsets: ["thai", "latin"],
   weight: ["600"],
   variable: "--font-footer-loaded",
+  preload: false, // below the fold: must not compete with the hero image for first-paint bandwidth
   display: "swap",
 });
 
@@ -35,6 +36,7 @@ const anuphan = Anuphan({
   subsets: ["thai", "latin"],
   weight: ["600"],
   variable: "--font-anuphan-loaded",
+  preload: false,
   display: "swap",
 });
 
