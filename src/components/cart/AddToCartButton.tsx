@@ -1,10 +1,18 @@
 "use client";
 
-import { useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { addToCart } from "@/app/cart/actions";
 import { cartStrings } from "@/config/strings";
 import { bumpCartCount, setCartCount } from "./cartCountStore";
-import { closeDrawer, openDrawerPending, setDrawerCart, type DrawerPreview } from "./cartDrawerStore";
+import {
+  closeDrawer,
+  getDrawerState,
+  getServerDrawerState,
+  openDrawerPending,
+  setDrawerCart,
+  subscribeDrawer,
+  type DrawerPreview,
+} from "./cartDrawerStore";
 import { cartErrorMessage } from "./messages";
 
 type Feedback = { ok: boolean; message: string };
@@ -21,6 +29,15 @@ export function AddToCartButton({ productId, className, children, "aria-label": 
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const inFlight = useRef(false);
+  const drawer = useSyncExternalStore(subscribeDrawer, getDrawerState, getServerDrawerState);
+
+  // "เพิ่มแล้ว" is only true while the product is in the cart: once the shopper removes it (drawer or cart page) the
+  // button goes back to its normal label.
+  useEffect(() => {
+    if (!feedback?.ok || inFlight.current || isPending || drawer.status !== "ready") return;
+    const inCart = drawer.cart?.items.some((item) => item.id === productId) ?? false;
+    if (!inCart) setFeedback(null);
+  }, [drawer, feedback, isPending, productId]);
 
   function handleClick() {
     if (inFlight.current) return;
