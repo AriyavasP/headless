@@ -42,6 +42,18 @@ export function useCartEditor({
   const [couponBusy, setCouponBusy] = useState<string | null>(null);
 
   const busy = () => inFlight.current > 0 || timers.current.size > 0;
+  // reactive copy of busy(), so the screen can show that the numbers are still being confirmed by the shop
+  const [syncing, setSyncing] = useState(false);
+  const sync = () => setSyncing(busy());
+  // lines whose removal is waiting for the shop: they stay on screen, marked busy, until the shop confirms
+  const [removing, setRemoving] = useState<ReadonlySet<string>>(new Set());
+  const markRemoving = (key: string, on: boolean) =>
+    setRemoving((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(key);
+      else next.delete(key);
+      return next;
+    });
 
   /** Send waiting quantity changes now, so a later action reaches the server after them, in the order the user made them. */
   function flushQuantities() {
@@ -85,10 +97,12 @@ export function useCartEditor({
 
   function enqueue<T>(job: () => Promise<T>): Promise<T | undefined> {
     inFlight.current += 1;
+    sync();
     const run = chain.current.then(job, job);
     chain.current = run.catch(() => undefined);
     return run.catch(() => undefined).finally(() => {
       inFlight.current -= 1;
+      sync();
     }) as Promise<T | undefined>;
   }
 
@@ -125,12 +139,16 @@ export function useCartEditor({
     bases.current.delete(key);
     flushQuantities();
     notify(null);
-    commit(pruneRedeem(withoutItem(cart, key)));
+    // no local guess: the line stays (busy) and leaves when WooCommerce answers, so it never leaves and comes back
+    if (removing.has(key)) return;
+    markRemoving(key, true);
     void enqueue(async () => {
       try {
         settle(await removeCartItem(key), cart, cartStrings.itemRemoved);
       } catch {
         networkFailure(cart);
+      } finally {
+        markRemoving(key, false);
       }
     });
   }
@@ -148,6 +166,7 @@ export function useCartEditor({
     const fire = () => {
       timers.current.delete(key);
       fires.current.delete(key);
+      sync();
       const target = wanted.current.get(key);
       wanted.current.delete(key);
       const rollback = bases.current.get(key) ?? null;
@@ -163,6 +182,7 @@ export function useCartEditor({
     };
     fires.current.set(key, fire);
     timers.current.set(key, setTimeout(fire, MERGE_MS));
+    sync();
   }
 
   /** Resolves true when the coupon was applied. A coupon known from the cached list shows its discount at once. */
@@ -204,5 +224,5 @@ export function useCartEditor({
     });
   }
 
-  return { remove, setQuantity, applyCoupon, removeCoupon: dropCoupon, couponBusy, busy };
+  return { remove, setQuantity, applyCoupon, removeCoupon: dropCoupon, couponBusy, busy, syncing, removing };
 }

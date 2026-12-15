@@ -185,12 +185,14 @@ function CouponStrip({ coupons, cart, pending, onApply, onRemove }: { coupons: D
 }
 
 export function CartDrawer() {
-  const { open, status, cart, coupons, redeem, fetch: mustFetch, preview } = useSyncExternalStore(subscribeDrawer, getDrawerState, getServerDrawerState);
+  const { open, status, cart, coupons, redeem, fetch: mustFetch, preview, adding } = useSyncExternalStore(subscribeDrawer, getDrawerState, getServerDrawerState);
   const { minBaht } = useSyncExternalStore(subscribeRedeemConfig, getRedeemConfig, getRedeemConfig);
   const panel = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const opener = useRef<Element | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
+  const editorBusy = useRef<() => boolean>(() => false);
 
   const refresh = useCallback(async (quiet = false) => {
     if (!quiet) setDrawerLoading();
@@ -198,7 +200,8 @@ export function CartDrawer() {
       const data = await loadDrawerCart();
       if (data.error) {
         if (!quiet) setDrawerError();
-      } else {
+      } else if (!editorBusy.current()) {
+        // an answer that left before the shopper's latest edits must not overwrite them
         setDrawerCart(data.cart);
         setCartCount(data.cart?.itemsCount ?? 0);
       }
@@ -255,6 +258,8 @@ export function CartDrawer() {
     notify: (n) => setMessage(n?.kind === "alert" ? n.message : null),
     onCount: setCartCount,
   });
+
+  editorBusy.current = () => editor.busy() || getDrawerState().adding;
 
   const [addingId, setAddingId] = useState<number | null>(null);
   async function addRedeem(id: number) {
@@ -365,8 +370,20 @@ export function CartDrawer() {
           {status === "ready" && items.length > 0 && (
             <>
               <ul className="px-[30px]">
+                {adding && (
+                  <li aria-busy="true" className="flex gap-[14px] border-b border-dashed border-border py-5">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={preview?.image ?? PLACEHOLDER} alt="" width={90} height={90} className="size-[90px] shrink-0 object-contain" />
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <p className="text-[15px] leading-[1.4] font-medium text-navy">{preview?.name}</p>
+                      <p className="mt-[5px] flex items-center gap-2 text-[13px] text-muted">
+                        <Spinner /> {cartStrings.drawerUpdating}
+                      </p>
+                    </div>
+                  </li>
+                )}
                 {items.map((item) => (
-                  <ItemRow key={item.key} item={item} busy={false} onRemove={editor.remove} onQuantity={editor.setQuantity} />
+                  <ItemRow key={item.key} item={item} busy={editor.removing.has(item.key)} onRemove={editor.remove} onQuantity={editor.setQuantity} />
                 ))}
               </ul>
               {reached && redeem && redeem.length > 0 && (
@@ -401,11 +418,21 @@ export function CartDrawer() {
               )}
               <div className="mt-2 flex justify-between text-[16px] leading-[26px] font-semibold text-navy">
                 <dt className="font-head">{cartStrings.drawerNetTotal}</dt>
-                <dd className="text-total-red">{cart && formatMoney(cart.totals.total)}</dd>
+                <dd className="text-total-red" aria-busy={editor.syncing || adding}>
+                  {editor.syncing || adding ? <Spinner /> : cart && formatMoney(cart.totals.total)}
+                </dd>
               </div>
             </dl>
             <div className="px-5 pt-3 pb-5">
-              <Link href="/checkout/" onClick={closeDrawer} className="flex h-[50px] items-center justify-center rounded-pill bg-navy text-[16px] font-semibold text-white">
+              <Link
+                href="/checkout/"
+                onClick={(e) => {
+                  if (editor.syncing || adding) e.preventDefault();
+                  else closeDrawer();
+                }}
+                aria-disabled={editor.syncing || adding}
+                className={`flex h-[50px] items-center justify-center rounded-pill bg-navy text-[16px] font-semibold text-white transition-opacity ${editor.syncing || adding ? "pointer-events-none opacity-60" : ""}`}
+              >
                 {cartStrings.drawerPay}
               </Link>
             </div>
