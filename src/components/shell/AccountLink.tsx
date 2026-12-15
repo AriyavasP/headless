@@ -1,21 +1,27 @@
+'use client';
+
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 import { HeaderUserIcon } from "@/components/icons";
 import { authStrings } from "@/config/strings";
-import { getCurrentUser } from "@/lib/auth/auth-session";
+import { subscribeShellState, getShellState, getServerShellState } from "@/lib/shellState";
 import { AccountDrawer } from "./AccountDrawer";
 import LoginModal from "@/app/login/LoginModal";
 
 const linkClassName =
   "relative flex h-10 w-10 items-center justify-center text-ink transition-colors duration-200 hover:text-sky focus-visible:text-sky after:absolute after:-inset-0.5 after:content-[''] lg:after:hidden";
 
-export async function AccountLink() {
-  const currentUser = await getCurrentUser();
-  const signedIn = currentUser.status === "signed-in";
+export function AccountLink() {
+  const state = useSyncExternalStore(subscribeShellState, getShellState, getServerShellState);
 
-  if (signedIn) {
+  if (state === null) {
+    return <AccountLinkFallback />;
+  }
+
+  if (state.user) {
     return (
       <AccountDrawer
-        displayName={currentUser.user.displayName}
+        displayName={state.user.displayName}
         ariaLabel={authStrings.accountSignedIn}
         className={linkClassName}
       >

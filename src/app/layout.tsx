@@ -3,7 +3,9 @@ import type { ReactNode } from "react";
 import { Anuphan, IBM_Plex_Sans_Thai_Looped, Noto_Sans_Thai, Prompt } from "next/font/google";
 import { HeartSprite } from "@/components/icons";
 import { CartDrawer } from "@/components/cart/CartDrawer";
+import { BackToTop } from "@/components/shell/BackToTop";
 import { WishlistSync } from "@/components/wishlist/WishlistSync";
+import ShellStateSync from "@/components/shell/ShellStateSync";
 import { AnnouncementBar } from "@/components/shell/AnnouncementBar";
 import { Footer } from "@/components/shell/Footer";
 import { Header } from "@/components/shell/Header";
@@ -69,7 +71,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </main>
         <Footer />
         <CartDrawer />
+        <BackToTop />
         <WishlistSync />
+        <ShellStateSync />
       </body>
     </html>
   );

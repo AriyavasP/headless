@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { loadDrawerCoupons, type DrawerCoupon } from "@/app/cart/actions";
 import { PriceView } from "@/components/catalogue/PriceView";
+import { getPriceDisplay } from "@/lib/pricing";
+import { formatMoney } from "@/lib/money";
 import { NextIcon, PrevIcon } from "@/components/icons";
 import { strings } from "@/config/strings";
 import { getWooClient } from "@/lib/woocommerce";
@@ -15,6 +17,7 @@ import { ProductGallery } from "./ProductGallery";
 import { ProductMobileBar } from "./ProductMobileBar";
 import { ProductWishlistFab } from "./ProductWishlistFab";
 import { RichText } from "./RichText";
+import { StickyBuyBar } from "./StickyBuyBar";
 
 export async function ProductDetail({ product }: { product: Product }) {
   const category = product.categories[0];
@@ -26,6 +29,9 @@ export async function ProductDetail({ product }: { product: Product }) {
       : { label: strings.allProducts, href: "/products/" },
     { label: product.name },
   ];
+
+  const priceDisplay = getPriceDisplay(product);
+  const priceString = formatMoney(priceDisplay.kind === "single" ? priceDisplay.price : priceDisplay.sale);
 
   let previousProduct: Product | undefined;
   let nextProduct: Product | undefined;
@@ -143,9 +149,17 @@ export async function ProductDetail({ product }: { product: Product }) {
             </div>
           )}
 
-          <div className="mt-[30px]">
+          <div id="product-actions" className="mt-[30px]">
             <ProductActions productId={product.id} inStock={product.inStock} name={product.name} />
           </div>
+
+          <StickyBuyBar
+            productId={product.id}
+            inStock={product.inStock}
+            name={product.name}
+            price={priceString}
+            targetId="product-actions"
+          />
 
           <dl className="mt-[30px] text-base font-normal leading-[26px]">
             {product.sku !== "" && (

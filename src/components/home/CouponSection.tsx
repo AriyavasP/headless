@@ -23,7 +23,7 @@ export async function CouponSection() {
   const { title, subtitle, tab, collect } = couponSection;
   // Coupons come from WooCommerce. Expired ones are dropped; with none left (or if the shop cannot be reached)
   // the whole section is left out, so a coupon strip never shows stale or placeholder offers.
-  const result = await loadSection(async () => stillValid(await getWooClient().listCoupons()));
+  const result = await loadSection(async () => stillValid(await getWooClient().listCoupons({ cached: true })));
   if (result.status !== "ok") return null;
   const valid = result.items;
   return (

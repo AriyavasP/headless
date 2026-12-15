@@ -21,7 +21,7 @@ export interface WooClient {
   getCategoryBySlug(slug: string): Promise<Category | null>;
   listCategories(): Promise<Category[]>; // not used by P-01 pages (menu is config)
   listBrands(): Promise<Brand[]>;
-  listCoupons(): Promise<OfferedCoupon[]>; // coupons offered to every visitor, from the rea-auth plugin via the backend
+  listCoupons(options?: { cached?: boolean }): Promise<OfferedCoupon[]>; // coupons offered to every visitor, from the rea-auth plugin via the backend. cached=true lets Next cache the list for 30 s (home page only); default stays uncached.
   getSettings(): Promise<ShopSettings>; // values the shop owner sets in WooCommerce > Settings (rea-auth plugin); fields are null when unknown
   listBestSellers(limit: number): Promise<Product[]>; // landing page; real client: Store API orderby=popularity
 }

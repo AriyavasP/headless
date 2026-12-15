@@ -117,7 +117,7 @@ export function createMockClient(): WooClient {
           .join(" "),
       }));
     },
-    async listCoupons() {
+    async listCoupons(_options?: { cached?: boolean }) {
       const expiresAt = new Date(Date.now() + 30 * 86400000).toISOString();
       return [
         { id: 1, code: "MOCK-OLD", name: "คูปองลูกค้าเก่า", discountType: "fixed_cart", amount: 300, minSpend: 2500, expiresAt },

@@ -1,15 +1,17 @@
+'use client';
+
+import { useSyncExternalStore } from "react";
 import { CartIcon } from "@/components/icons";
 import { cartStrings, strings } from "@/config/strings";
 import { CartOpenLink } from "@/components/cart/CartOpenLink";
-import { CartBadge } from "@/components/cart/CartBadge";
-import { readCartCount } from "@/lib/woocommerce/cart-session";
+import { subscribeCartCount, getCartCount } from "@/components/cart/cartCountStore";
 
 function cartLabel(count: number): string {
   return `${strings.iconCart} ${count} ${cartStrings.itemUnit}`;
 }
 
-export async function CartLink() {
-  const count = await readCartCount();
+export function CartLink() {
+  const count = useSyncExternalStore(subscribeCartCount, getCartCount, () => 0);
 
   return (
     <CartOpenLink
@@ -22,7 +24,7 @@ export async function CartLink() {
         aria-hidden="true"
         className="absolute right-0 top-[5px] flex h-[18px] w-[18px] items-center justify-center rounded-pill bg-sky text-[10px] font-medium text-link"
       >
-        <CartBadge serverCount={count} />
+        {count}
       </span>
     </CartOpenLink>
   );

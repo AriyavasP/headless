@@ -27,7 +27,7 @@ import { strings } from "@/config/strings";
 
 const LAZY_PAINT = "[content-visibility:auto] [contain-intrinsic-size:auto_600px]"; // below-the-fold sections skip layout and paint until near the viewport
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60; // per-user header state loads client side from /api/shell-state/ so the HTML is the same for every visitor
 
 // `title` rather than `pageTitle()`: the home title is the whole string, without the " | 1577shop" suffix.
 export const metadata: Metadata = { title: strings.homeTitle };

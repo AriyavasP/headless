@@ -21,13 +21,24 @@ export function DealCarousel({ label, products }: { label: string; products: Car
     getReducedMotion,
     getServerReducedMotion,
   );
+  const [isWideScreen, setIsWideScreen] = useState(false);
 
-  // The server snapshot says "reduced", so Swiper starts with autoplay off; start or stop it once the real preference is known.
+  // Subscribe to the min-width 1024px media query so autoplay can start/stop when the viewport crosses the breakpoint.
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsWideScreen(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  // The server snapshot says "reduced", so Swiper starts with autoplay off; start or stop it once the real preference is known
+  // and when the viewport crosses the wide screen breakpoint.
   useEffect(() => {
     if (!swiper?.autoplay) return;
-    if (reducedMotion) swiper.autoplay.stop();
+    if (reducedMotion || !isWideScreen) swiper.autoplay.stop();
     else swiper.autoplay.start();
-  }, [swiper, reducedMotion]);
+  }, [swiper, reducedMotion, isWideScreen]);
 
   return (
     <div

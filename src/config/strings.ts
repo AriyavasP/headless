@@ -10,6 +10,7 @@ export const strings = {
   notFoundMessage: "ลิงก์อาจไม่ถูกต้องหรือหน้านี้ถูกย้ายแล้ว",
   loading: "กำลังโหลดสินค้า",
   skipLink: "ข้ามไปที่เนื้อหาหลัก",
+  backToTop: "กลับขึ้นด้านบน",
   menuOpen: "เมนู",
   menuClose: "ปิดเมนู",
   barPrevious: "ข้อความก่อนหน้า",

@@ -18,16 +18,16 @@ function isMockSlow(path: string, params: Record<string, string | number | undef
 export function createBackendClient(baseUrl: string, apiKey?: string): WooClient {
   const base = baseUrl.replace(/\/+$/, "");
 
-  async function request<T>(path: string, params: Record<string, string | number | undefined> = {}): Promise<T | null> {
+  async function request<T>(path: string, params: Record<string, string | number | undefined> = {}, cacheSeconds?: number): Promise<T | null> {
     const url = new URL(base + path);
     for (const [k, v] of Object.entries(params)) if (v !== undefined) url.searchParams.set(k, String(v));
     let res: Response;
     try {
       res = await fetch(url, {
         headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : undefined,
-        // no Next cache for the mock slow category (loading states must stay testable) and for coupons and settings: Next serves a stale
-        // copy once on revalidation, so a new coupon needed two refreshes; the backend already caches for 60 s
-        ...(isMockSlow(path, params) || path === "/api/coupons" || path === "/api/settings" ? { cache: "no-store" as const } : { next: { revalidate: 60 } }),
+        // no Next cache for the mock slow category (loading states must stay testable) and for settings and default coupons: Next serves a stale
+        // copy once on revalidation, so a new coupon needed two refreshes; the backend already caches for 60 s. Home page coupons use a 30 s cache.
+        ...(isMockSlow(path, params) || path === "/api/settings" || (path === "/api/coupons" && cacheSeconds === undefined) ? { cache: "no-store" as const } : { next: { revalidate: cacheSeconds ?? 60 } }),
       });
     } catch (e) {
       throw new WooError(`backend unreachable: ${e instanceof Error ? e.message : String(e)}`);
@@ -98,8 +98,8 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
       const raw = await request<{ id: number; slug: string; name: string }[]>("/api/brands");
       return (raw ?? []).map((b): Brand => ({ id: b.id, slug: b.slug, name: b.name }));
     },
-    async listCoupons() {
-      const data = await request<{ items: unknown[] }>("/api/coupons");
+    async listCoupons(options?: { cached?: boolean }) {
+      const data = await request<{ items: unknown[] }>("/api/coupons", {}, options?.cached ? 30 : undefined);
       return (data?.items ?? []).map(mapOfferedCoupon);
     },
     async getSettings() {

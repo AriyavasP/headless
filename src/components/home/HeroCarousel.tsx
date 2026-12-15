@@ -33,14 +33,24 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   );
 
   const [swiper, setSwiper] = useState<SwiperInstance | null>(null);
+  const [isWideScreen, setIsWideScreen] = useState(false);
+
+  // Subscribe to the min-width 1024px media query so autoplay can start/stop when the viewport crosses the breakpoint.
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsWideScreen(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   // The server snapshot says "reduced", so Swiper is created with autoplay off in every browser; start or stop it here
-  // once the real preference is known (and again if it changes).
+  // once the real preference is known (and again if it changes or the viewport crosses the wide screen breakpoint).
   useEffect(() => {
     if (!swiper?.autoplay) return;
-    if (reducedMotion) swiper.autoplay.stop();
+    if (reducedMotion || !isWideScreen) swiper.autoplay.stop();
     else swiper.autoplay.start();
-  }, [swiper, reducedMotion]);
+  }, [swiper, reducedMotion, isWideScreen]);
 
   return (
     <section aria-label={REGION_NAME}>
