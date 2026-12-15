@@ -99,10 +99,12 @@ export function mapProduct(raw: unknown): Product {
   const images = requireList(fields.images, subject, "images").map((value, i): Image => {
     const image = requireFields(value, subject, `images[${i}]`);
     const alt = requireString(image.alt, subject, `images[${i}].alt`);
+    const srcset = typeof image.srcset === "string" && image.srcset !== "" ? image.srcset : undefined;
     return {
       id: requireId(image.id, subject, `images[${i}].id`),
       src: requireText(image.src, subject, `images[${i}].src`),
       alt: alt === "" ? name : alt,
+      ...(srcset !== undefined ? { srcset } : {}),
     };
   });
 

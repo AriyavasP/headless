@@ -185,7 +185,7 @@ function CouponStrip({ coupons, cart, pending, onApply, onRemove }: { coupons: D
 }
 
 export function CartDrawer() {
-  const { open, status, cart, coupons, redeem, fetch: mustFetch } = useSyncExternalStore(subscribeDrawer, getDrawerState, getServerDrawerState);
+  const { open, status, cart, coupons, redeem, fetch: mustFetch, preview } = useSyncExternalStore(subscribeDrawer, getDrawerState, getServerDrawerState);
   const { minBaht } = useSyncExternalStore(subscribeRedeemConfig, getRedeemConfig, getRedeemConfig);
   const panel = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -307,7 +307,33 @@ export function CartDrawer() {
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          {status === "loading" && <Skeleton />}
+          {status === "loading" && (preview ? (
+            <>
+              <ul className="flex flex-col gap-5 px-5 py-4">
+                <li aria-hidden="true" className="flex gap-[14px] border-b border-dashed border-border py-5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={preview.image ?? PLACEHOLDER} alt="" width={100} height={100} loading="lazy" className="h-[100px] w-[100px] shrink-0 rounded-[8px] object-contain" />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <p className="text-[15px] leading-[1.4] font-medium text-navy">{preview.name}</p>
+                    <p className="mt-[5px] flex flex-wrap items-baseline gap-x-[5px] text-[15px]">
+                      <span className="font-semibold text-sale">{preview.price}</span>
+                    </p>
+                    <p className="mt-1 text-[13px] text-muted">{cartStrings.drawerUpdating}</p>
+                  </div>
+                </li>
+                <li className="flex animate-pulse gap-4">
+                  <span className="h-[100px] w-[100px] shrink-0 rounded-[8px] bg-border" />
+                  <span className="flex flex-1 flex-col gap-3 pt-2">
+                    <span className="h-4 w-11/12 rounded bg-border" />
+                    <span className="h-4 w-2/3 rounded bg-border" />
+                    <span className="h-4 w-1/3 rounded bg-border" />
+                  </span>
+                </li>
+              </ul>
+            </>
+          ) : (
+            <Skeleton />
+          ))}
           {status === "error" && (
             <div role="alert" className="flex flex-col items-center gap-4 px-6 py-16 text-center">
               <p className="text-navy">{cartStrings.errorMessage}</p>

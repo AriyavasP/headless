@@ -126,6 +126,7 @@ export const cartStrings = {
   addFailed: "ไม่สำเร็จ",
   addedShort: "เพิ่มแล้ว",
   drawerClose: "ปิดตะกร้าสินค้า",
+  drawerUpdating: "กำลังอัปเดตตะกร้า...",
   drawerRemoving: "กำลังลบ",
   drawerQuantity: "จำนวน:",
   drawerUseCoupon: "ใช้คูปอง",

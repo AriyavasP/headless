@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CloseIcon, MenuIcon } from "@/components/icons";
 import type { MenuItem } from "@/config/menu";
 import { strings } from "@/config/strings";
@@ -14,11 +14,18 @@ export function MobileMenu({ items }: { items: MenuItem[] }) {
   const pathname = usePathname();
   const hamburger = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
 
   // Closing from the panel's own controls hands focus back to the hamburger.
   function closeAndRestoreFocus() {
     setOpen(false);
     hamburger.current?.focus();
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    if (!searchInput.current?.value.trim()) {
+      event.preventDefault();
+    }
   }
 
   useEffect(() => {
@@ -72,6 +79,31 @@ export function MobileMenu({ items }: { items: MenuItem[] }) {
             >
               <CloseIcon className="h-6 w-6" />
             </button>
+          </div>
+          <div className="px-4 pb-3">
+            <form
+              action="/products/"
+              method="get"
+              role="search"
+              onSubmit={handleSubmit}
+              className="flex items-center gap-3"
+            >
+              <input
+                ref={searchInput}
+                type="text"
+                name="q"
+                placeholder="ค้นหาสินค้า..."
+                maxLength={100}
+                aria-label={strings.iconSearch}
+                className="h-11 min-w-0 flex-1 rounded-pill border border-border bg-white px-5 text-sm text-navy placeholder:text-navy/50 focus:border-navy"
+              />
+              <button
+                type="submit"
+                className="h-11 rounded-pill bg-navy px-6 text-sm font-semibold text-white"
+              >
+                ค้นหา
+              </button>
+            </form>
           </div>
           {/* A click on any link closes the menu, including a link to the current route (no pathname change). */}
           <ul onClick={(event) => (event.target as HTMLElement).closest("a") && setOpen(false)}>

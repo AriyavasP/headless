@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { Product } from "@/lib/woocommerce/types";
+import { getPriceDisplay } from "@/lib/pricing";
+import { formatMoney } from "@/lib/money";
 import { CardActions } from "./CardActions";
 import { PriceView } from "./PriceView";
 
@@ -8,13 +10,13 @@ const EXCERPT_LIMIT = 320;
 
 // Only what a card shows, so the home carousels do not ship whole products (descriptions) to the client.
 export type CardProduct = Pick<Product, "id" | "slug" | "name" | "price" | "regularPrice" | "salePrice" | "onSale"> & {
-  images: Pick<Product["images"][number], "src" | "alt">[];
+  images: Pick<Product["images"][number], "src" | "alt" | "srcset">[];
   excerpt?: string;
 };
 
 export function toCardProduct(product: Product): CardProduct {
   const { id, slug, name, price, regularPrice, salePrice, onSale, images } = product;
-  return { id, slug, name, price, regularPrice, salePrice, onSale, images: images.slice(0, 1).map(({ src, alt }) => ({ src, alt })) };
+  return { id, slug, name, price, regularPrice, salePrice, onSale, images: images.slice(0, 1).map(({ src, alt, srcset }) => ({ src, alt, ...(srcset !== undefined ? { srcset } : {}) })) };
 }
 
 function toExcerpt(value: string | undefined): string {
@@ -46,6 +48,12 @@ export function toListProduct(product: Product): CardProduct {
 
 export function ProductCard({ product, flush = false, actions = false }: { product: CardProduct; flush?: boolean; actions?: boolean }) {
   const image = product.images[0];
+  const priceDisplay = getPriceDisplay(product);
+  const preview = {
+    name: product.name,
+    image: product.images[0]?.src ?? null,
+    price: formatMoney(priceDisplay.kind === "single" ? priceDisplay.price : priceDisplay.sale),
+  };
 
   const link = (
     <Link
@@ -58,6 +66,8 @@ export function ProductCard({ product, flush = false, actions = false }: { produ
         width={600}
         height={600}
         loading="lazy"
+        srcSet={image?.srcset}
+        sizes={image?.srcset ? "(min-width: 1024px) 25vw, 50vw" : undefined}
         className={`aspect-square w-full bg-white object-cover ${flush ? "rounded-2xl" : ""}`}
       />
       {/* The title sits at the bottom of a two-line box: price tops align in a row and the price stays 10px under the text. */}
@@ -76,7 +86,7 @@ export function ProductCard({ product, flush = false, actions = false }: { produ
   return (
     <div className="group/card relative flex h-full flex-col">
       <div className="flex flex-1 flex-col">{link}</div>
-      <CardActions id={product.id} name={product.name} flush={flush} />
+      <CardActions id={product.id} name={product.name} flush={flush} preview={preview} />
     </div>
   );
 }

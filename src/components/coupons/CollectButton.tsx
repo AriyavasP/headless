@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { applyCoupon } from '@/app/cart/actions';
 import { openDrawer } from '@/components/cart/cartDrawerStore';
@@ -55,11 +55,30 @@ export default function CollectButton({
   const [isCollected, setIsCollected] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const autoCollectRan = useRef(false);
 
   useEffect(() => {
     const codes = readCollectedCoupons();
     setIsCollected(codes.some((collected) => collected.toLowerCase() === code.toLowerCase()));
   }, [code]);
+
+  useEffect(() => {
+    if (autoCollectRan.current) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const collectParam = params.get('collect');
+    if (collectParam && collectParam.toLowerCase() === code.toLowerCase()) {
+      if (isCouponsAccountLinked() && !isCollected) {
+        autoCollectRan.current = true;
+        buttonRef.current?.scrollIntoView({ block: 'center', behavior: 'auto' });
+        const url = new URL(window.location.href);
+        url.searchParams.delete('collect');
+        window.history.replaceState({}, '', url.toString());
+        void handleCollect();
+      }
+    }
+  }, [code, isCollected]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCollect = async () => {
     setPending(true);
@@ -67,7 +86,12 @@ export default function CollectButton({
 
     if (!isCouponsAccountLinked()) {
       setPending(false);
-      router.push('/login/?redirect=' + encodeURIComponent(redirectTo));
+      const target = redirectTo + (redirectTo.includes('?') ? '&' : '?') + 'collect=' + encodeURIComponent(code);
+      const event = new CustomEvent('rea:open-login', { detail: { redirectTo: target, handled: false } });
+      window.dispatchEvent(event);
+      if (!event.detail.handled) {
+        router.push('/login/?redirect=' + encodeURIComponent(target));
+      }
       return;
     }
 
@@ -112,6 +136,7 @@ export default function CollectButton({
   return (
     <div className="inline-flex shrink-0 flex-col items-start">
       <button
+        ref={buttonRef}
         type="button"
         aria-label={ariaLabel}
         aria-busy={pending}

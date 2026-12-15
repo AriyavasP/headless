@@ -4,7 +4,7 @@ import { useRef, useState, useTransition, type ReactNode } from "react";
 import { addToCart } from "@/app/cart/actions";
 import { cartStrings } from "@/config/strings";
 import { bumpCartCount, setCartCount } from "./cartCountStore";
-import { closeDrawer, openDrawerPending, setDrawerCart } from "./cartDrawerStore";
+import { closeDrawer, openDrawerPending, setDrawerCart, type DrawerPreview } from "./cartDrawerStore";
 import { cartErrorMessage } from "./messages";
 
 type Feedback = { ok: boolean; message: string };
@@ -14,9 +14,10 @@ type AddToCartButtonProps = {
   className?: string;
   children: ReactNode;
   "aria-label"?: string;
+  preview?: DrawerPreview;
 };
 
-export function AddToCartButton({ productId, className, children, "aria-label": ariaLabel }: AddToCartButtonProps) {
+export function AddToCartButton({ productId, className, children, "aria-label": ariaLabel, preview }: AddToCartButtonProps) {
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const inFlight = useRef(false);
@@ -29,7 +30,7 @@ export function AddToCartButton({ productId, className, children, "aria-label": 
     // and are corrected when the server replies.
     setFeedback({ ok: true, message: cartStrings.added });
     bumpCartCount(1);
-    openDrawerPending(); // the drawer opens with a loading state and fills in when the server answers
+    openDrawerPending(preview); // the drawer opens with a loading state and fills in when the server answers
 
     startTransition(async () => {
       try {

@@ -96,3 +96,13 @@ CLS 0 · หัวเว็บติดบนเมื่อเลื่อน �
 - Baymard, Homepage & Category Navigation UX 2026 และ 35 Ecommerce Best Practices (Guideline #237 ช่วงประเภทสินค้า, #241 ช่องค้นหา, #957 carousel บนมือถือ), Health & Beauty UX Benchmark (พ.ย. 2026)
 - web.dev Core Web Vitals (LCP, INP, CLS)
 - เว็บเทียบบนมือถือ: Watsons TH, Konvy, Eveandboy, Shopee Mall (เก็บคูปองในหน้า), Sephora, Olive Young Global (quick add, แถบซื้อติดล่าง)
+
+## สถานะการแก้ (2026-12-15)
+แก้แล้ว ตรวจใน Chrome 360 px และ `tsc`, Vitest 313 ผ่าน (ไม่ได้รัน e2e):
+- S-01 ช่องค้นหาในเมนูมือถือ (ค้นแล้วไป `/products/?q=`, ไม่มี scroll แนวนอน)
+- S-02 กด "เก็บ" ตอนยังไม่ login เปิด modal ในหน้าเดิม, login แล้วกลับมาที่ `?collect=<code>` เก็บให้เองและเลื่อนมาที่ปุ่ม (ยังไม่ได้ทดสอบ login สำเร็จจริงถึงขั้นเก็บอัตโนมัติ)
+- S-04 วิดีโอเริ่มโหลดหลังหน้าโหลดเสร็จและเล่นเมื่อเข้าจอ, ไม่เล่นเมื่อ saveData หรือ reduced motion (ไฟล์ยังใหญ่ 3.7 MB, ไม่มี ffmpeg บีบไม่ได้, ยังไม่มี poster)
+- S-06 drawer แสดงแถวสินค้าที่เพิ่งเพิ่ม (ชื่อ รูป ราคาจาก Woo) ทันที ยอดรวมรอ Woo
+- S-08 การ์ดใช้ `srcset` จาก Store API (82 จาก 104 รูปในหน้ามี srcset)
+วัดซ้ำมือถือกลาง: LCP 3.17 → 3.06 s, TBT 1.67 → 1.49 s, รูป 932 → 768 KB ผลหลักที่เหลือรอ S-07 (hydrate Swiper)
+ยังไม่ทำ: S-03, S-05 (รอเจ้าของตัดสิน), S-07, S-09, S-10, S-11

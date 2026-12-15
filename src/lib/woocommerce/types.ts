@@ -15,7 +15,7 @@ export interface StoreApiProduct {
     currency_code: string;
     currency_minor_unit: number;
   };
-  images: { id: number; src: string; alt: string }[];
+  images: { id: number; src: string; alt: string; srcset?: string }[];
   categories: { id: number; name: string; slug: string }[];
   brands?: { id: number; name: string; slug: string }[];
 }
@@ -39,6 +39,7 @@ export interface Image {
   id: number;
   src: string;
   alt: string;
+  srcset?: string;
 }
 
 export interface Brand {

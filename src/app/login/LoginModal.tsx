@@ -36,8 +36,8 @@ export default function LoginModal({
     }
   };
 
-  const openModal = () => {
-    setRedirectTo(window.location.pathname + window.location.search);
+  const openModal = (redirect?: string) => {
+    setRedirectTo(redirect ?? window.location.pathname + window.location.search);
     setOpen(true);
     if (!data) {
       setLoading(true);
@@ -72,6 +72,16 @@ export default function LoginModal({
   }, [open]);
 
   useEffect(() => {
+    const handler = (event: Event) => {
+      const customEvent = event as CustomEvent<{ redirectTo: string; handled?: boolean }>;
+      customEvent.detail.handled = true;
+      openModal(customEvent.detail.redirectTo);
+    };
+    window.addEventListener("rea:open-login", handler);
+    return () => window.removeEventListener("rea:open-login", handler);
+  }, [openModal]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
     if (open) {
       closeModal();
     }
@@ -89,7 +99,7 @@ export default function LoginModal({
         type="button"
         aria-label={ariaLabel}
         className={className}
-        onClick={openModal}
+        onClick={() => openModal()}
       >
         {children}
       </button>
