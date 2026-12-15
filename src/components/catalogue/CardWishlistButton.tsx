@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CloseIcon, HeaderHeartIcon, HeartIcon } from "@/components/icons";
 import { addToWishlistLabel } from "@/config/strings";
-import { readWishlist, subscribeWishlist, toggleWishlist } from "@/lib/wishlist";
+import { readWishlist, subscribeWishlist, toggleWishlistConfirmed } from "@/lib/wishlist";
 
 export function CardWishlistButton({
   productId,
@@ -19,8 +19,17 @@ export function CardWishlistButton({
   tooltipSide?: "left" | "top";
 }) {
   const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const mounted = useRef(true);
   const pathname = usePathname();
   const isWishlistPage = pathname?.startsWith("/wishlist");
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     const sync = () => setSaved(readWishlist().includes(productId));
@@ -39,15 +48,49 @@ export function CardWishlistButton({
       ? "bg-navy text-white"
       : "bg-white text-ink hover:bg-navy hover:text-white focus-visible:bg-navy focus-visible:text-white"
   } ${className}`;
+  const handleClick = async () => {
+    if (busy) return;
+    setBusy(true);
+    const started = Date.now();
+    await Promise.race([
+      toggleWishlistConfirmed(productId),
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 3000)),
+    ]);
+    await new Promise<void>((resolve) =>
+      setTimeout(resolve, Math.max(0, 400 - (Date.now() - started)))
+    );
+    if (mounted.current) setBusy(false);
+  };
   const inner = (
     <>
-      {saved ? (
-        <HeartIcon className={`size-4 fill-current text-white ${heartHiddenOnWishlist}`} />
+      {busy ? (
+        // Eight dots in a ring, fading from the lead dot; the ring turns in 8 steps so it reads as a dot spinner.
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          className="size-4 animate-spin [animation-duration:0.8s] [animation-timing-function:steps(8,end)] motion-reduce:animate-none"
+        >
+          <circle cx="12" cy="3" r="2" opacity="1" />
+          <circle cx="18.36" cy="5.64" r="2" opacity="0.875" />
+          <circle cx="21" cy="12" r="2" opacity="0.75" />
+          <circle cx="18.36" cy="18.36" r="2" opacity="0.625" />
+          <circle cx="12" cy="21" r="2" opacity="0.5" />
+          <circle cx="5.64" cy="18.36" r="2" opacity="0.375" />
+          <circle cx="3" cy="12" r="2" opacity="0.25" />
+          <circle cx="5.64" cy="5.64" r="2" opacity="0.125" />
+        </svg>
       ) : (
-        <HeaderHeartIcon className={`size-[15px] ${heartHiddenOnWishlist}`} />
-      )}
-      {isWishlistPage && (
-        <CloseIcon className="hidden size-4 group-hover/fav:block group-focus-visible/fav:block" />
+        <>
+          {saved ? (
+            <HeartIcon className={`size-4 fill-current text-white ${heartHiddenOnWishlist}`} />
+          ) : (
+            <HeaderHeartIcon className={`size-[15px] ${heartHiddenOnWishlist}`} />
+          )}
+          {isWishlistPage && (
+            <CloseIcon className="hidden size-4 group-hover/fav:block group-focus-visible/fav:block" />
+          )}
+        </>
       )}
       {tooltipSide === "left" ? (
         <span
@@ -75,7 +118,7 @@ export function CardWishlistButton({
     </>
   );
 
-  if (saved && !isWishlistPage) {
+  if (saved && !isWishlistPage && !busy) {
     return (
       <Link href="/wishlist/" aria-label="ดูสินค้าถูกใจ" className={sharedClassName}>
         {inner}
@@ -88,7 +131,8 @@ export function CardWishlistButton({
       type="button"
       aria-label={addToWishlistLabel(name)}
       aria-pressed={saved}
-      onClick={() => toggleWishlist(productId)}
+      aria-busy={busy}
+      onClick={handleClick}
       className={sharedClassName}
     >
       {inner}

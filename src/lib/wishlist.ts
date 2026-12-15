@@ -74,8 +74,7 @@ export function isWishlistAccountLinked(): boolean {
   }
 }
 
-export function toggleWishlist(id: number): boolean {
-  if (!Number.isInteger(id) || id <= 0) return false;
+function toggleWishlistLocal(id: number): { saved: boolean; linked: boolean } {
   const ids = readWishlist();
   const index = ids.indexOf(id);
   const saved = index === -1;
@@ -83,8 +82,27 @@ export function toggleWishlist(id: number): boolean {
   else ids.splice(index, 1);
   writeWishlist(ids);
   dispatchWishlist();
-  if (isWishlistAccountLinked()) {
+  return { saved, linked: isWishlistAccountLinked() };
+}
+
+export function toggleWishlist(id: number): boolean {
+  if (!Number.isInteger(id) || id <= 0) return false;
+  const { saved, linked } = toggleWishlistLocal(id);
+  if (linked) {
     void pushWishlistChange(id, saved).catch(() => {});
+  }
+  return saved;
+}
+
+export async function toggleWishlistConfirmed(id: number): Promise<boolean> {
+  if (!Number.isInteger(id) || id <= 0) return false;
+  const { saved, linked } = toggleWishlistLocal(id);
+  if (linked) {
+    try {
+      await pushWishlistChange(id, saved);
+    } catch {
+      // ignore sync failures
+    }
   }
   return saved;
 }

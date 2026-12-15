@@ -12,7 +12,7 @@ function WishlistSkeleton({ count }: { count: number }) {
       <p className="sr-only">กำลังโหลด</p>
       <div
         aria-hidden="true"
-        className="-mx-[7.5px] grid grid-cols-2 gap-y-[30px] md:grid-cols-3 lg:-mx-[15px] lg:grid-cols-4"
+        className="-mx-[7.5px] grid grid-cols-2 gap-y-[30px] pb-[90px] md:grid-cols-3 lg:-mx-[15px] lg:grid-cols-4"
       >
         {Array.from({ length: count }).map((_, i) => (
           <div key={i} className="min-w-0 animate-pulse px-[7.5px] motion-reduce:animate-none lg:px-[15px]">
@@ -77,7 +77,7 @@ export function WishlistView() {
   }
 
   return (
-    <div className="-mx-[7.5px] grid grid-cols-2 gap-y-[30px] md:grid-cols-3 lg:-mx-[15px] lg:grid-cols-4">
+    <div className="-mx-[7.5px] grid grid-cols-2 gap-y-[30px] pb-[90px] md:grid-cols-3 lg:-mx-[15px] lg:grid-cols-4">
       {visibleProducts.map((product) => (
         <div key={product.id} className="min-w-0">
           <ProductCard product={product} actions />
