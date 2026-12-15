@@ -1,7 +1,7 @@
 "use server";
 
 import { readSessionToken } from "@/lib/auth/auth-session";
-import { addWishlist, removeWishlist } from "@/lib/auth/wishlist-backend";
+import { addWishlist, removeWishlist, type WishlistResponse } from "@/lib/auth/wishlist-backend";
 
 function normalizeIds(localIds: number[]): number[] {
   if (!Array.isArray(localIds)) {
@@ -29,7 +29,7 @@ function normalizeIds(localIds: number[]): number[] {
 
 export async function syncWishlist(
   localIds: number[],
-): Promise<{ status: "anonymous" | "error" | "ok"; ids: number[] }> {
+): Promise<{ status: "anonymous" | "error" | "ok"; ids: number[]; items?: WishlistResponse["items"] }> {
   const ids = normalizeIds(localIds);
   const token = await readSessionToken();
 
@@ -37,13 +37,13 @@ export async function syncWishlist(
     return { status: "anonymous", ids: [] };
   }
 
-  const syncedIds = await addWishlist(token, ids);
-  if (!syncedIds) {
+  const result = await addWishlist(token, ids);
+  if (!result) {
     // The backend failed or is off: keep whatever the browser has instead of wiping it.
     return { status: "error", ids: [] };
   }
 
-  return { status: "ok", ids: syncedIds };
+  return { status: "ok", ids: result.ids, items: result.items };
 }
 
 export async function pushWishlistChange(id: number, saved: boolean): Promise<void> {

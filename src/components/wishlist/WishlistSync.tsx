@@ -15,6 +15,7 @@ import {
   readWishlist,
   replaceWishlist,
   setWishlistAccountLinked,
+  updateWishlistAddedAt,
 } from "@/lib/wishlist";
 
 // Pages where the signed-in state changes. After leaving one of them the list is synced again,
@@ -46,6 +47,9 @@ export function WishlistSync() {
 
         if (result.status === "ok") {
           replaceWishlist(result.ids);
+          if (result.items && result.items.length > 0) {
+            updateWishlistAddedAt(result.items);
+          }
           setWishlistAccountLinked(true);
         } else if (result.status === "anonymous" && isWishlistAccountLinked()) {
           // The user signed out: do not leave their list on a shared browser.

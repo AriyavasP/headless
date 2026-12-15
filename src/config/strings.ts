@@ -19,6 +19,7 @@ export const strings = {
   iconSearch: "ค้นหา",
   iconAccount: "บัญชีของฉัน",
   iconWishlist: "รายการโปรด",
+  wishlistAddedAt: "เพิ่มเมื่อ",
   iconCart: "ตะกร้าสินค้า",
   paginationPrevious: "ก่อนหน้า",
   paginationNext: "ถัดไป",

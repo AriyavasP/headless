@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"headless/backend/internal/wishlist"
 )
@@ -28,12 +29,12 @@ func (s *Server) wishlistRoutes(mux *http.ServeMux) {
 		if !ok {
 			return
 		}
-		ids, err := store.List(r.Context(), userID)
+		items, err := store.ListItems(r.Context(), userID)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "internal error")
 			return
 		}
-		writeWishlistIDs(w, ids)
+		writeWishlist(w, items)
 	})
 
 	mux.HandleFunc("POST /api/wishlist/add", func(w http.ResponseWriter, r *http.Request) {
@@ -66,12 +67,12 @@ func (s *Server) wishlistRoutes(mux *http.ServeMux) {
 			writeError(w, http.StatusInternalServerError, "internal error")
 			return
 		}
-		ids, err := store.List(r.Context(), userID)
+		items, err := store.ListItems(r.Context(), userID)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "internal error")
 			return
 		}
-		writeWishlistIDs(w, ids)
+		writeWishlist(w, items)
 	})
 
 	mux.HandleFunc("POST /api/wishlist/remove", func(w http.ResponseWriter, r *http.Request) {
@@ -98,12 +99,12 @@ func (s *Server) wishlistRoutes(mux *http.ServeMux) {
 			writeError(w, http.StatusInternalServerError, "internal error")
 			return
 		}
-		ids, err := store.List(r.Context(), userID)
+		items, err := store.ListItems(r.Context(), userID)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "internal error")
 			return
 		}
-		writeWishlistIDs(w, ids)
+		writeWishlist(w, items)
 	})
 }
 
@@ -121,10 +122,21 @@ func (s *Server) wishlistUser(w http.ResponseWriter, r *http.Request) (int64, bo
 	return uid, true
 }
 
-func writeWishlistIDs(w http.ResponseWriter, ids []int64) {
-	if ids == nil {
-		ids = []int64{}
+type wishlistItemJSON struct {
+	ID      int64  `json:"id"`
+	AddedAt string `json:"addedAt"`
+}
+
+func writeWishlist(w http.ResponseWriter, items []wishlist.Item) {
+	if items == nil {
+		items = []wishlist.Item{}
 	}
-	b, _ := json.Marshal(map[string]any{"ids": ids})
+	ids := make([]int64, len(items))
+	out := make([]wishlistItemJSON, len(items))
+	for i, it := range items {
+		ids[i] = it.ID
+		out[i] = wishlistItemJSON{ID: it.ID, AddedAt: it.AddedAt.UTC().Format(time.RFC3339)}
+	}
+	b, _ := json.Marshal(map[string]any{"ids": ids, "items": out})
 	writeJSON(w, http.StatusOK, b)
 }

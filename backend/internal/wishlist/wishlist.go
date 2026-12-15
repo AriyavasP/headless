@@ -3,25 +3,32 @@ package wishlist
 import (
 	"context"
 	"sync"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const MaxItems = 200
 
+type Item struct {
+	ID      int64
+	AddedAt time.Time
+}
+
 type Store interface {
 	List(ctx context.Context, userID int64) ([]int64, error)
+	ListItems(ctx context.Context, userID int64) ([]Item, error)
 	Add(ctx context.Context, userID int64, ids []int64) error
 	Remove(ctx context.Context, userID int64, id int64) error
 }
 
 type Memory struct {
 	mu    sync.Mutex
-	items map[int64][]int64
+	items map[int64][]Item
 }
 
 func NewMemory() *Memory {
-	return &Memory{items: make(map[int64][]int64)}
+	return &Memory{items: make(map[int64][]Item)}
 }
 
 func (m *Memory) List(_ context.Context, userID int64) ([]int64, error) {
@@ -30,8 +37,20 @@ func (m *Memory) List(_ context.Context, userID int64) ([]int64, error) {
 
 	src := m.items[userID]
 	out := make([]int64, len(src))
-	for i, id := range src {
-		out[len(src)-1-i] = id
+	for i, it := range src {
+		out[len(src)-1-i] = it.ID
+	}
+	return out, nil
+}
+
+func (m *Memory) ListItems(_ context.Context, userID int64) ([]Item, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	src := m.items[userID]
+	out := make([]Item, len(src))
+	for i, it := range src {
+		out[len(src)-1-i] = it
 	}
 	return out, nil
 }
@@ -42,8 +61,8 @@ func (m *Memory) Add(_ context.Context, userID int64, ids []int64) error {
 
 	list := m.items[userID]
 	seen := make(map[int64]struct{}, len(list)+len(ids))
-	for _, id := range list {
-		seen[id] = struct{}{}
+	for _, it := range list {
+		seen[it.ID] = struct{}{}
 	}
 
 	for _, id := range ids {
@@ -56,7 +75,7 @@ func (m *Memory) Add(_ context.Context, userID int64, ids []int64) error {
 		if len(list) >= MaxItems {
 			break
 		}
-		list = append(list, id)
+		list = append(list, Item{ID: id, AddedAt: time.Now().UTC()})
 		seen[id] = struct{}{}
 	}
 
@@ -74,9 +93,9 @@ func (m *Memory) Remove(_ context.Context, userID int64, id int64) error {
 	}
 
 	out := list[:0]
-	for _, v := range list {
-		if v != id {
-			out = append(out, v)
+	for _, it := range list {
+		if it.ID != id {
+			out = append(out, it)
 		}
 	}
 	if len(out) == 0 {
@@ -119,6 +138,33 @@ func (p *PG) List(ctx context.Context, userID int64) ([]int64, error) {
 		return nil, err
 	}
 	return ids, nil
+}
+
+func (p *PG) ListItems(ctx context.Context, userID int64) ([]Item, error) {
+	rows, err := p.pool.Query(ctx,
+		`SELECT product_id, created_at
+         FROM rea_wishlist
+         WHERE wp_user_id = $1
+         ORDER BY created_at DESC, product_id DESC`,
+		userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	items := make([]Item, 0)
+	for rows.Next() {
+		var id int64
+		var addedAt time.Time
+		if err := rows.Scan(&id, &addedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, Item{ID: id, AddedAt: addedAt})
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 func (p *PG) Add(ctx context.Context, userID int64, ids []int64) error {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { Product } from "@/lib/woocommerce/types";
 import { getPriceDisplay } from "@/lib/pricing";
 import { formatMoney } from "@/lib/money";
@@ -46,7 +47,7 @@ export function toListProduct(product: Product): CardProduct {
   };
 }
 
-export function ProductCard({ product, flush = false, actions = false }: { product: CardProduct; flush?: boolean; actions?: boolean }) {
+export function ProductCard({ product, flush = false, actions = false, footnote }: { product: CardProduct; flush?: boolean; actions?: boolean; footnote?: ReactNode }) {
   const image = product.images[0];
   const priceDisplay = getPriceDisplay(product);
   const preview = {
@@ -79,6 +80,11 @@ export function ProductCard({ product, flush = false, actions = false }: { produ
       <span className={`text-center ${flush ? "mt-[11px] min-h-[25px]" : "mt-[11px] min-h-[25px] leading-[25px]"}`}>
         <PriceView product={product} />
       </span>
+      {footnote && (
+        <span className="mt-1 block text-center text-xs text-muted">
+          {footnote}
+        </span>
+      )}
     </Link>
   );
 

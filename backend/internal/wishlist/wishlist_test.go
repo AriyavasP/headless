@@ -4,6 +4,7 @@ import (
 	"context"
 	"reflect"
 	"testing"
+	"time"
 )
 
 func TestMemoryAddDedupeAndOrdering(t *testing.T) {
@@ -34,6 +35,39 @@ func TestMemoryAddDedupeAndOrdering(t *testing.T) {
 	want = []int64{4, 3, 2, 1}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("List = %v, want %v", got, want)
+	}
+}
+
+func TestMemoryTimestampKeptOnReadd(t *testing.T) {
+	ctx := context.Background()
+	st := NewMemory()
+
+	if err := st.Add(ctx, 1, []int64{1}); err != nil {
+		t.Fatal(err)
+	}
+	items1, err := st.ListItems(ctx, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items1) != 1 {
+		t.Fatalf("ListItems length = %d, want 1", len(items1))
+	}
+	first := items1[0].AddedAt
+
+	time.Sleep(time.Millisecond)
+
+	if err := st.Add(ctx, 1, []int64{1}); err != nil {
+		t.Fatal(err)
+	}
+	items2, err := st.ListItems(ctx, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items2) != 1 {
+		t.Fatalf("ListItems length after re-add = %d, want 1", len(items2))
+	}
+	if !items2[0].AddedAt.Equal(first) {
+		t.Fatalf("timestamp changed on re-add: got %v, want %v", items2[0].AddedAt, first)
 	}
 }
 

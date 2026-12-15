@@ -49,6 +49,21 @@ func decodeWishlistIDs(t *testing.T, rec *httptest.ResponseRecorder) []int64 {
 	return body.IDs
 }
 
+type wishlistResponse struct {
+	IDs   []int64 `json:"ids"`
+	Items []struct {
+		ID      int64  `json:"id"`
+		AddedAt string `json:"addedAt"`
+	} `json:"items"`
+}
+
+func decodeWishlistResponse(t *testing.T, rec *httptest.ResponseRecorder) wishlistResponse {
+	t.Helper()
+	var body wishlistResponse
+	decodeJSON(t, rec, &body)
+	return body
+}
+
 func TestWishlistUnauthorized(t *testing.T) {
 	env := newWishlistTestEnv(t)
 	rec := doJSON(t, env.mux, http.MethodGet, "/api/wishlist", nil, nil)
@@ -102,6 +117,35 @@ func TestWishlistAddListRemove(t *testing.T) {
 	}
 	if got, want := decodeWishlistIDs(t, rec), []int64{3, 1}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("list after remove ids = %v, want %v", got, want)
+	}
+}
+
+func TestWishlistItemsResponse(t *testing.T) {
+	env := newWishlistTestEnv(t)
+	token := env.token(t, 8)
+	headers := map[string]string{"Session-Token": token}
+
+	rec := doJSON(t, env.mux, http.MethodPost, "/api/wishlist/add", map[string]any{
+		"ids": []int64{1, 2, 3},
+	}, headers)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("add status %d body %s", rec.Code, rec.Body.String())
+	}
+
+	body := decodeWishlistResponse(t, rec)
+	if !reflect.DeepEqual(body.IDs, []int64{3, 2, 1}) {
+		t.Fatalf("ids = %v, want [3 2 1]", body.IDs)
+	}
+	if len(body.Items) != 3 {
+		t.Fatalf("items length = %d, want 3", len(body.Items))
+	}
+	for i, item := range body.Items {
+		if item.ID != body.IDs[i] {
+			t.Fatalf("item[%d].id = %d, want %d", i, item.ID, body.IDs[i])
+		}
+		if _, err := time.Parse(time.RFC3339, item.AddedAt); err != nil {
+			t.Fatalf("item[%d].addedAt %q is not RFC3339: %v", i, item.AddedAt, err)
+		}
 	}
 }
 
