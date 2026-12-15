@@ -17,17 +17,18 @@ type Props = {
 
 // As live: 50 px white circles over the photos, 10 px inside the carousel, level with the middle of a card's image.
 // `100cqw` is the carousel's width (its wrapper is a size container), `--per` and `--gap` come from SLIDE_WIDTH_VARS.
+// On touch devices the arrows are hidden; the shopper swipes.
 const PRODUCT_TOP = "top-[calc((100cqw-(var(--per)-1)*var(--gap))/var(--per)/2-25px)]";
 const arrowClass =
-  "absolute z-10 flex size-[50px] items-center justify-center rounded-pill border border-arrow-border bg-white text-ink overflow-hidden transition-[opacity,margin,background-color,color,border-color] duration-[400ms] hover:bg-ink hover:text-white hover:border-ink focus-visible:bg-ink focus-visible:text-white focus-visible:border-ink";
+  "absolute z-10 flex size-[50px] items-center justify-center rounded-pill border border-arrow-border bg-white text-ink overflow-hidden transition-[opacity,margin,background-color,color,border-color] duration-[400ms] hover:bg-ink hover:text-white hover:border-ink focus-visible:bg-ink focus-visible:text-white focus-visible:border-ink [@media(hover:none)]:hidden";
 const arrowEnabledClass =
-  "opacity-0 group-hover/carousel:opacity-100 group-focus-within/carousel:opacity-100 [@media(hover:none)]:opacity-100";
+  "opacity-0 group-hover/carousel:opacity-100 group-focus-within/carousel:opacity-100";
 const arrowDisabledClass =
-  "opacity-0 group-hover/carousel:opacity-75 group-focus-within/carousel:opacity-75 [@media(hover:none)]:opacity-75";
+  "opacity-0 group-hover/carousel:opacity-75 group-focus-within/carousel:opacity-75";
 const previousSlideClass =
-  "left-0 ml-0 group-hover/carousel:ml-2.5 group-focus-within/carousel:ml-2.5 [@media(hover:none)]:ml-2.5";
+  "left-0 ml-0 group-hover/carousel:ml-2.5 group-focus-within/carousel:ml-2.5";
 const nextSlideClass =
-  "right-0 mr-0 group-hover/carousel:mr-2.5 group-focus-within/carousel:mr-2.5 [@media(hover:none)]:mr-2.5";
+  "right-0 mr-0 group-hover/carousel:mr-2.5 group-focus-within/carousel:mr-2.5";
 
 export function CarouselControls({ title, canPrevious, canNext, onPrevious, onNext, topClass = PRODUCT_TOP }: Props) {
   const previousRef = useRef<HTMLButtonElement>(null);
