@@ -1,0 +1,20 @@
+import { chromium } from "playwright";
+const b = await chromium.launch({ channel: "chrome" });
+const ctx = await b.newContext({ viewport: { width: 360, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const p = await ctx.newPage();
+const api = [];
+p.on("response", (r) => { const u = r.url(); if (!/\.(js|css|webp|jpg|png|woff2|mp4)/.test(u) && !u.endsWith("/")) api.push(`${r.request().method()} ${u.replace("http://localhost:3217", "")} ${r.status()}`); });
+await p.goto("http://localhost:3217/", { waitUntil: "networkidle" });
+api.length = 0;
+const sec = p.locator("section", { has: p.getByRole("heading", { name: "สินค้าขายดี", exact: true }) }).first();
+const add = sec.getByRole("button", { name: /หยิบใส่ตะกร้า/ }).first();
+await add.scrollIntoViewIfNeeded();
+const t0 = Date.now();
+await add.tap();
+let filled = null;
+for (let i = 0; i < 100; i++) { await p.waitForTimeout(100); const n = await p.evaluate(() => { const d = [...document.querySelectorAll('[role="dialog"]')].find((d) => d.textContent.includes("ตะกร้าสินค้า")); return d ? { text: d.innerText.slice(0, 200), imgs: d.querySelectorAll("img").length } : null; }); if (n && (n.imgs > 0 || /ว่าง|ไม่มีสินค้า/.test(n.text))) { filled = { ms: Date.now() - t0, ...n }; break; } }
+console.log("drawer content", JSON.stringify(filled));
+console.log("badge", await p.locator('a[aria-label^="ตะกร้าสินค้า"]').first().getAttribute("aria-label"));
+console.log(api.slice(0, 15).join("\n"));
+await p.screenshot({ path: "shots/24-drawer-filled.png" });
+await b.close();
