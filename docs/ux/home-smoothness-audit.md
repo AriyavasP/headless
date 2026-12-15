@@ -118,3 +118,12 @@ CLS 0 · หัวเว็บติดบนเมื่อเลื่อน �
 - งานยาวสุดคือ Layout 0.7-0.9 s ครั้งเดียวที่ ~1.5 s (DOM 3,300 node + ข้อความไทย) ทดสอบปิด container-type / บล็อกฟอนต์ / บล็อกวิดีโอ ผลแกว่งมาก (Layout รวม 780-1,270 ms) สรุปไม่ได้ว่าตัวใดตัวเดียวเป็นต้นเหตุ จึงไม่แก้ container-type
 - แก้: `content-visibility:auto` (+ `contain-intrinsic-size:auto 600px`) ให้ส่วนล่างของหน้าแรก (แบรนด์ หมวด บทความ FAQ ทำไมต้องซื้อ) Layerize ลดเกือบครึ่ง (912 → ~400-440 ms) CLS ยัง 0 ที่ 360 และ 1280 `tsc`, Vitest 313 ผ่าน
 - LCP/FCP บนมือถือกลางยังที่ ~3.1 / 2.4 s เพราะส่วนใหญ่เป็นเวลาเครือข่าย (HTML, CSS, ฟอนต์ก่อน paint) ขั้นต่อไปที่น่าลอง: ลดจำนวนตระกูลฟอนต์ที่ต้องโหลดก่อน paint, S-11 (cache HTML ที่ Cloudflare)
+
+### ฟอนต์และแบนด์วิดท์ก่อน paint (2026-12-15, รอบสี่)
+waterfall (`docs/ux/smoothness-scripts/` ใช้ pattern เดียวกับ `trace.mjs`) ที่ 1.6 Mbps: ก่อนแก้ ฟอนต์ 14 ไฟล์ (~190 KB) ถูก preload พร้อม JS และรูปแบนเนอร์ ทำให้รูป hero 66 KB เริ่มที่ 0.45 s แต่เสร็จที่ 3.1 s หน้านี้ผูกกับแบนด์วิดท์ ไม่ใช่ CPU
+แก้: `preload: false` ให้ Prompt และ Anuphan (ใช้ส่วนล่าง/ปุ่ม) ผล: LCP มือถือกลาง 3.13 → 2.81 s (เกณฑ์ 2.5) FCP ~2.3 s ยังเท่าเดิม ที่เหลือ: HTML 85 KB gzip + JS 200 KB ก่อน paint
+ทางลดต่อ: ลดน้ำหนัก RSC payload ในหน้าแรก (1 MB ก่อน gzip), ตัดน้ำหนักฟอนต์ (น้ำหนักตัวอักษร 300/700 ของ IBM Plex ใช้น้อย)
+
+### S-11 cache HTML หน้าแรก: ยังไม่ทำ (ต้องให้เจ้าของตัดสิน)
+ผลวิเคราะห์ (Ollama + ตรวจโค้ด): ที่ทำให้หน้า per-user คือ `AccountLink` (`getCurrentUser()` อ่าน cookie + เรียก `fetchMe`), `CartLink` (อ่านจำนวนตะกร้า) และ `force-dynamic` ใน `page.tsx` ทางแก้คือย้ายสองไอคอนไปเป็น client component ที่ดึง `/api/auth/me` กับ `/api/cart/count` (ต้องเพิ่ม endpoint) แล้วเปลี่ยนหน้าเป็น revalidate สั้น
+เหตุที่เลื่อน: แตะโค้ด login/session ที่ `PROGRESS.md` บังคับให้ตรวจความปลอดภัยซ้ำ, เสี่ยงข้อมูลผู้ใช้หลุดข้ามคนผ่าน CDN ถ้า header cache ผิด (ต้องตั้ง `Cache-Control` ไม่ให้ cache API และการตอบที่มี `Set-Cookie`), และคูปองบนหน้าจะเก่าได้ตามช่วง revalidate ถ้าอนุมัติ ประมาณ 5 ไฟล์ (page, AccountLink, CartLink, 2 route ใหม่) + เทสต์ + รีวิว
