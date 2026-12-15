@@ -1,4 +1,5 @@
 import type { Cart, CartCoupon, CartItem, CartShippingPackage, CartShippingRate } from "./cart-types";
+import { mediaUrl } from "./media-url";
 import { MappingError, type Money } from "./types";
 
 type Fields = Record<string, unknown>;
@@ -102,7 +103,7 @@ function toCartItem(value: unknown, index: number): CartItem {
     const imagePrefix = `${prefix}.images[0]`;
     const imageFields = requireFields(firstImage, subject, imagePrefix);
     image = {
-      src: requireText(imageFields.src, subject, `${imagePrefix}.src`),
+      src: mediaUrl(requireText(imageFields.src, subject, `${imagePrefix}.src`)),
       alt: requireString(imageFields.alt, subject, `${imagePrefix}.alt`),
     };
   }
