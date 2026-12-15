@@ -111,3 +111,10 @@ CLS 0 · หัวเว็บติดบนเมื่อเลื่อน �
 `ProductCarousel` สร้าง Swiper เมื่อใกล้เข้าจอ (rootMargin 800 px, หรือเมื่อโฟกัส/กดลูกศร) ก่อนหน้านั้นแสดงแถวสถิตด้วยความกว้างเท่ากัน CLS ยัง 0 `tsc` และ Vitest 313 ผ่าน
 ผลวัดมือถือกลาง: TBT 1.49 → 1.35 s, LCP 3.06 → 3.03 s ดีขึ้นน้อย แปลว่าต้นเหตุหลักไม่ใช่ Swiper อย่างเดียว น่าจะเป็น hydrate การ์ด 82 ใบกับฟอนต์ ต้อง profile ต่อ (React Profiler / Chrome trace) ก่อนแก้รอบถัดไป ยังไม่ทำ preload รูปแบนเนอร์ (img แรกมี `fetchPriority=high` ใน HTML อยู่แล้ว) และ S-10
 - S-10 เสร็จ: ไอคอนหัวใจใช้ SVG sprite (`HeartSprite` ใน layout, `<use href="#icon-heart">`) ตรวจภาพแล้วหัวใจแสดงปกติ
+
+### Profile ตอนโหลด (2026-12-15, รอบสาม)
+เครื่องมือ: `docs/ux/smoothness-scripts/prof.mjs` (CPU profile) และ `trace.mjs` (main thread ตามชนิดงาน, `V=nocontain|nofonts|novideo` ทดสอบสมมติฐาน) ที่ 360 px, CPU x4, เน็ต 1.6 Mbps
+- JS มีแค่ ~1.2 s จาก 8.3 s ที่สุ่ม ที่เหลือเป็นงานของเบราว์เซอร์: Layout ~1.0-1.3 s (66 ครั้ง), Layerize ~0.9 s, IntersectionObserver compute 0.33 s
+- งานยาวสุดคือ Layout 0.7-0.9 s ครั้งเดียวที่ ~1.5 s (DOM 3,300 node + ข้อความไทย) ทดสอบปิด container-type / บล็อกฟอนต์ / บล็อกวิดีโอ ผลแกว่งมาก (Layout รวม 780-1,270 ms) สรุปไม่ได้ว่าตัวใดตัวเดียวเป็นต้นเหตุ จึงไม่แก้ container-type
+- แก้: `content-visibility:auto` (+ `contain-intrinsic-size:auto 600px`) ให้ส่วนล่างของหน้าแรก (แบรนด์ หมวด บทความ FAQ ทำไมต้องซื้อ) Layerize ลดเกือบครึ่ง (912 → ~400-440 ms) CLS ยัง 0 ที่ 360 และ 1280 `tsc`, Vitest 313 ผ่าน
+- LCP/FCP บนมือถือกลางยังที่ ~3.1 / 2.4 s เพราะส่วนใหญ่เป็นเวลาเครือข่าย (HTML, CSS, ฟอนต์ก่อน paint) ขั้นต่อไปที่น่าลอง: ลดจำนวนตระกูลฟอนต์ที่ต้องโหลดก่อน paint, S-11 (cache HTML ที่ Cloudflare)

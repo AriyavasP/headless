@@ -25,6 +25,8 @@ import {
 } from "@/config/home";
 import { strings } from "@/config/strings";
 
+const LAZY_PAINT = "[content-visibility:auto] [contain-intrinsic-size:auto_600px]"; // below-the-fold sections skip layout and paint until near the viewport
+
 export const dynamic = "force-dynamic";
 
 // `title` rather than `pageTitle()`: the home title is the whole string, without the " | 1577shop" suffix.
@@ -58,16 +60,26 @@ export default function HomePage() {
         </Suspense>
         <BrandMarquee names={marqueeBrands} />
         {brandSections.map((config) => (
-          <BrandSection key={config.slug} config={config} />
+          <div key={config.slug} className={LAZY_PAINT}>
+            <BrandSection config={config} />
+          </div>
         ))}
-        <CategoryTiles tiles={categoryTiles} />
-        <ArticlesSection
-          title={articlesSection.title}
-          subtitle={articlesSection.subtitle}
-          articles={articles}
-        />
-        <Faq faqs={faqs} />
-        <WhyUs usps={usps} />
+        <div className={LAZY_PAINT}>
+          <CategoryTiles tiles={categoryTiles} />
+        </div>
+        <div className={LAZY_PAINT}>
+          <ArticlesSection
+            title={articlesSection.title}
+            subtitle={articlesSection.subtitle}
+            articles={articles}
+          />
+        </div>
+        <div className={LAZY_PAINT}>
+          <Faq faqs={faqs} />
+        </div>
+        <div className={LAZY_PAINT}>
+          <WhyUs usps={usps} />
+        </div>
       </div>
     </>
   );
