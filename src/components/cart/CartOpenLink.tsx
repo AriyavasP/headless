@@ -33,5 +33,5 @@ export function CartOpenLink(props: ComponentProps<typeof Link>) {
     e.preventDefault();
     openDrawer();
   }
-  return <Link {...props} onClick={onClick} onPointerEnter={prefetch} onFocus={prefetch} onTouchStart={prefetch} />;
+  return <Link {...props} onClick={onClick} onPointerEnter={prefetch} onFocus={prefetch} onTouchStart={prefetch} data-no-progress="" />;
 }

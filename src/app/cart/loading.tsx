@@ -4,7 +4,7 @@ const skeleton = "bg-border animate-pulse motion-reduce:animate-none";
 
 export default function CartLoading() {
   return (
-    <div className="container-page py-8 lg:py-10" aria-busy="true">
+    <div className="container-page py-8 lg:py-10" aria-busy="true" data-nav-skeleton>
       <p role="status" className="sr-only">
         {cartStrings.loading}
       </p>

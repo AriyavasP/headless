@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Anuphan, IBM_Plex_Sans_Thai_Looped, Noto_Sans_Thai, Prompt } from "next/font/google";
 import { HeartSprite } from "@/components/icons";
 import { CartDrawer } from "@/components/cart/CartDrawer";
@@ -9,6 +9,7 @@ import ShellStateSync from "@/components/shell/ShellStateSync";
 import { AnnouncementBar } from "@/components/shell/AnnouncementBar";
 import { Footer } from "@/components/shell/Footer";
 import { Header } from "@/components/shell/Header";
+import { NavigationProgress } from "@/components/shell/NavigationProgress";
 import { announcements } from "@/config/announcements";
 import { strings } from "@/config/strings";
 import "./globals.css";
@@ -57,6 +58,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="th" className={`${body.variable} ${head.variable} ${footer.variable} ${anuphan.variable}`}>
       <body className="bg-page font-sans text-navy">
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
         <HeartSprite />
         <a
           href="#main"

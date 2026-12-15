@@ -474,6 +474,9 @@ export async function fetchMe(
     return null;
   }
 
+  const startedAt = performance.now();
+  let status: number | "error" = "error";
+
   try {
     const response = await fetch(backendUrl("/api/auth/me"), {
       method: "GET",
@@ -481,6 +484,8 @@ export async function fetchMe(
       cache: "no-store",
       signal: AbortSignal.timeout(10000),
     });
+
+    status = response.status;
 
     if (!response.ok) {
       return null;
@@ -499,6 +504,10 @@ export async function fetchMe(
     return { id: data.id, displayName: data.display_name };
   } catch {
     return null;
+  } finally {
+    if (process.env.NODE_ENV !== "production") {
+      console.log(`[rea-timing] GET /api/auth/me ${status} ${Math.round(performance.now() - startedAt)}ms`);
+    }
   }
 }
 

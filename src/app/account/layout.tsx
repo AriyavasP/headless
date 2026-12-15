@@ -21,7 +21,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
         </div>
         <div className="mt-4 grid gap-4 lg:grid-cols-[262px_1fr]">
           <AccountSidebar />
-          <section className="rounded-[16px] border border-border bg-white p-6 lg:p-8">{children}</section>
+          <section className="relative rounded-[16px] border border-border bg-white p-6 lg:p-8">{children}</section>
         </div>
       </div>
     </div>

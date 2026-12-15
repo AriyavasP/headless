@@ -2,9 +2,66 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useSyncExternalStore } from "react";
 import { accountSidebar, accountTabs, activeTabIndex } from "./nav";
 
 const norm = (p: string) => p.replace(/\/+$/, "") || "/";
+
+// module-level store for pending navigation highlight
+let pendingNavigation: { href: string; from: string } | null = null;
+const listeners = new Set<() => void>();
+
+function subscribe(callback: () => void) {
+  listeners.add(callback);
+  return () => listeners.delete(callback);
+}
+
+function getSnapshot() {
+  return pendingNavigation;
+}
+
+function getServerSnapshot() {
+  return null;
+}
+
+function setPendingNavigation(value: { href: string; from: string } | null) {
+  pendingNavigation = value;
+  listeners.forEach((listener) => listener());
+}
+
+function clearPendingNavigation() {
+  setPendingNavigation(null);
+}
+
+function startPending(pathname: string, href: string) {
+  const normalizedHref = norm(href);
+  const normalizedPath = norm(pathname);
+  if (normalizedHref === normalizedPath) return;
+  setPendingNavigation({ href, from: pathname });
+}
+
+function usePendingPath(pathname: string): string {
+  const pending = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const effectivePath = pending && pathname === pending.from ? pending.href : pathname;
+
+  useEffect(() => {
+    if (pending && pathname !== pending.from) {
+      clearPendingNavigation();
+    }
+  }, [pathname, pending]);
+
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setTimeout(() => {
+      if (pending && pathname === pending.from) {
+        clearPendingNavigation();
+      }
+    }, 15000);
+    return () => clearTimeout(timer);
+  }, [pending, pathname]);
+
+  return effectivePath;
+}
 
 function Icon({ name }: { name: string }) {
   const paths: Record<string, string> = {
@@ -21,8 +78,16 @@ function Icon({ name }: { name: string }) {
 }
 
 export function AccountTabs() {
+  const pathname = usePathname();
+  const effectivePath = usePendingPath(pathname);
+
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    startPending(pathname, href);
+  };
+
   // the "my account" tab covers every /account page except orders and coupons
-  const current = activeTabIndex(usePathname());
+  const current = activeTabIndex(effectivePath);
   return (
     <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
       {accountTabs.map((t, i) => {
@@ -31,6 +96,7 @@ export function AccountTabs() {
           <li key={t.href}>
             <Link
               href={t.href}
+              onClick={(e) => handleNavClick(e, t.href)}
               aria-current={on ? "page" : undefined}
               className={`flex h-full min-h-[104px] flex-col justify-between rounded-[16px] p-4 lg:h-[112px] ${on ? "bg-navy text-white shadow-lg" : "bg-page text-navy"}`}
             >
@@ -50,7 +116,15 @@ export function AccountTabs() {
 }
 
 export function AccountSidebar() {
-  const path = norm(usePathname());
+  const pathname = usePathname();
+  const effectivePath = usePendingPath(pathname);
+  const path = norm(effectivePath);
+
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    startPending(pathname, href);
+  };
+
   return (
     <nav aria-label="account" className="rounded-[16px] border border-border bg-white py-6">
       <ul className="flex flex-col">
@@ -60,6 +134,7 @@ export function AccountSidebar() {
             <li key={l.href}>
               <Link
                 href={l.href}
+                onClick={(e) => handleNavClick(e, l.href)}
                 aria-current={on ? "page" : undefined}
                 className={`block border-l-2 px-8 py-3 text-[18px] text-navy ${on ? "border-navy" : "border-transparent hover:text-sky"}`}
               >

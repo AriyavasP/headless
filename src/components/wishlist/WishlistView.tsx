@@ -6,6 +6,26 @@ import { getWishlistProducts } from "@/app/wishlist/actions";
 import { ProductCard, type CardProduct } from "@/components/catalogue/ProductCard";
 import { readWishlist, subscribeWishlist } from "@/lib/wishlist";
 
+function WishlistSkeleton({ count }: { count: number }) {
+  return (
+    <div role="status" aria-busy="true">
+      <p className="sr-only">กำลังโหลด</p>
+      <div
+        aria-hidden="true"
+        className="-mx-[7.5px] grid grid-cols-2 gap-y-[30px] md:grid-cols-3 lg:-mx-[15px] lg:grid-cols-4"
+      >
+        {Array.from({ length: count }).map((_, i) => (
+          <div key={i} className="min-w-0 animate-pulse px-[7.5px] motion-reduce:animate-none lg:px-[15px]">
+            <div className="aspect-square bg-border" />
+            <div className="mx-auto mt-[10px] h-4 w-3/4 bg-border" />
+            <div className="mx-auto mt-[10px] h-4 w-1/3 bg-border" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function WishlistView() {
   const [ids, setIds] = useState<number[]>([]);
   const [products, setProducts] = useState<CardProduct[]>([]);
@@ -38,7 +58,7 @@ export function WishlistView() {
     };
   }, []);
 
-  if (loading) return null;
+  if (loading) return <WishlistSkeleton count={Math.min(Math.max(ids.length, 4), 8)} />;
 
   const visibleProducts = products.filter((product) => ids.includes(product.id));
 

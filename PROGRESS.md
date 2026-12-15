@@ -1,6 +1,6 @@
 # Progress
 
-อัปเดต 2026-12-14 | ประวัติเต็ม (งานที่เสร็จแล้ว รายละเอียดทุกรอบ) อยู่ที่ `docs/progress-archive.md` **ไม่ต้องอ่านเว้นแต่ต้องย้อนดูเหตุผลเก่า** (ค้นด้วย grep หัวข้อ)
+อัปเดต 2026-12-15 | ประวัติเต็ม (งานที่เสร็จแล้ว รายละเอียดทุกรอบ) อยู่ที่ `docs/progress-archive.md` **ไม่ต้องอ่านเว้นแต่ต้องย้อนดูเหตุผลเก่า** (ค้นด้วย grep หัวข้อ)
 
 ## กติกา (เจ้าของสั่ง)
 - Ollama (DeepSeek) เขียนโค้ดหลัก (`DS_MODEL=deepseek-v4.1-flash:cloud python3 scripts/ollama-edit.py "instruction" ไฟล์... @อ่านอย่างเดียว`, งานใหญ่ใช้ `deepseek-v4-pro:0813-cloud`) Claude ตรวจ แก้ รันเทสต์ ห้ามส่ง `.env`/key/secret ให้ Ollama รายละเอียดใน `CLAUDE.md`
@@ -19,6 +19,7 @@
 - UI login ใหม่: floating label, ปุ่ม provider (ลำดับ Facebook, Google, LINE, สี `#1776f1` `#03c754` `#fffefe`), hover animation, modal จากไอคอนคนในหัวเว็บ (ตามภาพต้นแบบ), ชำระเงิน/เก็บคูปองตอนยังไม่ login พาไป `/login/?redirect=` แล้วกลับ โค้ดฟอร์มอยู่ใน `src/app/login/` (`LoginForm`, `LoginModal`) ไม่ใช่ `src/components` เพราะกฎ style (`style-rules.test.ts`) ห้ามเงา/outline-none/สี hex ใน components
 - พื้นที่บัญชี `/account/*` (2026-12-14): drawer ขวาจากไอคอนคน (`components/shell/AccountDrawer.tsx`), layout + แท็บ + เมนูซ้าย (`src/app/account/layout.tsx`, `AccountNav.tsx`, `nav.ts`), หน้า orders (+ `[id]`), wishlist, coupons (การ์ดตั๋ว ใช้ token `ticket-red` #fe3b40), addresses (+ `[kind]` ฟอร์มแก้ไข), details (โปรไฟล์ + เปลี่ยนรหัสผ่าน) ข้อมูลจริงผ่าน Go `/api/account/*` (`backend/internal/account` + `api/account.go`) -> plugin route `rea/v1/customers/{id}/...` ฝั่ง Next อยู่ที่ `src/lib/auth/account-backend.ts`, `src/lib/account/data.ts`, `src/app/account/actions.ts` คูปองของฉัน = คูปองที่เก็บ (`/api/collected-coupons`) ตัดกับคูปองร้านที่ยังไม่หมดอายุ
 - หน้า `/coupons/` (landing เก็บคูปอง) + ปุ่ม `CollectButton` (loading แล้วเปลี่ยน "เก็บ" เป็น "ใช้" กดแล้วใส่ตะกร้า) ใช้ร่วมกับหน้าแรกผ่าน `CouponTicket`
+- UX loading/การเปลี่ยนหน้า (2026-12-15): drawer ตะกร้าลบสินค้ารอ WooCommerce ตอบก่อน (แถวจาง + spinner), เพิ่มสินค้าไม่แทนรายการด้วย skeleton, ยอดรวมเป็น spinner ระหว่างรอ, ผลโหลดเงียบไม่เขียนทับการแก้ที่ค้าง; แถบความคืบหน้าบนสุด + overlay รถเข็น (`public/brand/page-loader.svg`, หน่วง 350ms, ไม่ขึ้นถ้ามี skeleton `data-nav-skeleton` หรือลิงก์มี `data-no-progress`) ใน `components/shell/NavigationProgress.tsx`; หน้า account: skeleton วางแบบ absolute ไม่ดันความสูง layout, แท็บ/เมนูข้างไฮไลต์ทันทีที่กด (`AccountNav.tsx`); wishlist มี skeleton; carousel hero โหลดรูปทุก slide แบบ eager; log เวลา `[rea-timing]` (เฉพาะ non-production) ใน `account-backend.ts`/`auth-backend.ts`
 - plugin WordPress `rea-auth` v1.5.0 ("API Gateway (GO)", route `/wp-json/rea/v1/...` ห้ามเปลี่ยนชื่อโฟลเดอร์/route)
 
 ## เครื่อง dev
@@ -48,6 +49,8 @@
 6. UI: เทียบ drawer ตะกร้า/login บนมือถือ 360px, dropdown "All Products" + ช่วงราคา (ต้องเพิ่ม `on_sale`/`featured` ใน Go), สินค้าหมวด `redeem` โผล่ในรายการบน dev (ควรซ่อน), สินค้า variable ยังไม่รองรับ, ตะกร้าหมดอายุไม่มีข้อความตอนเปิดหน้า
 7. e2e: ต้องเขียนใหม่หลายสเปก (หมวด/สินค้า, drawer, cart, checkout) และ `login.spec.ts`, `shell-header.spec.ts` ให้ตรงกับ modal login ใหม่ รันเมื่อเจ้าของสั่ง
 8. อื่นๆ: webhook ล้าง cache backend จาก plugin (ตอนนี้รอ ~60 วินาที), ตะกร้าใน Redis (ต้องวัดด้วย k6 ก่อน), rate limit อยู่ในหน่วยความจำ (หลาย instance ต้องย้ายไป Redis)
+
+9. **หน้า `/account/addresses/` ช้าหลายวินาที (ยังไม่รู้สาเหตุ):** ให้เจ้าของกดหน้านี้บน `next dev` แล้วส่งบรรทัด `[rea-timing]` ในเทอร์มินัล เพื่อแยกว่าช้าที่ `/api/account/addresses`, `/api/auth/me` หรือคอมไพล์ dev/ngrok; ยังไม่ได้ลองกด loading/overlay/skeleton ชุดใหม่ในเบราว์เซอร์จริง (skeleton หน้าอื่น: ตะกร้า หมวด สินค้า อาจมีปัญหา layout ขยับแบบเดียวกับ account), การปรับจำนวนสินค้าในตะกร้ายังเป็น optimistic
 
 ## ข้อควรรู้
 - ธีมร้าน `1577shop` มีระบบยืนยันอีเมลเอง (`wc_email_verified`, ปิด login จนกดลิงก์) และ hook `user_register` ที่ redirect+exit plugin ปิดชั่วคราวตอนสร้างผู้ใช้ ลูกค้าที่สร้างด้วย `wp user create` บน dev จะ login รหัสผ่านไม่ได้

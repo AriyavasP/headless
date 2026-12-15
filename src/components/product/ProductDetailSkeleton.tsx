@@ -4,7 +4,7 @@ const bar = "rounded bg-border";
 
 export function ProductDetailSkeleton() {
   return (
-    <div aria-busy="true" className="container-product pb-[90px] pt-0 lg:pt-5">
+    <div aria-busy="true" className="container-product pb-[90px] pt-0 lg:pt-5" data-nav-skeleton>
       <div data-product-page hidden />
       <div className="fixed left-[15px] top-[12px] z-[55] size-10 rounded-full bg-white lg:hidden" />
       <div className="fixed right-[15px] top-[12px] z-[55] size-10 rounded-full bg-white lg:hidden" />

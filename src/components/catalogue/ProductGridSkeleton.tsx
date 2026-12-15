@@ -3,7 +3,7 @@ import { strings } from "@/config/strings";
 
 export function ProductGridSkeleton() {
   return (
-    <div className="container-page">
+    <div className="container-page" data-nav-skeleton>
       <div className="pt-[60px] pb-2.5 lg:pt-20">
         <div aria-hidden="true" className="mx-auto h-[26px] w-48 animate-pulse bg-border" />
       </div>

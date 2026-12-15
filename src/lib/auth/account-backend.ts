@@ -151,6 +151,9 @@ async function request<T>(
     return { ok: false, code: "unauthorized" };
   }
 
+  const startedAt = performance.now();
+  let status: number | "error" = "error";
+
   try {
     const response = await fetch(backendUrl(path), {
       ...init,
@@ -161,6 +164,8 @@ async function request<T>(
       cache: "no-store",
       signal: AbortSignal.timeout(10000),
     });
+
+    status = response.status;
 
     if (response.status === 401) {
       return { ok: false, code: "unauthorized" };
@@ -190,6 +195,10 @@ async function request<T>(
     return { ok: true, data };
   } catch {
     return { ok: false, code: "unavailable" };
+  } finally {
+    if (process.env.NODE_ENV !== "production") {
+      console.log(`[rea-timing] ${init.method ?? "GET"} ${path} ${status} ${Math.round(performance.now() - startedAt)}ms`);
+    }
   }
 }
 
