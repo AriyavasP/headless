@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Anuphan, IBM_Plex_Sans_Thai_Looped, Noto_Sans_Thai, Prompt } from "next/font/google";
+import { HeartSprite } from "@/components/icons";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { WishlistSync } from "@/components/wishlist/WishlistSync";
 import { AnnouncementBar } from "@/components/shell/AnnouncementBar";
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="th" className={`${body.variable} ${head.variable} ${footer.variable} ${anuphan.variable}`}>
       <body className="bg-page font-sans text-navy">
+        <HeartSprite />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-pill focus:bg-white focus:px-4 focus:py-2 focus:font-medium focus:text-navy"
