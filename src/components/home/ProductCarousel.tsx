@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperInstance } from "swiper/types";
 import "swiper/css";
@@ -46,14 +46,36 @@ export function ProductCarousel({ title, products, headingId, subtitle, align = 
   const fallbackId = useId();
   const id = headingId ?? fallbackId;
   const [swiper, setSwiper] = useState<SwiperInstance | null>(null);
+  const [active, setActive] = useState(false);
   const [canPrevious, setCanPrevious] = useState(false);
   const [canNext, setCanNext] = useState(products.length > SLIDES_PER_VIEW[0].slides);
   const [announcement, setAnnouncement] = useState("");
+  const wrapRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
     getReducedMotion,
     getServerReducedMotion,
   );
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") {
+      setActive(true);
+      return;
+    }
+    const node = wrapRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setActive(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "800px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   function sync(s: SwiperInstance) {
     setCanPrevious(!s.isBeginning);
@@ -76,33 +98,55 @@ export function ProductCarousel({ title, products, headingId, subtitle, align = 
   return (
     <section aria-labelledby={id}>
       <SectionHeading id={id} title={title} subtitle={subtitle} align={align} />
-      <div className={`group/carousel relative [container-type:inline-size] ${subtitle ? "mt-8" : align === "left" ? "mt-5" : "mt-[33px]"} ${SLIDE_WIDTH_VARS}`}>
-        <Swiper
-          className="touch-pan-y"
-          slidesPerView={SLIDES_PER_VIEW[0].slides}
-          slidesPerGroup={1}
-          breakpoints={breakpoints}
-          speed={reducedMotion ? 0 : SPEED_MS}
-          longSwipesRatio={LONG_SWIPE_RATIO}
-          onSwiper={(s) => {
-            setSwiper(s);
-            sync(s);
-          }}
-          onProgress={sync}
-          onSnapIndexChange={(s) => setAnnouncement(carouselCounter(s.snapIndex + 1, s.snapGrid.length))}
-        >
-          {products.map((product, i) => (
-            <SwiperSlide key={product.id} style={slideStyle} onFocus={(event) => reveal(i, event.target)}>
-              <ProductCard product={product} flush />
-            </SwiperSlide>
-          ))}
-        </Swiper>
+      <div
+        ref={wrapRef}
+        onFocusCapture={() => setActive(true)}
+        className={`group/carousel relative [container-type:inline-size] ${subtitle ? "mt-8" : align === "left" ? "mt-5" : "mt-[33px]"} ${SLIDE_WIDTH_VARS}`}
+      >
+        {active ? (
+          <Swiper
+            className="touch-pan-y"
+            slidesPerView={SLIDES_PER_VIEW[0].slides}
+            slidesPerGroup={1}
+            breakpoints={breakpoints}
+            speed={reducedMotion ? 0 : SPEED_MS}
+            longSwipesRatio={LONG_SWIPE_RATIO}
+            onSwiper={(s) => {
+              setSwiper(s);
+              sync(s);
+            }}
+            onProgress={sync}
+            onSnapIndexChange={(s) => setAnnouncement(carouselCounter(s.snapIndex + 1, s.snapGrid.length))}
+          >
+            {products.map((product, i) => (
+              <SwiperSlide key={product.id} style={slideStyle} onFocus={(event) => reveal(i, event.target)}>
+                <ProductCard product={product} flush />
+              </SwiperSlide>
+            ))}
+          </Swiper>
+        ) : (
+          <div className="touch-pan-y overflow-hidden">
+            <div className="flex">
+              {products.map((product) => (
+                <div key={product.id} style={slideStyle} className="swiper-slide">
+                  <ProductCard product={product} flush />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         <CarouselControls
           title={title}
           canPrevious={canPrevious}
           canNext={canNext}
-          onPrevious={() => swiper?.slidePrev()}
-          onNext={() => swiper?.slideNext()}
+          onPrevious={() => {
+            setActive(true);
+            swiper?.slidePrev();
+          }}
+          onNext={() => {
+            setActive(true);
+            swiper?.slideNext();
+          }}
         />
       </div>
       <div role="status" aria-live="polite" className="sr-only">
