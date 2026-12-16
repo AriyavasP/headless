@@ -424,3 +424,8 @@
 - live เอาคำอธิบายจาก ACF `product_single_landing` บน term `product_brand` ผ่าน `the_content` ของธีม ซึ่ง Store API ไม่เรียก
 - เลือกเติมใน `description` ของ Store API เฉพาะ request สินค้าตัวเดียว (Go และ Next ไม่ต้องแก้) เขียนโดย deepseek-v4.1-flash:cloud
 - ทดสอบกับ WordPress dev (ไม่มี ACF จึง fallback `get_term_meta`) ด้วย Elementor template ชั่วคราว: slug, id, listing, include, แบรนด์อื่น, template หาย, shortcode ไม่รู้จัก, ไม่มี landing และเห็นบนหน้า REA ผ่าน Go
+
+## 2026-12-16 หน้าสินค้า slug ภาษาไทยขึ้น 404
+- สาเหตุ: WooCommerce sanitize param `?slug=` ของ Store API ด้วย `sanitize_text_field` ซึ่งลบ `%e0%b8...` ทิ้ง
+- แก้: slug ที่มี `%` หรือ non-ASCII ให้ Go เรียก `/products/{slug}` (`backend/internal/api/product_slug.go` + เทสต์) slug ASCII ใช้ทางเดิม
+- ตรวจบน dev ผ่าน Next: ไทย 17/17, ASCII 90/90 เขียนโดย deepseek-v4.1-flash:cloud

@@ -349,6 +349,9 @@ func (s *Server) bestSellers(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getProduct(w http.ResponseWriter, r *http.Request) {
+	if s.serveEncodedSlugProduct(w, r) {
+		return
+	}
 	q := url.Values{"slug": {r.PathValue("slug")}, "per_page": {"1"}}
 	res, err := s.up.Get(r.Context(), "/products", q)
 	if err != nil {

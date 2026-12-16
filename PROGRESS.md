@@ -24,6 +24,7 @@
 - ตะกร้า (2026-12-16): ลดจำนวน/ลบสินค้าจนยอดไม่ถึงเกณฑ์แลกซื้อ ถามยืนยันก่อน (`RedeemLossDialog` + `useCartEditor`) ยังไม่ได้ดูในเบราว์เซอร์จริง, ทางคูปองยังไม่ถาม
 - font (2026-12-16, เจ้าของเลือก): Noto Sans Thai ตัวเดียวทั้งเว็บ (ตั้งใจให้ต่างจาก live), น้ำหนัก 400/500/600 (`font-bold` = 600, `font-light` = 400 ใน `@theme`)
 - ค้นหาแบบ Spotlight (2026-12-16): `⌘K`/ไอคอนแว่นขยาย, `SpotlightSearch.tsx` + Next route `/api/search/` (debounce 300ms, 6 รายการ) ปุ่มยังแสดงเฉพาะ desktop
+- หน้าสินค้า slug ภาษาไทยเปิดได้ (Go เรียก Store API `/products/{slug}` เพราะ `?slug=` ตัด `%xx` ทิ้ง, `product_slug.go`)
 - plugin WordPress `rea-auth` v1.6.0 (คำอธิบายสินค้าใช้ landing ของแบรนด์ผ่าน Store API) ("API Gateway (GO)", route `/wp-json/rea/v1/...` ห้ามเปลี่ยนชื่อโฟลเดอร์/route)
 
 ## เครื่อง dev
