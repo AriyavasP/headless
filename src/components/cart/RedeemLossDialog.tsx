@@ -39,27 +39,30 @@ export function RedeemLossDialog({ open, onConfirm, onCancel }: { open: boolean;
       }}
       className="m-auto w-[min(340px,calc(100vw-32px))] rounded-[8px] border border-border bg-white p-6 text-navy backdrop:bg-black/50"
     >
-      <h2 id={titleId} className="font-head text-lg font-semibold">
-        ของแลกซื้อจะถูกนำออก
+      <h2 id={titleId} className="text-center font-head text-[18px] font-semibold leading-[1.4] text-navy">
+        ของแลกซื้อจะหายจากตะกร้า
       </h2>
-      <p id={descId} className="text-body mt-2">
-        ถ้าทำรายการนี้ ยอดสั่งซื้อจะไม่ถึงขั้นต่ำ {min} บาท และสินค้าแลกซื้อจะถูกนำออกจากตะกร้า ต้องการดำเนินการต่อไหม
+      <p id={descId} className="mt-3 text-center text-[15px] leading-[1.6] text-body">
+        ถ้าทำรายการนี้ ยอดซื้อจะ{" "}
+        <strong className="font-semibold text-sale">ไม่ถึง {min} บาท</strong>
+        <br />
+        และ <strong className="font-semibold text-sale">ของแลกซื้อจะถูกนำออก</strong>
       </p>
-      <div className="mt-4 flex justify-end gap-2">
+      <div className="mt-6 flex flex-col gap-2.5">
         <button
           type="button"
           onClick={onCancel}
           autoFocus
-          className="rounded-pill border border-border bg-white text-navy h-11 px-4 min-h-[44px]"
+          className="inline-flex h-[50px] w-full items-center justify-center rounded-pill bg-navy px-6 text-base font-semibold text-white"
         >
-          ยกเลิก
+          เก็บของแลกซื้อไว้
         </button>
         <button
           type="button"
           onClick={onConfirm}
-          className="rounded-pill bg-navy text-white h-11 px-4 min-h-[44px]"
+          className="inline-flex h-[50px] w-full items-center justify-center rounded-pill border border-navy bg-white px-6 text-base font-semibold text-navy transition-colors duration-200 hover:bg-slate-bg"
         >
-          ดำเนินการต่อ
+          ทำต่อ และนำออก
         </button>
       </div>
     </dialog>
