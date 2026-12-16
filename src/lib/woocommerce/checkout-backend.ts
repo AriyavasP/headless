@@ -87,13 +87,15 @@ function failure(code: string, token: string | undefined): PlaceOrderResult {
   return token ? { ok: false, code, token } : { ok: false, code };
 }
 
-export async function placeOrderRequest(token: string | undefined, input: CheckoutInput): Promise<PlaceOrderResult> {
+export async function placeOrderRequest(token: string | undefined, input: CheckoutInput, sessionToken?: string): Promise<PlaceOrderResult> {
   try {
     const url = new URL(backendBaseUrl() + "/api/checkout");
     const apiKey = process.env.BACKEND_API_KEY;
 
     const headers: Record<string, string> = {};
     if (token) headers["Cart-Token"] = token;
+    // Lets the backend attach the order to the signed-in customer. Without it the order stays a guest order.
+    if (sessionToken) headers["Session-Token"] = sessionToken;
     if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
     headers["Content-Type"] = "application/json";
 

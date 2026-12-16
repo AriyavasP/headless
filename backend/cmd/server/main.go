@@ -24,6 +24,7 @@ import (
 	"headless/backend/internal/db"
 	"headless/backend/internal/linker"
 	"headless/backend/internal/mock"
+	"headless/backend/internal/notification"
 	"headless/backend/internal/omise"
 	"headless/backend/internal/ratelimit"
 	"headless/backend/internal/session"
@@ -150,6 +151,7 @@ func run(log *slog.Logger) error {
 			Pending:   linker.NewPending(10*time.Minute, time.Now),
 			Limiter:   ratelimit.New(time.Now, 50000),
 		})
+		apiSrv.WithNotifications(notification.NewMemory(), cfg.AuthSecret, socketOrigins(cfg.WooBaseURL, cfg.FrontendURL, cfg.PublicURL))
 		apiSrv.WithWishlist(wishlist.NewMemory()).WithCollected(collected.NewMemory()).WithAccount(account.NewMock())
 		log.Info("login: mock providers enabled (development only)")
 	} else if pool == nil || cfg.APIKey == "" || cfg.AuthSecret == "" || cfg.PublicURL == "" {
@@ -191,6 +193,8 @@ func run(log *slog.Logger) error {
 				Limiter:      ratelimit.New(time.Now, 50000),
 				RedirectBase: cfg.PublicURL,
 			})
+			apiSrv.WithNotifications(notification.NewPG(pool), cfg.AuthSecret, socketOrigins(cfg.WooBaseURL, cfg.FrontendURL, cfg.PublicURL))
+			apiSrv.WithCheckoutCustomerSecret(cfg.AuthSecret)
 			apiSrv.WithWishlist(wishlist.NewPG(pool)).WithCollected(collected.NewPG(pool)).WithAccount(account.NewHTTPClient(cfg.WooBaseURL, cfg.AuthSecret, cfg.Timeout, nil))
 			log.Info("login enabled", "providers", len(provs))
 		}

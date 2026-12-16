@@ -5,6 +5,7 @@ import { placeOrderRequest, type CheckoutInput, type PaymentMethod } from "../..
 import { cartRequest, type CartOperation } from "../../lib/woocommerce/cart-backend";
 import { clearCartToken, readCartToken, writeCartCount, writeCartToken } from "../../lib/woocommerce/cart-session";
 import type { Cart } from "../../lib/woocommerce/cart-types";
+import { readSessionToken } from "../../lib/auth/auth-session";
 import { confirmPaymentRequest, paymentSocketTicketRequest } from "../../lib/woocommerce/omise-backend";
 
 const MAX_FIELD_LENGTH = 500;
@@ -142,7 +143,7 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   const token = await readCartToken();
   if (!token) return { ok: false, code: "empty_cart" };
 
-  const result = await placeOrderRequest(token, input);
+  const result = await placeOrderRequest(token, input, await readSessionToken());
 
   if (result.ok) {
     if (result.paymentStatus === "failure") {

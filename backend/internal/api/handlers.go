@@ -42,6 +42,9 @@ type Server struct {
 
 	checkoutGuard checkoutguard.Guard
 	paySocket     *paymentSocket
+	notify        *notifications
+
+	checkoutSecret string
 }
 
 // Check is a dependency probe for /readyz. A failing critical check makes the service
@@ -105,6 +108,7 @@ func (s *Server) Routes() http.Handler {
 		s.omiseRoutes(mux)
 	}
 	s.paymentSocketRoutes(mux)
+	s.notificationRoutes(mux)
 	s.authRoutes(mux)
 	s.wishlistRoutes(mux)
 	s.collectedRoutes(mux)
@@ -147,7 +151,7 @@ func (s *Server) accessLog(next http.Handler) http.Handler {
 
 func (s *Server) auth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if s.apiKey != "" && r.URL.Path != "/healthz" && r.URL.Path != "/readyz" && r.URL.Path != "/api/omise/webhook" && r.URL.Path != "/ws/payment" {
+		if s.apiKey != "" && r.URL.Path != "/healthz" && r.URL.Path != "/readyz" && r.URL.Path != "/api/omise/webhook" && !publicNotificationPath(r.URL.Path) && r.URL.Path != "/ws/payment" {
 			got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 			if subtle.ConstantTimeCompare([]byte(got), []byte(s.apiKey)) != 1 {
 				writeError(w, http.StatusUnauthorized, "unauthorized")
@@ -552,4 +556,9 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 
 func writeError(w http.ResponseWriter, status int, msg string) {
 	writeJSON(w, status, map[string]string{"error": msg})
+}
+
+// publicNotificationPath lists the notification routes that authenticate themselves (shared secret or ticket).
+func publicNotificationPath(path string) bool {
+	return path == "/api/notifications/webhook" || path == "/ws/notifications"
 }

@@ -36,6 +36,12 @@ func NewCartClient(cfg config.Config, rt http.RoundTripper) *CartClient {
 	}
 }
 
+type requestHeadersKey struct{}
+
+func WithRequestHeaders(ctx context.Context, h http.Header) context.Context {
+	return context.WithValue(ctx, requestHeadersKey{}, h)
+}
+
 // Do sends one cart request. WooCommerce refuses a write that carries neither a nonce nor a
 // Cart-Token (401), so a write without a token first asks for an empty cart to get one.
 func (c *CartClient) Do(ctx context.Context, method, path, token string, body []byte) (CartResponse, error) {
@@ -67,6 +73,13 @@ func (c *CartClient) do(ctx context.Context, method, path, token string, body []
 	}
 	if token != "" {
 		req.Header.Set("Cart-Token", token)
+	}
+	if h, ok := ctx.Value(requestHeadersKey{}).(http.Header); ok {
+		for k, vals := range h {
+			for _, v := range vals {
+				req.Header.Add(k, v)
+			}
+		}
 	}
 
 	resp, err := c.hc.Do(req)

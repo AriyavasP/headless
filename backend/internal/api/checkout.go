@@ -220,7 +220,7 @@ func (s *Server) checkoutPost(w http.ResponseWriter, r *http.Request) {
 		s.upstreamError(w, err)
 		return
 	}
-	res, err = s.cart.Do(r.Context(), http.MethodPost, "/checkout", token, body)
+	res, err = s.cart.Do(s.checkoutCustomerContext(r), http.MethodPost, "/checkout", token, body)
 	if err != nil {
 		s.upstreamError(w, err)
 		return
