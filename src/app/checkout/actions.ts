@@ -5,7 +5,7 @@ import { placeOrderRequest, type CheckoutInput, type PaymentMethod } from "../..
 import { cartRequest, type CartOperation } from "../../lib/woocommerce/cart-backend";
 import { clearCartToken, readCartToken, writeCartCount, writeCartToken } from "../../lib/woocommerce/cart-session";
 import type { Cart } from "../../lib/woocommerce/cart-types";
-import { confirmPaymentRequest } from "../../lib/woocommerce/omise-backend";
+import { confirmPaymentRequest, paymentSocketTicketRequest } from "../../lib/woocommerce/omise-backend";
 
 const MAX_FIELD_LENGTH = 500;
 const REQUIRED_FIELDS = ["email", "phone", "first_name", "last_name", "address_1", "city", "state", "postcode"] as const;
@@ -187,6 +187,29 @@ export async function confirmPayment(order: unknown, key: unknown): Promise<Conf
     status: result.status,
     qrUrl: result.qrUrl,
   };
+}
+
+export async function getPaymentSocket(order: unknown, key: unknown): Promise<{ ok: true; url: string; ticket: string } | { ok: false }> {
+  if (!isPositiveSafeInteger(order) || !isOrderKey(key)) {
+    return { ok: false };
+  }
+
+  const ticket = await paymentSocketTicketRequest(order, key);
+  if (ticket === null) {
+    return { ok: false };
+  }
+
+  const wsPublicUrl = process.env.WS_PUBLIC_URL?.trim();
+  let url: string;
+  if (wsPublicUrl) {
+    url = wsPublicUrl;
+  } else if (process.env.NODE_ENV !== "production") {
+    url = "ws://localhost:8080/ws/payment";
+  } else {
+    url = "/ws/payment";
+  }
+
+  return { ok: true, url, ticket };
 }
 
 export async function updateShippingAddress(input: unknown): Promise<CartActionResult> {

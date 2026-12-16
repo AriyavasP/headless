@@ -221,3 +221,44 @@ export async function confirmPaymentRequest(order: number, key: string): Promise
     return { ok: false, code: "unavailable" };
   }
 }
+
+export async function paymentSocketTicketRequest(order: number, key: string): Promise<string | null> {
+  try {
+    const url = new URL(backendBaseUrl() + "/api/omise/ws-ticket");
+    const apiKey = process.env.BACKEND_API_KEY;
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ order, key }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(5_000),
+    });
+
+    if (res.status !== 200) {
+      return null;
+    }
+
+    try {
+      const raw: unknown = await res.json();
+      if (typeof raw === "object" && raw !== null && !Array.isArray(raw)) {
+        const data = raw as Record<string, unknown>;
+        const ticket = data.ticket;
+        if (typeof ticket === "string" && ticket.length > 0) {
+          return ticket;
+        }
+      }
+    } catch {
+      return null;
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}

@@ -173,6 +173,16 @@ func (s *Server) omiseWebhook(w http.ResponseWriter, r *http.Request) {
 	if chargeID == "" {
 		chargeID = event.Data.ID
 	}
+	// Wake the waiting page before the slow WooCommerce update. It is only a hint: the page
+	// navigates on the result of /api/omise/confirm, which verifies the payment itself.
+	if s.paySocket != nil {
+		switch {
+		case charge.Status == "successful" && charge.Paid:
+			s.paySocket.notifier.Publish(orderID, "paid")
+		case charge.Status == "failed" || charge.Status == "expired" || charge.Status == "reversed":
+			s.paySocket.notifier.Publish(orderID, "failed")
+		}
+	}
 	if _, _, err := s.reconcileOrder(r.Context(), orderID, orderKey, chargeID); err != nil {
 		if errors.Is(err, wporder.ErrNotFound) || errors.Is(err, omise.ErrNotFound) {
 			writeOmiseOK(w)
@@ -190,7 +200,7 @@ func (s *Server) reconcileOrder(ctx context.Context, id int, key, chargeID strin
 	return detail.Status, detail.Number, err
 }
 
-func (s *Server) reconcileOrderDetail(ctx context.Context, id int, key, chargeID string) (orderDetail, error) {
+func (s *Server) reconcileOrderDetailInner(ctx context.Context, id int, key, chargeID string) (orderDetail, error) {
 	if s.omise == nil || s.omise.Orders == nil {
 		return orderDetail{}, wporder.ErrUnavailable
 	}

@@ -41,6 +41,7 @@ type Server struct {
 	omise      *OmiseDeps
 
 	checkoutGuard checkoutguard.Guard
+	paySocket     *paymentSocket
 }
 
 // Check is a dependency probe for /readyz. A failing critical check makes the service
@@ -103,6 +104,7 @@ func (s *Server) Routes() http.Handler {
 	if s.omise != nil {
 		s.omiseRoutes(mux)
 	}
+	s.paymentSocketRoutes(mux)
 	s.authRoutes(mux)
 	s.wishlistRoutes(mux)
 	s.collectedRoutes(mux)
@@ -145,7 +147,7 @@ func (s *Server) accessLog(next http.Handler) http.Handler {
 
 func (s *Server) auth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if s.apiKey != "" && r.URL.Path != "/healthz" && r.URL.Path != "/readyz" && r.URL.Path != "/api/omise/webhook" {
+		if s.apiKey != "" && r.URL.Path != "/healthz" && r.URL.Path != "/readyz" && r.URL.Path != "/api/omise/webhook" && r.URL.Path != "/ws/payment" {
 			got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 			if subtle.ConstantTimeCompare([]byte(got), []byte(s.apiKey)) != 1 {
 				writeError(w, http.StatusUnauthorized, "unauthorized")

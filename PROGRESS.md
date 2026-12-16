@@ -28,6 +28,7 @@
 - หน้าสินค้ามี section "สินค้าที่ดูล่าสุด" (localStorage 15 รายการ, `components/product/RecentlyViewed.tsx`)
 - plugin WordPress `rea-auth` v1.6.0 (คำอธิบายสินค้าใช้ landing ของแบรนด์ผ่าน Store API) ("API Gateway (GO)", route `/wp-json/rea/v1/...` ห้ามเปลี่ยนชื่อโฟลเดอร์/route)
 - กัน order ซ้ำ (2026-12-16): `POST /api/checkout` ครอบด้วย `api/checkout_guard.go` + `internal/checkoutguard` (lock ต่อ cart session ใน Postgres, migration 0006) กดซ้ำได้ order เดิม, บัตรที่ค้าง pending แล้วกลับมาลองใหม่ทีหลังยังตัดใหม่ได้ ทดสอบกับ Woo จริง bacs แล้ว (ก่อนแก้ซ้ำ 5/5 หลังแก้ 0/10) Omise ทดสอบด้วย mock เท่านั้น ไม่มี `DATABASE_URL` จะ lock ต่อ process
+- WebSocket หน้ารอจ่ายเงิน (2026-12-16): Go `api/payment_ws.go` (`/ws/payment` + ticket จาก `/api/omise/ws-ticket`), Next `lib/checkout/payment-socket.ts` ต่อไม่ติดกลับไป poll 4 วิ (ต่อติด poll 6 วิ) hub อยู่ใน memory รองรับ 1 instance production ต้อง proxy `/ws/payment` ไป Go พร้อม Upgrade header (หรือตั้ง `WS_PUBLIC_URL`) ทดสอบ Chrome จริง + Woo จริง + Omise ปลอมแล้ว ยังไม่ได้ลอง sandbox
 
 ## เครื่อง dev
 - WordPress `localhost:8081` (docker compose ที่ `../wordpress`, ถ้าไม่ตอบ `docker compose up -d`; wp-cli ใน `wordpress-1577shop-wp-cli-1`), Redis `rea-redis`, Postgres `rea-postgres`

@@ -127,6 +127,7 @@ func run(log *slog.Logger) error {
 			ReturnBase: cfg.FrontendURL,
 			Log:        log,
 		})
+		apiSrv.WithPaymentSocket(api.NewMemoryPaymentNotifier(), socketOrigins(cfg.WooBaseURL, cfg.FrontendURL, cfg.PublicURL))
 		log.Info("omise payments enabled")
 	} else {
 		log.Info("omise payments are off", "needs", "OMISE_SECRET_KEY, WOOCOMMERCE_BASE_URL, REA_AUTH_SECRET and FRONTEND_URL (or PUBLIC_URL)")
@@ -230,4 +231,18 @@ func secureTransport(base string) bool {
 		return u.Scheme == "http"
 	}
 	return false
+}
+
+// socketOrigins lists the browser origins (host[:port]) allowed to open the payment WebSocket.
+func socketOrigins(wooBaseURL string, urls ...string) []string {
+	var out []string
+	for _, raw := range urls {
+		if u, err := url.Parse(raw); err == nil && u.Host != "" {
+			out = append(out, u.Host)
+		}
+	}
+	if u, err := url.Parse(wooBaseURL); err == nil && u.Scheme == "http" && secureTransport(wooBaseURL) {
+		out = append(out, "localhost:3000") // local development
+	}
+	return out
 }
