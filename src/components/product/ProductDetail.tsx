@@ -16,6 +16,7 @@ import ProductCouponCard from "./ProductCouponCard";
 import { ProductGallery } from "./ProductGallery";
 import { ProductMobileBar } from "./ProductMobileBar";
 import { ProductWishlistFab } from "./ProductWishlistFab";
+import { RecentlyViewed } from "./RecentlyViewed";
 import { RichText } from "./RichText";
 import { StickyBuyBar } from "./StickyBuyBar";
 
@@ -205,6 +206,8 @@ export async function ProductDetail({ product }: { product: Product }) {
           </ProductAccordion>
         </div>
       )}
+
+      <RecentlyViewed currentId={product.id} />
     </div>
   );
 }

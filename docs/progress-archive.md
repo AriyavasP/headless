@@ -429,3 +429,7 @@
 - สาเหตุ: WooCommerce sanitize param `?slug=` ของ Store API ด้วย `sanitize_text_field` ซึ่งลบ `%e0%b8...` ทิ้ง
 - แก้: slug ที่มี `%` หรือ non-ASCII ให้ Go เรียก `/products/{slug}` (`backend/internal/api/product_slug.go` + เทสต์) slug ASCII ใช้ทางเดิม
 - ตรวจบน dev ผ่าน Next: ไทย 17/17, ASCII 90/90 เขียนโดย deepseek-v4.1-flash:cloud
+
+## 2026-12-16 สินค้าที่ดูล่าสุด
+- live ใช้ของ theme glozin (cookie 15 รายการ) REA เก็บ id ใน localStorage `rea:recently-viewed` แสดงด้วย `ProductCarousel` ใต้คำอธิบาย ดึงข้อมูลด้วย `getWishlistProducts(ids)` ไม่แสดงตัวที่กำลังดู
+- ตรวจ: tsc, lint, Vitest 325, ลองใน Chrome desktop + มือถือ (รวมสินค้า slug ไทย) เขียนโดย deepseek-v4.1-flash:cloud
