@@ -472,7 +472,7 @@ function NotificationBellInner() {
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         data-notification-bell
-        className={`${linkClassName} ${isOpen ? "bg-sky-soft rounded-pill" : ""}`}
+        className={linkClassName}
       >
         <BellIcon className="h-5 w-5" />
         {unreadDisplay && (
