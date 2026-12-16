@@ -24,7 +24,7 @@ FILES YOU MAY EDIT OR CREATE (empty = new file):
 {blobs}
 
 {ctxblob}"""
-req = urllib.request.Request("http://localhost:11434/api/chat", data=json.dumps({"model": os.environ.get("DS_MODEL", "deepseek-v4.1-flash:cloud"), "stream": False, "messages": [{"role": "user", "content": prompt}]}).encode(), headers={"Content-Type": "application/json"})
+req = urllib.request.Request("http://localhost:11434/api/chat", data=json.dumps({"model": os.environ.get("DS_MODEL", "deepseek-v4.1-flash:1214-cloud"), "stream": False, "messages": [{"role": "user", "content": prompt}]}).encode(), headers={"Content-Type": "application/json"})
 out = json.load(urllib.request.urlopen(req, timeout=280))["message"]["content"]
 n = 0
 for m in re.finditer(r"=== FILE: (.+?) ===\n(.*?)\n=== END ===", out, re.S):
