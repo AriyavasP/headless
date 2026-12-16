@@ -15,7 +15,7 @@ export function Header() {
   return (
     <HeaderSwitch>
       <StickyHeader>
-        <div className="container-header grid h-[63px] grid-cols-[73px_1fr_85px] items-center gap-x-[10px] max-lg:has-[[data-notification-bell]]:grid-cols-[40px_1fr_130px] lg:h-[70px] lg:grid-cols-[1fr_auto_1fr] lg:gap-x-0">
+        <div className="container-header grid h-[63px] grid-cols-[73px_1fr_85px] items-center gap-x-[10px] max-lg:[html[data-signed-in]_&]:grid-cols-[40px_1fr_130px] lg:h-[70px] lg:grid-cols-[1fr_auto_1fr] lg:gap-x-0">
           <div className="justify-self-start xl:hidden">
             <MobileMenu items={menuItems} />
           </div>

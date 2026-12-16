@@ -7,6 +7,8 @@ const MAX_AGE = 60 * 60 * 24 * 30;
 const PENDING_COOKIE_NAME = "rea_pending";
 const PENDING_MAX_AGE = 60 * 10;
 
+const SIGNED_IN_HINT_COOKIE = "rea_signed_in";
+
 function cookieOptions() {
   return {
     httpOnly: true,
@@ -27,6 +29,16 @@ function pendingCookieOptions() {
   };
 }
 
+function hintCookieOptions() {
+  return {
+    httpOnly: false,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: MAX_AGE,
+  };
+}
+
 export async function readSessionToken(): Promise<string | undefined> {
   const store = await cookies();
   const token = store.get(COOKIE_NAME)?.value;
@@ -36,11 +48,13 @@ export async function readSessionToken(): Promise<string | undefined> {
 export async function writeSessionToken(token: string): Promise<void> {
   const store = await cookies();
   store.set(COOKIE_NAME, token, cookieOptions());
+  store.set(SIGNED_IN_HINT_COOKIE, "1", hintCookieOptions());
 }
 
 export async function clearSessionToken(): Promise<void> {
   const store = await cookies();
   store.set(COOKIE_NAME, "", { ...cookieOptions(), maxAge: 0 });
+  store.set(SIGNED_IN_HINT_COOKIE, "", { ...hintCookieOptions(), maxAge: 0 });
 }
 
 export async function readPendingToken(): Promise<string | undefined> {

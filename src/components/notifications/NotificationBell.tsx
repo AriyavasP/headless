@@ -28,6 +28,7 @@ import {
   toastMessage,
 } from "@/lib/notifications/format";
 import { connectNotificationSocket } from "@/lib/notifications/socket";
+import { pickToast } from "@/lib/notifications/toast-pick";
 
 const linkClassName =
   "relative flex h-10 w-10 items-center justify-center text-ink transition-colors duration-200 hover:text-sky focus-visible:text-sky after:absolute after:-inset-0.5 after:content-[''] lg:after:hidden";
@@ -125,6 +126,44 @@ function NotificationBellInner() {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const mountedRef = useRef(true);
   const stopSocketRef = useRef<(() => void) | null>(null);
+  const toastItemRef = useRef<NotificationItem | null>(null);
+  const toastPendingVisibilityRef = useRef(false);
+
+  const readLastToastId = () => {
+    try {
+      const value = window.localStorage.getItem("rea_last_toast_id");
+      return value ? Number.parseInt(value, 10) || 0 : 0;
+    } catch {
+      return 0;
+    }
+  };
+
+  const storeLastToastId = (id: number) => {
+    try {
+      const current = readLastToastId();
+      if (id > current) {
+        window.localStorage.setItem("rea_last_toast_id", String(id));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const startToastTimers = useCallback(() => {
+    if (!toastItemRef.current) return;
+    setToastProgress(1);
+    if (progressTimerRef.current) clearTimeout(progressTimerRef.current);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    progressTimerRef.current = setTimeout(() => {
+      setToastProgress(0);
+    }, 10);
+    toastTimerRef.current = setTimeout(() => {
+      setToastVisible(false);
+      setToastItem(null);
+      setToastProgress(1);
+      toastItemRef.current = null;
+    }, 6000);
+  }, []);
 
   const closePanel = useCallback(() => {
     setIsOpen(false);
@@ -134,18 +173,14 @@ function NotificationBellInner() {
     setToastItem(item);
     setToastVisible(true);
     setToastProgress(1);
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    if (progressTimerRef.current) clearTimeout(progressTimerRef.current);
-    // start progress shrink
-    progressTimerRef.current = setTimeout(() => {
-      setToastProgress(0);
-    }, 10);
-    toastTimerRef.current = setTimeout(() => {
-      setToastVisible(false);
-      setToastItem(null);
-      setToastProgress(1);
-    }, 6000);
-  }, []);
+    toastItemRef.current = item;
+    storeLastToastId(item.id);
+    if (document.visibilityState === "visible") {
+      startToastTimers();
+    } else {
+      toastPendingVisibilityRef.current = true;
+    }
+  }, [startToastTimers]);
 
   const reloadNotifications = useCallback(async () => {
     if (!mountedRef.current) return;
@@ -155,9 +190,15 @@ function NotificationBellInner() {
     if (data) {
       setNotifications(data.items);
       setUnread(data.unread);
+      const lastId = readLastToastId();
+      const now = Date.now();
+      const item = pickToast(data.items, lastId, now);
+      if (item && !isOpen) {
+        showToast(item);
+      }
     }
     setLoading(false);
-  }, []);
+  }, [isOpen, showToast]);
 
   const handleMarkAllRead = useCallback(async () => {
     const data = await markAllNotificationsRead();
@@ -233,6 +274,20 @@ function NotificationBellInner() {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
   }, [reloadNotifications]);
+
+  // start pending toast timers when document becomes visible
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        if (toastPendingVisibilityRef.current) {
+          toastPendingVisibilityRef.current = false;
+          startToastTimers();
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, [startToastTimers]);
 
   // close on route change
   useEffect(() => {
@@ -435,7 +490,28 @@ function NotificationBellInner() {
 export function NotificationBell() {
   const state = useSyncExternalStore(subscribeShellState, getShellState, getServerShellState);
 
-  if (state === null || !state.user) {
+  useEffect(() => {
+    if (state !== null && state.user) {
+      document.documentElement.setAttribute("data-signed-in", "");
+    } else if (state !== null) {
+      document.documentElement.removeAttribute("data-signed-in");
+    }
+  }, [state]);
+
+  if (state === null) {
+    return (
+      <button
+        type="button"
+        aria-hidden="true"
+        tabIndex={-1}
+        className="relative h-10 w-10 items-center justify-center text-ink hidden [html[data-signed-in]_&]:flex"
+      >
+        <BellIcon className="h-5 w-5" />
+      </button>
+    );
+  }
+
+  if (!state.user) {
     return null;
   }
 

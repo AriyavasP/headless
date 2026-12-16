@@ -34,6 +34,7 @@
 - หน้าสำเร็จ bacs แสดงเลขบัญชีจาก WooCommerce (plugin `rea-auth` 1.8.0 `includes/bank-accounts.php` ผ่าน `/api/settings`, dev ยังไม่ได้กรอกบัญชี), header ใช้ hamburger ต่ำกว่า 1280px (2026-12-16) ถ้า class Tailwind ใหม่ไม่ขึ้นบน `next dev` ให้แก้เนื้อหา `globals.css` ชั่วคราวเพื่อ rebuild CSS
 - วิธีชำระเงินเหลือ 4 (2026-12-16, เจ้าของกำหนด): `cod`, `omise`, `omise_promptpay`, `omise_truemoney` (source `truemoney` เบอร์ + OTP) bacs/mobile banking/LINE Pay ถูกปฏิเสธที่ Go ทดสอบผ่านหน้าเว็บ + Omise sandbox ครบ 4 วิธี production ต้องมี `truemoney` เปิดในบัญชี Omise live
 - ที่อยู่ autocomplete ใน checkout และ `/account/addresses/[kind]/`: `components/address/ThaiAddressSuggest.tsx`, ข้อมูล `public/data/th-address.json` (MIT, kongvut/thai-province-data)
+- กระดิ่ง (2026-12-16): ขึ้นตั้งแต่ first paint ด้วย cookie `rea_signed_in` (ไม่มี token) + inline script ใน `layout.tsx` ตั้ง `html[data-signed-in]`, toast ไม่นับเวลาตอนแท็บซ่อน และเด้งย้อนหลังให้แจ้งเตือนที่มาตอนอยู่หน้า checkout (`lib/notifications/toast-pick.ts`)
 
 ## เครื่อง dev
 - WordPress `localhost:8081` (docker compose ที่ `../wordpress`, ถ้าไม่ตอบ `docker compose up -d`; wp-cli ใน `wordpress-1577shop-wp-cli-1`), Redis `rea-redis`, Postgres `rea-postgres`

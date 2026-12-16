@@ -33,7 +33,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="th" className={font.variable}>
+    <html lang="th" className={font.variable} suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(document.cookie.indexOf("rea_signed_in=1")!==-1){document.documentElement.setAttribute("data-signed-in","")}}catch(e){}})()`,
+          }}
+        />
+      </head>
       <body className="bg-page font-sans text-navy">
         <Suspense fallback={null}>
           <NavigationProgress />
