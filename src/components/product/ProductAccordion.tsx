@@ -37,13 +37,19 @@ export function ProductAccordion({ title, children, defaultOpen = false }: Produ
         )}
       </button>
       <div
-        id={panelId}
-        role="region"
-        aria-labelledby={buttonId}
-        hidden={!open}
-        className="pb-5"
+        className={`grid transition-[grid-template-rows,visibility] duration-300 ease-out motion-reduce:transition-none ${
+          open ? "visible grid-rows-[1fr]" : "invisible grid-rows-[0fr]"
+        }`}
       >
-        {children}
+        <div
+          id={panelId}
+          role="region"
+          aria-labelledby={buttonId}
+          inert={!open}
+          className="min-h-0 overflow-hidden"
+        >
+          <div className="pb-5">{children}</div>
+        </div>
       </div>
     </section>
   );
