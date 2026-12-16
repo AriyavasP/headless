@@ -16,11 +16,11 @@ export function Header() {
     <HeaderSwitch>
       <StickyHeader>
         <div className="container-header grid h-[63px] grid-cols-[73px_1fr_85px] items-center gap-x-[10px] max-lg:has-[[data-notification-bell]]:grid-cols-[40px_1fr_130px] lg:h-[70px] lg:grid-cols-[1fr_auto_1fr] lg:gap-x-0">
-          <div className="justify-self-start lg:hidden">
+          <div className="justify-self-start xl:hidden">
             <MobileMenu items={menuItems} />
           </div>
           <Logo />
-          <nav className="hidden items-center gap-[34px] justify-self-center lg:flex">
+          <nav className="hidden items-center gap-[22px] justify-self-center xl:flex min-[1360px]:gap-[34px]">
             {menuItems.map((item) => (
               <NavLink key={item.href} href={item.href}>
                 {item.label}

@@ -3,7 +3,7 @@ import type { WooClient } from "./client";
 import { mapOfferedCoupon } from "./coupons";
 import { mapCategory, mapProduct } from "./mappers";
 import { mapPost } from "./posts";
-import { WooError, type Brand, type StoreApiCategory, type StoreApiProduct } from "./types";
+import { WooError, type BankAccount, type Brand, type StoreApiCategory, type StoreApiProduct } from "./types";
 
 interface Page {
   items: StoreApiProduct[];
@@ -103,9 +103,33 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
       return (data?.items ?? []).map(mapOfferedCoupon);
     },
     async getSettings() {
-      const data = await request<{ redeemMinAmount?: unknown }>("/api/settings");
+      const data = await request<{ redeemMinAmount?: unknown; bankAccounts?: unknown }>("/api/settings");
       const n = data?.redeemMinAmount;
-      return { redeemMinAmount: typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : null };
+      const rawAccounts: unknown[] = Array.isArray(data?.bankAccounts) ? data.bankAccounts : [];
+      const bankAccounts: BankAccount[] = [];
+      for (const raw of rawAccounts) {
+        if (typeof raw !== "object" || raw === null) continue;
+        const account = raw as Record<string, unknown>;
+        if (
+          typeof account.bankName !== "string" ||
+          typeof account.accountName !== "string" ||
+          typeof account.accountNumber !== "string" ||
+          typeof account.branch !== "string" ||
+          account.accountNumber.trim().length === 0
+        ) {
+          continue;
+        }
+        bankAccounts.push({
+          bankName: account.bankName,
+          accountName: account.accountName,
+          accountNumber: account.accountNumber,
+          branch: account.branch,
+        });
+      }
+      return {
+        redeemMinAmount: typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : null,
+        bankAccounts,
+      };
     },
     async listBestSellers(limit) {
       const data = await page("/api/best-sellers", { limit });

@@ -3,6 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { pageTitle } from "@/config/site";
 import ClearCartOnMount from "@/components/checkout/ClearCartOnMount";
+import BankTransferAccounts from "@/components/checkout/BankTransferAccounts";
+import { getWooClient } from "@/lib/woocommerce";
+import type { BankAccount } from "@/lib/woocommerce/types";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +29,15 @@ export default async function CheckoutSuccessPage({
 
   if (!/^\d{1,12}$/.test(order)) {
     redirect("/");
+  }
+
+  let bankAccounts: BankAccount[] = [];
+  if (pm === "bacs") {
+    try {
+      bankAccounts = (await getWooClient().getSettings()).bankAccounts;
+    } catch {
+      bankAccounts = [];
+    }
   }
 
   return (
@@ -55,9 +67,12 @@ export default async function CheckoutSuccessPage({
             ชำระเงินเรียบร้อยแล้ว เราจะจัดส่งสินค้าให้เร็วที่สุด
           </p>
         ) : pm === "bacs" ? (
-          <p className="text-base text-body mt-3 leading-7">
-            กรุณาโอนเงินเข้าบัญชีร้านค้า แล้วแจ้งหลักฐานการโอนกับร้าน คำสั่งซื้อจะถูกจัดส่งหลังตรวจสอบยอด
-          </p>
+          <>
+            <p className="text-base text-body mt-3 leading-7">
+              กรุณาโอนเงินเข้าบัญชีร้านค้า แล้วแจ้งหลักฐานการโอนกับร้าน คำสั่งซื้อจะถูกจัดส่งหลังตรวจสอบยอด
+            </p>
+            <BankTransferAccounts accounts={bankAccounts} />
+          </>
         ) : pm === "cod" ? (
           <p className="text-base text-body mt-3 leading-7">
             ชำระเงินกับพนักงานจัดส่งเมื่อได้รับสินค้า

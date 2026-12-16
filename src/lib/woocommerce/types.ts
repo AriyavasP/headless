@@ -121,6 +121,14 @@ export interface OfferedCoupon {
   expiresAt: string | null; // ISO 8601, null = never expires
 }
 
+export interface BankAccount {
+  bankName: string;
+  accountName: string;
+  accountNumber: string;
+  branch: string;
+}
+
 export interface ShopSettings {
   redeemMinAmount: number | null; // baht the cart must reach (without redeem products) to buy redeem products
+  bankAccounts: BankAccount[];
 }

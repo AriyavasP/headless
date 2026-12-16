@@ -2,7 +2,7 @@
 /**
  * Plugin Name: API Gateway (GO)
  * Description: Connects WooCommerce to the API Gateway (GO): trusted login, registration and lookup endpoints, public coupons, and storefront settings.
- * Version: 1.7.0
+ * Version: 1.8.0
  * Requires PHP: 7.4
  * Author: Mind Edge Innovation
  * License: GPL-2.0-or-later
@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/includes/landing-description.php';
 require_once __DIR__ . '/includes/notifications.php';
+require_once __DIR__ . '/includes/bank-accounts.php';
 
 /**
  * REST controller for trusted backend authentication.
@@ -205,7 +206,12 @@ final class REA_Auth {
 	 * @return WP_REST_Response
 	 */
 	public static function handle_settings() {
-		return new WP_REST_Response( array( 'redeemMinAmount' => self::redeem_min_amount() ), 200 );
+		return new WP_REST_Response( array(
+				'redeemMinAmount' => self::redeem_min_amount(),
+				'bankAccounts'    => rea_public_bank_accounts(),
+			),
+			200
+		);
 	}
 
 	/**

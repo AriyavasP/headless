@@ -42,7 +42,7 @@ export function MobileMenu({ items }: { items: MenuItem[] }) {
     }
     document.addEventListener("keydown", onKeyDown);
     // Crossing into the desktop layout hides the wrapper, so the menu must not stay open with the scroll locked.
-    const wide = window.matchMedia("(min-width: 1024px)");
+    const wide = window.matchMedia("(min-width: 1280px)");
     function onWide() {
       if (wide.matches) setOpen(false);
     }
@@ -55,7 +55,7 @@ export function MobileMenu({ items }: { items: MenuItem[] }) {
   }, [open]);
 
   return (
-    <div className="lg:hidden">
+    <div className="xl:hidden">
       <button
         ref={hamburger}
         type="button"
