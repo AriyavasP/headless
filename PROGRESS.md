@@ -27,6 +27,7 @@
 - หน้าสินค้า slug ภาษาไทยเปิดได้ (Go เรียก Store API `/products/{slug}` เพราะ `?slug=` ตัด `%xx` ทิ้ง, `product_slug.go`)
 - หน้าสินค้ามี section "สินค้าที่ดูล่าสุด" (localStorage 15 รายการ, `components/product/RecentlyViewed.tsx`)
 - plugin WordPress `rea-auth` v1.6.0 (คำอธิบายสินค้าใช้ landing ของแบรนด์ผ่าน Store API) ("API Gateway (GO)", route `/wp-json/rea/v1/...` ห้ามเปลี่ยนชื่อโฟลเดอร์/route)
+- กัน order ซ้ำ (2026-12-16): `POST /api/checkout` ครอบด้วย `api/checkout_guard.go` + `internal/checkoutguard` (lock ต่อ cart session ใน Postgres, migration 0006) กดซ้ำได้ order เดิม, บัตรที่ค้าง pending แล้วกลับมาลองใหม่ทีหลังยังตัดใหม่ได้ ทดสอบกับ Woo จริง bacs แล้ว (ก่อนแก้ซ้ำ 5/5 หลังแก้ 0/10) Omise ทดสอบด้วย mock เท่านั้น ไม่มี `DATABASE_URL` จะ lock ต่อ process
 
 ## เครื่อง dev
 - WordPress `localhost:8081` (docker compose ที่ `../wordpress`, ถ้าไม่ตอบ `docker compose up -d`; wp-cli ใน `wordpress-1577shop-wp-cli-1`), Redis `rea-redis`, Postgres `rea-postgres`

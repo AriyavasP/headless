@@ -18,6 +18,7 @@ import (
 	"headless/backend/internal/api"
 	"headless/backend/internal/authprov"
 	"headless/backend/internal/cache"
+	"headless/backend/internal/checkoutguard"
 	"headless/backend/internal/collected"
 	"headless/backend/internal/config"
 	"headless/backend/internal/db"
@@ -114,6 +115,11 @@ func run(log *slog.Logger) error {
 	}
 
 	apiSrv := api.New(up, cfg.APIKey, log).WithChecks(checks...).WithCart(cart).WithWooBaseURL(cfg.WooBaseURL)
+	if pool != nil {
+		apiSrv.WithCheckoutGuard(checkoutguard.NewPG(pool))
+	} else {
+		log.Warn("DATABASE_URL is empty, duplicate checkout protection is per process only")
+	}
 	if cfg.OmiseSecretKey != "" && cfg.WooBaseURL != "" && cfg.AuthSecret != "" && cfg.FrontendURL != "" {
 		apiSrv.WithOmise(api.OmiseDeps{
 			Client:     omise.NewHTTPClient(cfg.OmiseSecretKey, cfg.OmiseAPIBase, cfg.Timeout, nil),

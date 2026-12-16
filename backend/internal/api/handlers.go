@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"headless/backend/internal/account"
+	"headless/backend/internal/checkoutguard"
 	"headless/backend/internal/collected"
 	"headless/backend/internal/wishlist"
 	"headless/backend/internal/woo"
@@ -38,6 +39,8 @@ type Server struct {
 	account    account.Client
 	wooBaseURL string
 	omise      *OmiseDeps
+
+	checkoutGuard checkoutguard.Guard
 }
 
 // Check is a dependency probe for /readyz. A failing critical check makes the service

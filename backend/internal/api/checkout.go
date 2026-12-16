@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"headless/backend/internal/checkoutguard"
 )
 
 const checkoutMaxBody = 8 << 10
@@ -127,7 +129,10 @@ func (s *Server) checkoutRoutes(mux *http.ServeMux) {
 	if s.cart == nil {
 		return
 	}
-	mux.HandleFunc("POST /api/checkout", s.checkoutPost)
+	if s.checkoutGuard == nil {
+		s.checkoutGuard = checkoutguard.NewMemory() // main swaps in the Postgres guard when a database is configured
+	}
+	mux.HandleFunc("POST /api/checkout", s.guardedCheckout)
 }
 
 func (s *Server) checkoutPost(w http.ResponseWriter, r *http.Request) {

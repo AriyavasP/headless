@@ -102,7 +102,8 @@ export async function placeOrderRequest(token: string | undefined, input: Checko
       headers,
       body: JSON.stringify(input),
       cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
+      // The backend may wait for an earlier submit of the same cart before answering with its order.
+      signal: AbortSignal.timeout(45_000),
     });
 
     const refreshed = tokenFromResponse(res);
