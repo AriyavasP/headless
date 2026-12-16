@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
-import { Anuphan, IBM_Plex_Sans_Thai_Looped, Noto_Sans_Thai, Prompt } from "next/font/google";
+import { Noto_Sans_Thai } from "next/font/google";
 import { HeartSprite } from "@/components/icons";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { BackToTop } from "@/components/shell/BackToTop";
@@ -14,32 +14,9 @@ import { announcements } from "@/config/announcements";
 import { strings } from "@/config/strings";
 import "./globals.css";
 
-const body = IBM_Plex_Sans_Thai_Looped({
+const font = Noto_Sans_Thai({
   subsets: ["thai", "latin"],
-  weight: ["300", "400", "600", "700"],
-  variable: "--font-body-loaded",
-  display: "swap",
-});
-
-const head = Noto_Sans_Thai({
-  subsets: ["thai", "latin"],
-  variable: "--font-head-loaded",
-  display: "swap",
-});
-
-const footer = Prompt({
-  subsets: ["thai", "latin"],
-  weight: ["600"],
-  variable: "--font-footer-loaded",
-  preload: false, // below the fold: must not compete with the hero image for first-paint bandwidth
-  display: "swap",
-});
-
-const anuphan = Anuphan({
-  subsets: ["thai", "latin"],
-  weight: ["600"],
-  variable: "--font-anuphan-loaded",
-  preload: false,
+  variable: "--font-loaded",
   display: "swap",
 });
 
@@ -56,7 +33,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="th" className={`${body.variable} ${head.variable} ${footer.variable} ${anuphan.variable}`}>
+    <html lang="th" className={font.variable}>
       <body className="bg-page font-sans text-navy">
         <Suspense fallback={null}>
           <NavigationProgress />

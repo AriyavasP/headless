@@ -89,7 +89,7 @@ test("AC-021: meta rows and description section", async ({ page }) => {
   await expect(heading).toHaveCSS("font-size", "16px");
   await expect(heading).toHaveCSS("font-weight", "600");
   await expect(heading).toHaveCSS("color", "rgb(0, 30, 69)");
-  expect(await heading.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^"?Prompt/);
+  expect(await heading.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^"?Noto Sans Thai/);
   await expect(section).toHaveCSS("border-top-width", "1px");
   await expect(section).toHaveCSS("border-bottom-width", "1px");
   await expect(section).toHaveCSS("border-top-color", "rgb(230, 232, 235)");

@@ -50,12 +50,19 @@
   --color-applied-ink: #065f46;
   --radius-media: 5px;
   --radius-pill: 9999px;
-  --font-sans: var(--font-body-loaded), ui-sans-serif, system-ui, sans-serif;
-  --font-head: var(--font-head-loaded), ui-sans-serif, system-ui, sans-serif;
-  /* the live mini-cart is set in Noto Sans Thai, digits included (compared side by side with the live drawer) */
-  --font-cart: var(--font-head-loaded), ui-sans-serif, system-ui, sans-serif;
-  --font-footer: var(--font-footer-loaded), ui-sans-serif, system-ui, sans-serif;
-  --font-anuphan: var(--font-anuphan-loaded), ui-sans-serif, system-ui, sans-serif;
+  /* one family for the whole site; the separate names are kept because components use them */
+  --font-sans: var(--font-loaded), ui-sans-serif, system-ui, sans-serif;
+  --font-head: var(--font-loaded), ui-sans-serif, system-ui, sans-serif;
+  --font-cart: var(--font-loaded), ui-sans-serif, system-ui, sans-serif;
+  --font-footer: var(--font-loaded), ui-sans-serif, system-ui, sans-serif;
+  --font-anuphan: var(--font-loaded), ui-sans-serif, system-ui, sans-serif;
+  /* three weights only: 400 text, 500 light emphasis, 600 headings and buttons */
+  --font-weight-thin: 400;
+  --font-weight-extralight: 400;
+  --font-weight-light: 400;
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 600;
   --text-xs: 13px;
   --text-xs--line-height: 1.6;
   --text-sm: 14px;
@@ -129,6 +136,11 @@
   body {
     font-size: 15px;
     line-height: 1.714;
+  }
+
+  b,
+  strong {
+    font-weight: 600;
   }
 
   h1,

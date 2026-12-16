@@ -216,7 +216,7 @@ test("AC-010: at 1280 order, nav link type, hover underline, icon sizes and badg
 
 const footerHeadings = ["ช่องทางการติดต่อ", "ผ่านการรับรองโดย", "บริการลูกค้า", "1577 Infinite", "ติดตามโปรโมชั่นพิเศษ"];
 
-test("AC-012: at 1280 footer is flat, four columns, headings Prompt 600 navy, links and copyright row", async ({ page }) => {
+test("AC-012: at 1280 footer is flat, four columns, headings Noto Sans Thai 600 navy, links and copyright row", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/nothing/");
   await page.evaluate(() => document.fonts.ready);
@@ -236,7 +236,7 @@ test("AC-012: at 1280 footer is flat, four columns, headings Prompt 600 navy, li
     expect(h.size, name).toBe("16px");
     expect(h.weight, name).toBe("600");
     expect(h.color, name).toBe("rgb(0, 30, 69)");
-    expect(h.family, name).toMatch(/^"?Prompt/);
+    expect(h.family, name).toMatch(/^"?Noto Sans Thai/);
     boxes.push(await heading.boundingBox());
   }
   // contact, service, infinite and follow are side by side; "ผ่านการรับรองโดย" sits under the contact heading

@@ -19,7 +19,7 @@ test("AC-001: body colours, size and line-height", async ({ page }) => {
 
 test("AC-002: font families, loaded faces, same-host font files", async ({ page }) => {
   const fonts = await page.evaluate(async () => {
-    // Prompt is used by the footer headings built in a later task: probe it so its face is requested.
+    // The footer headings use --font-footer: probe it so its face is requested.
     const probe = document.createElement("span");
     probe.style.fontFamily = "var(--font-footer)";
     probe.style.fontWeight = "600";
@@ -27,13 +27,13 @@ test("AC-002: font families, loaded faces, same-host font files", async ({ page 
     document.body.appendChild(probe);
     await document.fonts.ready;
     await Promise.all([
-      document.fonts.load("400 15px 'IBM Plex Sans Thai Looped'", "ก"),
-      document.fonts.load("600 15px 'IBM Plex Sans Thai Looped'", "ก"),
+      document.fonts.load("400 15px 'Noto Sans Thai'", "ก"),
       document.fonts.load("600 15px 'Noto Sans Thai'", "ก"),
-      document.fonts.load("600 15px 'Prompt'", "ก"),
+      document.fonts.load("600 15px 'Noto Sans Thai'", "ก"),
+      document.fonts.load("600 15px 'Noto Sans Thai'", "ก"),
     ]);
     const families = (el: Element) => getComputedStyle(el).fontFamily;
-    const checks = ["400 15px 'IBM Plex Sans Thai Looped'", "600 15px 'IBM Plex Sans Thai Looped'", "600 15px 'Noto Sans Thai'", "600 15px 'Prompt'"].map((f) =>
+    const checks = ["400 15px 'Noto Sans Thai'", "600 15px 'Noto Sans Thai'", "600 15px 'Noto Sans Thai'", "600 15px 'Noto Sans Thai'"].map((f) =>
       document.fonts.check(f, "ก"),
     );
     return {
@@ -43,9 +43,9 @@ test("AC-002: font families, loaded faces, same-host font files", async ({ page 
       checks,
     };
   });
-  expect(fonts.body).toMatch(/^"?IBM Plex Sans Thai Looped/);
+  expect(fonts.body).toMatch(/^"?Noto Sans Thai/);
   expect(fonts.h1).toMatch(/^"?Noto Sans Thai/);
-  expect(fonts.footer).toMatch(/^"?Prompt/);
+  expect(fonts.footer).toMatch(/^"?Noto Sans Thai/);
   expect(fonts.checks).toEqual([true, true, true, true]);
 });
 
@@ -65,10 +65,10 @@ test("utilities override the heading defaults", async ({ page }) => {
   });
   expect(r.footerH2s.length).toBeGreaterThan(0);
   for (const h of r.footerH2s) {
-    expect(h.family).toMatch(/^"?Prompt/);
+    expect(h.family).toMatch(/^"?Noto Sans Thai/);
     expect(h.weight).toBe("600");
   }
-  expect(r.plain.family).toMatch(/^"?(IBM Plex Sans Thai Looped|Noto Sans Thai)/);
+  expect(r.plain.family).toMatch(/^"?(Noto Sans Thai)/);
   expect(r.plain.weight).toBe("600");
   expect(r.plain.line).toBeCloseTo(r.plain.size * 1.4, 1);
 });
