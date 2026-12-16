@@ -31,6 +31,7 @@
 ## เครื่อง dev
 - WordPress `localhost:8081` (docker compose ที่ `../wordpress`, ถ้าไม่ตอบ `docker compose up -d`; wp-cli ใน `wordpress-1577shop-wp-cli-1`), Redis `rea-redis`, Postgres `rea-postgres`
 - landing Minus20 จาก live import ไว้บน dev (Elementor template 31165, term meta `product_single_landing` ของ brand 43, รูปอยู่ใน Media Library ID 31166-31175 เพราะ CDN live กัน hotlink) wp-cli mount read-only งานที่เขียนไฟล์ใน uploads ต้องรันใน container WordPress หลักด้วย user 82
+- WordPress dev ใช้ Redis object cache (2026-12-16): container `wp-redis-cache` (docker run แยก ไม่อยู่ใน compose), plugin `redis-cache` + drop-in `wp-content/object-cache.php`, ค่า `WP_REDIS_*` ใน `wp-config.php` (สำรองอยู่นอก web root `../wp-config.php.bak-before-object-cache`) ปิด = ลบ drop-in เร็วขึ้น ~10-16%, เพิ่ม opcache แล้วไม่ช่วย
 - Node ที่ `~/n/bin` (ใส่ใน PATH) plugin บน dev คือสำเนาของ `wordpress-plugin/rea-auth/` ต้อง copy ไป `../wordpress/wp-content/plugins/rea-auth/` เมื่อแก้
 - `.env` (gitignored) ต้องมี: `WOOCOMMERCE_BASE_URL=http://localhost:8081`, `OMISE_PUBLIC_KEY`, `OMISE_SECRET_KEY`, `FRONTEND_URL`, `REA_AUTH_SECRET` (ตรงกับ `wp-config.php`), `BACKEND_API_KEY` (ใส่ไว้แล้ว key เป็น test)
 - `wp-config.php` dev: `REA_FRONTEND_URL`, `WP_ENVIRONMENT_TYPE=local` (สำรอง `.bak`) ออเดอร์ทดสอบ #109-150 อยู่ใน dev
