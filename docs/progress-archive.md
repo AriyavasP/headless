@@ -419,3 +419,8 @@
 - Google consent screen ต้องเป็น External (Internal ล็อกอินได้เฉพาะบัญชีองค์กร), redirect URI ต้องตรงรวม `/` ท้าย
 - ลบบัญชีทดสอบที่ Google สร้าง (WP ID 15) และแถว `rea_identities`/`rea_sessions`; อีเมล admin dev เปลี่ยนเป็น `ariyavasp@mindedge.co.th`
 - UI: floating label, ปุ่ม provider, hover/press animation, ปุ่มสร้างบัญชีไล่สีซ้ายไปขวา, modal login, gate ชำระเงินและเก็บคูปอง (`isCouponsAccountLinked()` ใช้แยกผู้ใช้ที่ login), หน้า `/login/` ที่ login แล้วและมี `?redirect=` จะส่งกลับไปที่นั่น
+
+## 2026-12-16 คำอธิบายสินค้าจาก landing ของแบรนด์ (rea-auth 1.6.0)
+- live เอาคำอธิบายจาก ACF `product_single_landing` บน term `product_brand` ผ่าน `the_content` ของธีม ซึ่ง Store API ไม่เรียก
+- เลือกเติมใน `description` ของ Store API เฉพาะ request สินค้าตัวเดียว (Go และ Next ไม่ต้องแก้) เขียนโดย deepseek-v4.1-flash:cloud
+- ทดสอบกับ WordPress dev (ไม่มี ACF จึง fallback `get_term_meta`) ด้วย Elementor template ชั่วคราว: slug, id, listing, include, แบรนด์อื่น, template หาย, shortcode ไม่รู้จัก, ไม่มี landing และเห็นบนหน้า REA ผ่าน Go

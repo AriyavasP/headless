@@ -2,6 +2,10 @@
 
 Plugin WordPress ให้ backend (Go) เรียกเพื่อ login/สมัคร/ค้นหาลูกค้า ผ่าน `/wp-json/rea/v1`
 
+## เวอร์ชัน 1.6.0
+- Store API ของสินค้าตัวเดียว (`products?slug=x` และ `products/{id}`) คืน `description` เป็น landing ของแบรนด์ (term meta `product_single_landing` ของ `product_brand` ตัวแรก, render ด้วย `do_shortcode`) เหมือนที่ธีมทำ รายการสินค้าไม่ถูกแตะ ถ้า render ไม่ได้ใช้ description เดิม โค้ดอยู่ใน `includes/landing-description.php`
+- **ตอน deploy ต้องอัปโฟลเดอร์ `includes/` ไปด้วย** ไม่งั้น `require_once` จะ fatal error
+
 ## เวอร์ชัน 1.5.0
 - เพิ่ม self signup แบบ email-first: `POST /signup` รับเฉพาะอีเมลและส่งลิงก์ให้ลูกค้าตั้งรหัสผ่านเอง โดยตอบ `{status:sent}` เสมอเมื่ออีเมลถูกต้อง เพื่อไม่เปิดเผยว่ามีบัญชีอยู่แล้วหรือไม่
 - เพิ่ม `POST /signup/complete` รับ `id`, `token`, `password` เพื่อยืนยันลิงก์และตั้งรหัสผ่าน ลิงก์มีอายุ 24 ชั่วโมง ใช้ได้ครั้งเดียว และจำกัดความพยายามยืนยันโทเค็นผิด 10 ครั้งต่อ 15 นาที

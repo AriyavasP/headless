@@ -24,7 +24,7 @@
 - ตะกร้า (2026-12-16): ลดจำนวน/ลบสินค้าจนยอดไม่ถึงเกณฑ์แลกซื้อ ถามยืนยันก่อน (`RedeemLossDialog` + `useCartEditor`) ยังไม่ได้ดูในเบราว์เซอร์จริง, ทางคูปองยังไม่ถาม
 - font (2026-12-16, เจ้าของเลือก): Noto Sans Thai ตัวเดียวทั้งเว็บ (ตั้งใจให้ต่างจาก live), น้ำหนัก 400/500/600 (`font-bold` = 600, `font-light` = 400 ใน `@theme`)
 - ค้นหาแบบ Spotlight (2026-12-16): `⌘K`/ไอคอนแว่นขยาย, `SpotlightSearch.tsx` + Next route `/api/search/` (debounce 300ms, 6 รายการ) ปุ่มยังแสดงเฉพาะ desktop
-- plugin WordPress `rea-auth` v1.5.0 ("API Gateway (GO)", route `/wp-json/rea/v1/...` ห้ามเปลี่ยนชื่อโฟลเดอร์/route)
+- plugin WordPress `rea-auth` v1.6.0 (คำอธิบายสินค้าใช้ landing ของแบรนด์ผ่าน Store API) ("API Gateway (GO)", route `/wp-json/rea/v1/...` ห้ามเปลี่ยนชื่อโฟลเดอร์/route)
 
 ## เครื่อง dev
 - WordPress `localhost:8081` (docker compose ที่ `../wordpress`, ถ้าไม่ตอบ `docker compose up -d`; wp-cli ใน `wordpress-1577shop-wp-cli-1`), Redis `rea-redis`, Postgres `rea-postgres`
@@ -40,7 +40,7 @@
 1. **ก่อนเปิด production:**
    - ขออนุมัติสิทธิ์ Email address ของ LINE Login channel (แท็บ OpenID Connect) แล้วทดสอบ LINE ซ้ำ, ตั้ง Facebook app เป็น Live, Google consent screen เป็น In production, เพิ่ม Redirect URI ของโดเมนจริงทั้ง 3 ราย
    - ตั้ง key จริง Omise, ลงทะเบียน webhook `https://<backend>/api/omise/webhook` (เปิดพอร์ตเฉพาะ path นี้), เปิด gateway `rea_omise`, ทดสอบ webhook จริงด้วย tunnel
-   - อัปเดต plugin (มี route account ใหม่ `customers/{id}/orders|addresses|profile` ยังไม่เคยทดสอบกับ WordPress จริง ต้องทดสอบก่อน), อัปเดต plugin เป็น 1.5.0, ตั้ง `REA_FRONTEND_URL`, `REA_AUTH_SECRET`, `$_SERVER['HTTPS']` ตาม X-Forwarded-Proto (หลัง Cloudflare, origin รับเฉพาะ Cloudflare)
+   - อัปเดต plugin (มี route account ใหม่ `customers/{id}/orders|addresses|profile` ยังไม่เคยทดสอบกับ WordPress จริง ต้องทดสอบก่อน), อัปเดต plugin เป็น 1.6.0 (ต้องมีโฟลเดอร์ `includes/`) แล้วเช็กหน้าสินค้าที่แบรนด์มี landing จริง, ตั้ง `REA_FRONTEND_URL`, `REA_AUTH_SECRET`, `$_SERVER['HTTPS']` ตาม X-Forwarded-Proto (หลัง Cloudflare, origin รับเฉพาะ Cloudflare)
    - SMTP/อีเมลต้องส่งได้จริง (สมัครสมาชิกและอีเมลยืนยันคำสั่งซื้อ) ตรวจ junk
    - ให้คนหรือโมเดลอื่นตรวจโค้ด login ซ้ำ (บังคับ, `docs/login-security-review.md`) ไฟล์: `rea-auth.php`, `backend/internal/{api/auth*.go,linker,session,wpauth,authprov}`, `src/app/auth/callback/route.ts`, `src/lib/auth/*`
    - ตั้ง shipping zone ของร้านจริง, เปิด gateway bacs/cod ตามต้องการ
