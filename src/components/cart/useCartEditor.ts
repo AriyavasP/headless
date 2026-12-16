@@ -7,7 +7,7 @@ import type { Cart } from "@/lib/woocommerce/cart-types";
 import { findCoupon } from "./couponCache";
 import { cartErrorMessage } from "./messages";
 import { cachedRedeemIds, cachedRedeemMinBaht } from "./redeemConfig";
-import { meetsMinSpend, redeemKeysToDrop, withCoupon, withoutCoupon, withoutItem, withQuantity } from "./optimistic";
+import { meetsMinSpend, redeemLossCount, redeemKeysToDrop, withCoupon, withoutCoupon, withoutItem, withQuantity } from "./optimistic";
 
 export type Notice = { kind: "status" | "alert"; message: string };
 type Result = { ok: true; cart: Cart } | { ok: false; code: string; cart?: Cart };
@@ -40,6 +40,7 @@ export function useCartEditor({
   const chain = useRef<Promise<unknown>>(Promise.resolve());
   const inFlight = useRef(0);
   const [couponBusy, setCouponBusy] = useState<string | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<{ run: () => void } | null>(null);
 
   const busy = () => inFlight.current > 0 || timers.current.size > 0;
   // reactive copy of busy(), so the screen can show that the numbers are still being confirmed by the shop
@@ -129,7 +130,7 @@ export function useCartEditor({
     notify({ kind: "alert", message: cartStrings.networkError });
   }
 
-  function remove(key: string): void {
+  function applyRemove(key: string): void {
     const cart = getCart();
     if (!cart || !cart.items.some((i) => i.key === key)) return;
     clearTimeout(timers.current.get(key));
@@ -153,7 +154,25 @@ export function useCartEditor({
     });
   }
 
-  function setQuantity(key: string, quantity: number): void {
+  function remove(key: string): boolean {
+    const cart = getCart();
+    if (!cart || !cart.items.some((i) => i.key === key)) return true;
+    const item = cart.items.find((i) => i.key === key);
+    if (!item) return true;
+    const isRedeem = cachedRedeemIds().includes(item.id);
+    if (!isRedeem && !removing.has(key)) {
+      const next = withoutItem(cart, key);
+      const loss = redeemLossCount(next, cachedRedeemIds(), cachedRedeemMinBaht() * 10 ** cart.totals.total.minorUnit);
+      if (loss > 0) {
+        setPendingConfirm({ run: () => applyRemove(key) });
+        return false;
+      }
+    }
+    applyRemove(key);
+    return true;
+  }
+
+  function applySetQuantity(key: string, quantity: number): void {
     const cart = getCart();
     if (!cart || quantity < 1 || quantity > MAX_QUANTITY) return;
     const before = cart.items.find((i) => i.key === key)?.quantity;
@@ -183,6 +202,22 @@ export function useCartEditor({
     fires.current.set(key, fire);
     timers.current.set(key, setTimeout(fire, MERGE_MS));
     sync();
+  }
+
+  function setQuantity(key: string, quantity: number): void {
+    const cart = getCart();
+    if (!cart || quantity < 1 || quantity > MAX_QUANTITY) return;
+    const before = cart.items.find((i) => i.key === key)?.quantity;
+    if (before === undefined) return;
+    if (quantity < before) {
+      const next = withQuantity(cart, key, quantity);
+      const loss = redeemLossCount(next, cachedRedeemIds(), cachedRedeemMinBaht() * 10 ** cart.totals.total.minorUnit);
+      if (loss > 0) {
+        setPendingConfirm({ run: () => applySetQuantity(key, quantity) });
+        return;
+      }
+    }
+    applySetQuantity(key, quantity);
   }
 
   /** Resolves true when the coupon was applied. A coupon known from the cached list shows its discount at once. */
@@ -224,5 +259,15 @@ export function useCartEditor({
     });
   }
 
-  return { remove, setQuantity, applyCoupon, removeCoupon: dropCoupon, couponBusy, busy, syncing, removing };
+  const redeemLoss = {
+    open: pendingConfirm !== null,
+    confirm: () => {
+      const action = pendingConfirm;
+      setPendingConfirm(null);
+      action?.run();
+    },
+    cancel: () => setPendingConfirm(null),
+  };
+
+  return { remove, setQuantity, applyCoupon, removeCoupon: dropCoupon, couponBusy, busy, syncing, removing, redeemLoss };
 }

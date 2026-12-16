@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { getCoupons } from "@/components/cart/couponCache";
+import { RedeemLossDialog } from "@/components/cart/RedeemLossDialog";
 import { warmRedeemConfig } from "@/components/cart/redeemConfig";
 import { setCartCount } from "@/components/cart/cartCountStore";
 import { useCartEditor, type Notice } from "@/components/cart/useCartEditor";
@@ -103,6 +104,7 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
 
   return (
     <div className="container-home pb-[90px] lg:pb-0">
+      <RedeemLossDialog open={editor.redeemLoss.open} onConfirm={editor.redeemLoss.confirm} onCancel={editor.redeemLoss.cancel} />
       <h1
         ref={headingRef}
         tabIndex={-1}
@@ -226,8 +228,7 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
                         <button
                           type="button"
                           onClick={() => {
-                            editor.remove(item.key);
-                            headingRef.current?.focus();
+                            if (editor.remove(item.key)) headingRef.current?.focus();
                           }}
                           aria-label={`${cartStrings.removeItem} ${name}`}
                           className="mt-3 inline-flex items-center justify-center border-b border-navy pb-1 text-navy"

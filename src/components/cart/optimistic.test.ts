@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Cart } from "@/lib/woocommerce/cart-types";
-import { estimateDiscount, redeemKeysToDrop, meetsMinSpend, withCoupon, withoutCoupon, withQuantity, withoutItem } from "./optimistic";
+import { estimateDiscount, redeemKeysToDrop, redeemLossCount, meetsMinSpend, withCoupon, withoutCoupon, withQuantity, withoutItem } from "./optimistic";
 
 const money = (amount: number) => ({ amount, currency: "THB", minorUnit: 2 });
 const item = (key: string, quantity: number, unit: number) => ({
@@ -65,5 +65,18 @@ describe("optimistic cart", () => {
     expect(redeemKeysToDrop(withRedeem, [99], 25001)).toEqual(["r"]);
     expect(redeemKeysToDrop(cart, [99], 999999)).toEqual([]);
     expect(redeemKeysToDrop(withRedeem, [], 999999)).toEqual([]);
+  });
+
+  it("counts redeem lines that would be dropped", () => {
+    const withRedeem: Cart = {
+      ...cart,
+      items: [...cart.items, { ...item("r", 1, 5000), id: 99 }],
+      itemsCount: 4,
+      totals: { items: money(30000), discount: money(0), total: money(30000), shipping: null },
+    };
+    expect(redeemLossCount(withRedeem, [99], 25000)).toBe(0);
+    expect(redeemLossCount(withRedeem, [99], 25001)).toBe(1);
+    expect(redeemLossCount(cart, [99], 999999)).toBe(0);
+    expect(redeemLossCount(withRedeem, [], 999999)).toBe(0);
   });
 });

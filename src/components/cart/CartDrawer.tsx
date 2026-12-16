@@ -26,6 +26,7 @@ import {
 } from "./cartDrawerStore";
 import { cartErrorMessage } from "./messages";
 import { MarketingBar } from "./MarketingBar";
+import { RedeemLossDialog } from "./RedeemLossDialog";
 import { RedeemProducts } from "./RedeemProducts";
 
 const PLACEHOLDER = "/mock/placeholder.svg";
@@ -291,6 +292,7 @@ export function CartDrawer() {
 
   return (
     <div data-open={open} className="group/drawer">
+      <RedeemLossDialog open={open && editor.redeemLoss.open} onConfirm={editor.redeemLoss.confirm} onCancel={editor.redeemLoss.cancel} />
       <div
         aria-hidden="true"
         onClick={closeDrawer}

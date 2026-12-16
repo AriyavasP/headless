@@ -95,3 +95,8 @@ export function redeemKeysToDrop(cart: Cart, redeemIds: number[], threshold: num
   if (keys.length === 0) return [];
   return totalWithoutRedeem(cart, redeemIds) < threshold ? keys : [];
 }
+
+/** How many redeem lines would be dropped from the given cart. */
+export function redeemLossCount(next: Cart, redeemIds: number[], threshold: number): number {
+  return redeemKeysToDrop(next, redeemIds, threshold).length;
+}
