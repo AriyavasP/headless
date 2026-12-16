@@ -432,4 +432,8 @@
 
 ## 2026-12-16 สินค้าที่ดูล่าสุด
 - live ใช้ของ theme glozin (cookie 15 รายการ) REA เก็บ id ใน localStorage `rea:recently-viewed` แสดงด้วย `ProductCarousel` ใต้คำอธิบาย ดึงข้อมูลด้วย `getWishlistProducts(ids)` ไม่แสดงตัวที่กำลังดู
-- ตรวจ: tsc, lint, Vitest 325, ลองใน Chrome desktop + มือถือ (รวมสินค้า slug ไทย) เขียนโดย deepseek-v4.1-flash:cloud
+- ตรวจ: tsc, Vitest 325 (โปรเจกต์ไม่มี script lint), ลองใน Chrome desktop + มือถือ (รวมสินค้า slug ไทย) เขียนโดย deepseek-v4.1-flash:cloud
+
+## 2026-12-16 สินค้าที่ดูล่าสุด: skeleton + ไม่ต่อคิว
+- ช้าเพราะดึงด้วย server action ซึ่ง Next ส่งทีละตัว ย้ายไป GET `/api/recently-viewed/?ids=` และเพิ่ม skeleton ระหว่างรอ
+- ตรวจ: tsc, Vitest 327, ดู skeleton ใน Chrome desktop + มือถือ (หน่วง API 4 วิ) เขียนโดย deepseek-v4.1-flash:cloud
