@@ -162,7 +162,7 @@ export function SpotlightSearch({
           setError(true);
           setLoading(false);
         });
-    }, 300);
+    }, 600);
 
     return () => {
       if (debounceTimerRef.current) {

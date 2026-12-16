@@ -23,7 +23,7 @@
 - UX loading/การเปลี่ยนหน้า (2026-12-15): drawer ตะกร้าลบสินค้ารอ WooCommerce ตอบก่อน (แถวจาง + spinner), เพิ่มสินค้าไม่แทนรายการด้วย skeleton, ยอดรวมเป็น spinner ระหว่างรอ, ผลโหลดเงียบไม่เขียนทับการแก้ที่ค้าง; แถบความคืบหน้าบนสุด + overlay รถเข็น (`public/brand/page-loader.svg`, หน่วง 350ms, ไม่ขึ้นถ้ามี skeleton `data-nav-skeleton` หรือลิงก์มี `data-no-progress`) ใน `components/shell/NavigationProgress.tsx`; หน้า account: skeleton วางแบบ absolute ไม่ดันความสูง layout, แท็บ/เมนูข้างไฮไลต์ทันทีที่กด (`AccountNav.tsx`); wishlist มี skeleton; carousel hero โหลดรูปทุก slide แบบ eager; log เวลา `[rea-timing]` (เฉพาะ non-production) ใน `account-backend.ts`/`auth-backend.ts`
 - ตะกร้า (2026-12-16): ลดจำนวน/ลบสินค้าจนยอดไม่ถึงเกณฑ์แลกซื้อ ถามยืนยันก่อน (`RedeemLossDialog` + `useCartEditor`) ยังไม่ได้ดูในเบราว์เซอร์จริง, ทางคูปองยังไม่ถาม
 - font (2026-12-16, เจ้าของเลือก): Noto Sans Thai ตัวเดียวทั้งเว็บ (ตั้งใจให้ต่างจาก live), น้ำหนัก 400/500/600 (`font-bold` = 600, `font-light` = 400 ใน `@theme`)
-- ค้นหาแบบ Spotlight (2026-12-16): `⌘K`/ไอคอนแว่นขยาย, `SpotlightSearch.tsx` + Next route `/api/search/` (debounce 300ms, 6 รายการ) ปุ่มยังแสดงเฉพาะ desktop
+- ค้นหาแบบ Spotlight (2026-12-16): `⌘K`/ไอคอนแว่นขยาย, `SpotlightSearch.tsx` + Next route `/api/search/` (debounce 600ms, 6 รายการ) ปุ่มยังแสดงเฉพาะ desktop
 - หน้าสินค้า slug ภาษาไทยเปิดได้ (Go เรียก Store API `/products/{slug}` เพราะ `?slug=` ตัด `%xx` ทิ้ง, `product_slug.go`)
 - หน้าสินค้ามี section "สินค้าที่ดูล่าสุด" (localStorage 15 รายการ, `components/product/RecentlyViewed.tsx`)
 - plugin WordPress `rea-auth` v1.6.0 (คำอธิบายสินค้าใช้ landing ของแบรนด์ผ่าน Store API) ("API Gateway (GO)", route `/wp-json/rea/v1/...` ห้ามเปลี่ยนชื่อโฟลเดอร์/route)
