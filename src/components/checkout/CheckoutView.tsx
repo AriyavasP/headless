@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
+import { ThaiAddressSuggest } from "@/components/address/ThaiAddressSuggest";
+import type { ThaiAddress } from "@/lib/thai-address";
 import { placeOrder, selectShippingRate, updateShippingAddress } from "@/app/checkout/actions";
 import { CheckoutCouponBar } from "@/components/checkout/CheckoutCouponBar";
 import {
@@ -39,20 +41,17 @@ const checkoutStrings = {
   standardShipping: "จัดส่งฟรี",
   free: "ฟรี",
   paymentMethodSection: "วิธีการชำระเงิน",
-  bankTransfer: "โอนเงินผ่านธนาคาร",
   cashOnDelivery: "เก็บเงินปลายทาง",
-  bankDescription: "กรุณาโอนเงินเข้าบัญชีร้านค้า แล้วแนบหลักฐานการโอน",
   cashDescription: "ชำระเงินกับพนักงานจัดส่งเมื่อได้รับสินค้า",
-  card: "บัตรเครดิต/บัตรเดบิต",
-  promptPay: "พร้อมเพย์ (PromptPay QR)",
-  mobileBanking: "โมบายแบงก์กิ้ง",
-  linePay: "Rabbit LINE Pay",
+  card: "บัตรเครดิตและบัตรเดบิต",
+  promptPay: "จ่ายด้วย PromptPay",
+  truemoney: "จ่ายด้วยบัญชี TrueMoney Wallet",
   cardDescription: "ชำระด้วยบัตรเครดิตหรือบัตรเดบิตผ่าน Omise",
   promptPayDescription: "สแกน QR พร้อมเพย์เพื่อชำระเงิน",
-  mobileBankingDescription: "เลือกธนาคารเพื่อชำระเงินผ่านแอปโมบายแบงก์กิ้ง",
-  linePayDescription: "ชำระเงินผ่าน Rabbit LINE Pay",
-  bankSelectionLabel: "เลือกธนาคาร",
-  bankRequired: "กรุณาเลือกธนาคาร",
+  truemoneyDescription:
+    "กรอกเบอร์ที่ผูกกับ TrueMoney Wallet แล้วระบบจะพาไปยืนยันด้วยรหัส OTP",
+  truemoneyPhoneLabel: "เบอร์ TrueMoney Wallet",
+  truemoneyPhoneRequired: "กรอกเบอร์ TrueMoney Wallet 10 หลัก",
   cardDeclined: "ไม่สามารถใช้บัตรนี้ได้ กรุณาตรวจสอบข้อมูลบัตร",
   paymentConnectionError: "เชื่อมต่อระบบชำระเงินไม่ได้ กรุณาลองใหม่อีกครั้ง",
   notesRequest: "คำขอเพิ่มเติมสำหรับการสั่งซื้อ (เช่น ขอใบกำกับภาษีเต็มรูปแบบ)",
@@ -110,19 +109,15 @@ type FormValues = {
 type RequiredField = Exclude<keyof FormValues, "notes">;
 type FormErrors = Partial<Record<RequiredField, string>>;
 type PaymentMethodId =
-  | "bankTransfer"
   | "cashOnDelivery"
   | "card"
   | "promptpay"
-  | "mobileBanking"
-  | "linePay";
+  | "truemoney";
 type PaymentMethodCode =
-  | "bacs"
   | "cod"
   | "omise"
   | "omise_promptpay"
-  | "omise_mobilebanking"
-  | "omise_rabbit_linepay";
+  | "omise_truemoney";
 type PaymentMethodOption = {
   id: PaymentMethodId;
   label: string;
@@ -176,11 +171,6 @@ const FIELD_ORDER: RequiredField[] = [
 // Payment methods will come from the backend.
 const PAYMENT_METHODS: PaymentMethodOption[] = [
   {
-    id: "bankTransfer",
-    label: checkoutStrings.bankTransfer,
-    description: checkoutStrings.bankDescription,
-  },
-  {
     id: "cashOnDelivery",
     label: checkoutStrings.cashOnDelivery,
     description: checkoutStrings.cashDescription,
@@ -199,35 +189,18 @@ const OMISE_PAYMENT_METHODS: PaymentMethodOption[] = [
     description: checkoutStrings.promptPayDescription,
   },
   {
-    id: "mobileBanking",
-    label: checkoutStrings.mobileBanking,
-    description: checkoutStrings.mobileBankingDescription,
-  },
-  {
-    id: "linePay",
-    label: checkoutStrings.linePay,
-    description: checkoutStrings.linePayDescription,
+    id: "truemoney",
+    label: checkoutStrings.truemoney,
+    description: checkoutStrings.truemoneyDescription,
   },
 ];
 
 const PAYMENT_METHOD_CODES: Record<PaymentMethodId, PaymentMethodCode> = {
-  bankTransfer: "bacs",
   cashOnDelivery: "cod",
   card: "omise",
   promptpay: "omise_promptpay",
-  mobileBanking: "omise_mobilebanking",
-  linePay: "omise_rabbit_linepay",
+  truemoney: "omise_truemoney",
 };
-
-const MOBILE_BANKING_BANKS = [
-  { id: "mobile_banking_kbank", label: "ธนาคารกสิกรไทย (K PLUS)" },
-  { id: "mobile_banking_scb", label: "ธนาคารไทยพาณิชย์ (SCB Easy)" },
-  { id: "mobile_banking_bay", label: "ธนาคารกรุงศรี (KMA)" },
-  { id: "mobile_banking_bbl", label: "ธนาคารกรุงเทพ (Bualuang mBanking)" },
-  { id: "mobile_banking_ktb", label: "ธนาคารกรุงไทย (Krungthai NEXT)" },
-] as const;
-
-type MobileBankingBank = (typeof MOBILE_BANKING_BANKS)[number]["id"];
 
 const sectionHeadingClass = "font-head text-[20px] font-semibold text-navy";
 
@@ -472,12 +445,12 @@ export function CheckoutView({
   const [pending, setPending] = useState(false);
   const [serverError, setServerError] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>(
-    omisePublicKey ? "card" : "bankTransfer",
+    omisePublicKey ? "card" : "cashOnDelivery",
   );
   const [card, setCard] = useState<CardInput>(EMPTY_CARD);
   const [cardErrors, setCardErrors] = useState<CardErrors>({});
-  const [selectedBank, setSelectedBank] = useState<MobileBankingBank | "">("");
-  const [bankError, setBankError] = useState("");
+  const [truemoneyPhone, setTruemoneyPhone] = useState<string | null>(null);
+  const [truemoneyPhoneError, setTruemoneyPhoneError] = useState("");
   const [notesRequested, setNotesRequested] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [termsError, setTermsError] = useState("");
@@ -561,6 +534,28 @@ export function CheckoutView({
     void refreshShippingRates(values.province, values.postcode, values.district);
   }
 
+  function handleThaiAddressSelect(a: ThaiAddress) {
+    const provinceCode = TH_PROVINCES.find((p) => p.name === a.province)?.code ?? "";
+    const nextValues = {
+      ...values,
+      subdistrict: a.subdistrict,
+      district: a.district,
+      postcode: a.postcode,
+      province: provinceCode,
+    };
+    setValues(nextValues);
+    setServerError("");
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.subdistrict;
+      delete next.district;
+      delete next.province;
+      delete next.postcode;
+      return next;
+    });
+    void refreshShippingRates(provinceCode, a.postcode, a.district);
+  }
+
   function updateField(field: keyof FormValues, value: string) {
     setValues((prev) => {
       const next = { ...prev };
@@ -588,12 +583,6 @@ export function CheckoutView({
       delete next[field];
       return next;
     });
-  }
-
-  function selectBank(bank: MobileBankingBank) {
-    setSelectedBank(bank);
-    setBankError("");
-    setServerError("");
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -625,7 +614,6 @@ export function CheckoutView({
     }
 
     let omiseToken: string | undefined;
-    let bank: MobileBankingBank | undefined;
 
     if (paymentMethod === "card") {
       const nextCardErrors = validateCard(card);
@@ -636,13 +624,13 @@ export function CheckoutView({
       }
     }
 
-    if (paymentMethod === "mobileBanking") {
-      if (!selectedBank) {
-        setBankError(checkoutStrings.bankRequired);
+    if (paymentMethod === "truemoney") {
+      const rawPhone = (truemoneyPhone ?? values.phone).trim().replace(/[\s-]/g, "");
+      if (!/^0\d{9}$/.test(rawPhone)) {
+        setTruemoneyPhoneError(checkoutStrings.truemoneyPhoneRequired);
         return;
       }
-
-      bank = selectedBank;
+      setTruemoneyPhoneError("");
     }
 
     setPending(true);
@@ -685,7 +673,9 @@ export function CheckoutView({
       payment_method: PAYMENT_METHOD_CODES[paymentMethod],
       customer_note: notesRequested ? values.notes : "",
       ...(omiseToken ? { omise_token: omiseToken } : {}),
-      ...(bank ? { bank } : {}),
+      ...(paymentMethod === "truemoney"
+        ? { truemoney_phone: (truemoneyPhone ?? values.phone).trim().replace(/[\s-]/g, "") }
+        : {}),
     });
 
     if (result.ok) {
@@ -816,28 +806,70 @@ export function CheckoutView({
                 </div>
 
                 <div className="sm:col-span-2">
-                  <FloatingField
-                    id={FIELD_IDS.subdistrict}
-                    name="subdistrict"
-                    label={checkoutStrings.subdistrictLabel}
-                    type="text"
-                    autoComplete="address-level3"
+                  <ThaiAddressSuggest
+                    field="subdistrict"
                     value={values.subdistrict}
-                    onChange={(value) => updateField("subdistrict", value)}
-                    error={errors.subdistrict}
-                  />
+                    onSelect={handleThaiAddressSelect}
+                  >
+                    {(inputProps, onUserInput) => (
+                      <div
+                        onFocus={inputProps.onFocus}
+                        onKeyDown={inputProps.onKeyDown}
+                        role={inputProps.role}
+                        aria-expanded={inputProps["aria-expanded"]}
+                        aria-controls={inputProps["aria-controls"]}
+                        aria-autocomplete={inputProps["aria-autocomplete"]}
+                        aria-activedescendant={inputProps["aria-activedescendant"]}
+                      >
+                        <FloatingField
+                          id={FIELD_IDS.subdistrict}
+                          name="subdistrict"
+                          label={checkoutStrings.subdistrictLabel}
+                          type="text"
+                          autoComplete="off"
+                          value={values.subdistrict}
+                          onChange={(value) => {
+                            onUserInput();
+                            updateField("subdistrict", value);
+                          }}
+                          error={errors.subdistrict}
+                        />
+                      </div>
+                    )}
+                  </ThaiAddressSuggest>
                 </div>
 
-                <FloatingField
-                  id={FIELD_IDS.district}
-                  name="district"
-                  label={checkoutStrings.districtLabel}
-                  type="text"
-                  autoComplete="address-level2"
+                <ThaiAddressSuggest
+                  field="district"
                   value={values.district}
-                  onChange={(value) => updateField("district", value)}
-                  error={errors.district}
-                />
+                  onSelect={handleThaiAddressSelect}
+                >
+                  {(inputProps, onUserInput) => (
+                    <div
+                      onFocus={inputProps.onFocus}
+                      onKeyDown={inputProps.onKeyDown}
+                      role={inputProps.role}
+                      aria-expanded={inputProps["aria-expanded"]}
+                      aria-controls={inputProps["aria-controls"]}
+                      aria-autocomplete={inputProps["aria-autocomplete"]}
+                      aria-activedescendant={inputProps["aria-activedescendant"]}
+                    >
+                      <FloatingField
+                        id={FIELD_IDS.district}
+                        name="district"
+                        label={checkoutStrings.districtLabel}
+                        type="text"
+                        autoComplete="off"
+                        value={values.district}
+                        onChange={(value) => {
+                          onUserInput();
+                          updateField("district", value);
+                        }}
+                        error={errors.district}
+                      />
+                    </div>
+                  )}
+                </ThaiAddressSuggest>
 
                 <div>
                   <div className="relative">
@@ -888,18 +920,39 @@ export function CheckoutView({
                 </div>
 
                 <div onBlur={handlePostcodeBlur}>
-                  <FloatingField
-                    id={FIELD_IDS.postcode}
-                    name="postcode"
-                    label={checkoutStrings.postcodeLabel}
-                    type="text"
-                    autoComplete="postal-code"
-                    inputMode="numeric"
-                    maxLength={5}
+                  <ThaiAddressSuggest
+                    field="postcode"
                     value={values.postcode}
-                    onChange={(value) => updateField("postcode", value)}
-                    error={errors.postcode}
-                  />
+                    onSelect={handleThaiAddressSelect}
+                  >
+                    {(inputProps, onUserInput) => (
+                      <div
+                        onFocus={inputProps.onFocus}
+                        onKeyDown={inputProps.onKeyDown}
+                        role={inputProps.role}
+                        aria-expanded={inputProps["aria-expanded"]}
+                        aria-controls={inputProps["aria-controls"]}
+                        aria-autocomplete={inputProps["aria-autocomplete"]}
+                        aria-activedescendant={inputProps["aria-activedescendant"]}
+                      >
+                        <FloatingField
+                          id={FIELD_IDS.postcode}
+                          name="postcode"
+                          label={checkoutStrings.postcodeLabel}
+                          type="text"
+                          autoComplete="off"
+                          inputMode="numeric"
+                          maxLength={5}
+                          value={values.postcode}
+                          onChange={(value) => {
+                            onUserInput();
+                            updateField("postcode", value);
+                          }}
+                          error={errors.postcode}
+                        />
+                      </div>
+                    )}
+                  </ThaiAddressSuggest>
                 </div>
 
                 <FloatingField
@@ -1023,47 +1076,22 @@ export function CheckoutView({
                             </div>
                           )}
 
-                          {method.id === "mobileBanking" && (
-                            <div
-                              className="mt-3 space-y-2"
-                              role="radiogroup"
-                              aria-label={checkoutStrings.bankSelectionLabel}
-                              aria-invalid={bankError ? true : undefined}
-                              aria-describedby={
-                                bankError ? "checkout-mobile-bank-error" : undefined
-                              }
-                            >
-                              {MOBILE_BANKING_BANKS.map((bankOption) => (
-                                <label
-                                  key={bankOption.id}
-                                  className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-pill border px-4 py-2 focus-within:ring-2 focus-within:ring-navy/40 ${
-                                    selectedBank === bankOption.id
-                                      ? "border-navy bg-sky-soft"
-                                      : "border-border bg-white"
-                                  }`}
-                                >
-                                  <input
-                                    type="radio"
-                                    name="mobileBankingBank"
-                                    value={bankOption.id}
-                                    checked={selectedBank === bankOption.id}
-                                    onChange={() => selectBank(bankOption.id)}
-                                    className="h-5 w-5 shrink-0 accent-navy"
-                                  />
-                                  <span className="text-[14px] text-navy">
-                                    {bankOption.label}
-                                  </span>
-                                </label>
-                              ))}
-
-                              {bankError && (
-                                <p
-                                  id="checkout-mobile-bank-error"
-                                  className="mt-1 text-sm text-sale"
-                                >
-                                  {bankError}
-                                </p>
-                              )}
+                          {method.id === "truemoney" && (
+                            <div className="mt-4">
+                              <FloatingField
+                                id="checkout-truemoney-phone"
+                                name="truemoneyPhone"
+                                label={checkoutStrings.truemoneyPhoneLabel}
+                                type="tel"
+                                inputMode="tel"
+                                maxLength={12}
+                                value={truemoneyPhone ?? values.phone}
+                                onChange={(value) => {
+                                  setTruemoneyPhone(value);
+                                  setTruemoneyPhoneError("");
+                                }}
+                                error={truemoneyPhoneError}
+                              />
                             </div>
                           )}
                         </div>

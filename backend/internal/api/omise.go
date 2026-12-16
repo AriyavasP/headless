@@ -308,7 +308,7 @@ func (s *Server) checkoutOmise(w http.ResponseWriter, r *http.Request, req check
 		out.OrderNumber = nil
 	}
 	bucket := strconv.FormatInt(time.Now().Unix()/300, 10)
-	sum := sha256.Sum256([]byte(req.PaymentMethod + "|" + req.OmiseToken + "|" + req.Bank + "|" + bucket))
+	sum := sha256.Sum256([]byte(req.PaymentMethod + "|" + req.OmiseToken + "|" + req.Bank + "|" + req.TruemoneyPhone + "|" + bucket))
 	h := hex.EncodeToString(sum[:])[:12]
 	chargeReq := omise.ChargeRequest{
 		Amount:         order.TotalMinor,
@@ -323,10 +323,9 @@ func (s *Server) checkoutOmise(w http.ResponseWriter, r *http.Request, req check
 		chargeReq.Card = req.OmiseToken
 	case "omise_promptpay":
 		chargeReq.SourceType = "promptpay"
-	case "omise_mobilebanking":
-		chargeReq.SourceType = req.Bank
-	case "omise_rabbit_linepay":
-		chargeReq.SourceType = "rabbit_linepay"
+	case "omise_truemoney":
+		chargeReq.SourceType = "truemoney"
+		chargeReq.SourcePhone = req.TruemoneyPhone
 	}
 	charge, err := deps.Client.CreateCharge(r.Context(), chargeReq)
 	if err != nil {

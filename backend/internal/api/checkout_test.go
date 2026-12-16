@@ -176,15 +176,20 @@ func TestCheckoutValidation(t *testing.T) {
 			m["payment_method"] = "omise"
 			m["omise_token"] = "tokn_abc-12"
 		}, "invalid omise_token"},
-		{"mobile banking bank required", func(m map[string]any) {
+		{"bank transfer is not offered", func(m map[string]any) { m["payment_method"] = "bacs" }, "invalid payment_method"},
+		{"mobile banking is not offered", func(m map[string]any) {
 			m["payment_method"] = "omise_mobilebanking"
-		}, "invalid bank"},
-		{"mobile banking bank value", func(m map[string]any) {
-			m["payment_method"] = "omise_mobilebanking"
-			m["bank"] = "mobile_banking_other"
-		}, "invalid bank"},
+			m["bank"] = "mobile_banking_kbank"
+		}, "invalid payment_method"},
+		{"rabbit linepay is not offered", func(m map[string]any) { m["payment_method"] = "omise_rabbit_linepay" }, "invalid payment_method"},
+		{"truemoney phone required", func(m map[string]any) { m["payment_method"] = "omise_truemoney" }, "invalid truemoney_phone"},
+		{"truemoney phone format", func(m map[string]any) {
+			m["payment_method"] = "omise_truemoney"
+			m["truemoney_phone"] = "081-234-5678"
+		}, "invalid truemoney_phone"},
+		{"truemoney phone on another method", func(m map[string]any) { m["truemoney_phone"] = "0812345678" }, "invalid request"},
 		{"bacs token", func(m map[string]any) {
-			m["payment_method"] = "bacs"
+			m["payment_method"] = "cod"
 			m["omise_token"] = "tokn_abc123"
 		}, "invalid request"},
 		{"promptpay token", func(m map[string]any) {
@@ -237,16 +242,10 @@ func TestCheckoutOmiseRequiresConfiguration(t *testing.T) {
 			},
 		},
 		{
-			name: "mobile banking",
+			name: "truemoney",
 			mutate: func(m map[string]any) {
-				m["payment_method"] = "omise_mobilebanking"
-				m["bank"] = "mobile_banking_kbank"
-			},
-		},
-		{
-			name: "rabbit linepay",
-			mutate: func(m map[string]any) {
-				m["payment_method"] = "omise_rabbit_linepay"
+				m["payment_method"] = "omise_truemoney"
+				m["truemoney_phone"] = "0812345678"
 			},
 		},
 	}

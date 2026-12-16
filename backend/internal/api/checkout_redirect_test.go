@@ -40,7 +40,7 @@ func TestCheckoutBacsDropsOrderReceivedRedirect(t *testing.T) {
 		"order_id":       31231,
 		"order_number":   "31231",
 		"status":         "on-hold",
-		"payment_method": "bacs",
+		"payment_method": "cod",
 		"order_key":      "wc_order_x",
 		"payment_result": map[string]any{
 			"payment_status": "pending",
@@ -56,7 +56,7 @@ func TestCheckoutBacsDropsOrderReceivedRedirect(t *testing.T) {
 	}}
 	srv := checkoutNewServer(t, cart, nil)
 	body := checkoutJSON(t, func(m map[string]any) {
-		m["payment_method"] = "bacs"
+		m["payment_method"] = "cod"
 	})
 	code, resp, _ := checkoutDo(t, srv, "token", body)
 	if code != http.StatusOK {

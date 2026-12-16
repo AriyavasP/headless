@@ -5,6 +5,8 @@ import type { FormEvent } from "react";
 import { thaiProvinces } from "@/lib/account/provinces";
 import type { AddressDetail } from "@/lib/account/data";
 import { saveAddressAction } from "@/app/account/actions";
+import { ThaiAddressSuggest } from "@/components/address/ThaiAddressSuggest";
+import type { ThaiAddress } from "@/lib/thai-address";
 
 const input = "h-[50px] w-full rounded-pill border border-border bg-white px-5 text-[15px] text-navy outline-none focus:border-navy";
 const label = "mb-2 block text-[15px] font-semibold text-navy";
@@ -13,6 +15,18 @@ export function AddressForm({ kind, detail }: { kind: "billing" | "shipping"; de
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [pending, setPending] = useState(false);
+
+  const [address2, setAddress2] = useState(detail.address2);
+  const [district, setDistrict] = useState(detail.district);
+  const [province, setProvince] = useState(detail.province);
+  const [postcode, setPostcode] = useState(detail.postcode);
+
+  function handleAddressSelect(a: ThaiAddress) {
+    setAddress2(a.subdistrict);
+    setDistrict(a.district);
+    setProvince(a.province);
+    setPostcode(a.postcode);
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -26,10 +40,10 @@ export function AddressForm({ kind, detail }: { kind: "billing" | "shipping"; de
       firstName: String(formData.get("firstName") ?? ""),
       lastName: String(formData.get("lastName") ?? ""),
       address1: String(formData.get("address1") ?? ""),
-      address2: String(formData.get("address2") ?? ""),
-      district: String(formData.get("district") ?? ""),
-      province: String(formData.get("province") ?? ""),
-      postcode: String(formData.get("postcode") ?? ""),
+      address2,
+      district,
+      province,
+      postcode,
       phone: String(formData.get("phone") ?? ""),
       email: String(formData.get("email") ?? ""),
     };
@@ -63,16 +77,79 @@ export function AddressForm({ kind, detail }: { kind: "billing" | "shipping"; de
           <input id="address1" name="address1" required defaultValue={detail.address1} className={input} />
         </div>
         <div>
-          <input id="address2" name="address2" aria-label="ที่อยู่บรรทัดที่ 2" defaultValue={detail.address2} className={input} />
+          <label htmlFor="address2" className={label}>แขวง / ตำบล</label>
+          <ThaiAddressSuggest
+            field="subdistrict"
+            value={address2}
+            onSelect={handleAddressSelect}
+          >
+            {(inputProps, onUserInput) => (
+              <div
+                onFocus={inputProps.onFocus}
+                onKeyDown={inputProps.onKeyDown}
+                role={inputProps.role}
+                aria-expanded={inputProps["aria-expanded"]}
+                aria-controls={inputProps["aria-controls"]}
+                aria-autocomplete={inputProps["aria-autocomplete"]}
+                aria-activedescendant={inputProps["aria-activedescendant"]}
+              >
+                <input
+                  id="address2"
+                  name="address2"
+                  value={address2}
+                  onChange={(e) => {
+                    onUserInput();
+                    setAddress2(e.target.value);
+                  }}
+                  className={input}
+                />
+              </div>
+            )}
+          </ThaiAddressSuggest>
         </div>
         <div>
           <label htmlFor="district" className={label}>เขต / อำเภอ *</label>
-          <input id="district" name="district" required defaultValue={detail.district} className={input} />
+          <ThaiAddressSuggest
+            field="district"
+            value={district}
+            onSelect={handleAddressSelect}
+          >
+            {(inputProps, onUserInput) => (
+              <div
+                onFocus={inputProps.onFocus}
+                onKeyDown={inputProps.onKeyDown}
+                role={inputProps.role}
+                aria-expanded={inputProps["aria-expanded"]}
+                aria-controls={inputProps["aria-controls"]}
+                aria-autocomplete={inputProps["aria-autocomplete"]}
+                aria-activedescendant={inputProps["aria-activedescendant"]}
+              >
+                <input
+                  id="district"
+                  name="district"
+                  required
+                  value={district}
+                  onChange={(e) => {
+                    onUserInput();
+                    setDistrict(e.target.value);
+                  }}
+                  className={input}
+                />
+              </div>
+            )}
+          </ThaiAddressSuggest>
         </div>
         <div>
           <label htmlFor="province" className={label}>จังหวัด *</label>
           <div className="relative">
-            <select id="province" name="province" required defaultValue={detail.province} className={`${input} appearance-none pr-12`}>
+            <select
+              id="province"
+              name="province"
+              required
+              value={province}
+              onChange={(e) => setProvince(e.target.value)}
+              className={`${input} appearance-none pr-12`}
+            >
               {thaiProvinces.map((province) => (
                 <option key={province} value={province}>{province}</option>
               ))}
@@ -95,7 +172,37 @@ export function AddressForm({ kind, detail }: { kind: "billing" | "shipping"; de
         </div>
         <div>
           <label htmlFor="postcode" className={label}>รหัสไปรษณีย์ *</label>
-          <input id="postcode" name="postcode" required inputMode="numeric" pattern="\d{5}" defaultValue={detail.postcode} className={input} />
+          <ThaiAddressSuggest
+            field="postcode"
+            value={postcode}
+            onSelect={handleAddressSelect}
+          >
+            {(inputProps, onUserInput) => (
+              <div
+                onFocus={inputProps.onFocus}
+                onKeyDown={inputProps.onKeyDown}
+                role={inputProps.role}
+                aria-expanded={inputProps["aria-expanded"]}
+                aria-controls={inputProps["aria-controls"]}
+                aria-autocomplete={inputProps["aria-autocomplete"]}
+                aria-activedescendant={inputProps["aria-activedescendant"]}
+              >
+                <input
+                  id="postcode"
+                  name="postcode"
+                  required
+                  inputMode="numeric"
+                  pattern="\d{5}"
+                  value={postcode}
+                  onChange={(e) => {
+                    onUserInput();
+                    setPostcode(e.target.value);
+                  }}
+                  className={input}
+                />
+              </div>
+            )}
+          </ThaiAddressSuggest>
         </div>
         <div>
           <label htmlFor="phone" className={label}>โทรศัพท์ *</label>

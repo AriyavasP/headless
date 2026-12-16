@@ -294,7 +294,7 @@ func TestP2cOmiseCheckoutPendingMethods(t *testing.T) {
 		name       string
 		method     string
 		token      string
-		bank       string
+		phone      string
 		wantSource string
 		wantURL    string
 		wantQR     string
@@ -312,16 +312,10 @@ func TestP2cOmiseCheckoutPendingMethods(t *testing.T) {
 			wantQR:     "https://example.test/qr/",
 		},
 		{
-			name:       "mobile banking",
-			method:     "omise_mobilebanking",
-			bank:       "mobile_banking_kbank",
-			wantSource: "mobile_banking_kbank",
-			wantURL:    "https://example.test/authorize/",
-		},
-		{
-			name:       "rabbit linepay",
-			method:     "omise_rabbit_linepay",
-			wantSource: "rabbit_linepay",
+			name:       "truemoney",
+			method:     "omise_truemoney",
+			phone:      "0812345678",
+			wantSource: "truemoney",
 			wantURL:    "https://example.test/authorize/",
 		},
 	}
@@ -338,8 +332,8 @@ func TestP2cOmiseCheckoutPendingMethods(t *testing.T) {
 				if tc.token != "" {
 					m["omise_token"] = tc.token
 				}
-				if tc.bank != "" {
-					m["bank"] = tc.bank
+				if tc.phone != "" {
+					m["truemoney_phone"] = tc.phone
 				}
 			}))
 			if code != http.StatusOK {
@@ -372,6 +366,9 @@ func TestP2cOmiseCheckoutPendingMethods(t *testing.T) {
 			req := om.requests[0]
 			if req.SourceType != tc.wantSource {
 				t.Fatalf("source type %q, want %q", req.SourceType, tc.wantSource)
+			}
+			if req.SourcePhone != tc.phone {
+				t.Fatalf("source phone %q, want %q", req.SourcePhone, tc.phone)
 			}
 			if req.Card != tc.token {
 				t.Fatalf("card %q, want %q", req.Card, tc.token)

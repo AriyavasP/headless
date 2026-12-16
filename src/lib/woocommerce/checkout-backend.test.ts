@@ -263,18 +263,18 @@ describe("placeOrderRequest", () => {
     expect(body).not.toHaveProperty("bank");
   });
 
-  it("forwards bank for mobile banking payments", async () => {
+  it("forwards the wallet phone for TrueMoney payments", async () => {
     const mobileBankingInput: CheckoutInput = {
       ...input,
-      payment_method: "omise_mobilebanking",
-      bank: "mobile_banking_kbank",
+      payment_method: "omise_truemoney",
+      truemoney_phone: "0812345678",
     };
 
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockResolvedValue(
       new Response(
-        JSON.stringify({ order_id: 129, status: "pending", payment_method: "omise_mobilebanking" }),
+        JSON.stringify({ order_id: 129, status: "pending", payment_method: "omise_truemoney" }),
         {
           status: 200,
           headers: { "Content-Type": "application/json" },
@@ -288,7 +288,7 @@ describe("placeOrderRequest", () => {
     expect(init.body).toBe(JSON.stringify(mobileBankingInput));
 
     const body = JSON.parse(init.body as string) as Record<string, unknown>;
-    expect(body.bank).toBe("mobile_banking_kbank");
+    expect(body.truemoney_phone).toBe("0812345678");
     expect(body).not.toHaveProperty("omise_token");
   });
 });

@@ -1,4 +1,4 @@
-export type PaymentMethod = "bacs" | "cod" | "omise" | "omise_promptpay" | "omise_mobilebanking" | "omise_rabbit_linepay";
+export type PaymentMethod = "cod" | "omise" | "omise_promptpay" | "omise_truemoney";
 
 export type CheckoutInput = {
   email: string;
@@ -12,7 +12,7 @@ export type CheckoutInput = {
   postcode: string;
   payment_method: PaymentMethod;
   omise_token?: string;
-  bank?: string;
+  truemoney_phone?: string;
   customer_note?: string;
 };
 
@@ -32,12 +32,10 @@ export type PlaceOrderResult =
 
 function isPaymentMethod(value: unknown): value is PaymentMethod {
   return (
-    value === "bacs" ||
     value === "cod" ||
     value === "omise" ||
     value === "omise_promptpay" ||
-    value === "omise_mobilebanking" ||
-    value === "omise_rabbit_linepay"
+    value === "omise_truemoney"
   );
 }
 

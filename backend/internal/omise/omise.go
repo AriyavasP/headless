@@ -59,6 +59,7 @@ type ChargeRequest struct {
 	Metadata       map[string]string
 	Card           string
 	SourceType     string
+	SourcePhone    string
 	IdempotencyKey string
 }
 
@@ -137,6 +138,9 @@ func (c *HTTPClient) CreateCharge(ctx context.Context, req ChargeRequest) (Charg
 	}
 	if req.SourceType != "" {
 		form.Set("source[type]", req.SourceType)
+	}
+	if req.SourcePhone != "" {
+		form.Set("source[phone_number]", req.SourcePhone)
 	}
 
 	metadataKeys := make([]string, 0, len(req.Metadata))

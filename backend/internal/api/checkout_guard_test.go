@@ -127,7 +127,7 @@ func guardTestMakeJWT(userID string) string {
 }
 
 func guardTestValidBacsRequest() []byte {
-	return []byte(`{"email":"a@b.com","phone":"0812345678","first_name":"A","last_name":"B","address_1":"1","city":"Bangkok","state":"TH-10","postcode":"10110","payment_method":"bacs","customer_note":""}`)
+	return []byte(`{"email":"a@b.com","phone":"0812345678","first_name":"A","last_name":"B","address_1":"1","city":"Bangkok","state":"TH-10","postcode":"10110","payment_method":"cod","customer_note":""}`)
 }
 
 func guardTestCartBody(items string) []byte {
@@ -180,7 +180,7 @@ func TestGuardConcurrentSameToken(t *testing.T) {
 	cart := &guardTestFakeCarter{
 		cartBody: guardTestCartBody(`[{"id":1,"key":"a","quantity":1,"categories":[],"totals":{"line_total":"1000"}}]`),
 		checkoutResp: []woo.CartResponse{
-			{Status: http.StatusOK, Body: []byte(`{"order_id":1,"status":"processing","payment_method":"bacs","order_key":"wc_order_1"}`)},
+			{Status: http.StatusOK, Body: []byte(`{"order_id":1,"status":"processing","payment_method":"cod","order_key":"wc_order_1"}`)},
 		},
 		emptyAfter: true,
 		blockCh:    make(chan struct{}),
@@ -247,7 +247,7 @@ func TestGuardCancelledDuringPostStillCompletes(t *testing.T) {
 	cart := &guardTestFakeCarter{
 		cartBody: guardTestCartBody(`[{"id":1,"key":"a","quantity":1,"categories":[],"totals":{"line_total":"1000"}}]`),
 		checkoutResp: []woo.CartResponse{
-			{Status: http.StatusOK, Body: []byte(`{"order_id":40,"status":"processing","payment_method":"bacs","order_key":"wc_order_40"}`)},
+			{Status: http.StatusOK, Body: []byte(`{"order_id":40,"status":"processing","payment_method":"cod","order_key":"wc_order_40"}`)},
 		},
 		emptyAfter: true,
 		blockCh:    make(chan struct{}),
@@ -316,7 +316,7 @@ func TestGuardUpstreamFailureThenRetry(t *testing.T) {
 		cartBody: guardTestCartBody(`[{"id":1,"key":"a","quantity":1,"categories":[],"totals":{"line_total":"1000"}}]`),
 		checkoutResp: []woo.CartResponse{
 			{Status: http.StatusBadRequest, Body: []byte(`{"code":"some_error"}`)},
-			{Status: http.StatusOK, Body: []byte(`{"order_id":3,"status":"processing","payment_method":"bacs","order_key":"wc_order_3"}`)},
+			{Status: http.StatusOK, Body: []byte(`{"order_id":3,"status":"processing","payment_method":"cod","order_key":"wc_order_3"}`)},
 		},
 		emptyAfter: false,
 	}
@@ -347,8 +347,8 @@ func TestGuardDifferentUserIDsNoShare(t *testing.T) {
 	cart := &guardTestFakeCarter{
 		cartBody: guardTestCartBody(`[{"id":1,"key":"a","quantity":1,"categories":[],"totals":{"line_total":"1000"}}]`),
 		checkoutResp: []woo.CartResponse{
-			{Status: http.StatusOK, Body: []byte(`{"order_id":10,"status":"processing","payment_method":"bacs","order_key":"wc_order_10"}`)},
-			{Status: http.StatusOK, Body: []byte(`{"order_id":20,"status":"processing","payment_method":"bacs","order_key":"wc_order_20"}`)},
+			{Status: http.StatusOK, Body: []byte(`{"order_id":10,"status":"processing","payment_method":"cod","order_key":"wc_order_10"}`)},
+			{Status: http.StatusOK, Body: []byte(`{"order_id":20,"status":"processing","payment_method":"cod","order_key":"wc_order_20"}`)},
 		},
 		emptyAfter: false,
 	}
@@ -389,8 +389,8 @@ func TestGuardCartRefilledNewOrder(t *testing.T) {
 	cart := &guardTestFakeCarter{
 		cartBody: guardTestCartBody(`[{"id":1,"key":"a","quantity":1,"categories":[],"totals":{"line_total":"1000"}}]`),
 		checkoutResp: []woo.CartResponse{
-			{Status: http.StatusOK, Body: []byte(`{"order_id":30,"status":"processing","payment_method":"bacs","order_key":"wc_order_30"}`)},
-			{Status: http.StatusOK, Body: []byte(`{"order_id":31,"status":"processing","payment_method":"bacs","order_key":"wc_order_31"}`)},
+			{Status: http.StatusOK, Body: []byte(`{"order_id":30,"status":"processing","payment_method":"cod","order_key":"wc_order_30"}`)},
+			{Status: http.StatusOK, Body: []byte(`{"order_id":31,"status":"processing","payment_method":"cod","order_key":"wc_order_31"}`)},
 		},
 		emptyAfter: true,
 	}

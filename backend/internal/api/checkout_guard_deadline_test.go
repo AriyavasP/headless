@@ -31,7 +31,7 @@ func TestGuardSlowCheckoutSurvivesServerWriteTimeout(t *testing.T) {
 		guardTestFakeCarter: &guardTestFakeCarter{
 			cartBody: guardTestCartBody(`[{"id":1,"key":"a","quantity":1,"categories":[],"totals":{"line_total":"1000"}}]`),
 			checkoutResp: []woo.CartResponse{
-				{Status: http.StatusOK, Body: []byte(`{"order_id":7,"status":"processing","payment_method":"bacs","order_key":"wc_order_7"}`)},
+				{Status: http.StatusOK, Body: []byte(`{"order_id":7,"status":"processing","payment_method":"cod","order_key":"wc_order_7"}`)},
 			},
 		},
 	}

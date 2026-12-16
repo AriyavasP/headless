@@ -17,19 +17,20 @@ import (
 const checkoutMaxBody = 8 << 10
 
 type checkoutRequest struct {
-	Email         string `json:"email"`
-	Phone         string `json:"phone"`
-	FirstName     string `json:"first_name"`
-	LastName      string `json:"last_name"`
-	Address1      string `json:"address_1"`
-	Address2      string `json:"address_2"`
-	City          string `json:"city"`
-	State         string `json:"state"`
-	Postcode      string `json:"postcode"`
-	PaymentMethod string `json:"payment_method"`
-	OmiseToken    string `json:"omise_token"`
-	Bank          string `json:"bank"`
-	CustomerNote  string `json:"customer_note"`
+	Email          string `json:"email"`
+	Phone          string `json:"phone"`
+	FirstName      string `json:"first_name"`
+	LastName       string `json:"last_name"`
+	Address1       string `json:"address_1"`
+	Address2       string `json:"address_2"`
+	City           string `json:"city"`
+	State          string `json:"state"`
+	Postcode       string `json:"postcode"`
+	PaymentMethod  string `json:"payment_method"`
+	OmiseToken     string `json:"omise_token"`
+	Bank           string `json:"bank"`
+	CustomerNote   string `json:"customer_note"`
+	TruemoneyPhone string `json:"truemoney_phone"`
 }
 
 type checkoutCategory struct {
@@ -98,27 +99,16 @@ var checkoutAllowedErrors = map[string]bool{
 }
 
 var checkoutAllowedPaymentMethods = map[string]bool{
-	"bacs":                 true,
-	"cod":                  true,
-	"omise":                true,
-	"omise_promptpay":      true,
-	"omise_mobilebanking":  true,
-	"omise_rabbit_linepay": true,
-}
-
-var checkoutAllowedBanks = map[string]bool{
-	"mobile_banking_kbank": true,
-	"mobile_banking_scb":   true,
-	"mobile_banking_bay":   true,
-	"mobile_banking_bbl":   true,
-	"mobile_banking_ktb":   true,
+	"cod":             true,
+	"omise":           true,
+	"omise_promptpay": true,
+	"omise_truemoney": true,
 }
 
 var checkoutOmiseMethods = map[string]bool{
-	"omise":                true,
-	"omise_promptpay":      true,
-	"omise_mobilebanking":  true,
-	"omise_rabbit_linepay": true,
+	"omise":           true,
+	"omise_promptpay": true,
+	"omise_truemoney": true,
 }
 
 func checkoutOmiseMethod(method string) bool {
@@ -375,13 +365,26 @@ func checkoutValidatePayment(w http.ResponseWriter, req checkoutRequest) bool {
 			writeError(w, http.StatusBadRequest, "invalid omise_token")
 			return false
 		}
-	case "omise_mobilebanking":
-		if !checkoutAllowedBanks[req.Bank] {
-			writeError(w, http.StatusBadRequest, "invalid bank")
+		if req.TruemoneyPhone != "" {
+			writeError(w, http.StatusBadRequest, "invalid truemoney_phone")
+			return false
+		}
+	case "omise_promptpay":
+		if req.OmiseToken != "" || req.Bank != "" || req.TruemoneyPhone != "" {
+			writeError(w, http.StatusBadRequest, "invalid request")
+			return false
+		}
+	case "omise_truemoney":
+		if !checkoutValidTruemoneyPhone(req.TruemoneyPhone) {
+			writeError(w, http.StatusBadRequest, "invalid truemoney_phone")
+			return false
+		}
+		if req.OmiseToken != "" || req.Bank != "" {
+			writeError(w, http.StatusBadRequest, "invalid request")
 			return false
 		}
 	default:
-		if req.OmiseToken != "" || req.Bank != "" {
+		if req.OmiseToken != "" || req.Bank != "" || req.TruemoneyPhone != "" {
 			writeError(w, http.StatusBadRequest, "invalid request")
 			return false
 		}
@@ -406,6 +409,18 @@ func checkoutValidOmiseToken(s string) bool {
 		case b >= '0' && b <= '9':
 		case b == '_':
 		default:
+			return false
+		}
+	}
+	return true
+}
+
+func checkoutValidTruemoneyPhone(s string) bool {
+	if len(s) != 10 || s[0] != '0' {
+		return false
+	}
+	for i := 1; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
 			return false
 		}
 	}

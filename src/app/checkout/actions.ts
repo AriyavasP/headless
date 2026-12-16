@@ -16,6 +16,7 @@ const SHIPPING_STATE_PATTERN = /^TH-[A-Z0-9]{2,3}$/;
 const SHIPPING_POSTCODE_PATTERN = /^\d{5}$/;
 const SHIPPING_RATE_ID_PATTERN = /^[A-Za-z0-9_:.-]{1,128}$/;
 const MAX_SHIPPING_CITY_LENGTH = 100;
+const TRUEMONEY_PHONE_PATTERN = /^0\d{9}$/;
 
 type PlaceOrderResult =
   | {
@@ -46,12 +47,10 @@ function isBoundedString(value: unknown): value is string {
 
 function isPaymentMethod(value: unknown): value is PaymentMethod {
   return (
-    value === "bacs" ||
     value === "cod" ||
     value === "omise" ||
     value === "omise_promptpay" ||
-    value === "omise_mobilebanking" ||
-    value === "omise_rabbit_linepay"
+    value === "omise_truemoney"
   );
 }
 
@@ -59,14 +58,8 @@ function isOmiseToken(value: unknown): value is string {
   return typeof value === "string" && OMISE_TOKEN_PATTERN.test(value);
 }
 
-function isMobileBankingBank(value: unknown): boolean {
-  return (
-    value === "mobile_banking_kbank" ||
-    value === "mobile_banking_scb" ||
-    value === "mobile_banking_bay" ||
-    value === "mobile_banking_bbl" ||
-    value === "mobile_banking_ktb"
-  );
+function isTruemoneyPhone(value: unknown): value is string {
+  return typeof value === "string" && TRUEMONEY_PHONE_PATTERN.test(value);
 }
 
 function isCheckoutInput(value: unknown): value is CheckoutInput {
@@ -79,14 +72,14 @@ function isCheckoutInput(value: unknown): value is CheckoutInput {
   if (!isPaymentMethod(data.payment_method)) return false;
 
   if (data.payment_method === "omise") {
-    return isOmiseToken(data.omise_token) && data.bank === undefined;
+    return isOmiseToken(data.omise_token) && data.truemoney_phone === undefined;
   }
 
-  if (data.payment_method === "omise_mobilebanking") {
-    return isMobileBankingBank(data.bank) && data.omise_token === undefined;
+  if (data.payment_method === "omise_truemoney") {
+    return isTruemoneyPhone(data.truemoney_phone) && data.omise_token === undefined;
   }
 
-  return data.omise_token === undefined && data.bank === undefined;
+  return data.omise_token === undefined && data.truemoney_phone === undefined;
 }
 
 function isPositiveSafeInteger(value: unknown): value is number {
