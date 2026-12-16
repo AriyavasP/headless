@@ -239,7 +239,7 @@ func (s *Server) checkoutPost(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if out.PaymentResult.RedirectURL != "" {
-			out.PaymentResult.RedirectURL = checkoutSafeRedirectURL(out.PaymentResult.RedirectURL, s.wooBaseURL)
+			out.PaymentResult.RedirectURL = checkoutStorefrontRedirectURL(out.PaymentResult.RedirectURL, s.wooBaseURL)
 		}
 		writeJSON(w, http.StatusOK, out)
 		return
