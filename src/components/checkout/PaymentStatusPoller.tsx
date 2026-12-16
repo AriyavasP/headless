@@ -18,9 +18,11 @@ const TIMEOUT_MESSAGE =
 export function PaymentStatusPoller({
   order,
   orderKey,
+  stayOnPaid = false,
 }: {
   order: number;
   orderKey: string;
+  stayOnPaid?: boolean;
 }) {
   const router = useRouter();
   const [timedOut, setTimedOut] = useState(false);
@@ -74,6 +76,10 @@ export function PaymentStatusPoller({
         if (stopped) return;
 
         if (result.ok && result.status === "paid") {
+          if (stayOnPaid) {
+            router.refresh();
+            return;
+          }
           stop();
           router.replace(`/checkout/success/?order=${order}&pm=omise`);
           return;
@@ -145,7 +151,7 @@ export function PaymentStatusPoller({
     }, POLL_TIMEOUT_MS);
 
     return stop;
-  }, [order, orderKey, router]);
+  }, [order, orderKey, router, stayOnPaid]);
 
   return (
     <p className="mt-4 text-sm text-body" aria-live="polite">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import ClearCartOnMount from "@/components/checkout/ClearCartOnMount";
 import { PaymentStatusPoller } from "@/components/checkout/PaymentStatusPoller";
 import { QrCountdown } from "@/components/checkout/QrCountdown";
 import { formatMoney } from "@/lib/money";
@@ -179,7 +180,7 @@ function PaymentCheckingCard({ order, orderKey }: { order: number; orderKey: str
         <h1 className="font-head text-[28px] font-semibold text-navy">
           กำลังตรวจสอบการชำระเงิน
         </h1>
-        <PaymentStatusPoller order={order} orderKey={orderKey} />
+        <PaymentStatusPoller order={order} orderKey={orderKey} stayOnPaid />
       </div>
     </main>
   );
@@ -196,19 +197,19 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
   const result = await confirmPaymentRequest(order, key);
 
   if (result.ok) {
-    if (result.status === "paid") {
-      redirect(`/checkout/success/?order=${order}&pm=omise`);
-    }
+    const paid = result.status === "paid";
 
     if (result.status === "failed") {
       redirect("/checkout/?payment=failed");
     }
 
-    if (result.status === "pending" && result.qrUrl !== "") {
+    if (paid || (result.status === "pending" && result.qrUrl !== "")) {
       const total = moneyFromMinor(result.totalMinor);
       const orderDetail = result.order;
       const orderDate =
         orderDetail === null ? "" : formatOrderDate(orderDetail.date);
+      const qrUrl = result.status === "pending" ? result.qrUrl : "";
+      const expiresAt = result.status === "pending" ? result.expiresAt : "";
 
       return (
         <main className="px-4 pb-[80px]">
@@ -231,10 +232,14 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
                 </svg>
               </div>
               <h2 className="mt-4 text-[26px] font-bold leading-[34px] text-navy">
-                ได้รับรายการสั่งซื้อเรียบร้อยแล้ว ขอบคุณค่ะ
+                {paid
+                  ? "ชำระเงินเรียบร้อยแล้ว ขอบคุณค่ะ"
+                  : "ได้รับรายการสั่งซื้อเรียบร้อยแล้ว ขอบคุณค่ะ"}
               </h2>
               <p className="mt-[10px] text-[15px] leading-[22.5px] text-slate-ink">
-                ได้รับคำสั่งซื้อเรียบร้อยแล้ว ขอบคุณที่ไว้วางใจ 1577shop นะคะ 🙏 ร้านค้าจะดำเนินการจัดส่งสินค้าภายใน 3-5 วันทำการ หากมีข้อสงสัยเพิ่มเติม สามารถติดต่อ Line: @1577shop ได้เลยค่ะ
+                {paid
+                  ? "เราได้รับการชำระเงินของคุณเรียบร้อยแล้ว ขอบคุณที่ไว้วางใจ 1577shop นะคะ 🙏 ร้านค้าจะดำเนินการจัดส่งสินค้าภายใน 3-5 วันทำการ หากมีข้อสงสัยเพิ่มเติม สามารถติดต่อ Line: @1577shop ได้เลยค่ะ"
+                  : "ได้รับคำสั่งซื้อเรียบร้อยแล้ว ขอบคุณที่ไว้วางใจ 1577shop นะคะ 🙏 ร้านค้าจะดำเนินการจัดส่งสินค้าภายใน 3-5 วันทำการ หากมีข้อสงสัยเพิ่มเติม สามารถติดต่อ Line: @1577shop ได้เลยค่ะ"}
               </p>
             </section>
 
@@ -248,53 +253,61 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
               {orderDetail !== null && orderDate !== "" ? (
                 <OverviewCard label="วันที่:" value={orderDate} />
               ) : null}
-              <OverviewCard label="รวมทั้งหมด:" value={formatMoney(total)} />
+              {!paid || orderDetail !== null ? (
+                <OverviewCard label="รวมทั้งหมด:" value={formatMoney(total)} />
+              ) : null}
               <OverviewCard
                 label="วิธีการชำระเงิน:"
                 value="จ่ายด้วย PromptPay"
               />
             </div>
 
-            <section className="mt-7 text-center">
-              <p className="text-[14px] font-bold leading-[24px] text-navy">
-                สแกน QR เพื่อชำระเงิน
-              </p>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={result.qrUrl}
-                alt="QR พร้อมเพย์"
-                width={306}
-                height={434}
-                className="mx-auto mt-[14px] block h-auto w-[306px]"
-              />
-              <a
-                href={result.qrUrl}
-                download="qr_code.png"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-[36px] items-center rounded-[4px] bg-action px-3 text-[14px] font-bold text-white"
-              >
-                ดาวน์โหลด QR
-              </a>
-              <div className="text-center">
-                <QrCountdown expiresAt={result.expiresAt} />
-              </div>
-              <div className="sr-only">
-                <PaymentStatusPoller order={order} orderKey={key} />
-              </div>
-            </section>
+            {paid ? (
+              <ClearCartOnMount />
+            ) : (
+              <>
+                <section className="mt-7 text-center">
+                  <p className="text-[14px] font-bold leading-[24px] text-navy">
+                    สแกน QR เพื่อชำระเงิน
+                  </p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={qrUrl}
+                    alt="QR พร้อมเพย์"
+                    width={306}
+                    height={434}
+                    className="mx-auto mt-[14px] block h-auto w-[306px]"
+                  />
+                  <a
+                    href={qrUrl}
+                    download="qr_code.png"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-[36px] items-center rounded-[4px] bg-action px-3 text-[14px] font-bold text-white"
+                  >
+                    ดาวน์โหลด QR
+                  </a>
+                  <div className="text-center">
+                    <QrCountdown expiresAt={expiresAt} />
+                  </div>
+                  <div className="sr-only">
+                    <PaymentStatusPoller order={order} orderKey={key} stayOnPaid />
+                  </div>
+                </section>
 
-            <div className="mt-[21px] min-h-[215px] border border-black px-[15px] pb-[29px] pt-[29px]">
-              <p className="mb-[14px] text-center text-[14px] font-bold leading-[24px] text-navy">
-                วิธีการชำระเงิน:
-              </p>
-              <ol className="list-decimal pb-[21px] pl-[18px] text-[14px] text-body">
-                <li className="leading-[24px]">ดาวน์โหลด QR code หรือเปิดแอปธนาคารที่คุณใช้เพื่อสแกน</li>
-                <li className="leading-[24px]">ตรวจสอบรายละเอียดการชำระเงินให้ถูกต้อง</li>
-                <li className="leading-[24px]">นำภาพ QR code เข้าแอปธนาคารหรือสแกน QR code ด้วยแอปธนาคารเพื่อชำระเงิน</li>
-                <li className="leading-[24px]">หน้านี้จะอัปเดตอัตโนมัติเมื่อชำระเงินสำเร็จ</li>
-              </ol>
-            </div>
+                <div className="mt-[21px] min-h-[215px] border border-black px-[15px] pb-[29px] pt-[29px]">
+                  <p className="mb-[14px] text-center text-[14px] font-bold leading-[24px] text-navy">
+                    วิธีการชำระเงิน:
+                  </p>
+                  <ol className="list-decimal pb-[21px] pl-[18px] text-[14px] text-body">
+                    <li className="leading-[24px]">ดาวน์โหลด QR code หรือเปิดแอปธนาคารที่คุณใช้เพื่อสแกน</li>
+                    <li className="leading-[24px]">ตรวจสอบรายละเอียดการชำระเงินให้ถูกต้อง</li>
+                    <li className="leading-[24px]">นำภาพ QR code เข้าแอปธนาคารหรือสแกน QR code ด้วยแอปธนาคารเพื่อชำระเงิน</li>
+                    <li className="leading-[24px]">หน้านี้จะอัปเดตอัตโนมัติเมื่อชำระเงินสำเร็จ</li>
+                  </ol>
+                </div>
+              </>
+            )}
 
             {orderDetail !== null ? (
               <section className="mt-14 rounded-[10px] border border-border bg-white px-[30px] py-7">

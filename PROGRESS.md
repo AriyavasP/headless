@@ -11,6 +11,7 @@
 ## สถานะปัจจุบัน (commit หมด ไม่มีงานค้างในต้นไม้)
 ผ่าน: `go vet`, `go test ./...`, `tsc`, Vitest 313, `php -l` 7.4 | ไม่ได้รัน e2e
 เสร็จแล้ว (รายละเอียดใน archive):
+- `/checkout/pay/` จ่ายเสร็จอยู่หน้าเดิม เปลี่ยน box เป็น "ชำระเงินเรียบร้อยแล้ว" ซ่อน QR (confirm ส่ง `order` ตอน paid ด้วย)
 - ตะกร้า drawer + `/cart/` แบบ optimistic, คูปองจาก WooCommerce, สินค้าแลกซื้อ + เกณฑ์ตั้งจาก WooCommerce
 - UI ตรง live: header, หมวด/สินค้า, wishlist, ค้นหา, บทความ, หน้าเนื้อหา footer, cart, checkout, PromptPay
 - Login: Google/LINE/Facebook (ทดสอบสายจริงกับ IdP จำลอง), อีเมล+รหัสผ่าน, สมัครแบบกรอกอีเมลก่อน + ลิงก์ยืนยัน, rate limit, ทบทวนความปลอดภัย 2 รอบ

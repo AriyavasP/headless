@@ -645,14 +645,20 @@ func TestP2cOmiseConfirmPendingPromptPayQR(t *testing.T) {
 	if _, ok := paid["qr_url"]; ok {
 		t.Fatalf("qr_url present: %v", paid["qr_url"])
 	}
-	if _, ok := paid["total_minor"]; ok {
-		t.Fatalf("total_minor present: %v", paid["total_minor"])
+	paidTotal, ok := paid["total_minor"].(float64)
+	if !ok || paidTotal != 5000 {
+		t.Fatalf("total_minor %v", paid["total_minor"])
 	}
 	if _, ok := paid["expires_at"]; ok {
 		t.Fatalf("expires_at present: %v", paid["expires_at"])
 	}
-	if _, ok := paid["order"]; ok {
-		t.Fatalf("order present: %v", paid["order"])
+	paidOrder, ok := paid["order"].(map[string]any)
+	if !ok {
+		t.Fatalf("order %v", paid["order"])
+	}
+	paidItems, ok := paidOrder["items"].([]any)
+	if !ok || len(paidItems) == 0 {
+		t.Fatalf("order.items %v", paidOrder["items"])
 	}
 }
 

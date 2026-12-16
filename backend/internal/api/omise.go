@@ -131,6 +131,10 @@ func (s *Server) omiseConfirm(w http.ResponseWriter, r *http.Request) {
 		resp.ExpiresAt = detail.ExpiresAt
 		resp.Order = &detail.Detail
 	}
+	if detail.Status == "paid" {
+		resp.TotalMinor = detail.TotalMinor
+		resp.Order = &detail.Detail
+	}
 	writeJSON(w, http.StatusOK, resp)
 }
 
