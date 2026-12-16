@@ -2,6 +2,16 @@ import { strings } from "@/config/strings";
 
 const HAS_TABLE = /<table[\s>]/i;
 
+// CDN hotlink protection rejects the localhost Referer, so omit it only in development.
+function addDevelopmentImageReferrer(html: string): string {
+  return html.replace(/<img\b[^>]*>/gi, (tag) => {
+    const cdnSrc =
+      /\ssrc\s*=\s*(?:"https:\/\/cdn\.1577shop\.co\.th\/[^"]*"|'https:\/\/cdn\.1577shop\.co\.th\/[^']*')/i;
+    if (!cdnSrc.test(tag) || /\sreferrerpolicy(?=[\s=/>])/i.test(tag)) return tag;
+    return tag.replace(/\s*\/?>$/, (end) => ` referrerpolicy="no-referrer"${end}`);
+  });
+}
+
 // Table cells keep normal wrapping so a wide table scrolls in the container instead of breaking every letter.
 const BASE =
   "max-w-full [overflow-wrap:anywhere] [&_table]:[overflow-wrap:normal] [&_img]:max-w-full [&_img]:h-auto " +
@@ -16,6 +26,7 @@ const BASE =
 export function RichText({ html, className }: { html: string; className?: string }) {
   const hasTable = HAS_TABLE.test(html);
   const extra = className ? ` ${className}` : "";
+  const content = process.env.NODE_ENV === "development" ? addDevelopmentImageReferrer(html) : html;
 
   return (
     <div
@@ -23,7 +34,7 @@ export function RichText({ html, className }: { html: string; className?: string
       tabIndex={hasTable ? 0 : undefined}
       role={hasTable ? "group" : undefined}
       aria-label={hasTable ? strings.tableLabel : undefined}
-      dangerouslySetInnerHTML={{ __html: html }}
+      dangerouslySetInnerHTML={{ __html: content }}
     />
   );
 }
