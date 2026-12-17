@@ -18,8 +18,8 @@ export default async function AddressesPage() {
             </a>
           </header>
           <address className="mt-5 flex flex-col gap-0.5 text-[16px] leading-[28px] text-body not-italic">
-            {a.lines.map((l, i) => (
-              <span key={i}>{l}</span>
+            {a.rows?.map((row) => (
+              <span key={row.label}><span className="font-semibold text-navy">{row.label}:</span> {row.value}</span>
             ))}
           </address>
         </section>

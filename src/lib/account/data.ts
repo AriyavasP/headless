@@ -169,8 +169,8 @@ export async function getAddresses(): Promise<AccountAddress[]> {
   if (!result.ok) return [];
   const { billing, shipping } = result.data;
   return [
-    { kind: "billing", title: "ที่อยู่ในใบเสร็จ", lines: mapAddressToLines(billing) },
-    { kind: "shipping", title: "ที่อยู่จัดส่งสินค้า", lines: mapAddressToLines(shipping) },
+    { kind: "billing", title: "ที่อยู่ในใบเสร็จ", lines: mapAddressToLines(billing), rows: mapAddressToRows(billing) },
+    { kind: "shipping", title: "ที่อยู่จัดส่งสินค้า", lines: mapAddressToLines(shipping), rows: mapAddressToRows(shipping) },
   ];
 }
 
