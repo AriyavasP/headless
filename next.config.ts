@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   trailingSlash: true,
   poweredByHeader: false,
   // Lets the dev server be reached through an ngrok tunnel (OAuth tests need a public URL).

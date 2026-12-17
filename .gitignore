@@ -8,9 +8,11 @@ test-results/
 .env
 .env.*
 !.env.example
+!.env.prod.example
 *.log
 *.tsbuildinfo
 .agent
 .claude
 docs
-package-lock.json
+
+.deploy/
