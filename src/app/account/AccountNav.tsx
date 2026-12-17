@@ -129,7 +129,9 @@ export function AccountSidebar() {
     <nav aria-label="account" className="rounded-[16px] border border-border bg-white py-6">
       <ul className="flex flex-col">
         {accountSidebar.map((l) => {
-          const on = norm(l.href) === path;
+          const base = norm(l.href);
+          // sub pages such as /account/orders/123 keep their section active; the dashboard stays exact
+          const on = base === path || (base !== "/account" && path.startsWith(`${base}/`));
           return (
             <li key={l.href}>
               <Link
