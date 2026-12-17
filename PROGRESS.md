@@ -9,9 +9,12 @@
 - แก้ Go ต้องรีสตาร์ท backend (`npm run backend`) ระวัง `pkill` กว้างเกิน (`lsof -ti :8080 | xargs kill`) เปิดชั่วคราวแล้วปิดหลังใช้
 
 ## สถานะปัจจุบัน (commit หมด ไม่มีงานค้างในต้นไม้)
-ผ่าน: `go vet`, `go test ./...`, `tsc`, Vitest 313, `php -l` 7.4 | ไม่ได้รัน e2e
+ผ่าน: `go vet`, `go test ./...`, `tsc`, Vitest 366, `php -l` 7.4 | ไม่ได้รัน e2e
 เสร็จแล้ว (รายละเอียดใน archive):
 - `/checkout/pay/` จ่ายเสร็จอยู่หน้าเดิม เปลี่ยน box เป็น "ชำระเงินเรียบร้อยแล้ว" ซ่อน QR (confirm ส่ง `order` ตอน paid ด้วย)
+- `/checkout/pay/` เพิ่ม: poller เช็กจน QR หมดอายุ (หลัง 5 นาทีทุก 30 วิ), overlay ขาวทับ QR + box เตือนเมื่อหมดอายุ, ล้างตะกร้าครั้งเดียวต่อออเดอร์ (localStorage), ที่อยู่แยกช่อง (`fields` จาก plugin/Go)
+- บัญชี: ปุ่ม "ชำระเงินต่อ" ในหน้าออเดอร์ (`pay_key` จาก plugin), card ที่อยู่มีหัวข้อ, sidebar active ในหน้าย่อย
+- Checkout: เลือกที่อยู่ที่บันทึกไว้เป็น box + แก้ไข (ไม่บันทึกที่อยู่ใหม่), ติ๊กที่อยู่ใบเสร็จออกแล้วกรอกแยกได้ (Go รับ `billing`)
 - ตะกร้า drawer + `/cart/` แบบ optimistic, คูปองจาก WooCommerce, สินค้าแลกซื้อ + เกณฑ์ตั้งจาก WooCommerce
 - UI ตรง live: header, หมวด/สินค้า, wishlist, ค้นหา, บทความ, หน้าเนื้อหา footer, cart, checkout, PromptPay
 - Login: Google/LINE/Facebook (ทดสอบสายจริงกับ IdP จำลอง), อีเมล+รหัสผ่าน, สมัครแบบกรอกอีเมลก่อน + ลิงก์ยืนยัน, rate limit, ทบทวนความปลอดภัย 2 รอบ
@@ -51,6 +54,7 @@
 - `~/.jcode/scratch/chrome-live` เก็บ session ล็อกอินร้านจริงของเจ้าของ ลบเมื่อไม่ใช้
 
 ## ค้าง (เรียงตามความสำคัญ)
+0. **รอตัดสินใจ/ทดสอบ:** Q4 box ก่อนจ่ายยังเป็นติ๊กเขียว "ได้รับรายการสั่งซื้อ" (เจ้าของจะกลับมาคิด), ลองสแกน QR หมดอายุจริง (overlay 95% ถ้ายังสแกนติดให้ทึบ 100%), ทดสอบสั่งซื้อจริงด้วยที่อยู่ใบเสร็จแยก, ช่องทางอื่นนอกจาก PromptPay ยังไป `/checkout/success/`, ยังไม่มี unit test ของ PaymentStatusPoller/ClearCartOnMount/ExpirableQr/SavedAddressPicker
 1. **ก่อนเปิด production:**
    - ขออนุมัติสิทธิ์ Email address ของ LINE Login channel (แท็บ OpenID Connect) แล้วทดสอบ LINE ซ้ำ, ตั้ง Facebook app เป็น Live, Google consent screen เป็น In production, เพิ่ม Redirect URI ของโดเมนจริงทั้ง 3 ราย
    - ตั้ง key จริง Omise, ลงทะเบียน webhook `https://<backend>/api/omise/webhook` (เปิดพอร์ตเฉพาะ path นี้), เปิด gateway `rea_omise`, ทดสอบ webhook จริงด้วย tunnel
