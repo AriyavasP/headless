@@ -164,12 +164,26 @@ function AddressBlock({
         {title}
       </h2>
       <div className="text-[16px] leading-[26px] text-slate-ink">
-        {address.name !== "" ? <p>{address.name}</p> : null}
-        {address.lines.map((line, index) => (
-          <p key={`${line}-${index}`}>{line}</p>
-        ))}
-        {address.phone !== "" ? <p>{address.phone}</p> : null}
-        {address.email !== "" ? <p>{address.email}</p> : null}
+        {address.name !== "" ? (
+          <p>
+            <span className="font-semibold text-navy">ชื่อ:</span> {address.name}
+          </p>
+        ) : null}
+        {address.lines.length > 0 ? (
+          <p>
+            <span className="font-semibold text-navy">ที่อยู่:</span> {address.lines.join(" ")}
+          </p>
+        ) : null}
+        {address.phone !== "" ? (
+          <p>
+            <span className="font-semibold text-navy">โทรศัพท์:</span> {address.phone}
+          </p>
+        ) : null}
+        {address.email !== "" ? (
+          <p>
+            <span className="font-semibold text-navy">อีเมล:</span> {address.email}
+          </p>
+        ) : null}
       </div>
     </div>
   );
