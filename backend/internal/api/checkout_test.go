@@ -514,6 +514,86 @@ func TestCheckoutRedeemOKForwarded(t *testing.T) {
 	}
 }
 
+func TestCheckoutBillingAddressForwarded(t *testing.T) {
+	cart := &checkoutFakeCarter{responses: map[string]woo.CartResponse{
+		"GET /cart":      {Status: http.StatusOK, Body: []byte(`{"items":[{"quantity":1,"categories":[],"totals":{"line_total":"1000"}}],"totals":{"currency_minor_unit":2}}`)},
+		"POST /checkout": {Status: http.StatusOK, Body: []byte(`{"order_id":7,"order_number":"7","status":"processing","payment_method":"cod","order_key":"wc_order_7","payment_result":{"payment_status":"pending","redirect_url":"https://example.test/pay"}}`)},
+	}}
+	srv := checkoutNewServer(t, cart, nil)
+	body := checkoutJSON(t, func(m map[string]any) {
+		m["billing"] = map[string]any{
+			"first_name": "Billing",
+			"last_name":  "Person",
+			"phone":      "089-111-2222",
+			"address_1":  "2 Billing Rd",
+			"address_2":  "Suite 3",
+			"city":       "Chiang Mai",
+			"state":      "TH-50",
+			"postcode":   "50000",
+		}
+	})
+	code, resp, _ := checkoutDo(t, srv, "token", body)
+	if code != http.StatusOK {
+		t.Fatalf("status %d body %s", code, resp)
+	}
+	var sent checkoutForwardRequest
+	if err := json.Unmarshal(cart.forwardedBody(t), &sent); err != nil {
+		t.Fatal(err)
+	}
+	if sent.BillingAddress.FirstName != "Billing" ||
+		sent.BillingAddress.LastName != "Person" ||
+		sent.BillingAddress.Phone != "089-111-2222" ||
+		sent.BillingAddress.Address1 != "2 Billing Rd" ||
+		sent.BillingAddress.Address2 != "Suite 3" ||
+		sent.BillingAddress.City != "Chiang Mai" ||
+		sent.BillingAddress.State != "TH-50" ||
+		sent.BillingAddress.Postcode != "50000" {
+		t.Fatalf("billing address %+v", sent.BillingAddress)
+	}
+	if sent.BillingAddress.Country != "TH" || sent.BillingAddress.Email != "buyer@example.com" {
+		t.Fatalf("billing country/email %+v", sent.BillingAddress)
+	}
+	if sent.ShippingAddress.FirstName != "Somchai" ||
+		sent.ShippingAddress.LastName != "Dee" ||
+		sent.ShippingAddress.Phone != "081-234-5678" ||
+		sent.ShippingAddress.Address1 != "1 Main Rd" ||
+		sent.ShippingAddress.City != "Bangkok" ||
+		sent.ShippingAddress.State != "TH-10" ||
+		sent.ShippingAddress.Postcode != "10110" {
+		t.Fatalf("shipping address %+v", sent.ShippingAddress)
+	}
+	if sent.ShippingAddress.Email != "" {
+		t.Fatalf("shipping email %q", sent.ShippingAddress.Email)
+	}
+}
+
+func TestCheckoutBillingInvalid(t *testing.T) {
+	cart := &checkoutFakeCarter{}
+	srv := checkoutNewServer(t, cart, nil)
+	body := checkoutJSON(t, func(m map[string]any) {
+		m["billing"] = map[string]any{
+			"first_name": "Billing",
+			"last_name":  "Person",
+			"phone":      "089-111-2222",
+			"address_1":  "",
+			"address_2":  "Suite 3",
+			"city":       "Chiang Mai",
+			"state":      "TH-50",
+			"postcode":   "50000",
+		}
+	})
+	code, resp, _ := checkoutDo(t, srv, "token", body)
+	if code != http.StatusBadRequest {
+		t.Fatalf("status %d, want 400: %s", code, resp)
+	}
+	if !strings.Contains(string(resp), "invalid billing") {
+		t.Fatalf("body %s, want invalid billing", resp)
+	}
+	if cart.callCount("GET /cart") != 0 {
+		t.Fatal("invalid billing reached cart")
+	}
+}
+
 func TestCheckoutRedeemByIDBelowThreshold(t *testing.T) {
 	cart := &checkoutFakeCarter{responses: map[string]woo.CartResponse{
 		"GET /cart": {Status: http.StatusOK, Body: []byte(`{"items":[{"id":1,"quantity":1,"categories":[],"totals":{"line_total":"300000"}},{"id":123,"quantity":1,"categories":[],"totals":{"line_total":"0"}}],"totals":{"currency_minor_unit":2}}`)},

@@ -16,21 +16,33 @@ import (
 
 const checkoutMaxBody = 8 << 10
 
+type checkoutBillingRequest struct {
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+	Phone     string `json:"phone"`
+	Address1  string `json:"address_1"`
+	Address2  string `json:"address_2"`
+	City      string `json:"city"`
+	State     string `json:"state"`
+	Postcode  string `json:"postcode"`
+}
+
 type checkoutRequest struct {
-	Email          string `json:"email"`
-	Phone          string `json:"phone"`
-	FirstName      string `json:"first_name"`
-	LastName       string `json:"last_name"`
-	Address1       string `json:"address_1"`
-	Address2       string `json:"address_2"`
-	City           string `json:"city"`
-	State          string `json:"state"`
-	Postcode       string `json:"postcode"`
-	PaymentMethod  string `json:"payment_method"`
-	OmiseToken     string `json:"omise_token"`
-	Bank           string `json:"bank"`
-	CustomerNote   string `json:"customer_note"`
-	TruemoneyPhone string `json:"truemoney_phone"`
+	Email          string                  `json:"email"`
+	Phone          string                  `json:"phone"`
+	FirstName      string                  `json:"first_name"`
+	LastName       string                  `json:"last_name"`
+	Address1       string                  `json:"address_1"`
+	Address2       string                  `json:"address_2"`
+	City           string                  `json:"city"`
+	State          string                  `json:"state"`
+	Postcode       string                  `json:"postcode"`
+	PaymentMethod  string                  `json:"payment_method"`
+	OmiseToken     string                  `json:"omise_token"`
+	Bank           string                  `json:"bank"`
+	CustomerNote   string                  `json:"customer_note"`
+	TruemoneyPhone string                  `json:"truemoney_phone"`
+	Billing        *checkoutBillingRequest `json:"billing,omitempty"`
 }
 
 type checkoutCategory struct {
@@ -195,12 +207,23 @@ func (s *Server) checkoutPost(w http.ResponseWriter, r *http.Request) {
 	}
 	shipping := address
 	shipping.Email = ""
+	billing := address
+	if req.Billing != nil {
+		billing.FirstName = req.Billing.FirstName
+		billing.LastName = req.Billing.LastName
+		billing.Address1 = req.Billing.Address1
+		billing.Address2 = req.Billing.Address2
+		billing.City = req.Billing.City
+		billing.State = req.Billing.State
+		billing.Postcode = req.Billing.Postcode
+		billing.Phone = req.Billing.Phone
+	}
 	paymentMethod := req.PaymentMethod
 	if checkoutOmiseMethod(req.PaymentMethod) {
 		paymentMethod = "rea_omise"
 	}
 	body, err := json.Marshal(checkoutForwardRequest{
-		BillingAddress:  address,
+		BillingAddress:  billing,
 		ShippingAddress: shipping,
 		PaymentMethod:   paymentMethod,
 		CustomerNote:    req.CustomerNote,
@@ -344,6 +367,10 @@ func checkoutValidate(w http.ResponseWriter, req checkoutRequest) bool {
 		writeError(w, http.StatusBadRequest, "invalid postcode")
 		return false
 	}
+	if req.Billing != nil && !checkoutValidBilling(*req.Billing) {
+		writeError(w, http.StatusBadRequest, "invalid billing")
+		return false
+	}
 	if !checkoutAllowedPaymentMethods[req.PaymentMethod] {
 		writeError(w, http.StatusBadRequest, "invalid payment_method")
 		return false
@@ -353,6 +380,34 @@ func checkoutValidate(w http.ResponseWriter, req checkoutRequest) bool {
 	}
 	if utf8.RuneCountInString(req.CustomerNote) > 500 {
 		writeError(w, http.StatusBadRequest, "invalid customer_note")
+		return false
+	}
+	return true
+}
+
+func checkoutValidBilling(b checkoutBillingRequest) bool {
+	if !checkoutValidPhone(b.Phone) {
+		return false
+	}
+	if strings.TrimSpace(b.FirstName) == "" || utf8.RuneCountInString(b.FirstName) > 100 {
+		return false
+	}
+	if strings.TrimSpace(b.LastName) == "" || utf8.RuneCountInString(b.LastName) > 100 {
+		return false
+	}
+	if strings.TrimSpace(b.Address1) == "" || utf8.RuneCountInString(b.Address1) > 200 {
+		return false
+	}
+	if utf8.RuneCountInString(b.Address2) > 100 {
+		return false
+	}
+	if strings.TrimSpace(b.City) == "" || utf8.RuneCountInString(b.City) > 100 {
+		return false
+	}
+	if !checkoutValidState(b.State) {
+		return false
+	}
+	if !checkoutValidPostcode(b.Postcode) {
 		return false
 	}
 	return true

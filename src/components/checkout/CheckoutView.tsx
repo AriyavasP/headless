@@ -110,6 +110,18 @@ type FormValues = {
 
 type RequiredField = Exclude<keyof FormValues, "notes">;
 type FormErrors = Partial<Record<RequiredField, string>>;
+type BillingValues = Pick<
+  FormValues,
+  | "firstName"
+  | "lastName"
+  | "phone"
+  | "address"
+  | "subdistrict"
+  | "district"
+  | "province"
+  | "postcode"
+>;
+type BillingErrors = Partial<Record<keyof BillingValues, string>>;
 type PaymentMethodId =
   | "cashOnDelivery"
   | "card"
@@ -137,6 +149,17 @@ const INITIAL_VALUES: FormValues = {
   province: "",
   postcode: "",
   notes: "",
+};
+
+const EMPTY_BILLING: BillingValues = {
+  firstName: "",
+  lastName: "",
+  phone: "",
+  address: "",
+  subdistrict: "",
+  district: "",
+  province: "",
+  postcode: "",
 };
 
 const EMPTY_CARD: CardInput = {
@@ -169,6 +192,28 @@ const FIELD_ORDER: RequiredField[] = [
   "postcode",
   "phone",
 ];
+
+const BILLING_FIELD_ORDER: (keyof BillingValues)[] = [
+  "firstName",
+  "lastName",
+  "address",
+  "subdistrict",
+  "district",
+  "province",
+  "postcode",
+  "phone",
+];
+
+const BILLING_FIELD_IDS: Record<keyof BillingValues, string> = {
+  firstName: "billing-firstName",
+  lastName: "billing-lastName",
+  phone: "billing-phone",
+  address: "billing-address",
+  subdistrict: "billing-subdistrict",
+  district: "billing-district",
+  province: "billing-province",
+  postcode: "billing-postcode",
+};
 
 // Payment methods will come from the backend.
 const PAYMENT_METHODS: PaymentMethodOption[] = [
@@ -296,6 +341,265 @@ function validate(values: FormValues): FormErrors {
   }
 
   return errors;
+}
+
+function validateBilling(values: BillingValues): BillingErrors {
+  const errors: BillingErrors = {};
+
+  const phone = values.phone.trim();
+  if (!phone) {
+    errors.phone = checkoutStrings.phoneRequired;
+  } else {
+    const digits = phone.replace(/\D/g, "");
+    if (!PHONE_ALLOWED_PATTERN.test(phone) || !PHONE_DIGITS_PATTERN.test(digits)) {
+      errors.phone = checkoutStrings.phoneInvalid;
+    }
+  }
+
+  if (!values.firstName.trim()) {
+    errors.firstName = checkoutStrings.firstNameRequired;
+  }
+
+  if (!values.lastName.trim()) {
+    errors.lastName = checkoutStrings.lastNameRequired;
+  }
+
+  if (!values.address.trim()) {
+    errors.address = checkoutStrings.addressRequired;
+  }
+
+  if (!values.subdistrict.trim()) {
+    errors.subdistrict = checkoutStrings.subdistrictRequired;
+  }
+
+  if (!values.district.trim()) {
+    errors.district = checkoutStrings.districtRequired;
+  }
+
+  if (!values.province.trim()) {
+    errors.province = checkoutStrings.provinceRequired;
+  }
+
+  const postcode = values.postcode.trim();
+  if (!postcode) {
+    errors.postcode = checkoutStrings.postcodeRequired;
+  } else if (!POSTCODE_PATTERN.test(postcode)) {
+    errors.postcode = checkoutStrings.postcodeInvalid;
+  }
+
+  return errors;
+}
+
+function BillingFields({
+  values,
+  errors,
+  onChange,
+  onThaiSelect,
+}: {
+  values: BillingValues;
+  errors: BillingErrors;
+  onChange: (field: keyof BillingValues, value: string) => void;
+  onThaiSelect: (a: ThaiAddress) => void;
+}) {
+  return (
+    <div className="mt-4">
+      <h3 className="font-head text-[17px] font-semibold text-navy">ที่อยู่ใบเสร็จ</h3>
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <FloatingField
+          id={BILLING_FIELD_IDS.firstName}
+          name="billingFirstName"
+          label={checkoutStrings.firstNameLabel}
+          type="text"
+          autoComplete="given-name"
+          value={values.firstName}
+          onChange={(value) => onChange("firstName", value)}
+          error={errors.firstName}
+        />
+
+        <FloatingField
+          id={BILLING_FIELD_IDS.lastName}
+          name="billingLastName"
+          label={checkoutStrings.lastNameLabel}
+          type="text"
+          autoComplete="family-name"
+          value={values.lastName}
+          onChange={(value) => onChange("lastName", value)}
+          error={errors.lastName}
+        />
+
+        <div className="sm:col-span-2">
+          <FloatingField
+            id={BILLING_FIELD_IDS.address}
+            name="billingAddress"
+            label={checkoutStrings.addressLabel}
+            type="text"
+            autoComplete="street-address"
+            value={values.address}
+            onChange={(value) => onChange("address", value)}
+            error={errors.address}
+          />
+        </div>
+
+        <div className="sm:col-span-2">
+          <ThaiAddressSuggest
+            field="subdistrict"
+            value={values.subdistrict}
+            onSelect={onThaiSelect}
+          >
+            {(inputProps, onUserInput) => (
+              <div
+                onFocus={inputProps.onFocus}
+                onKeyDown={inputProps.onKeyDown}
+                role={inputProps.role}
+                aria-expanded={inputProps["aria-expanded"]}
+                aria-controls={inputProps["aria-controls"]}
+                aria-autocomplete={inputProps["aria-autocomplete"]}
+                aria-activedescendant={inputProps["aria-activedescendant"]}
+              >
+                <FloatingField
+                  id={BILLING_FIELD_IDS.subdistrict}
+                  name="billingSubdistrict"
+                  label={checkoutStrings.subdistrictLabel}
+                  type="text"
+                  autoComplete="off"
+                  value={values.subdistrict}
+                  onChange={(value) => {
+                    onUserInput();
+                    onChange("subdistrict", value);
+                  }}
+                  error={errors.subdistrict}
+                />
+              </div>
+            )}
+          </ThaiAddressSuggest>
+        </div>
+
+        <ThaiAddressSuggest
+          field="district"
+          value={values.district}
+          onSelect={onThaiSelect}
+        >
+          {(inputProps, onUserInput) => (
+            <div
+              onFocus={inputProps.onFocus}
+              onKeyDown={inputProps.onKeyDown}
+              role={inputProps.role}
+              aria-expanded={inputProps["aria-expanded"]}
+              aria-controls={inputProps["aria-controls"]}
+              aria-autocomplete={inputProps["aria-autocomplete"]}
+              aria-activedescendant={inputProps["aria-activedescendant"]}
+            >
+              <FloatingField
+                id={BILLING_FIELD_IDS.district}
+                name="billingDistrict"
+                label={checkoutStrings.districtLabel}
+                type="text"
+                autoComplete="off"
+                value={values.district}
+                onChange={(value) => {
+                  onUserInput();
+                  onChange("district", value);
+                }}
+                error={errors.district}
+              />
+            </div>
+          )}
+        </ThaiAddressSuggest>
+
+        <div>
+          <div className="relative">
+            <select
+              id={BILLING_FIELD_IDS.province}
+              name="billingProvince"
+              autoComplete="address-level1"
+              value={values.province}
+              onChange={(event) => onChange("province", event.target.value)}
+              aria-required="true"
+              aria-invalid={errors.province ? true : undefined}
+              aria-describedby={errors.province ? "billing-province-error" : undefined}
+              className={selectClass}
+            >
+              <option value="" disabled>
+                เลือกจังหวัด
+              </option>
+              {TH_PROVINCES.map((province) => (
+                <option key={province.code} value={province.code}>
+                  {province.name}
+                </option>
+              ))}
+            </select>
+            <label
+              htmlFor={BILLING_FIELD_IDS.province}
+              className="pointer-events-none absolute left-5 top-[7px] text-[13px] leading-4 text-navy"
+            >
+              {checkoutStrings.provinceLabel}
+            </label>
+            <svg
+              className="pointer-events-none absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-navy"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
+            </svg>
+          </div>
+          {errors.province && (
+            <p id="billing-province-error" className="mt-1 text-sm text-sale">
+              {errors.province}
+            </p>
+          )}
+        </div>
+
+        <ThaiAddressSuggest
+          field="postcode"
+          value={values.postcode}
+          onSelect={onThaiSelect}
+        >
+          {(inputProps, onUserInput) => (
+            <div
+              onFocus={inputProps.onFocus}
+              onKeyDown={inputProps.onKeyDown}
+              role={inputProps.role}
+              aria-expanded={inputProps["aria-expanded"]}
+              aria-controls={inputProps["aria-controls"]}
+              aria-autocomplete={inputProps["aria-autocomplete"]}
+              aria-activedescendant={inputProps["aria-activedescendant"]}
+            >
+              <FloatingField
+                id={BILLING_FIELD_IDS.postcode}
+                name="billingPostcode"
+                label={checkoutStrings.postcodeLabel}
+                type="text"
+                autoComplete="off"
+                inputMode="numeric"
+                maxLength={5}
+                value={values.postcode}
+                onChange={(value) => {
+                  onUserInput();
+                  onChange("postcode", value);
+                }}
+                error={errors.postcode}
+              />
+            </div>
+          )}
+        </ThaiAddressSuggest>
+
+        <FloatingField
+          id={BILLING_FIELD_IDS.phone}
+          name="billingPhone"
+          label={checkoutStrings.phoneLabel}
+          type="tel"
+          autoComplete="tel"
+          inputMode="tel"
+          value={values.phone}
+          onChange={(value) => onChange("phone", value)}
+          error={errors.phone}
+        />
+      </div>
+    </div>
+  );
 }
 
 function serverErrorMessage(code: string): string {
@@ -467,6 +771,9 @@ export function CheckoutView({
     savedAddresses[0] ? valuesFromSaved(savedAddresses[0]) : INITIAL_VALUES,
   );
   const [errors, setErrors] = useState<FormErrors>({});
+  const [billingSame, setBillingSame] = useState(true);
+  const [billingValues, setBillingValues] = useState<BillingValues>(EMPTY_BILLING);
+  const [billingErrors, setBillingErrors] = useState<BillingErrors>({});
   const [pending, setPending] = useState(false);
   const [serverError, setServerError] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>(
@@ -582,6 +889,25 @@ export function CheckoutView({
     void refreshShippingRates(provinceCode, a.postcode, a.district);
   }
 
+  function handleBillingThaiSelect(a: ThaiAddress) {
+    const provinceCode = TH_PROVINCES.find((p) => p.name === a.province)?.code ?? "";
+    setBillingValues((prev) => ({
+      ...prev,
+      subdistrict: a.subdistrict,
+      district: a.district,
+      postcode: a.postcode,
+      province: provinceCode,
+    }));
+    setBillingErrors((prev) => {
+      const next = { ...prev };
+      delete next.subdistrict;
+      delete next.district;
+      delete next.province;
+      delete next.postcode;
+      return next;
+    });
+  }
+
   function updateField(field: keyof FormValues, value: string) {
     setValues((prev) => {
       const next = { ...prev };
@@ -597,6 +923,19 @@ export function CheckoutView({
         return next;
       });
     }
+  }
+
+  function updateBillingField(field: keyof BillingValues, value: string) {
+    setBillingValues((prev) => {
+      const next = { ...prev };
+      next[field] = value;
+      return next;
+    });
+    setBillingErrors((prev) => {
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
   }
 
   function updateCardField(field: keyof CardInput, value: string) {
@@ -662,6 +1001,22 @@ export function CheckoutView({
         document.getElementById(FIELD_IDS[firstInvalid])?.focus();
       });
       return;
+    }
+
+    if (!billingSame) {
+      const nextBillingErrors = validateBilling(billingValues);
+      setBillingErrors(nextBillingErrors);
+
+      const firstBillingInvalid = BILLING_FIELD_ORDER.find(
+        (field) => nextBillingErrors[field],
+      );
+
+      if (firstBillingInvalid) {
+        window.requestAnimationFrame(() => {
+          document.getElementById(BILLING_FIELD_IDS[firstBillingInvalid])?.focus();
+        });
+        return;
+      }
     }
 
     if (!acceptedTerms) {
@@ -733,6 +1088,20 @@ export function CheckoutView({
       city: values.district,
       state: values.province,
       postcode: values.postcode,
+      ...(billingSame
+        ? {}
+        : {
+            billing: {
+              first_name: billingValues.firstName,
+              last_name: billingValues.lastName,
+              phone: billingValues.phone,
+              address_1: billingValues.address,
+              address_2: billingValues.subdistrict,
+              city: billingValues.district,
+              state: billingValues.province,
+              postcode: billingValues.postcode,
+            },
+          }),
       payment_method: PAYMENT_METHOD_CODES[paymentMethod],
       customer_note: notesRequested ? values.notes : "",
       ...(omiseToken ? { omise_token: omiseToken } : {}),
@@ -1054,13 +1423,24 @@ export function CheckoutView({
               <label className="mt-4 flex items-start gap-2 text-[13px] leading-[1.5] text-navy">
                 <input
                   type="checkbox"
-                  checked
-                  disabled
-                  readOnly
-                  className={`${checkboxClass} disabled:opacity-100`}
+                  checked={billingSame}
+                  onChange={(event) => {
+                    setBillingSame(event.target.checked);
+                    if (event.target.checked) setBillingErrors({});
+                  }}
+                  className={checkboxClass}
                 />
                 <span>{checkoutStrings.billingAddressSame}</span>
               </label>
+
+              {!billingSame && (
+                <BillingFields
+                  values={billingValues}
+                  errors={billingErrors}
+                  onChange={updateBillingField}
+                  onThaiSelect={handleBillingThaiSelect}
+                />
+              )}
             </section>
 
             <section>

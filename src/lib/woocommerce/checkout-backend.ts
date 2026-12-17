@@ -1,5 +1,16 @@
 export type PaymentMethod = "cod" | "omise" | "omise_promptpay" | "omise_truemoney";
 
+export type CheckoutBilling = {
+  first_name: string;
+  last_name: string;
+  phone: string;
+  address_1: string;
+  address_2?: string;
+  city: string;
+  state: string;
+  postcode: string;
+};
+
 export type CheckoutInput = {
   email: string;
   phone: string;
@@ -10,6 +21,7 @@ export type CheckoutInput = {
   city: string;
   state: string;
   postcode: string;
+  billing?: CheckoutBilling;
   payment_method: PaymentMethod;
   omise_token?: string;
   truemoney_phone?: string;

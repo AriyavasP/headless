@@ -62,6 +62,29 @@ function isTruemoneyPhone(value: unknown): value is string {
   return typeof value === "string" && TRUEMONEY_PHONE_PATTERN.test(value);
 }
 
+function isBillingInput(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+
+  const data = value as Record<string, unknown>;
+  const requiredFields = ["first_name", "last_name", "phone", "address_1", "city", "state", "postcode"] as const;
+  const allowedFields = [...requiredFields, "address_2"];
+
+  if (Object.keys(data).some((key) => !allowedFields.includes(key))) return false;
+
+  if (
+    !requiredFields.every((field) => {
+      const fieldValue = data[field];
+      return isBoundedString(fieldValue) && fieldValue.trim().length > 0;
+    })
+  ) {
+    return false;
+  }
+
+  if (data.address_2 !== undefined && !isBoundedString(data.address_2)) return false;
+
+  return true;
+}
+
 function isCheckoutInput(value: unknown): value is CheckoutInput {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
 
@@ -70,6 +93,7 @@ function isCheckoutInput(value: unknown): value is CheckoutInput {
   if (data.address_2 !== undefined && !isBoundedString(data.address_2)) return false;
   if (data.customer_note !== undefined && !isBoundedString(data.customer_note)) return false;
   if (!isPaymentMethod(data.payment_method)) return false;
+  if (data.billing !== undefined && !isBillingInput(data.billing)) return false;
 
   if (data.payment_method === "omise") {
     return isOmiseToken(data.omise_token) && data.truemoney_phone === undefined;
