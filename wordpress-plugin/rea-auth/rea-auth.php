@@ -1060,6 +1060,7 @@ final class REA_Auth {
 				'billing'              => $billing,
 				'shipping'             => $shipping,
 				'payment_method_title' => (string) $order->get_payment_method_title(),
+				'pay_key'              => ( 'pending' === self::order_status( $order ) && self::OMISE_GATEWAY_ID === (string) $order->get_payment_method() && '' !== (string) $order->get_meta( self::OMISE_CHARGE_META_KEY, true ) ) ? $order->get_order_key() : null,
 			),
 			200
 		);

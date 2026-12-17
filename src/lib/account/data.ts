@@ -68,6 +68,7 @@ export type OrderDetail = {
   billing: AccountAddress;
   shipping: AccountAddress;
   paymentMethodTitle: string;
+  payKey: string | null;
 };
 
 function mapAddressToLines(address: Address): string[] {
@@ -239,5 +240,6 @@ export async function getOrderDetail(id: number): Promise<OrderDetail | null> {
     billing,
     shipping,
     paymentMethodTitle: order.payment_method_title,
+    payKey: order.pay_key,
   };
 }

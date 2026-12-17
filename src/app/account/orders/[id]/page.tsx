@@ -43,6 +43,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </p>
         </div>
       </div>
+      {order.payKey !== null && (
+        <a href={`/checkout/pay/?order=${order.id}&key=${encodeURIComponent(order.payKey)}`} className="inline-flex h-12 w-fit items-center rounded-[8px] bg-navy px-7 text-[14px] font-semibold text-white">ชำระเงินต่อ</a>
+      )}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-left text-[16px] text-body">
           <thead>

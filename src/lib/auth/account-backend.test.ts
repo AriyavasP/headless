@@ -105,11 +105,46 @@ describe("fetchOrder", () => {
       billing: validAddress,
       shipping: validAddress,
       payment_method_title: "บัตรเครดิต",
+      pay_key: null,
     };
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(orderDetail)));
 
     const result = await fetchOrder("token", 1);
     expect(result).toEqual({ ok: true, data: orderDetail });
+  });
+
+  it("keeps a valid pay_key", async () => {
+    const orderDetail = {
+      ...validOrderSummary,
+      lines: [
+        { name: "สินค้า 1", quantity: 2, total_minor: 100000, image: null },
+      ],
+      billing: validAddress,
+      shipping: validAddress,
+      payment_method_title: "บัตรเครดิต",
+      pay_key: "wc_order_abc123",
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(orderDetail)));
+
+    const result = await fetchOrder("token", 1);
+    expect(result).toEqual({ ok: true, data: orderDetail });
+  });
+
+  it("maps an invalid pay_key to null", async () => {
+    const orderDetail = {
+      ...validOrderSummary,
+      lines: [
+        { name: "สินค้า 1", quantity: 2, total_minor: 100000, image: null },
+      ],
+      billing: validAddress,
+      shipping: validAddress,
+      payment_method_title: "บัตรเครดิต",
+      pay_key: "bad key",
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(orderDetail)));
+
+    const result = await fetchOrder("token", 1);
+    expect(result).toEqual({ ok: true, data: { ...orderDetail, pay_key: null } });
   });
 
   it("maps 404 to not_found", async () => {

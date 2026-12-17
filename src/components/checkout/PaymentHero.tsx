@@ -1,0 +1,62 @@
+"use client";
+
+import { useQrExpired } from "@/components/checkout/useQrExpired";
+
+export function PaymentHero({
+  paid,
+  expiresAt,
+}: {
+  paid: boolean;
+  expiresAt: string;
+}) {
+  const expired = useQrExpired(expiresAt);
+  const showExpired = !paid && expired;
+
+  return (
+    <section className="rounded-[10px] border border-border bg-white px-6 py-8 text-center">
+      <div
+        className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${
+          showExpired ? "bg-sale-badge" : "bg-ok"
+        } text-white`}
+      >
+        {showExpired ? (
+          <svg
+            aria-hidden="true"
+            className="h-7 w-7"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path strokeLinecap="round" d="M12 8v5m0 3.5h.01" />
+          </svg>
+        ) : (
+          <svg
+            aria-hidden="true"
+            className="h-7 w-7"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        )}
+      </div>
+      <h2 className="mt-4 text-[26px] font-bold leading-[34px] text-navy">
+        {showExpired
+          ? "QR หมดอายุแล้ว"
+          : paid
+            ? "ชำระเงินเรียบร้อยแล้ว ขอบคุณค่ะ"
+            : "ได้รับรายการสั่งซื้อเรียบร้อยแล้ว ขอบคุณค่ะ"}
+      </h2>
+      <p className="mt-[10px] text-[15px] leading-[22.5px] text-slate-ink">
+        {showExpired
+          ? "QR สำหรับชำระเงินหมดอายุแล้ว กรุณาสั่งซื้อใหม่อีกครั้ง หากชำระเงินไปแล้วหรือมีข้อสงสัย สามารถติดต่อ Line: @1577shop ได้เลยค่ะ"
+          : paid
+            ? "เราได้รับการชำระเงินของคุณเรียบร้อยแล้ว ขอบคุณที่ไว้วางใจ 1577shop นะคะ 🙏 ร้านค้าจะดำเนินการจัดส่งสินค้าภายใน 3-5 วันทำการ หากมีข้อสงสัยเพิ่มเติม สามารถติดต่อ Line: @1577shop ได้เลยค่ะ"
+            : "ได้รับคำสั่งซื้อเรียบร้อยแล้ว ขอบคุณที่ไว้วางใจ 1577shop นะคะ 🙏 ร้านค้าจะดำเนินการจัดส่งสินค้าภายใน 3-5 วันทำการ หากมีข้อสงสัยเพิ่มเติม สามารถติดต่อ Line: @1577shop ได้เลยค่ะ"}
+      </p>
+    </section>
+  );
+}

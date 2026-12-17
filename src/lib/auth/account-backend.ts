@@ -116,12 +116,17 @@ function parseOrderDetail(data: unknown): OrderDetail | null {
   const shipping = parseAddress(data.shipping);
   if (!billing || !shipping) return null;
   if (!isString(data.payment_method_title)) return null;
+  const payKey =
+    isString(data.pay_key) && /^wc_order_[A-Za-z0-9]{6,40}$/.test(data.pay_key)
+      ? data.pay_key
+      : null;
   return {
     ...summary,
     lines: lines as OrderLine[],
     billing,
     shipping,
     payment_method_title: data.payment_method_title as string,
+    pay_key: payKey,
   };
 }
 
@@ -237,6 +242,7 @@ export type OrderDetail = OrderSummary & {
   billing: Address;
   shipping: Address;
   payment_method_title: string;
+  pay_key: string | null;
 };
 
 export type Profile = {

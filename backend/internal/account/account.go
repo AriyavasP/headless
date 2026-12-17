@@ -70,6 +70,7 @@ type OrderDetail struct {
 	Billing            Address     `json:"billing"`
 	Shipping           Address     `json:"shipping"`
 	PaymentMethodTitle string      `json:"payment_method_title"`
+	PayKey             *string     `json:"pay_key"`
 }
 
 type Addresses struct {

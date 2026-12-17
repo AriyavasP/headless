@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import ClearCartOnMount from "@/components/checkout/ClearCartOnMount";
 import { ExpirableQr } from "@/components/checkout/ExpirableQr";
+import { PaymentHero } from "@/components/checkout/PaymentHero";
 import { PaymentStatusPoller } from "@/components/checkout/PaymentStatusPoller";
 import { QrCountdown } from "@/components/checkout/QrCountdown";
 import { formatMoney } from "@/lib/money";
@@ -219,30 +220,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
               สั่งซื้อและชำระเงิน
             </h1>
 
-            <section className="rounded-[10px] border border-border bg-white px-6 py-8 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-ok text-white">
-                <svg
-                  aria-hidden="true"
-                  className="h-7 w-7"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <h2 className="mt-4 text-[26px] font-bold leading-[34px] text-navy">
-                {paid
-                  ? "ชำระเงินเรียบร้อยแล้ว ขอบคุณค่ะ"
-                  : "ได้รับรายการสั่งซื้อเรียบร้อยแล้ว ขอบคุณค่ะ"}
-              </h2>
-              <p className="mt-[10px] text-[15px] leading-[22.5px] text-slate-ink">
-                {paid
-                  ? "เราได้รับการชำระเงินของคุณเรียบร้อยแล้ว ขอบคุณที่ไว้วางใจ 1577shop นะคะ 🙏 ร้านค้าจะดำเนินการจัดส่งสินค้าภายใน 3-5 วันทำการ หากมีข้อสงสัยเพิ่มเติม สามารถติดต่อ Line: @1577shop ได้เลยค่ะ"
-                  : "ได้รับคำสั่งซื้อเรียบร้อยแล้ว ขอบคุณที่ไว้วางใจ 1577shop นะคะ 🙏 ร้านค้าจะดำเนินการจัดส่งสินค้าภายใน 3-5 วันทำการ หากมีข้อสงสัยเพิ่มเติม สามารถติดต่อ Line: @1577shop ได้เลยค่ะ"}
-              </p>
-            </section>
+            <PaymentHero paid={paid} expiresAt={expiresAt} />
 
             <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
               {result.orderNumber !== "" ? (
