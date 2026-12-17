@@ -98,10 +98,8 @@ deploy() {
     REA_TAG="$tag" $COMPOSE build
 
     log "Starting services..."
-    REA_TAG="$tag" $COMPOSE up -d --remove-orphans
-
-    if wait_healthy "$tag"; then
-        # Success
+    # up can fail outright (e.g. container cannot start); treat that like a failed health check
+    if REA_TAG="$tag" $COMPOSE up -d --remove-orphans && wait_healthy "$tag"; then
         mkdir -p "$STATE_DIR"
         if [ -f "$CURRENT_FILE" ]; then
             cp "$CURRENT_FILE" "$PREVIOUS_FILE"
@@ -110,15 +108,13 @@ deploy() {
         log "Deployment successful. Tag: $tag"
         prune_images
     else
-        log "Health checks failed. Rolling back..."
-        printf '%s\n' "$COMPOSE logs --tail=50 backend web" >&2
+        log "Deploy failed. Rolling back..."
         $COMPOSE logs --tail=50 backend web >&2 || true
         if [ -f "$CURRENT_FILE" ]; then
             local previous_tag
             previous_tag="$(cat "$CURRENT_FILE")"
-            log "Redeploying previous tag: $previous_tag"
-            REA_TAG="$previous_tag" $COMPOSE up -d --remove-orphans
-            if wait_healthy "$previous_tag"; then
+            log "Redeploying last good tag: $previous_tag"
+            if REA_TAG="$previous_tag" $COMPOSE up -d --remove-orphans && wait_healthy "$previous_tag"; then
                 log "Rollback successful. Tag: $previous_tag"
             else
                 log "Rollback did not become healthy."
