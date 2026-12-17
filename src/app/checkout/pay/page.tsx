@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import ClearCartOnMount from "@/components/checkout/ClearCartOnMount";
+import { ExpirableQr } from "@/components/checkout/ExpirableQr";
 import { PaymentStatusPoller } from "@/components/checkout/PaymentStatusPoller";
 import { QrCountdown } from "@/components/checkout/QrCountdown";
 import { formatMoney } from "@/lib/money";
@@ -270,23 +271,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
                   <p className="text-[14px] font-bold leading-[24px] text-navy">
                     สแกน QR เพื่อชำระเงิน
                   </p>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={qrUrl}
-                    alt="QR พร้อมเพย์"
-                    width={306}
-                    height={434}
-                    className="mx-auto mt-[14px] block h-auto w-[306px]"
-                  />
-                  <a
-                    href={qrUrl}
-                    download="qr_code.png"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-[36px] items-center rounded-[4px] bg-action px-3 text-[14px] font-bold text-white"
-                  >
-                    ดาวน์โหลด QR
-                  </a>
+                  <ExpirableQr src={qrUrl} expiresAt={expiresAt} />
                   <div className="text-center">
                     <QrCountdown expiresAt={expiresAt} />
                   </div>
