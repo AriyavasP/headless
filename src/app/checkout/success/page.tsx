@@ -42,7 +42,7 @@ export default async function CheckoutSuccessPage({
 
   return (
     <main className="container-home pt-[60px] pb-[80px]">
-      {pm.startsWith("omise") ? <ClearCartOnMount /> : null}
+      {pm.startsWith("omise") ? <ClearCartOnMount orderId={order} /> : null}
       <div className="max-w-[560px] mx-auto rounded-[20px] border border-border bg-white px-6 py-10 text-center">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sky-soft">
           <svg

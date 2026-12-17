@@ -8,6 +8,7 @@ import { connectPaymentSocket } from "@/lib/checkout/payment-socket";
 const FIRST_CHECK_DELAY_MS = 2_000;
 const POLL_INTERVAL_MS = 4_000;
 const POLL_TIMEOUT_MS = 5 * 60_000;
+const SLOW_POLL_INTERVAL_MS = 30_000;
 // Kept short so a missing or delayed Omise webhook costs the customer at most a couple of seconds.
 const SOCKET_READY_INTERVAL_MS = 6_000;
 
@@ -19,36 +20,46 @@ export function PaymentStatusPoller({
   order,
   orderKey,
   stayOnPaid = false,
+  expiresAt = "",
 }: {
   order: number;
   orderKey: string;
   stayOnPaid?: boolean;
+  expiresAt?: string;
 }) {
   const router = useRouter();
   const [timedOut, setTimedOut] = useState(false);
 
   useEffect(() => {
     const startedAt = Date.now();
+    const expiresTime = Date.parse(expiresAt);
+    const deadlineMs = Number.isFinite(expiresTime)
+      ? Math.max(expiresTime - Date.now(), POLL_TIMEOUT_MS)
+      : POLL_TIMEOUT_MS;
     let stopped = false;
     let firstTimer: ReturnType<typeof setTimeout> | undefined;
     let interval: ReturnType<typeof setInterval> | undefined;
     let timeout: ReturnType<typeof setTimeout> | undefined;
+    let slowTimer: ReturnType<typeof setTimeout> | undefined;
     let socketStop: (() => void) | undefined;
     let checkInFlight = false;
     let checkQueued = false;
     let currentIntervalDelay = POLL_INTERVAL_MS;
+    let slowPhase = false;
 
     function stop() {
       stopped = true;
       if (firstTimer !== undefined) clearTimeout(firstTimer);
       if (interval !== undefined) clearInterval(interval);
       if (timeout !== undefined) clearTimeout(timeout);
+      if (slowTimer !== undefined) clearTimeout(slowTimer);
       if (socketStop) socketStop();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     }
 
     function setPollingInterval(delay: number) {
-      currentIntervalDelay = delay;
+      const effectiveDelay = slowPhase ? SLOW_POLL_INTERVAL_MS : delay;
+      currentIntervalDelay = effectiveDelay;
       if (interval !== undefined) {
         clearInterval(interval);
         interval = undefined;
@@ -56,12 +67,12 @@ export function PaymentStatusPoller({
       if (!stopped) {
         interval = setInterval(() => {
           void checkPayment();
-        }, delay);
+        }, effectiveDelay);
       }
     }
 
     async function checkPayment() {
-      if (stopped || document.hidden || Date.now() - startedAt >= POLL_TIMEOUT_MS) {
+      if (stopped || document.hidden || Date.now() - startedAt >= deadlineMs) {
         return;
       }
 
@@ -148,10 +159,17 @@ export function PaymentStatusPoller({
     timeout = setTimeout(() => {
       stop();
       setTimedOut(true);
-    }, POLL_TIMEOUT_MS);
+    }, deadlineMs);
+
+    if (deadlineMs > POLL_TIMEOUT_MS) {
+      slowTimer = setTimeout(() => {
+        slowPhase = true;
+        setPollingInterval(SLOW_POLL_INTERVAL_MS);
+      }, POLL_TIMEOUT_MS);
+    }
 
     return stop;
-  }, [order, orderKey, router, stayOnPaid]);
+  }, [order, orderKey, router, stayOnPaid, expiresAt]);
 
   return (
     <p className="mt-4 text-sm text-body" aria-live="polite">

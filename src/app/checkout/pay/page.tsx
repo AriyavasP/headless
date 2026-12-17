@@ -263,7 +263,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
             </div>
 
             {paid ? (
-              <ClearCartOnMount />
+              <ClearCartOnMount orderId={order} />
             ) : (
               <>
                 <section className="mt-7 text-center">
@@ -291,7 +291,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
                     <QrCountdown expiresAt={expiresAt} />
                   </div>
                   <div className="sr-only">
-                    <PaymentStatusPoller order={order} orderKey={key} stayOnPaid />
+                    <PaymentStatusPoller order={order} orderKey={key} stayOnPaid expiresAt={expiresAt} />
                   </div>
                 </section>
 
