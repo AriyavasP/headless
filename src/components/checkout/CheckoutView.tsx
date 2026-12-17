@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ThaiAddressSuggest } from "@/components/address/ThaiAddressSuggest";
 import type { ThaiAddress } from "@/lib/thai-address";
 import { placeOrder, selectShippingRate, updateShippingAddress } from "@/app/checkout/actions";
@@ -22,6 +22,8 @@ import {
   type CardInput,
 } from "@/lib/omise/omise-client";
 import type { Cart } from "@/lib/woocommerce/cart-types";
+import type { SavedCheckoutAddress } from "@/lib/account/data";
+import { SavedAddressPicker } from "./SavedAddressPicker";
 
 const checkoutStrings = {
   title: "ชำระเงิน",
@@ -429,18 +431,40 @@ function OrderSummary({
   );
 }
 
+function valuesFromSaved(a: SavedCheckoutAddress): FormValues {
+  return {
+    email: a.email,
+    phone: a.phone,
+    firstName: a.firstName,
+    lastName: a.lastName,
+    address: a.address1,
+    subdistrict: a.subdistrict,
+    district: a.district,
+    province: TH_PROVINCES.find((p) => p.name === a.province || p.code === a.province)?.code ?? "",
+    postcode: a.postcode,
+    notes: "",
+  };
+}
+
 export function CheckoutView({
   cart,
   omisePublicKey,
   paymentFailed = false,
+  savedAddresses = [],
 }: {
   cart: Cart;
   omisePublicKey?: string;
   paymentFailed?: boolean;
+  savedAddresses?: SavedCheckoutAddress[];
 }) {
   const router = useRouter();
   const [currentCart, setCurrentCart] = useState(cart);
-  const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
+  const [addressChoice, setAddressChoice] = useState<string>(
+    savedAddresses[0]?.id ?? "new",
+  );
+  const [values, setValues] = useState<FormValues>(
+    savedAddresses[0] ? valuesFromSaved(savedAddresses[0]) : INITIAL_VALUES,
+  );
   const [errors, setErrors] = useState<FormErrors>({});
   const [pending, setPending] = useState(false);
   const [serverError, setServerError] = useState("");
@@ -459,6 +483,7 @@ export function CheckoutView({
   const [shippingUpdating, setShippingUpdating] = useState(false);
   const shippingRequestId = useRef(0);
   const lastShippingAddressKey = useRef("");
+  const initialShippingLoaded = useRef(false);
 
   const availablePaymentMethods: PaymentMethodOption[] = omisePublicKey
     ? [...PAYMENT_METHODS, ...OMISE_PAYMENT_METHODS]
@@ -585,6 +610,38 @@ export function CheckoutView({
     });
   }
 
+  function handleSelectAddress(id: string) {
+    setAddressChoice(id);
+    setErrors({});
+    setServerError("");
+
+    if (id === "new") {
+      setValues((prev) => ({ ...INITIAL_VALUES, email: prev.email, notes: prev.notes }));
+      return;
+    }
+
+    const saved = savedAddresses.find((address) => address.id === id);
+    if (!saved) return;
+
+    const next = valuesFromSaved(saved);
+    setValues((prev) => ({
+      ...next,
+      email: saved.email !== "" ? saved.email : prev.email,
+      notes: prev.notes,
+    }));
+    void refreshShippingRates(next.province, next.postcode, next.district);
+  }
+
+  useEffect(() => {
+    if (initialShippingLoaded.current || !savedAddresses[0]) return;
+    initialShippingLoaded.current = true;
+    const first = savedAddresses[0];
+    const provinceCode = TH_PROVINCES.find(
+      (p) => p.name === first.province || p.code === first.province,
+    )?.code ?? "";
+    void refreshShippingRates(provinceCode, first.postcode, first.district);
+  }, []);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -595,6 +652,9 @@ export function CheckoutView({
     const firstInvalid = FIELD_ORDER.find((field) => nextErrors[field]);
 
     if (firstInvalid) {
+      if (addressChoice !== "new") {
+        setAddressChoice("new");
+      }
       window.requestAnimationFrame(() => {
         document.getElementById(FIELD_IDS[firstInvalid])?.focus();
       });
@@ -769,204 +829,214 @@ export function CheckoutView({
             <section>
               <h2 className={sectionHeadingClass}>{checkoutStrings.shippingSection}</h2>
 
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <FloatingField
-                  id={FIELD_IDS.firstName}
-                  name="firstName"
-                  label={checkoutStrings.firstNameLabel}
-                  type="text"
-                  autoComplete="given-name"
-                  value={values.firstName}
-                  onChange={(value) => updateField("firstName", value)}
-                  error={errors.firstName}
+              {savedAddresses.length > 0 ? (
+                <SavedAddressPicker
+                  addresses={savedAddresses}
+                  selected={addressChoice}
+                  onSelect={handleSelectAddress}
                 />
+              ) : null}
 
-                <FloatingField
-                  id={FIELD_IDS.lastName}
-                  name="lastName"
-                  label={checkoutStrings.lastNameLabel}
-                  type="text"
-                  autoComplete="family-name"
-                  value={values.lastName}
-                  onChange={(value) => updateField("lastName", value)}
-                  error={errors.lastName}
-                />
-
-                <div className="sm:col-span-2">
+              {addressChoice === "new" && (
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <FloatingField
-                    id={FIELD_IDS.address}
-                    name="address"
-                    label={checkoutStrings.addressLabel}
+                    id={FIELD_IDS.firstName}
+                    name="firstName"
+                    label={checkoutStrings.firstNameLabel}
                     type="text"
-                    autoComplete="street-address"
-                    value={values.address}
-                    onChange={(value) => updateField("address", value)}
-                    error={errors.address}
+                    autoComplete="given-name"
+                    value={values.firstName}
+                    onChange={(value) => updateField("firstName", value)}
+                    error={errors.firstName}
+                  />
+
+                  <FloatingField
+                    id={FIELD_IDS.lastName}
+                    name="lastName"
+                    label={checkoutStrings.lastNameLabel}
+                    type="text"
+                    autoComplete="family-name"
+                    value={values.lastName}
+                    onChange={(value) => updateField("lastName", value)}
+                    error={errors.lastName}
+                  />
+
+                  <div className="sm:col-span-2">
+                    <FloatingField
+                      id={FIELD_IDS.address}
+                      name="address"
+                      label={checkoutStrings.addressLabel}
+                      type="text"
+                      autoComplete="street-address"
+                      value={values.address}
+                      onChange={(value) => updateField("address", value)}
+                      error={errors.address}
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <ThaiAddressSuggest
+                      field="subdistrict"
+                      value={values.subdistrict}
+                      onSelect={handleThaiAddressSelect}
+                    >
+                      {(inputProps, onUserInput) => (
+                        <div
+                          onFocus={inputProps.onFocus}
+                          onKeyDown={inputProps.onKeyDown}
+                          role={inputProps.role}
+                          aria-expanded={inputProps["aria-expanded"]}
+                          aria-controls={inputProps["aria-controls"]}
+                          aria-autocomplete={inputProps["aria-autocomplete"]}
+                          aria-activedescendant={inputProps["aria-activedescendant"]}
+                        >
+                          <FloatingField
+                            id={FIELD_IDS.subdistrict}
+                            name="subdistrict"
+                            label={checkoutStrings.subdistrictLabel}
+                            type="text"
+                            autoComplete="off"
+                            value={values.subdistrict}
+                            onChange={(value) => {
+                              onUserInput();
+                              updateField("subdistrict", value);
+                            }}
+                            error={errors.subdistrict}
+                          />
+                        </div>
+                      )}
+                    </ThaiAddressSuggest>
+                  </div>
+
+                  <ThaiAddressSuggest
+                    field="district"
+                    value={values.district}
+                    onSelect={handleThaiAddressSelect}
+                  >
+                    {(inputProps, onUserInput) => (
+                      <div
+                        onFocus={inputProps.onFocus}
+                        onKeyDown={inputProps.onKeyDown}
+                        role={inputProps.role}
+                        aria-expanded={inputProps["aria-expanded"]}
+                        aria-controls={inputProps["aria-controls"]}
+                        aria-autocomplete={inputProps["aria-autocomplete"]}
+                        aria-activedescendant={inputProps["aria-activedescendant"]}
+                      >
+                        <FloatingField
+                          id={FIELD_IDS.district}
+                          name="district"
+                          label={checkoutStrings.districtLabel}
+                          type="text"
+                          autoComplete="off"
+                          value={values.district}
+                          onChange={(value) => {
+                            onUserInput();
+                            updateField("district", value);
+                          }}
+                          error={errors.district}
+                        />
+                      </div>
+                    )}
+                  </ThaiAddressSuggest>
+
+                  <div>
+                    <div className="relative">
+                      <select
+                        id={FIELD_IDS.province}
+                        name="province"
+                        autoComplete="address-level1"
+                        value={values.province}
+                        onChange={(event) => handleProvinceChange(event.target.value)}
+                        aria-required="true"
+                        aria-invalid={errors.province ? true : undefined}
+                        aria-describedby={
+                          errors.province ? "checkout-province-error" : undefined
+                        }
+                        className={selectClass}
+                      >
+                        <option value="" disabled>
+                          เลือกจังหวัด
+                        </option>
+                        {TH_PROVINCES.map((province) => (
+                          <option key={province.code} value={province.code}>
+                            {province.name}
+                          </option>
+                        ))}
+                      </select>
+                      <label
+                        htmlFor={FIELD_IDS.province}
+                        className="pointer-events-none absolute left-5 top-[7px] text-[13px] leading-4 text-navy"
+                      >
+                        {checkoutStrings.provinceLabel}
+                      </label>
+                      <svg
+                        className="pointer-events-none absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-navy"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        aria-hidden="true"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
+                      </svg>
+                    </div>
+                    {errors.province && (
+                      <p id="checkout-province-error" className="mt-1 text-sm text-sale">
+                        {errors.province}
+                      </p>
+                    )}
+                  </div>
+
+                  <div onBlur={handlePostcodeBlur}>
+                    <ThaiAddressSuggest
+                      field="postcode"
+                      value={values.postcode}
+                      onSelect={handleThaiAddressSelect}
+                    >
+                      {(inputProps, onUserInput) => (
+                        <div
+                          onFocus={inputProps.onFocus}
+                          onKeyDown={inputProps.onKeyDown}
+                          role={inputProps.role}
+                          aria-expanded={inputProps["aria-expanded"]}
+                          aria-controls={inputProps["aria-controls"]}
+                          aria-autocomplete={inputProps["aria-autocomplete"]}
+                          aria-activedescendant={inputProps["aria-activedescendant"]}
+                        >
+                          <FloatingField
+                            id={FIELD_IDS.postcode}
+                            name="postcode"
+                            label={checkoutStrings.postcodeLabel}
+                            type="text"
+                            autoComplete="off"
+                            inputMode="numeric"
+                            maxLength={5}
+                            value={values.postcode}
+                            onChange={(value) => {
+                              onUserInput();
+                              updateField("postcode", value);
+                            }}
+                            error={errors.postcode}
+                          />
+                        </div>
+                      )}
+                    </ThaiAddressSuggest>
+                  </div>
+
+                  <FloatingField
+                    id={FIELD_IDS.phone}
+                    name="phone"
+                    label={checkoutStrings.phoneLabel}
+                    type="tel"
+                    autoComplete="tel"
+                    inputMode="tel"
+                    value={values.phone}
+                    onChange={(value) => updateField("phone", value)}
+                    error={errors.phone}
                   />
                 </div>
-
-                <div className="sm:col-span-2">
-                  <ThaiAddressSuggest
-                    field="subdistrict"
-                    value={values.subdistrict}
-                    onSelect={handleThaiAddressSelect}
-                  >
-                    {(inputProps, onUserInput) => (
-                      <div
-                        onFocus={inputProps.onFocus}
-                        onKeyDown={inputProps.onKeyDown}
-                        role={inputProps.role}
-                        aria-expanded={inputProps["aria-expanded"]}
-                        aria-controls={inputProps["aria-controls"]}
-                        aria-autocomplete={inputProps["aria-autocomplete"]}
-                        aria-activedescendant={inputProps["aria-activedescendant"]}
-                      >
-                        <FloatingField
-                          id={FIELD_IDS.subdistrict}
-                          name="subdistrict"
-                          label={checkoutStrings.subdistrictLabel}
-                          type="text"
-                          autoComplete="off"
-                          value={values.subdistrict}
-                          onChange={(value) => {
-                            onUserInput();
-                            updateField("subdistrict", value);
-                          }}
-                          error={errors.subdistrict}
-                        />
-                      </div>
-                    )}
-                  </ThaiAddressSuggest>
-                </div>
-
-                <ThaiAddressSuggest
-                  field="district"
-                  value={values.district}
-                  onSelect={handleThaiAddressSelect}
-                >
-                  {(inputProps, onUserInput) => (
-                    <div
-                      onFocus={inputProps.onFocus}
-                      onKeyDown={inputProps.onKeyDown}
-                      role={inputProps.role}
-                      aria-expanded={inputProps["aria-expanded"]}
-                      aria-controls={inputProps["aria-controls"]}
-                      aria-autocomplete={inputProps["aria-autocomplete"]}
-                      aria-activedescendant={inputProps["aria-activedescendant"]}
-                    >
-                      <FloatingField
-                        id={FIELD_IDS.district}
-                        name="district"
-                        label={checkoutStrings.districtLabel}
-                        type="text"
-                        autoComplete="off"
-                        value={values.district}
-                        onChange={(value) => {
-                          onUserInput();
-                          updateField("district", value);
-                        }}
-                        error={errors.district}
-                      />
-                    </div>
-                  )}
-                </ThaiAddressSuggest>
-
-                <div>
-                  <div className="relative">
-                    <select
-                      id={FIELD_IDS.province}
-                      name="province"
-                      autoComplete="address-level1"
-                      value={values.province}
-                      onChange={(event) => handleProvinceChange(event.target.value)}
-                      aria-required="true"
-                      aria-invalid={errors.province ? true : undefined}
-                      aria-describedby={
-                        errors.province ? "checkout-province-error" : undefined
-                      }
-                      className={selectClass}
-                    >
-                      <option value="" disabled>
-                        เลือกจังหวัด
-                      </option>
-                      {TH_PROVINCES.map((province) => (
-                        <option key={province.code} value={province.code}>
-                          {province.name}
-                        </option>
-                      ))}
-                    </select>
-                    <label
-                      htmlFor={FIELD_IDS.province}
-                      className="pointer-events-none absolute left-5 top-[7px] text-[13px] leading-4 text-navy"
-                    >
-                      {checkoutStrings.provinceLabel}
-                    </label>
-                    <svg
-                      className="pointer-events-none absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-navy"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      aria-hidden="true"
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
-                    </svg>
-                  </div>
-                  {errors.province && (
-                    <p id="checkout-province-error" className="mt-1 text-sm text-sale">
-                      {errors.province}
-                    </p>
-                  )}
-                </div>
-
-                <div onBlur={handlePostcodeBlur}>
-                  <ThaiAddressSuggest
-                    field="postcode"
-                    value={values.postcode}
-                    onSelect={handleThaiAddressSelect}
-                  >
-                    {(inputProps, onUserInput) => (
-                      <div
-                        onFocus={inputProps.onFocus}
-                        onKeyDown={inputProps.onKeyDown}
-                        role={inputProps.role}
-                        aria-expanded={inputProps["aria-expanded"]}
-                        aria-controls={inputProps["aria-controls"]}
-                        aria-autocomplete={inputProps["aria-autocomplete"]}
-                        aria-activedescendant={inputProps["aria-activedescendant"]}
-                      >
-                        <FloatingField
-                          id={FIELD_IDS.postcode}
-                          name="postcode"
-                          label={checkoutStrings.postcodeLabel}
-                          type="text"
-                          autoComplete="off"
-                          inputMode="numeric"
-                          maxLength={5}
-                          value={values.postcode}
-                          onChange={(value) => {
-                            onUserInput();
-                            updateField("postcode", value);
-                          }}
-                          error={errors.postcode}
-                        />
-                      </div>
-                    )}
-                  </ThaiAddressSuggest>
-                </div>
-
-                <FloatingField
-                  id={FIELD_IDS.phone}
-                  name="phone"
-                  label={checkoutStrings.phoneLabel}
-                  type="tel"
-                  autoComplete="tel"
-                  inputMode="tel"
-                  value={values.phone}
-                  onChange={(value) => updateField("phone", value)}
-                  error={errors.phone}
-                />
-              </div>
+              )}
 
               <label className="mt-4 flex items-start gap-2 text-[13px] leading-[1.5] text-navy">
                 <input

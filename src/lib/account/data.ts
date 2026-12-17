@@ -36,6 +36,19 @@ export type AccountAddress = {
   lines: string[];
   rows?: { label: string; value: string }[];
 };
+export type SavedCheckoutAddress = {
+  id: "shipping" | "billing";
+  title: string;
+  firstName: string;
+  lastName: string;
+  address1: string;
+  subdistrict: string;
+  district: string;
+  province: string;
+  postcode: string;
+  phone: string;
+  email: string;
+};
 export type AccountProfile = {
   firstName: string;
   lastName: string;
@@ -172,6 +185,63 @@ export async function getAddresses(): Promise<AccountAddress[]> {
     { kind: "billing", title: "ที่อยู่ในใบเสร็จ", lines: mapAddressToLines(billing), rows: mapAddressToRows(billing) },
     { kind: "shipping", title: "ที่อยู่จัดส่งสินค้า", lines: mapAddressToLines(shipping), rows: mapAddressToRows(shipping) },
   ];
+}
+
+export async function getCheckoutAddresses(): Promise<SavedCheckoutAddress[]> {
+  const token = await readSessionToken();
+  if (!token) return [];
+  const result = await fetchAddresses(token);
+  if (!result.ok) return [];
+
+  const isValid = (address: Address) =>
+    address.first_name.trim() !== "" &&
+    address.address_1.trim() !== "" &&
+    address.state.trim() !== "" &&
+    /^\d{5}$/.test(address.postcode);
+
+  const toSaved = (
+    id: "shipping" | "billing",
+    title: string,
+    address: Address,
+  ): SavedCheckoutAddress => ({
+    id,
+    title,
+    firstName: address.first_name,
+    lastName: address.last_name,
+    address1: address.address_1,
+    subdistrict: address.address_2,
+    district: address.city,
+    province: address.state,
+    postcode: address.postcode,
+    phone: address.phone,
+    email: address.email,
+  });
+
+  const saved: SavedCheckoutAddress[] = [];
+  let shipping: SavedCheckoutAddress | null = null;
+
+  if (isValid(result.data.shipping)) {
+    shipping = toSaved("shipping", "ที่อยู่จัดส่งสินค้า", result.data.shipping);
+    saved.push(shipping);
+  }
+
+  if (isValid(result.data.billing)) {
+    const billing = toSaved("billing", "ที่อยู่ในใบเสร็จ", result.data.billing);
+    const sameAsShipping =
+      shipping !== null &&
+      billing.firstName === shipping.firstName &&
+      billing.lastName === shipping.lastName &&
+      billing.address1 === shipping.address1 &&
+      billing.subdistrict === shipping.subdistrict &&
+      billing.district === shipping.district &&
+      billing.province === shipping.province &&
+      billing.postcode === shipping.postcode &&
+      billing.phone === shipping.phone &&
+      billing.email === shipping.email;
+    if (!sameAsShipping) saved.push(billing);
+  }
+
+  return saved;
 }
 
 export async function getProfile(displayName: string): Promise<AccountProfile> {
