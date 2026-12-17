@@ -47,11 +47,20 @@ type OrderItem struct {
 	Image      string `json:"image"`
 }
 
+type OrderPartyFields struct {
+	Address1 string `json:"address_1"`
+	Address2 string `json:"address_2"`
+	City     string `json:"city"`
+	State    string `json:"state"`
+	Postcode string `json:"postcode"`
+}
+
 type OrderParty struct {
-	Name  string   `json:"name"`
-	Lines []string `json:"lines"`
-	Phone string   `json:"phone"`
-	Email string   `json:"email"`
+	Name   string           `json:"name"`
+	Lines  []string         `json:"lines"`
+	Fields OrderPartyFields `json:"fields"`
+	Phone  string           `json:"phone"`
+	Email  string           `json:"email"`
 }
 
 type OrderDetail struct {

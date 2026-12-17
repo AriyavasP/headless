@@ -135,12 +135,26 @@ describe("confirmPaymentRequest", () => {
               lines: ["123 Sukhumvit Road", "Bangkok 10110"],
               phone: "0812345678",
               email: "somchai@example.test",
+              fields: {
+                address_1: "123 Sukhumvit Road",
+                address_2: "Khlong Toei",
+                city: "Khlong Toei",
+                state: "Bangkok",
+                postcode: "10110",
+              },
             },
             shipping: {
               name: "Somchai Jaidee",
               lines: ["456 Silom Road", "Bangkok 10500"],
               phone: "0898765432",
               email: "somchai@example.test",
+              fields: {
+                address_1: "456 Silom Road",
+                address_2: "Silom",
+                city: "Bang Rak",
+                state: "Bangkok",
+                postcode: "10500",
+              },
             },
           },
         }),
@@ -183,12 +197,108 @@ describe("confirmPaymentRequest", () => {
           lines: ["123 Sukhumvit Road", "Bangkok 10110"],
           phone: "0812345678",
           email: "somchai@example.test",
+          fields: {
+            address1: "123 Sukhumvit Road",
+            subdistrict: "Khlong Toei",
+            district: "Khlong Toei",
+            province: "Bangkok",
+            postcode: "10110",
+          },
         },
         shipping: {
           name: "Somchai Jaidee",
           lines: ["456 Silom Road", "Bangkok 10500"],
           phone: "0898765432",
           email: "somchai@example.test",
+          fields: {
+            address1: "456 Silom Road",
+            subdistrict: "Silom",
+            district: "Bang Rak",
+            province: "Bangkok",
+            postcode: "10500",
+          },
+        },
+      },
+    });
+  });
+
+  it("maps a party without fields to null fields", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: "pending",
+          order_number: "1242",
+          order: {
+            date: "2026-12-11T03:30:00Z",
+            items: [
+              {
+                name: "Herbal balm",
+                quantity: 1,
+                total_minor: 120000,
+                image: "",
+              },
+            ],
+            subtotal_minor: 120000,
+            discount_minor: 0,
+            shipping_minor: 0,
+            shipping_title: "",
+            billing: {
+              name: "Somchai Jaidee",
+              lines: ["123 Sukhumvit Road", "Bangkok 10110"],
+              phone: "0812345678",
+              email: "somchai@example.test",
+            },
+            shipping: {
+              name: "Somchai Jaidee",
+              lines: ["123 Sukhumvit Road", "Bangkok 10110"],
+              phone: "0812345678",
+              email: "somchai@example.test",
+            },
+          },
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+    );
+
+    await expect(confirmPaymentRequest(132, "wc_order_abc123")).resolves.toEqual({
+      ok: true,
+      status: "pending",
+      orderNumber: "1242",
+      qrUrl: "",
+      totalMinor: 0,
+      expiresAt: "",
+      order: {
+        date: "2026-12-11T03:30:00Z",
+        items: [
+          {
+            name: "Herbal balm",
+            quantity: 1,
+            totalMinor: 120000,
+            image: "",
+          },
+        ],
+        subtotalMinor: 120000,
+        discountMinor: 0,
+        shippingMinor: 0,
+        shippingTitle: "",
+        billing: {
+          name: "Somchai Jaidee",
+          lines: ["123 Sukhumvit Road", "Bangkok 10110"],
+          phone: "0812345678",
+          email: "somchai@example.test",
+          fields: null,
+        },
+        shipping: {
+          name: "Somchai Jaidee",
+          lines: ["123 Sukhumvit Road", "Bangkok 10110"],
+          phone: "0812345678",
+          email: "somchai@example.test",
+          fields: null,
         },
       },
     });

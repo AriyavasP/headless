@@ -1784,16 +1784,23 @@ final class REA_Auth {
 	 */
 	private static function order_billing_party( $order ) {
 		return array(
-			'name'  => self::order_person_name( $order->get_billing_first_name(), $order->get_billing_last_name() ),
-			'lines' => self::order_address_lines(
+			'name'   => self::order_person_name( $order->get_billing_first_name(), $order->get_billing_last_name() ),
+			'lines'  => self::order_address_lines(
 				$order->get_billing_address_1(),
 				$order->get_billing_address_2(),
 				$order->get_billing_city(),
 				self::order_state_label( $order->get_billing_country(), $order->get_billing_state() ),
 				$order->get_billing_postcode()
 			),
-			'phone' => (string) $order->get_billing_phone(),
-			'email' => (string) $order->get_billing_email(),
+			'fields' => array(
+				'address_1' => (string) $order->get_billing_address_1(),
+				'address_2' => (string) $order->get_billing_address_2(),
+				'city'      => (string) $order->get_billing_city(),
+				'state'     => (string) self::order_state_label( $order->get_billing_country(), $order->get_billing_state() ),
+				'postcode'  => (string) $order->get_billing_postcode(),
+			),
+			'phone'  => (string) $order->get_billing_phone(),
+			'email'  => (string) $order->get_billing_email(),
 		);
 	}
 
@@ -1823,10 +1830,17 @@ final class REA_Auth {
 		$email = method_exists( $order, 'get_shipping_email' ) ? (string) $order->get_shipping_email() : (string) $billing['email'];
 
 		return array(
-			'name'  => $name,
-			'lines' => $lines,
-			'phone' => $phone,
-			'email' => $email,
+			'name'   => $name,
+			'lines'  => $lines,
+			'fields' => array(
+				'address_1' => (string) $order->get_shipping_address_1(),
+				'address_2' => (string) $order->get_shipping_address_2(),
+				'city'      => (string) $order->get_shipping_city(),
+				'state'     => (string) self::order_state_label( $order->get_shipping_country(), $order->get_shipping_state() ),
+				'postcode'  => (string) $order->get_shipping_postcode(),
+			),
+			'phone'  => $phone,
+			'email'  => $email,
 		);
 	}
 

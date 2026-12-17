@@ -169,7 +169,35 @@ function AddressBlock({
             <span className="font-semibold text-navy">ชื่อ:</span> {address.name}
           </p>
         ) : null}
-        {address.lines.length > 0 ? (
+        {address.fields !== null ? (
+          <>
+            {address.fields.address1.trim() !== "" ? (
+              <p>
+                <span className="font-semibold text-navy">ที่อยู่:</span> {address.fields.address1}
+              </p>
+            ) : null}
+            {address.fields.subdistrict.trim() !== "" ? (
+              <p>
+                <span className="font-semibold text-navy">แขวง / ตำบล:</span> {address.fields.subdistrict}
+              </p>
+            ) : null}
+            {address.fields.district.trim() !== "" ? (
+              <p>
+                <span className="font-semibold text-navy">เขต / อำเภอ:</span> {address.fields.district}
+              </p>
+            ) : null}
+            {address.fields.province.trim() !== "" ? (
+              <p>
+                <span className="font-semibold text-navy">จังหวัด:</span> {address.fields.province}
+              </p>
+            ) : null}
+            {address.fields.postcode.trim() !== "" ? (
+              <p>
+                <span className="font-semibold text-navy">รหัสไปรษณีย์:</span> {address.fields.postcode}
+              </p>
+            ) : null}
+          </>
+        ) : address.lines.length > 0 ? (
           <p>
             <span className="font-semibold text-navy">ที่อยู่:</span> {address.lines.join(" ")}
           </p>

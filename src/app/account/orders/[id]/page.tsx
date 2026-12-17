@@ -81,16 +81,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <h3 className="font-head text-[18px] font-semibold text-navy">{order.billing.title}</h3>
           </header>
           <address className="mt-5 flex flex-col gap-0.5 text-[16px] leading-[28px] text-body not-italic">
-            {order.billing.lines[0] ? (
-              <span>
-                <span className="font-semibold text-navy">ชื่อ:</span> {order.billing.lines[0]}
+            {order.billing.rows?.map((row) => (
+              <span key={row.label}>
+                <span className="font-semibold text-navy">{row.label}:</span> {row.value}
               </span>
-            ) : null}
-            {order.billing.lines.slice(1).filter((l) => l !== "").join(" ") !== "" ? (
-              <span>
-                <span className="font-semibold text-navy">ที่อยู่:</span> {order.billing.lines.slice(1).filter((l) => l !== "").join(" ")}
-              </span>
-            ) : null}
+            ))}
           </address>
         </section>
         <section className="rounded-[16px] border border-border p-7">
@@ -98,16 +93,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <h3 className="font-head text-[18px] font-semibold text-navy">{order.shipping.title}</h3>
           </header>
           <address className="mt-5 flex flex-col gap-0.5 text-[16px] leading-[28px] text-body not-italic">
-            {order.shipping.lines[0] ? (
-              <span>
-                <span className="font-semibold text-navy">ชื่อ:</span> {order.shipping.lines[0]}
+            {order.shipping.rows?.map((row) => (
+              <span key={row.label}>
+                <span className="font-semibold text-navy">{row.label}:</span> {row.value}
               </span>
-            ) : null}
-            {order.shipping.lines.slice(1).filter((l) => l !== "").join(" ") !== "" ? (
-              <span>
-                <span className="font-semibold text-navy">ที่อยู่:</span> {order.shipping.lines.slice(1).filter((l) => l !== "").join(" ")}
-              </span>
-            ) : null}
+            ))}
           </address>
         </section>
       </div>

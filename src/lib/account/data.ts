@@ -30,7 +30,12 @@ export type AccountCoupon = {
   title: string;
   expiry: string;
 };
-export type AccountAddress = { kind: "billing" | "shipping"; title: string; lines: string[] };
+export type AccountAddress = {
+  kind: "billing" | "shipping";
+  title: string;
+  lines: string[];
+  rows?: { label: string; value: string }[];
+};
 export type AccountProfile = {
   firstName: string;
   lastName: string;
@@ -80,6 +85,19 @@ function mapAddressToLines(address: Address): string[] {
     address.state,
     address.postcode,
   ];
+}
+
+function mapAddressToRows(address: Address): { label: string; value: string }[] {
+  return [
+    { label: "ชื่อ", value: `${address.first_name} ${address.last_name}`.trim() },
+    { label: "ที่อยู่", value: address.address_1 },
+    { label: "แขวง / ตำบล", value: address.address_2 },
+    { label: "เขต / อำเภอ", value: address.city },
+    { label: "จังหวัด", value: address.state },
+    { label: "รหัสไปรษณีย์", value: address.postcode },
+    { label: "โทรศัพท์", value: address.phone },
+    { label: "อีเมล", value: address.email },
+  ].filter((row) => row.value.trim() !== "");
 }
 
 function mapAddressToDetail(address: Address): AddressDetail {
@@ -218,11 +236,13 @@ export async function getOrderDetail(id: number): Promise<OrderDetail | null> {
     kind: "billing",
     title: "ที่อยู่ในใบเสร็จ",
     lines: mapAddressToLines(order.billing),
+    rows: mapAddressToRows(order.billing),
   };
   const shipping: AccountAddress = {
     kind: "shipping",
     title: "ที่อยู่จัดส่งสินค้า",
     lines: mapAddressToLines(order.shipping),
+    rows: mapAddressToRows(order.shipping),
   };
   return {
     id: order.id,

@@ -1,8 +1,17 @@
+export type PaymentOrderAddressFields = {
+  address1: string;
+  subdistrict: string;
+  district: string;
+  province: string;
+  postcode: string;
+};
+
 export type PaymentOrderAddress = {
   name: string;
   lines: string[];
   phone: string;
   email: string;
+  fields: PaymentOrderAddressFields | null;
 };
 
 export type PaymentOrderItem = {
@@ -88,7 +97,26 @@ function readPaymentOrderAddress(value: unknown): PaymentOrderAddress | null {
     lines.push(line);
   }
 
-  return { name, lines, phone, email };
+  let fields: PaymentOrderAddressFields | null = null;
+  if (isRecord(value.fields)) {
+    const address1 = value.fields.address_1;
+    const subdistrict = value.fields.address_2;
+    const district = value.fields.city;
+    const province = value.fields.state;
+    const postcode = value.fields.postcode;
+
+    if (
+      typeof address1 === "string" &&
+      typeof subdistrict === "string" &&
+      typeof district === "string" &&
+      typeof province === "string" &&
+      typeof postcode === "string"
+    ) {
+      fields = { address1, subdistrict, district, province, postcode };
+    }
+  }
+
+  return { name, lines, phone, email, fields };
 }
 
 function readPaymentOrderItems(value: unknown): PaymentOrderItem[] | null {
