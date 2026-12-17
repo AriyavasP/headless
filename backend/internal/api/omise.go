@@ -37,17 +37,19 @@ type OmiseDeps struct {
 }
 
 type omiseConfirmResponse struct {
-	Status      string               `json:"status"`
-	OrderNumber string               `json:"order_number"`
-	QRURL       string               `json:"qr_url,omitempty"`
-	TotalMinor  int                  `json:"total_minor,omitempty"`
-	ExpiresAt   string               `json:"expires_at,omitempty"`
-	Order       *wporder.OrderDetail `json:"order,omitempty"`
+	Status        string               `json:"status"`
+	OrderNumber   string               `json:"order_number"`
+	PaymentMethod string               `json:"payment_method,omitempty"`
+	QRURL         string               `json:"qr_url,omitempty"`
+	TotalMinor    int                  `json:"total_minor,omitempty"`
+	ExpiresAt     string               `json:"expires_at,omitempty"`
+	Order         *wporder.OrderDetail `json:"order,omitempty"`
 }
 
 type orderDetail struct {
 	Status     string
 	Number     string
+	Method     string
 	QR         string
 	TotalMinor int
 	ExpiresAt  string
@@ -125,6 +127,7 @@ func (s *Server) omiseConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	resp := omiseConfirmResponse{Status: detail.Status, OrderNumber: detail.Number}
+	resp.PaymentMethod = detail.Method
 	if detail.Status == "pending" {
 		resp.QRURL = detail.QR
 		resp.TotalMinor = detail.TotalMinor
@@ -214,6 +217,7 @@ func (s *Server) reconcileOrderDetailInner(ctx context.Context, id int, key, cha
 	}
 	detail := orderDetail{
 		Number:     order.Number,
+		Method:     order.PaymentMethod,
 		TotalMinor: order.TotalMinor,
 		Detail:     order.Detail,
 	}
@@ -318,7 +322,7 @@ func (s *Server) checkoutOmise(w http.ResponseWriter, r *http.Request, req check
 		Amount:         order.TotalMinor,
 		Currency:       "thb",
 		Description:    "Order #" + number,
-		ReturnURI:      deps.ReturnBase + "/checkout/return/?order=" + strconv.Itoa(id) + "&key=" + url.QueryEscape(key),
+		ReturnURI:      deps.ReturnBase + "/checkout/return/?order=" + strconv.Itoa(id) + "&key=" + url.QueryEscape(key) + "&pm=" + url.QueryEscape(req.PaymentMethod),
 		Metadata:       map[string]string{"order_id": strconv.Itoa(id), "order_key": key},
 		IdempotencyKey: "rea-" + strconv.Itoa(id) + "-" + h,
 	}

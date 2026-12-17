@@ -14,15 +14,23 @@ describe("confirmPaymentRequest", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ status: "paid", order_number: "1234" }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }),
+      new Response(
+        JSON.stringify({
+          status: "paid",
+          payment_method: "cod",
+          order_number: "1234",
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
     );
 
     await expect(confirmPaymentRequest(123, "wc_order_abc123")).resolves.toEqual({
       ok: true,
       status: "paid",
+      paymentMethod: "cod",
       orderNumber: "1234",
       qrUrl: "",
       totalMinor: 0,
@@ -62,6 +70,7 @@ describe("confirmPaymentRequest", () => {
     await expect(confirmPaymentRequest(124, "wc_order_abc123")).resolves.toEqual({
       ok: true,
       status: "pending",
+      paymentMethod: "",
       orderNumber: "1235",
       qrUrl: "https://payments.example.test/qr.png",
       totalMinor: 0,
@@ -91,6 +100,7 @@ describe("confirmPaymentRequest", () => {
     await expect(confirmPaymentRequest(125, "wc_order_abc123")).resolves.toEqual({
       ok: true,
       status: "pending",
+      paymentMethod: "",
       orderNumber: "1237",
       qrUrl: "",
       totalMinor: 339100,
@@ -168,6 +178,7 @@ describe("confirmPaymentRequest", () => {
     await expect(confirmPaymentRequest(130, "wc_order_abc123")).resolves.toEqual({
       ok: true,
       status: "pending",
+      paymentMethod: "",
       orderNumber: "1240",
       qrUrl: "https://payments.example.test/qr.png",
       totalMinor: 235000,
@@ -268,6 +279,7 @@ describe("confirmPaymentRequest", () => {
     await expect(confirmPaymentRequest(132, "wc_order_abc123")).resolves.toEqual({
       ok: true,
       status: "pending",
+      paymentMethod: "",
       orderNumber: "1242",
       qrUrl: "",
       totalMinor: 0,
@@ -350,6 +362,7 @@ describe("confirmPaymentRequest", () => {
     await expect(confirmPaymentRequest(131, "wc_order_abc123")).resolves.toEqual({
       ok: true,
       status: "pending",
+      paymentMethod: "",
       orderNumber: "1241",
       qrUrl: "",
       totalMinor: 0,
@@ -378,6 +391,7 @@ describe("confirmPaymentRequest", () => {
     await expect(confirmPaymentRequest(126, "wc_order_abc123")).resolves.toEqual({
       ok: true,
       status: "pending",
+      paymentMethod: "",
       orderNumber: "1238",
       qrUrl: "",
       totalMinor: 0,
@@ -402,6 +416,7 @@ describe("confirmPaymentRequest", () => {
     await expect(confirmPaymentRequest(127, "wc_order_abc123")).resolves.toEqual({
       ok: true,
       status: "pending",
+      paymentMethod: "",
       orderNumber: "1239",
       qrUrl: "",
       totalMinor: 0,
@@ -430,6 +445,7 @@ describe("confirmPaymentRequest", () => {
     await expect(confirmPaymentRequest(125, "wc_order_abc123")).resolves.toEqual({
       ok: true,
       status: "pending",
+      paymentMethod: "",
       orderNumber: "1236",
       qrUrl: "",
       totalMinor: 0,

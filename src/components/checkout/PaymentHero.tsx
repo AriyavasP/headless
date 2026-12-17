@@ -4,13 +4,15 @@ import { useQrExpired } from "@/components/checkout/useQrExpired";
 
 export function PaymentHero({
   paid,
+  cod = false,
   expiresAt,
 }: {
   paid: boolean;
+  cod?: boolean;
   expiresAt: string;
 }) {
   const expired = useQrExpired(expiresAt);
-  const state = paid ? "paid" : expired ? "expired" : "waiting";
+  const state = paid || cod ? "paid" : expired ? "expired" : "waiting";
 
   return (
     <section className="rounded-[10px] border border-border bg-white px-6 py-8 text-center">
@@ -68,14 +70,18 @@ export function PaymentHero({
           ? "QR หมดอายุแล้ว"
           : state === "waiting"
             ? "รอชำระเงิน"
-            : "ชำระเงินเรียบร้อยแล้ว ขอบคุณค่ะ"}
+            : cod
+              ? "ได้รับคำสั่งซื้อเรียบร้อยแล้ว ขอบคุณค่ะ"
+              : "ชำระเงินเรียบร้อยแล้ว ขอบคุณค่ะ"}
       </h2>
       <p className="mt-[10px] text-[15px] leading-[22.5px] text-slate-ink">
         {state === "expired"
           ? "QR สำหรับชำระเงินหมดอายุแล้ว กรุณาสั่งซื้อใหม่อีกครั้ง หากชำระเงินไปแล้วหรือมีข้อสงสัย สามารถติดต่อ Line: @1577shop ได้เลยค่ะ"
           : state === "waiting"
             ? "กรุณาสแกน QR ด้านล่างเพื่อชำระเงิน หน้านี้จะอัปเดตอัตโนมัติเมื่อชำระเงินสำเร็จ หากมีข้อสงสัย สามารถติดต่อ Line: @1577shop ได้เลยค่ะ"
-            : "เราได้รับการชำระเงินของคุณเรียบร้อยแล้ว ขอบคุณที่ไว้วางใจ 1577shop นะคะ 🙏 ร้านค้าจะดำเนินการจัดส่งสินค้าภายใน 3-5 วันทำการ หากมีข้อสงสัยเพิ่มเติม สามารถติดต่อ Line: @1577shop ได้เลยค่ะ"}
+            : cod
+              ? "ได้รับคำสั่งซื้อเรียบร้อยแล้ว ขอบคุณที่ไว้วางใจ 1577shop นะคะ 🙏 ชำระเงินกับพนักงานจัดส่งเมื่อได้รับสินค้า ร้านค้าจะดำเนินการจัดส่งสินค้าภายใน 3-5 วันทำการ หากมีข้อสงสัยเพิ่มเติม สามารถติดต่อ Line: @1577shop ได้เลยค่ะ"
+              : "เราได้รับการชำระเงินของคุณเรียบร้อยแล้ว ขอบคุณที่ไว้วางใจ 1577shop นะคะ 🙏 ร้านค้าจะดำเนินการจัดส่งสินค้าภายใน 3-5 วันทำการ หากมีข้อสงสัยเพิ่มเติม สามารถติดต่อ Line: @1577shop ได้เลยค่ะ"}
       </p>
     </section>
   );

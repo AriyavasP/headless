@@ -16,6 +16,7 @@ import type { Money } from "@/lib/woocommerce/types";
 export const dynamic = "force-dynamic";
 
 const ORDER_KEY_PATTERN = /^wc_order_[A-Za-z0-9]{6,40}$/;
+const PM_VALUES = ["omise", "omise_promptpay", "omise_truemoney"];
 
 const ORDER_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit",
@@ -28,8 +29,15 @@ type CheckoutPayPageProps = {
   searchParams: Promise<{
     order?: string | string[];
     key?: string | string[];
+    pm?: string | string[];
   }>;
 };
+
+function readPm(pm?: string | string[]): string {
+  return typeof pm === "string" && PM_VALUES.includes(pm)
+    ? pm
+    : "omise_promptpay";
+}
 
 function readPaymentParams(params: {
   order?: string | string[];
@@ -95,9 +103,11 @@ function OverviewCard({ label, value }: { label: string; value: string }) {
 function OrderTotals({
   order,
   totalMinor,
+  paymentLabel,
 }: {
   order: PaymentOrderDetail;
   totalMinor: number;
+  paymentLabel: string;
 }) {
   return (
     <div className="w-full">
@@ -135,7 +145,7 @@ function OrderTotals({
           วิธีการชำระเงิน:
         </span>
         <span className="text-right text-[16px] font-semibold text-navy">
-          จ่ายด้วย PromptPay
+          {paymentLabel}
         </span>
       </div>
 
@@ -231,23 +241,36 @@ function PaymentCheckingCard({ order, orderKey }: { order: number; orderKey: str
 }
 
 export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageProps) {
-  const paymentParams = readPaymentParams(await searchParams);
+  const params = await searchParams;
+  const paymentParams = readPaymentParams(params);
 
   if (!paymentParams) {
     redirect("/cart/");
   }
 
+  const pmParam = readPm(params.pm);
   const { order, key } = paymentParams;
   const result = await confirmPaymentRequest(order, key);
 
   if (result.ok) {
+    const isCod = result.paymentMethod === "cod";
+    const method = isCod ? "cod" : pmParam;
+    const paymentLabel =
+      method === "cod"
+        ? "ชำระเงินปลายทาง"
+        : method === "omise"
+          ? "บัตรเครดิต / บัตรเดบิต"
+          : method === "omise_truemoney"
+            ? "จ่ายด้วย TrueMoney Wallet"
+            : "จ่ายด้วย PromptPay";
     const paid = result.status === "paid";
+    const done = paid || isCod;
 
     if (result.status === "failed") {
       redirect("/checkout/?payment=failed");
     }
 
-    if (paid || (result.status === "pending" && result.qrUrl !== "")) {
+    if (done || (result.status === "pending" && result.qrUrl !== "")) {
       const total = moneyFromMinor(result.totalMinor);
       const orderDetail = result.order;
       const orderDate =
@@ -262,7 +285,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
               สั่งซื้อและชำระเงิน
             </h1>
 
-            <PaymentHero paid={paid} expiresAt={expiresAt} />
+            <PaymentHero paid={done} cod={isCod} expiresAt={expiresAt} />
 
             <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
               {result.orderNumber !== "" ? (
@@ -274,16 +297,16 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
               {orderDetail !== null && orderDate !== "" ? (
                 <OverviewCard label="วันที่:" value={orderDate} />
               ) : null}
-              {!paid || orderDetail !== null ? (
+              {!done || orderDetail !== null ? (
                 <OverviewCard label="รวมทั้งหมด:" value={formatMoney(total)} />
               ) : null}
               <OverviewCard
                 label="วิธีการชำระเงิน:"
-                value="จ่ายด้วย PromptPay"
+                value={paymentLabel}
               />
             </div>
 
-            {paid ? (
+            {done ? (
               <ClearCartOnMount orderId={order} />
             ) : (
               <>
@@ -364,6 +387,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
                 <OrderTotals
                   order={orderDetail}
                   totalMinor={result.totalMinor}
+                  paymentLabel={paymentLabel}
                 />
               </section>
             ) : null}

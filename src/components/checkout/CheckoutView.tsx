@@ -1123,7 +1123,9 @@ export function CheckoutView({
         return;
       }
 
-      router.push(`/checkout/success/?order=${result.orderId}&pm=${result.paymentMethod}`);
+      router.push(
+        `/checkout/pay/?order=${result.orderId}&key=${encodeURIComponent(result.orderKey)}&pm=${result.paymentMethod}`,
+      );
       return;
     }
 

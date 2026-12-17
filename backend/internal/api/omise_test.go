@@ -108,8 +108,8 @@ func p2cPost(t *testing.T, url string, body []byte, apiKey string) (int, []byte)
 	return resp.StatusCode, data
 }
 
-func p2cAddOrder(orders *wporder.Mock, status string, total int, chargeID string) {
-	orders.Add(wporder.Order{
+func p2cAddOrder(orders *wporder.Mock, status string, total int, chargeID string, paymentMethod ...string) {
+	order := wporder.Order{
 		ID:         42,
 		Number:     "1042",
 		Status:     status,
@@ -142,7 +142,11 @@ func p2cAddOrder(orders *wporder.Mock, status string, total int, chargeID string
 				Email: "buyer@example.com",
 			},
 		},
-	}, p2cOrderKey)
+	}
+	if len(paymentMethod) > 0 {
+		order.PaymentMethod = paymentMethod[0]
+	}
+	orders.Add(order, p2cOrderKey)
 }
 
 func p2cCreateCharge(t *testing.T, client *omise.Mock, amount int, card, source string) omise.Charge {
@@ -223,7 +227,7 @@ func TestP2cOmiseCheckoutCardSuccess(t *testing.T) {
 	if !strings.HasPrefix(req.IdempotencyKey, "rea-42-") || len(req.IdempotencyKey) != len("rea-42-")+12 {
 		t.Fatalf("idempotency key %q", req.IdempotencyKey)
 	}
-	if req.ReturnURI != "https://shop.example/checkout/return/?order=42&key=wc_order_abc123" {
+	if req.ReturnURI != "https://shop.example/checkout/return/?order=42&key=wc_order_abc123&pm=omise" {
 		t.Fatalf("return URI %q", req.ReturnURI)
 	}
 	if req.Metadata["order_id"] != "42" || req.Metadata["order_key"] != p2cOrderKey {
@@ -659,6 +663,34 @@ func TestP2cOmiseConfirmPendingPromptPayQR(t *testing.T) {
 	paidItems, ok := paidOrder["items"].([]any)
 	if !ok || len(paidItems) == 0 {
 		t.Fatalf("order.items %v", paidOrder["items"])
+	}
+}
+
+func TestP2cOmiseConfirmCashOnDelivery(t *testing.T) {
+	orders := wporder.NewMock()
+	p2cAddOrder(orders, "processing", 5000, "", "cod")
+	srv := p2cServer(t, nil, omise.NewMock(), orders, "")
+
+	code, resp := p2cPost(t, srv.URL+"/api/omise/confirm", []byte(`{"order":42,"key":"wc_order_abc123"}`), "")
+	if code != http.StatusOK {
+		t.Fatalf("status %d body %s", code, resp)
+	}
+	var out map[string]any
+	if err := json.Unmarshal(resp, &out); err != nil {
+		t.Fatal(err)
+	}
+	if out["status"] != "paid" {
+		t.Fatalf("status %v", out["status"])
+	}
+	if out["payment_method"] != "cod" {
+		t.Fatalf("payment_method %v", out["payment_method"])
+	}
+	total, ok := out["total_minor"].(float64)
+	if !ok || total != 5000 {
+		t.Fatalf("total_minor %v", out["total_minor"])
+	}
+	if _, ok := out["order"].(map[string]any); !ok {
+		t.Fatalf("order %v", out["order"])
 	}
 }
 

@@ -36,6 +36,7 @@ type ConfirmPaymentResult =
   | {
       ok: true;
       status: "paid" | "failed" | "pending";
+      paymentMethod: string;
       orderNumber: string;
       qrUrl: string;
       totalMinor: number;
@@ -227,6 +228,8 @@ export async function confirmPaymentRequest(order: number, key: string): Promise
           return {
             ok: true,
             status,
+            paymentMethod:
+              typeof data.payment_method === "string" ? data.payment_method : "",
             orderNumber: typeof data.order_number === "string" ? data.order_number : "",
             qrUrl: readQrUrl(data.qr_url),
             totalMinor:

@@ -5,13 +5,19 @@ import { confirmPaymentRequest } from "@/lib/woocommerce/omise-backend";
 export const dynamic = "force-dynamic";
 
 const ORDER_KEY_PATTERN = /^wc_order_[A-Za-z0-9]{6,40}$/;
+const PM_VALUES = ["omise", "omise_promptpay", "omise_truemoney"];
 
 type CheckoutReturnPageProps = {
   searchParams: Promise<{
     order?: string | string[];
     key?: string | string[];
+    pm?: string | string[];
   }>;
 };
+
+function readPm(pm?: string | string[]): string {
+  return typeof pm === "string" && PM_VALUES.includes(pm) ? pm : "omise";
+}
 
 function readPaymentParams(params: {
   order?: string | string[];
@@ -46,18 +52,20 @@ function PaymentCheckingCard({ order, orderKey }: { order: number; orderKey: str
 }
 
 export default async function CheckoutReturnPage({ searchParams }: CheckoutReturnPageProps) {
-  const paymentParams = readPaymentParams(await searchParams);
+  const params = await searchParams;
+  const paymentParams = readPaymentParams(params);
 
   if (!paymentParams) {
     redirect("/cart/");
   }
 
+  const pm = readPm(params.pm);
   const { order, key } = paymentParams;
   const result = await confirmPaymentRequest(order, key);
 
   if (result.ok) {
     if (result.status === "paid") {
-      redirect(`/checkout/success/?order=${order}&pm=omise`);
+      redirect(`/checkout/pay/?order=${order}&key=${encodeURIComponent(key)}&pm=${pm}`);
     }
 
     if (result.status === "failed") {
