@@ -23,7 +23,7 @@ import {
 } from "@/lib/omise/omise-client";
 import type { Cart } from "@/lib/woocommerce/cart-types";
 import type { SavedCheckoutAddress } from "@/lib/account/data";
-import { SavedAddressPicker } from "./SavedAddressPicker";
+import { SavedAddressPicker, SavedAddressSummary } from "./SavedAddressPicker";
 
 const checkoutStrings = {
   title: "ชำระเงิน",
@@ -462,6 +462,7 @@ export function CheckoutView({
   const [addressChoice, setAddressChoice] = useState<string>(
     savedAddresses[0]?.id ?? "new",
   );
+  const [choosingAddress, setChoosingAddress] = useState(false);
   const [values, setValues] = useState<FormValues>(
     savedAddresses[0] ? valuesFromSaved(savedAddresses[0]) : INITIAL_VALUES,
   );
@@ -622,6 +623,8 @@ export function CheckoutView({
 
     const saved = savedAddresses.find((address) => address.id === id);
     if (!saved) return;
+
+    setChoosingAddress(false);
 
     const next = valuesFromSaved(saved);
     setValues((prev) => ({
@@ -830,11 +833,21 @@ export function CheckoutView({
               <h2 className={sectionHeadingClass}>{checkoutStrings.shippingSection}</h2>
 
               {savedAddresses.length > 0 ? (
-                <SavedAddressPicker
-                  addresses={savedAddresses}
-                  selected={addressChoice}
-                  onSelect={handleSelectAddress}
-                />
+                addressChoice === "new" || choosingAddress ? (
+                  <SavedAddressPicker
+                    addresses={savedAddresses}
+                    selected={addressChoice}
+                    onSelect={handleSelectAddress}
+                  />
+                ) : (
+                  <SavedAddressSummary
+                    address={
+                      savedAddresses.find((a) => a.id === addressChoice) ??
+                      savedAddresses[0]
+                    }
+                    onEdit={() => setChoosingAddress(true)}
+                  />
+                )
               ) : null}
 
               {addressChoice === "new" && (

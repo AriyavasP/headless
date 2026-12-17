@@ -30,7 +30,8 @@ function CardShell({
         name="checkout-address"
         className="sr-only"
         checked={selected}
-        onChange={() => onSelect(id)}
+        onClick={() => onSelect(id)}
+        onChange={() => {}}
       />
       <div className="flex items-start justify-between gap-3">
         <span className="font-semibold text-navy">{title}</span>
@@ -112,6 +113,41 @@ export function SavedAddressPicker({
           กรอกที่อยู่ใหม่สำหรับคำสั่งซื้อนี้ ไม่บันทึกเข้าบัญชี
         </p>
       </CardShell>
+    </div>
+  );
+}
+
+export function SavedAddressSummary({
+  address,
+  onEdit,
+}: {
+  address: SavedCheckoutAddress;
+  onEdit: () => void;
+}) {
+  const name = `${address.firstName} ${address.lastName}`.trim();
+  const parts = [
+    address.address1,
+    address.subdistrict,
+    address.district,
+    address.province,
+    address.postcode,
+    "ไทย",
+    address.phone,
+  ].filter((part) => part !== "");
+
+  return (
+    <div className="mt-4 flex items-start justify-between gap-4 rounded-[6px] border border-slate-edge bg-white px-6 py-5 text-[15px] leading-[26px] text-navy">
+      <div>
+        <p>{name}</p>
+        <p>{parts.join(", ")}</p>
+      </div>
+      <button
+        type="button"
+        onClick={onEdit}
+        className="shrink-0 text-[14px] text-navy underline-offset-2 hover:underline"
+      >
+        แก้ไข
+      </button>
     </div>
   );
 }
