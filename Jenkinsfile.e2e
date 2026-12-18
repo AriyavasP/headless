@@ -1,0 +1,56 @@
+// e2e is only run on demand, never automatically (repo rule)
+pipeline {
+    agent any
+    options {
+        timestamps()
+        timeout(time: 60, unit: 'MINUTES')
+        disableConcurrentBuilds()
+    }
+    parameters {
+        string(name: 'BRANCH', defaultValue: 'dev', description: 'Branch to test')
+        choice(name: 'PROJECT', choices: ['all', 'desktop', 'mobile'], description: 'Playwright project to run')
+    }
+    stages {
+        stage('Checkout') {
+            steps {
+                script {
+                    if (!(params.BRANCH =~ /^[0-9A-Za-z._\/-]{1,100}$/)) {
+                        error "Invalid branch name: ${params.BRANCH}"
+                    }
+                    checkout([$class: 'GitSCM', branches: [[name: "*/${params.BRANCH}"]], userRemoteConfigs: scm.userRemoteConfigs])
+                }
+            }
+        }
+        stage('E2E') {
+            steps {
+                script {
+                    def pwArgs = ''
+                    switch (params.PROJECT) {
+                        case 'all':
+                            pwArgs = ''
+                            break
+                        case 'desktop':
+                            pwArgs = '--project=desktop'
+                            break
+                        case 'mobile':
+                            pwArgs = '--project=mobile'
+                            break
+                        default:
+                            error "Invalid PROJECT: ${params.PROJECT}"
+                    }
+                    withEnv(["PW_ARGS=${pwArgs}"]) {
+                        // WOOCOMMERCE_BASE_URL is set empty on purpose so the Go backend serves mock data; Playwright starts the backend and the web server itself (see playwright.config.ts)
+                        sh '''
+                        docker run --rm --volumes-from rea-jenkins -w "$WORKSPACE" -e CI=1 -e WOOCOMMERCE_BASE_URL= -e HOME=/tmp/e2e-home --entrypoint bash rea-jenkins-jenkins:latest -c "npm ci --no-audit --no-fund && npx playwright test $PW_ARGS"
+                        '''
+                    }
+                }
+            }
+        }
+    }
+    post {
+        always {
+            archiveArtifacts artifacts: 'playwright-report/**,test-results/**', allowEmptyArchive: true
+        }
+    }
+}

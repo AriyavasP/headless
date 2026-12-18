@@ -28,6 +28,11 @@ RUN git config --system --add safe.directory '*'
 
 ENV PATH="/usr/local/go/bin:${PATH}"
 
+# add Playwright Chromium for e2e runs
+ARG PLAYWRIGHT_VERSION=1.65.1
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers
+RUN npx --yes playwright@${PLAYWRIGHT_VERSION} install --with-deps chromium && chmod -R a+rX /opt/pw-browsers && rm -rf /var/lib/apt/lists/* /root/.npm
+
 USER jenkins
 
 COPY --chown=jenkins:jenkins plugins.txt /usr/share/jenkins/ref/plugins.txt

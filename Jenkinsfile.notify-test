@@ -1,0 +1,17 @@
+// sends a LINE push message when both credentials are filled, otherwise prints "notify skipped"
+pipeline {
+    agent any
+    options {
+        timeout(time: 5, unit: 'MINUTES')
+    }
+    stages {
+        stage('Notify') {
+            // checkout scm is implicit
+            steps {
+                withCredentials([string(credentialsId: 'line-channel-token', variable: 'LINE_CHANNEL_TOKEN'), string(credentialsId: 'line-target-id', variable: 'LINE_TARGET_ID')]) {
+                    sh 'ci/notify-line.sh "REA Jenkins notify test ${BUILD_URL}"'
+                }
+            }
+        }
+    }
+}

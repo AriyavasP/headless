@@ -13,7 +13,7 @@ services:
       CASC_STRICT_SECRET_RESOLUTION: "true"
       TZ: "Asia/Bangkok"
       REA_GIT_URL: "${REA_GIT_URL:-https://github.com/AriyavasP/headless.git}"
-      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false -Duser.timezone=Asia/Bangkok"
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false -Duser.timezone=Asia/Bangkok ${JENKINS_EXTRA_JAVA_OPTS:-}"
     volumes:
       - jenkins_home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock

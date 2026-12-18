@@ -48,3 +48,7 @@ jobs:
       multibranchPipelineJob('rea') { displayName('REA'); branchSources { git { id('rea-git'); remote('${REA_GIT_URL:-https://github.com/AriyavasP/headless.git}'); includes('dev prod main hotfix/*') } }; factory { workflowBranchProjectFactory { scriptPath('Jenkinsfile') } }; triggers { periodicFolderTrigger { interval('2m') } }; orphanedItemStrategy { discardOldItems { numToKeep(20) } } }
   - script: >
       pipelineJob('rea-rollback') { displayName('REA rollback'); definition { cpsScm { scm { git { remote { url('${REA_GIT_URL:-https://github.com/AriyavasP/headless.git}') }; branch('*/dev') } }; scriptPath('Jenkinsfile.rollback'); lightweight(true) } } }
+  - script: >
+      pipelineJob('rea-e2e') { displayName('REA e2e (manual)'); definition { cpsScm { scm { git { remote { url('${REA_GIT_URL:-https://github.com/AriyavasP/headless.git}') }; branch('*/dev') } }; scriptPath('Jenkinsfile.e2e'); lightweight(true) } } }
+  - script: >
+      pipelineJob('rea-notify-test') { displayName('REA LINE notify test'); definition { cpsScm { scm { git { remote { url('${REA_GIT_URL:-https://github.com/AriyavasP/headless.git}') }; branch('*/dev') } }; scriptPath('Jenkinsfile.notify-test'); lightweight(true) } } }
