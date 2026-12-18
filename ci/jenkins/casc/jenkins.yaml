@@ -1,0 +1,50 @@
+# The two line-* files may be empty. The notify script skips when empty.
+# Editing credentials in the UI is overwritten when JCasC reloads.
+jenkins:
+  systemMessage: "Managed by JCasC from ci/jenkins/casc/jenkins.yaml"
+  numExecutors: 2
+  mode: NORMAL
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "${trim:${readFile:/run/rea-ci/jenkins_admin_password}}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  crumbIssuer: standard
+unclassified:
+  location:
+    url: "http://localhost:8085/"
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - basicSSHUserPrivateKey:
+              scope: GLOBAL
+              id: "sim-deploy-ssh"
+              username: "deploy"
+              description: "SSH key for sim deploy"
+              privateKeySource:
+                directEntry:
+                  privateKey: "${readFile:/run/rea-ci/sim_deploy_ed25519}"
+          - file:
+              scope: GLOBAL
+              id: "env-prod-sim"
+              fileName: ".env.prod"
+              secretBytes: "${readFileBase64:/run/rea-ci/env.prod.sim}"
+          - string:
+              scope: GLOBAL
+              id: "line-channel-token"
+              secret: "${trim:${readFile:/run/rea-ci/line_channel_token}}"
+          - string:
+              scope: GLOBAL
+              id: "line-target-id"
+              secret: "${trim:${readFile:/run/rea-ci/line_target_id}}"
+# polls the git source every 2 minutes, only branches dev, prod, main, hotfix/* are built; fork pull requests are never built (git source, no GitHub API)
+jobs:
+  - script: >
+      multibranchPipelineJob('rea') { displayName('REA'); branchSources { git { id('rea-git'); remote('${REA_GIT_URL:-https://github.com/AriyavasP/headless.git}'); includes('dev prod main hotfix/*') } }; factory { workflowBranchProjectFactory { scriptPath('Jenkinsfile') } }; triggers { periodicFolderTrigger { interval('2m') } }; orphanedItemStrategy { discardOldItems { numToKeep(20) } } }
+  - script: >
+      pipelineJob('rea-rollback') { displayName('REA rollback'); definition { cpsScm { scm { git { remote { url('${REA_GIT_URL:-https://github.com/AriyavasP/headless.git}') }; branch('*/dev') } }; scriptPath('Jenkinsfile.rollback'); lightweight(true) } } }
