@@ -4,11 +4,10 @@
 
 ## ไฟล์ลับที่ต้องเตรียมใน REA_CI_DIR
 
-- `jenkins_admin_password` รหัสผ่านผู้ใช้ admin
-- `sim_deploy_ed25519` คีย์ SSH ส่วนตัวสำหรับ deploy (deploy)
-- `env.prod.sim` ไฟล์ `.env.prod` สำหรับ environment production
-- `line_channel_token` อาจเป็นค่าว่างได้ (สคริปต์แจ้งเตือนจะข้ามเมื่อว่าง)
-- `line_target_id` อาจเป็นค่าว่างได้
+- `jenkins_admin_password` รหัสผ่านผู้ใช้ admin (JCasC อ่านตอนเริ่มระบบ)
+- `sim_deploy_ed25519` (+ `.pub`) คีย์ SSH ของ VM จำลอง ใช้ทดสอบด้วยมือ ตัว credential อยู่ใน Jenkins แล้ว
+
+credential อื่น (`env-prod-sim`, `line-*`, `prod-*`) ไม่ใช้ไฟล์ ให้เพิ่มในหน้า Jenkins ดู `ci/README.md`
 
 ## การเริ่มใช้งาน
 

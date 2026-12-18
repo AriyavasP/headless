@@ -1,5 +1,3 @@
-# The two line-* files may be empty. The notify script skips when empty.
-# Editing credentials in the UI is overwritten when JCasC reloads.
 jenkins:
   systemMessage: "Managed by JCasC from ci/jenkins/casc/jenkins.yaml"
   numExecutors: 2
@@ -17,32 +15,10 @@ jenkins:
 unclassified:
   location:
     url: "http://localhost:8085/"
-credentials:
-  system:
-    domainCredentials:
-      - credentials:
-          - basicSSHUserPrivateKey:
-              scope: GLOBAL
-              id: "sim-deploy-ssh"
-              username: "deploy"
-              description: "SSH key for sim deploy"
-              privateKeySource:
-                directEntry:
-                  privateKey: "${readFile:/run/rea-ci/sim_deploy_ed25519}"
-          - file:
-              scope: GLOBAL
-              id: "env-prod-sim"
-              fileName: ".env.prod"
-              secretBytes: "${readFileBase64:/run/rea-ci/env.prod.sim}"
-          - string:
-              scope: GLOBAL
-              id: "line-channel-token"
-              secret: "${trim:${readFile:/run/rea-ci/line_channel_token}}"
-          - string:
-              scope: GLOBAL
-              id: "line-target-id"
-              secret: "${trim:${readFile:/run/rea-ci/line_target_id}}"
-# polls the git source every 2 minutes, only branches dev, prod, main, hotfix/* are built; fork pull requests are never built (git source, no GitHub API)
+# Credentials are NOT defined here on purpose. They live in the Jenkins credential store
+# (Manage Jenkins > Credentials > System > Global), encrypted inside the jenkins_home volume.
+# Needed ids: sim-deploy-ssh, env-prod-sim, line-channel-token, line-target-id (+ prod-* later).
+# See ci/README.md. Do not add secret values to this file.
 jobs:
   - script: >
       multibranchPipelineJob('rea') { displayName('REA'); branchSources { git { id('rea-git'); remote('${REA_GIT_URL:-https://github.com/AriyavasP/headless.git}'); includes('dev prod main hotfix/*') } }; factory { workflowBranchProjectFactory { scriptPath('Jenkinsfile') } }; triggers { periodicFolderTrigger { interval('2m') } }; orphanedItemStrategy { discardOldItems { numToKeep(20) } } }

@@ -46,12 +46,17 @@ server จำลองดึงผ่าน `192.168.5.2:5050`
 
 ## Credentials
 
-| ID | ชนิด | มาจากไหน |
-|----|------|----------|
-| `sim-deploy-ssh` | SSH private key | ไฟล์ `~/.rea-ci/sim_deploy_ed25519` |
-| `env-prod-sim` | Secret file | ไฟล์ `~/.rea-ci/env.prod.sim` |
-| `line-channel-token` | String | ไฟล์ `~/.rea-ci/line_channel_token` |
-| `line-target-id` | String | ไฟล์ `~/.rea-ci/line_target_id` |
+credential ทั้งหมดเก็บในหน้า Jenkins (Manage Jenkins > Credentials > System > Global) แบบเข้ารหัสใน volume `jenkins_home`
+**ไม่ได้กำหนดใน JCasC และไม่มีไฟล์ความลับบนดิสก์** ยกเว้นรหัสผ่าน admin กับ SSH key ของ VM จำลองใน `~/.rea-ci`
+
+| ID | ชนิด | สถานะ | หมายเหตุ |
+|----|------|-------|----------|
+| `sim-deploy-ssh` | SSH private key | มีแล้ว | key ของ VM จำลอง (user `deploy`) เก็บสำเนาที่ `~/.rea-ci/sim_deploy_ed25519` |
+| `env-prod-sim` | Secret file | **ต้องเพิ่มเอง** | `.env` ของ sim อัปโหลดเข้า Jenkins ต้องมีก่อน deploy ไป sim ได้ |
+| `line-channel-token` | Secret text | ต้องเพิ่มเอง (ถ้าจะแจ้ง LINE) | channel access token ของ OA ทดสอบ |
+| `line-target-id` | Secret text | ต้องเพิ่มเอง (ถ้าจะแจ้ง LINE) | user ID ปลายทาง (ขึ้นต้นด้วย `U` ยาว 33 ตัว) |
+
+หมายเหตุ: ไฟล์ `.env` ของ sim ถูกคัดลอกไปไว้บน VM จำลองที่ `~deploy/rea/rea-sim/.env` ด้วยทุกครั้งที่ deploy (เพราะ container ต้องใช้) credential จะอยู่ใน volume ของ Jenkins ตราบที่ไม่ลบ volume
 
 ที่ต้องเพิ่มเองสำหรับ prod:
 
@@ -64,12 +69,13 @@ server จำลองดึงผ่าน `192.168.5.2:5050`
 
 ## ตั้งค่า LINE OA
 
-ใส่ channel access token ลงไฟล์ `~/.rea-ci/line_channel_token` และ user ID ลงไฟล์ `~/.rea-ci/line_target_id` (บรรทัดเดียวไม่มีเว้นวรรค)  
-แล้ว reload JCasC (Manage Jenkins > Configuration as Code > Reload หรือ restart container)  
-แล้วรัน job `rea-notify-test`  
-เปลี่ยน OA = แก้สองไฟล์นี้แล้ว reload  
-แก้ใน UI จะถูกเขียนทับเมื่อ reload  
-ห้าม commit ไฟล์เหล่านี้
+เพิ่ม credential ในหน้า Jenkins (Manage Jenkins > Credentials > System > Global > Add Credentials) ชนิด Secret text สองตัว:
+- ID `line-channel-token` ค่า = channel access token ของ OA ทดสอบ
+- ID `line-target-id` ค่า = user ID ปลายทาง
+
+แล้วรัน job `rea-notify-test` เพื่อทดสอบ (ถ้ายังไม่มีสอง credential นี้ job จะล้ม ส่วน pipeline หลักไม่ล้มเพราะการแจ้งเตือนถูกครอบด้วย try/catch)
+เปลี่ยน OA = แก้ค่าของสอง credential นี้ในหน้า Jenkins ไม่ต้องแก้โค้ดหรือ reload
+อย่าวางค่าเหล่านี้ในแชท ในไฟล์ใน repo หรือใน git
 
 ## เพิ่ม server จริง (prod)
 
