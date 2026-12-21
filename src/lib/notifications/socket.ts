@@ -30,7 +30,7 @@ function isNotificationItem(data: unknown): data is NotificationItem {
     typeof data.orderNumber === "string" &&
     data.orderNumber.length > 0 &&
     typeof data.type === "string" &&
-    ["payment_success", "order_received", "shipped", "cancelled", "refunded"].includes(data.type) &&
+    ["payment_success", "order_received", "processing", "shipped", "cancelled", "refunded"].includes(data.type) &&
     typeof data.totalMinor === "number" &&
     Number.isInteger(data.totalMinor) &&
     data.totalMinor >= 0 &&

@@ -6,9 +6,11 @@ if (!defined('ABSPATH')) {
 
 add_action('woocommerce_store_api_checkout_update_order_from_request', 'rea_notify_link_customer_to_order', 10, 2);
 add_action('woocommerce_order_status_changed', 'rea_notify_queue_order_status_notification', 20, 4);
+add_action('woocommerce_pre_payment_complete', 'rea_notify_mark_gateway_payment', 10, 1);
 add_action('rea_notify_retry', 'rea_notify_retry_notification', 10, 2);
 
 $rea_notify_queue = array();
+$rea_notify_gateway_payment_order_ids = array();
 $rea_notify_shutdown_registered = false;
 
 function rea_notify_link_customer_to_order($order, $request)
@@ -55,6 +57,21 @@ function rea_notify_link_customer_to_order($order, $request)
 	$order->set_customer_id($user_id);
 }
 
+function rea_notify_mark_gateway_payment($order_id)
+{
+	if (!is_numeric($order_id) || (int) $order_id <= 0) {
+		return;
+	}
+
+	global $rea_notify_gateway_payment_order_ids;
+
+	if (!is_array($rea_notify_gateway_payment_order_ids)) {
+		$rea_notify_gateway_payment_order_ids = array();
+	}
+
+	$rea_notify_gateway_payment_order_ids[(int) $order_id] = true;
+}
+
 function rea_notify_queue_order_status_notification($order_id, $from, $to, $order)
 {
 	if (!defined('REA_BACKEND_URL') || !is_string(REA_BACKEND_URL) || '' === REA_BACKEND_URL) {
@@ -97,9 +114,20 @@ function rea_notify_map_status_to_type($order, $to)
 {
 	switch ($to) {
 		case 'processing':
-			return 'cod' === $order->get_payment_method() ? 'order_received' : 'payment_success';
+			if ('cod' === $order->get_payment_method()) {
+				return 'order_received';
+			}
+
+			global $rea_notify_gateway_payment_order_ids;
+
+			if (isset($rea_notify_gateway_payment_order_ids[$order->get_id()])) {
+				return 'payment_success';
+			}
+
+			return 'processing';
 		case 'completed':
-			return 'shipped';
+			// In this shop "completed" means the payment succeeded. The 'shipped' type is kept for a future shipping status.
+			return 'payment_success';
 		case 'cancelled':
 			return 'cancelled';
 		case 'refunded':

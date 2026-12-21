@@ -12,10 +12,12 @@ export function notificationTitle(type: NotificationType): string {
       return "ยกเลิกคำสั่งซื้อ";
     case "refunded":
       return "คืนเงินแล้ว";
+    case "processing":
+      return "กำลังดำเนินการ";
   }
 }
 
-function formatAmount(totalMinor: number): string {
+export function formatAmount(totalMinor: number): string {
   const amount = totalMinor / 100;
   const isWhole = amount % 1 === 0;
   const formatted = amount.toLocaleString("th-TH", {
@@ -62,4 +64,55 @@ export function toastMessage(item: NotificationItem): string {
     return `คำสั่งซื้อ #${item.orderNumber} กำลังเดินทางไปหาคุณ`;
   }
   return notificationDetail(item);
+}
+
+export type DayGroup = {
+  key: "today" | "yesterday" | "earlier";
+  label: string;
+  items: NotificationItem[];
+};
+
+export function groupByDay(items: NotificationItem[], now: Date): DayGroup[] {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+
+  const buckets: Record<DayGroup["key"], NotificationItem[]> = {
+    today: [],
+    yesterday: [],
+    earlier: [],
+  };
+
+  for (const item of items) {
+    const date = new Date(item.createdAt);
+    const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    let key: DayGroup["key"];
+
+    if (day >= today) {
+      key = "today";
+    } else if (day.getTime() === yesterday.getTime()) {
+      key = "yesterday";
+    } else {
+      key = "earlier";
+    }
+
+    buckets[key].push(item);
+  }
+
+  const labels: Record<DayGroup["key"], string> = {
+    today: "วันนี้",
+    yesterday: "เมื่อวาน",
+    earlier: "ก่อนหน้านี้",
+  };
+
+  const order: DayGroup["key"][] = ["today", "yesterday", "earlier"];
+  const groups: DayGroup[] = [];
+
+  for (const key of order) {
+    if (buckets[key].length > 0) {
+      groups.push({ key, label: labels[key], items: buckets[key] });
+    }
+  }
+
+  return groups;
 }

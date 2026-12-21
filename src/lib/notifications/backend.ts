@@ -7,7 +7,8 @@ export type NotificationType =
   | "order_received"
   | "shipped"
   | "cancelled"
-  | "refunded";
+  | "refunded"
+  | "processing";
 
 export type NotificationItem = {
   id: number;
@@ -63,7 +64,7 @@ function isBoolean(value: unknown): value is boolean {
 function isNotificationType(value: unknown): value is NotificationType {
   return (
     typeof value === "string" &&
-    ["payment_success", "order_received", "shipped", "cancelled", "refunded"].includes(value)
+    ["payment_success", "order_received", "shipped", "cancelled", "refunded", "processing"].includes(value)
   );
 }
 
@@ -166,6 +167,14 @@ export async function fetchNotifications(token: string): Promise<NotificationLis
 
 export async function markNotificationsRead(token: string): Promise<NotificationList | null> {
   return requestNotifications("/api/notifications/read", token, "POST");
+}
+
+export async function markNotificationRead(
+  token: string,
+  id: number,
+): Promise<NotificationList | null> {
+  if (!token || !isPositiveInteger(id)) return null;
+  return requestNotifications(`/api/notifications/${id}/read`, token, "POST");
 }
 
 export async function notificationTicket(token: string): Promise<string | null> {

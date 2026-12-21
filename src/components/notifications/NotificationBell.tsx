@@ -18,93 +18,41 @@ import {
 import {
   loadNotifications,
   markAllNotificationsRead,
+  markNotificationRead,
   getNotificationSocket,
 } from "@/app/notifications/actions";
-import type { NotificationItem, NotificationList } from "@/lib/notifications/backend";
+import type { NotificationItem } from "@/lib/notifications/backend";
 import {
   notificationTitle,
-  notificationDetail,
-  relativeTime,
   toastMessage,
 } from "@/lib/notifications/format";
 import { connectNotificationSocket } from "@/lib/notifications/socket";
 import { pickToast } from "@/lib/notifications/toast-pick";
+import { BellIcon, TypeIcon } from "./NotificationIcons";
+import NotificationPanel from "./NotificationPanel";
+import "./notifications.css";
 
 const linkClassName =
   "relative flex h-10 w-10 items-center justify-center text-ink transition-colors duration-200 hover:text-sky focus-visible:text-sky after:absolute after:-inset-0.5 after:content-[''] lg:after:hidden";
 
-function BellIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-    </svg>
-  );
-}
-
-function TypeIcon({ type, className }: { type: NotificationItem["type"]; className?: string }) {
-  const common = "h-9 w-9 rounded-full flex items-center justify-center";
-  switch (type) {
-    case "shipped":
-      return (
-        <span className={`${common} bg-sky-soft text-navy ${className ?? ""}`}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-5 w-5">
-            <path d="M1 3h15v13H1z" />
-            <path d="M16 8h4l3 3v5h-7V8z" />
-            <circle cx="5.5" cy="18.5" r="2.5" />
-            <circle cx="18.5" cy="18.5" r="2.5" />
-          </svg>
-        </span>
-      );
-    case "payment_success":
-    case "order_received":
-      return (
-        <span className={`${common} bg-applied-soft text-applied-ink ${className ?? ""}`}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-5 w-5">
-            <path d="M20 6L9 17l-5-5" />
-          </svg>
-        </span>
-      );
-    case "refunded":
-      return (
-        <span className={`${common} bg-slate-bg text-slate-ink ${className ?? ""}`}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-5 w-5">
-            <path d="M19 12H5" />
-            <path d="M12 19l-7-7 7-7" />
-          </svg>
-        </span>
-      );
-    case "cancelled":
-      return (
-        <span className={`${common} bg-light-grey text-icon-grey ${className ?? ""}`}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-5 w-5">
-            <path d="M18 6L6 18" />
-            <path d="M6 6l12 12" />
-          </svg>
-        </span>
-      );
+function readLastToastId(): number {
+  try {
+    const value = window.localStorage.getItem("rea_last_toast_id");
+    return value ? Number.parseInt(value, 10) || 0 : 0;
+  } catch {
+    return 0;
   }
 }
 
-function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(false);
-  useEffect(() => {
-    const mql = window.matchMedia(query);
-    const handler = () => setMatches(mql.matches);
-    handler();
-    mql.addEventListener("change", handler);
-    return () => mql.removeEventListener("change", handler);
-  }, [query]);
-  return matches;
+function storeLastToastId(id: number) {
+  try {
+    const current = readLastToastId();
+    if (id > current) {
+      window.localStorage.setItem("rea_last_toast_id", String(id));
+    }
+  } catch {
+    // ignore storage errors
+  }
 }
 
 function NotificationBellInner() {
@@ -114,12 +62,11 @@ function NotificationBellInner() {
   const [toastItem, setToastItem] = useState<NotificationItem | null>(null);
   const [toastVisible, setToastVisible] = useState(false);
   const [toastProgress, setToastProgress] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [isSocketConnected, setIsSocketConnected] = useState(false);
+  const [status, setStatus] = useState<"loading" | "error" | "ready">("loading");
+  const [markingAll, setMarkingAll] = useState(false);
 
   const pathname = usePathname();
-  const isDesktop = useMediaQuery("(min-width: 1024px)");
-  const panelRef = useRef<HTMLDivElement>(null);
+  const bellButtonRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const progressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -128,26 +75,22 @@ function NotificationBellInner() {
   const stopSocketRef = useRef<(() => void) | null>(null);
   const toastItemRef = useRef<NotificationItem | null>(null);
   const toastPendingVisibilityRef = useRef(false);
+  const isOpenRef = useRef(isOpen);
+  const readItemsRef = useRef<Set<number>>(new Set());
 
-  const readLastToastId = () => {
-    try {
-      const value = window.localStorage.getItem("rea_last_toast_id");
-      return value ? Number.parseInt(value, 10) || 0 : 0;
-    } catch {
-      return 0;
-    }
-  };
+  useEffect(() => {
+    isOpenRef.current = isOpen;
+  }, [isOpen]);
 
-  const storeLastToastId = (id: number) => {
-    try {
-      const current = readLastToastId();
-      if (id > current) {
-        window.localStorage.setItem("rea_last_toast_id", String(id));
-      }
-    } catch {
-      // ignore storage errors
-    }
-  };
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    if (progressTimerRef.current) clearTimeout(progressTimerRef.current);
+    toastPendingVisibilityRef.current = false;
+    toastItemRef.current = null;
+    setToastVisible(false);
+    setToastItem(null);
+    setToastProgress(1);
+  }, []);
 
   const startToastTimers = useCallback(() => {
     if (!toastItemRef.current) return;
@@ -158,72 +101,145 @@ function NotificationBellInner() {
       setToastProgress(0);
     }, 10);
     toastTimerRef.current = setTimeout(() => {
-      setToastVisible(false);
-      setToastItem(null);
-      setToastProgress(1);
-      toastItemRef.current = null;
+      dismissToast();
     }, 6000);
-  }, []);
+  }, [dismissToast]);
 
-  const closePanel = useCallback(() => {
-    setIsOpen(false);
-  }, []);
-
-  const showToast = useCallback((item: NotificationItem) => {
-    setToastItem(item);
-    setToastVisible(true);
+  const pauseToast = useCallback(() => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    if (progressTimerRef.current) clearTimeout(progressTimerRef.current);
     setToastProgress(1);
-    toastItemRef.current = item;
-    storeLastToastId(item.id);
-    if (document.visibilityState === "visible") {
-      startToastTimers();
-    } else {
-      toastPendingVisibilityRef.current = true;
-    }
+  }, []);
+
+  const resumeToast = useCallback(() => {
+    startToastTimers();
   }, [startToastTimers]);
 
-  const reloadNotifications = useCallback(async () => {
-    if (!mountedRef.current) return;
-    setLoading(true);
-    const data = await loadNotifications();
-    if (!mountedRef.current) return;
-    if (data) {
-      setNotifications(data.items);
-      setUnread(data.unread);
-      const lastId = readLastToastId();
-      const now = Date.now();
-      const item = pickToast(data.items, lastId, now);
-      if (item && !isOpen) {
-        showToast(item);
+  const showToast = useCallback(
+    (item: NotificationItem) => {
+      setToastItem(item);
+      setToastVisible(true);
+      setToastProgress(1);
+      toastItemRef.current = item;
+      storeLastToastId(item.id);
+      if (document.visibilityState === "visible") {
+        startToastTimers();
+      } else {
+        toastPendingVisibilityRef.current = true;
       }
-    }
-    setLoading(false);
-  }, [isOpen, showToast]);
+    },
+    [startToastTimers],
+  );
 
-  const handleMarkAllRead = useCallback(async () => {
-    const data = await markAllNotificationsRead();
-    if (!mountedRef.current || !data) return;
-    setNotifications(data.items);
-    setUnread(data.unread);
+  const closePanel = useCallback((returnFocus = false) => {
+    setIsOpen(false);
+    if (returnFocus) {
+      bellButtonRef.current?.focus();
+    }
   }, []);
 
-  const handleNotification = useCallback((item: NotificationItem) => {
-    if (!mountedRef.current) return;
-    setNotifications((prev) => {
-      const exists = prev.some((n) => n.id === item.id);
-      if (exists) return prev;
-      const newList = [item, ...prev].slice(0, 20);
-      return newList;
-    });
-    setUnread((prev) => prev + 1);
-    if (!isOpen) {
-      showToast(item);
+  const reloadNotifications = useCallback(
+    async (setLoadingState = false) => {
+      if (!mountedRef.current) return;
+      if (setLoadingState) {
+        setStatus("loading");
+      }
+      const data = await loadNotifications().catch(() => null);
+      if (!mountedRef.current) return;
+      if (data) {
+        setNotifications(data.items);
+        setUnread(data.unread);
+        setStatus("ready");
+        const lastId = readLastToastId();
+        const now = Date.now();
+        const item = pickToast(data.items, lastId, now);
+        if (item && !isOpenRef.current) {
+          showToast(item);
+        }
+      } else if (setLoadingState) {
+        setStatus("error");
+      }
+      // If setLoadingState false and data null, keep current status (ready or error)
+    },
+    [showToast],
+  );
+
+  const onRetry = useCallback(() => {
+    reloadNotifications(true);
+  }, [reloadNotifications]);
+
+  const handleMarkAllRead = useCallback(async () => {
+    setMarkingAll(true);
+    try {
+      const data = await markAllNotificationsRead();
+      if (!mountedRef.current || !data) return;
+      setNotifications(data.items);
+      setUnread(data.unread);
+    } finally {
+      if (mountedRef.current) {
+        setMarkingAll(false);
+      }
     }
-  }, [isOpen, showToast]);
+  }, []);
+
+  const handleRead = useCallback(async (item: NotificationItem) => {
+    if (!mountedRef.current || item.read) return;
+    let didOptimistic = false;
+    // Optimistic update: mark item read and decrement unread, but avoid double decrement.
+    if (!readItemsRef.current.has(item.id)) {
+      readItemsRef.current.add(item.id);
+      didOptimistic = true;
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === item.id ? { ...n, read: true } : n)),
+      );
+      setUnread((prev) => Math.max(0, prev - 1));
+    }
+    try {
+      const data = await markNotificationRead(item.id);
+      if (!mountedRef.current) return;
+      if (data) {
+        setNotifications(data.items);
+        setUnread(data.unread);
+        // Server response may have updated state; no need to keep tracking.
+        readItemsRef.current.delete(item.id);
+      } else if (didOptimistic) {
+        // Revert optimistic update on null response.
+        setNotifications((prev) =>
+          prev.map((n) => (n.id === item.id ? { ...n, read: false } : n)),
+        );
+        setUnread((prev) => prev + 1);
+        readItemsRef.current.delete(item.id);
+      }
+    } catch {
+      if (didOptimistic) {
+        // Revert optimistic update on error.
+        setNotifications((prev) =>
+          prev.map((n) => (n.id === item.id ? { ...n, read: false } : n)),
+        );
+        setUnread((prev) => prev + 1);
+        readItemsRef.current.delete(item.id);
+      }
+    }
+  }, []);
+
+  const handleNotification = useCallback(
+    (item: NotificationItem) => {
+      if (!mountedRef.current) return;
+      setNotifications((prev) => {
+        const exists = prev.some((n) => n.id === item.id);
+        if (exists) return prev;
+        return [item, ...prev].slice(0, 20);
+      });
+      setUnread((prev) => prev + 1);
+      if (!isOpenRef.current) {
+        showToast(item);
+      }
+    },
+    [showToast],
+  );
 
   const handleSocketReady = useCallback(() => {
-    setIsSocketConnected(true);
-    reloadNotifications();
+    reloadNotifications(false);
   }, [reloadNotifications]);
 
   useEffect(() => {
@@ -239,7 +255,7 @@ function NotificationBellInner() {
 
   // initial load
   useEffect(() => {
-    reloadNotifications();
+    reloadNotifications(true);
   }, [reloadNotifications]);
 
   // socket connection
@@ -260,13 +276,13 @@ function NotificationBellInner() {
   useEffect(() => {
     const handleVisibility = () => {
       if (document.visibilityState === "visible") {
-        reloadNotifications();
+        reloadNotifications(false);
       }
     };
     document.addEventListener("visibilitychange", handleVisibility);
     intervalRef.current = setInterval(() => {
       if (document.visibilityState === "visible") {
-        reloadNotifications();
+        reloadNotifications(false);
       }
     }, 60000);
     return () => {
@@ -291,131 +307,101 @@ function NotificationBellInner() {
 
   // close on route change
   useEffect(() => {
-    closePanel();
+    closePanel(false);
   }, [pathname, closePanel]);
 
   // close on escape
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closePanel();
+      if (e.key === "Escape") {
+        closePanel(true);
+      }
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, closePanel]);
 
-  // click outside
+  // no page scroll while open
   useEffect(() => {
     if (!isOpen) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (isDesktop && panelRef.current && !panelRef.current.contains(e.target as Node)) {
-        closePanel();
-      }
-      if (!isDesktop && sheetRef.current && !sheetRef.current.contains(e.target as Node)) {
-        closePanel();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isOpen]);
+
+  // Tab loop inside the drawer
+  useEffect(() => {
+    if (!isOpen) return;
+    const sheet = sheetRef.current;
+    if (!sheet) return;
+    const focusableSelector =
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+    const handleTab = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const focusableElements = Array.from(
+        sheet.querySelectorAll<HTMLElement>(focusableSelector),
+      ).filter((el) => !el.hasAttribute("disabled"));
+      if (focusableElements.length === 0) return;
+      const first = focusableElements[0];
+      const last = focusableElements[focusableElements.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === sheet)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isOpen, isDesktop, closePanel]);
+    document.addEventListener("keydown", handleTab);
+    return () => document.removeEventListener("keydown", handleTab);
+  }, [isOpen]);
+
+  // focus the drawer on open
+  useEffect(() => {
+    if (isOpen) sheetRef.current?.focus();
+  }, [isOpen]);
 
   const togglePanel = () => setIsOpen((prev) => !prev);
 
   const unreadDisplay = unread > 9 ? "9+" : unread > 0 ? String(unread) : null;
 
-  const renderPanel = (isDesktopView: boolean) => {
-    const content = (
-      <>
-        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-          <h2 className="font-semibold text-ink text-base">การแจ้งเตือน</h2>
-          {unread > 0 && (
-            <button
-              type="button"
-              onClick={handleMarkAllRead}
-              className="text-sm text-navy hover:underline"
-            >
-              อ่านทั้งหมดแล้ว
-            </button>
-          )}
-        </div>
-        <div className="max-h-[400px] overflow-y-auto">
-          {notifications.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
-              <BellIcon className="h-12 w-12 text-icon-grey" />
-              <p className="mt-3 font-semibold text-ink">ยังไม่มีการแจ้งเตือน</p>
-              <p className="mt-1 text-sm text-muted">เมื่อคำสั่งซื้อของคุณมีความคืบหน้า จะแสดงที่นี่</p>
-            </div>
-          ) : (
-            <ul>
-              {notifications.map((item) => (
-                <li key={item.id}>
-                  <Link
-                    href={`/account/orders/${item.orderId}/`}
-                    onClick={closePanel}
-                    className={`flex items-start gap-3 px-4 py-3 hover:bg-hover-grey ${
-                      !item.read ? "bg-sky-soft" : ""
-                    }`}
-                  >
-                    <TypeIcon type={item.type} className="shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="text-sm font-semibold text-ink">
-                          {notificationTitle(item.type)}
-                        </span>
-                        <span className="text-xs text-muted whitespace-nowrap flex items-center gap-1">
-                          {relativeTime(item.createdAt, new Date())}
-                          {!item.read && <span className="h-2 w-2 rounded-full bg-sky"></span>}
-                        </span>
-                      </div>
-                      <p className="text-[13px] text-body mt-0.5">{notificationDetail(item)}</p>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        {notifications.length > 0 && (
-          <div className="border-t border-border p-3 text-center">
-            <Link
-              href="/account/orders/"
-              onClick={closePanel}
-              className="text-sm text-navy hover:underline"
-            >
-              ดูคำสั่งซื้อทั้งหมด
-            </Link>
-          </div>
-        )}
-      </>
-    );
-
-    if (isDesktopView) {
-      return (
+  // Same shell as the cart drawer. It stays mounted so that closing slides it out too.
+  const renderDrawer = () =>
+    createPortal(
+      <div data-open={isOpen} className="group/drawer">
         <div
-          ref={panelRef}
-          className="absolute right-0 mt-2 w-[360px] bg-white border border-border rounded-[10px] z-50"
-        >
-          {content}
-        </div>
-      );
-    }
-
-    return createPortal(
-      <div className="fixed inset-0 z-50">
-        <div className="absolute inset-0 bg-ink/25" onClick={closePanel} />
+          aria-hidden="true"
+          onClick={() => closePanel(true)}
+          className="fixed inset-0 z-[60] bg-black/50 opacity-0 transition-opacity duration-300 motion-reduce:transition-none group-data-[open=false]/drawer:pointer-events-none group-data-[open=true]/drawer:opacity-100"
+        />
         <div
           ref={sheetRef}
-          className="absolute bottom-0 left-0 right-0 bg-white rounded-t-[16px] max-h-[75dvh] overflow-y-auto"
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="notification-heading"
+          inert={!isOpen}
+          className="fixed top-0 right-0 z-[61] flex h-dvh w-full max-w-[480px] translate-x-full flex-col bg-white border-l border-border transition-transform duration-[600ms] ease-[cubic-bezier(0.7,0,0.2,1)] motion-reduce:transition-none group-data-[open=true]/drawer:translate-x-0"
         >
-          <div className="flex justify-center pt-2 pb-1">
-            <div className="w-9 h-1 rounded-pill bg-slate-edge" />
-          </div>
-          {content}
+          <NotificationPanel
+            status={status}
+            items={notifications}
+            unread={unread}
+            now={new Date()}
+            onMarkAllRead={handleMarkAllRead}
+            markingAll={markingAll}
+            onRetry={onRetry}
+            onNavigate={() => closePanel(false)}
+            onClose={() => closePanel(true)}
+            onRead={handleRead}
+          />
         </div>
       </div>,
       document.body,
     );
-  };
 
   const renderToast = () => {
     if (!toastVisible || !toastItem || isOpen) return null;
@@ -423,39 +409,51 @@ function NotificationBellInner() {
       <div
         role="status"
         aria-live="polite"
-        className="fixed top-[80px] right-4 left-4 sm:left-auto sm:w-[360px] z-50 bg-white border border-border rounded-[10px] overflow-hidden"
+        className="fixed top-[120px] right-4 left-4 sm:left-auto sm:w-[360px] z-50 bg-white border border-border rounded-[10px] overflow-hidden"
+        onMouseEnter={pauseToast}
+        onMouseLeave={resumeToast}
+        onFocusCapture={pauseToast}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+            resumeToast();
+          }
+        }}
       >
-        <div className="p-4 flex items-start gap-3">
-          <TypeIcon type={toastItem.type} className="shrink-0" />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-2">
-              <span className="text-sm font-semibold text-ink">
-                {notificationTitle(toastItem.type)}
-              </span>
-              <button
-                type="button"
-                onClick={() => setToastVisible(false)}
-                className="text-muted hover:text-ink"
-                aria-label="ปิด"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-4 w-4">
-                  <path d="M18 6L6 18" />
-                  <path d="M6 6l12 12" />
-                </svg>
-              </button>
+        <div className="flex items-start gap-3 p-4">
+          <Link
+            href={`/account/orders/${toastItem.orderId}/`}
+            onClick={() => {
+              if (toastItem && !toastItem.read) {
+                handleRead(toastItem);
+              }
+              dismissToast();
+            }}
+            className="flex items-start gap-3 min-w-0 flex-1"
+          >
+            <TypeIcon type={toastItem.type} className="shrink-0" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-sm font-semibold text-ink">
+                  {notificationTitle(toastItem.type)}
+                </span>
+              </div>
+              <p className="text-[13px] text-body mt-0.5">{toastMessage(toastItem)}</p>
             </div>
-            <p className="text-[13px] text-body mt-0.5">{toastMessage(toastItem)}</p>
-            <Link
-              href={`/account/orders/${toastItem.orderId}/`}
-              onClick={() => setToastVisible(false)}
-              className="text-sm text-navy hover:underline mt-1 inline-block"
-            >
-              ดูรายละเอียด
-            </Link>
-          </div>
+          </Link>
+          <button
+            type="button"
+            onClick={() => dismissToast()}
+            className="flex h-10 w-10 shrink-0 items-center justify-center text-muted hover:text-ink"
+            aria-label="ปิด"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-5 w-5" aria-hidden="true">
+              <path d="M18 6L6 18" />
+              <path d="M6 6l12 12" />
+            </svg>
+          </button>
         </div>
         <div
-          className="h-[2px] bg-sky transition-width duration-[6000ms] ease-linear"
+          className="h-[2px] bg-sky transition-width duration-[6000ms] ease-linear motion-reduce:hidden"
           style={{ width: `${toastProgress * 100}%` }}
         />
       </div>,
@@ -466,6 +464,7 @@ function NotificationBellInner() {
   return (
     <div className="relative">
       <button
+        ref={bellButtonRef}
         type="button"
         onClick={togglePanel}
         aria-label={`การแจ้งเตือน${unread > 0 ? ` (${unread})` : ""}`}
@@ -474,14 +473,22 @@ function NotificationBellInner() {
         data-notification-bell
         className={linkClassName}
       >
-        <BellIcon className="h-5 w-5" />
+        <BellIcon
+          className={`h-5 w-5${
+            isOpen
+              ? status === "loading"
+                ? " notif-ring-loop"
+                : " notif-ring"
+              : ""
+          }`}
+        />
         {unreadDisplay && (
           <span className="absolute right-0 top-[5px] h-[18px] min-w-[18px] rounded-full bg-ticket-red text-white text-[10px] flex items-center justify-center px-0.5">
             {unreadDisplay}
           </span>
         )}
       </button>
-      {isOpen && renderPanel(isDesktop)}
+      {renderDrawer()}
       {renderToast()}
     </div>
   );

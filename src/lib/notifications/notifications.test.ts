@@ -20,6 +20,7 @@ describe("format", () => {
     expect(notificationTitle("shipped")).toBe("จัดส่งแล้ว");
     expect(notificationTitle("cancelled")).toBe("ยกเลิกคำสั่งซื้อ");
     expect(notificationTitle("refunded")).toBe("คืนเงินแล้ว");
+    expect(notificationTitle("processing")).toBe("กำลังดำเนินการ");
   });
 
   it("notificationDetail includes order number", () => {
@@ -45,6 +46,11 @@ describe("format", () => {
   it("formats money with decimals when needed", () => {
     const item: NotificationItem = { ...baseItem, totalMinor: 12345 };
     expect(notificationDetail(item)).toBe("คำสั่งซื้อ #12345 · ฿123.45");
+  });
+
+  it("notificationDetail for processing omits amount", () => {
+    const item: NotificationItem = { ...baseItem, type: "processing" };
+    expect(notificationDetail(item)).toBe("คำสั่งซื้อ #12345");
   });
 
   it("relativeTime works", () => {
@@ -239,6 +245,38 @@ describe("socket", () => {
     ws.receiveMessage("unknown", {});
     expect(onNotification).not.toHaveBeenCalled();
     expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
+  it("parses processing notification type", async () => {
+    const FakeWebSocket = createFakeWebSocket();
+    const getSocket = createGetSocketMock({ url: "ws://test", ticket: "ticket-1" });
+    const onReady = vi.fn();
+    const onNotification = vi.fn();
+
+    connectNotificationSocket({
+      getSocket,
+      onReady,
+      onNotification,
+      WebSocketImpl: FakeWebSocket as unknown as typeof WebSocket,
+    });
+
+    await vi.runAllTimersAsync();
+    const ws = FakeWebSocket.instances[0];
+    ws.open();
+    ws.receiveMessage("ready");
+
+    const processingItem: NotificationItem = {
+      id: 3,
+      orderId: 30,
+      orderNumber: "333",
+      type: "processing",
+      totalMinor: 0,
+      createdAt: "2025-03-01T00:00:00Z",
+      read: false,
+    };
+    ws.receiveMessage("notification", processingItem);
+    expect(onNotification).toHaveBeenCalledTimes(1);
+    expect(onNotification).toHaveBeenCalledWith(processingItem);
   });
 
   it("stop prevents further actions", async () => {

@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -125,6 +126,30 @@ func (s *Server) notificationRoutes(mux *http.ServeMux) {
 		writeNotificationList(w, items, unread)
 	})
 
+	mux.HandleFunc("POST /api/notifications/{id}/read", func(w http.ResponseWriter, r *http.Request) {
+		noStore(w)
+		userID, ok := s.wishlistUser(w, r)
+		if !ok {
+			return
+		}
+		idStr := r.PathValue("id")
+		id, err := strconv.ParseInt(idStr, 10, 64)
+		if err != nil || id <= 0 {
+			writeError(w, http.StatusBadRequest, "invalid request")
+			return
+		}
+		if err := n.store.MarkRead(r.Context(), userID, id); err != nil {
+			writeError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		items, unread, err := n.store.List(r.Context(), userID, 20)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		writeNotificationList(w, items, unread)
+	})
+
 	mux.HandleFunc("POST /api/notifications/ws-ticket", func(w http.ResponseWriter, r *http.Request) {
 		noStore(w)
 		userID, ok := s.wishlistUser(w, r)
@@ -222,7 +247,7 @@ func checkSecret(got, want string) bool {
 
 func validNotificationType(t string) bool {
 	switch t {
-	case "payment_success", "order_received", "shipped", "cancelled", "refunded":
+	case "payment_success", "order_received", "shipped", "cancelled", "refunded", "processing":
 		return true
 	}
 	return false

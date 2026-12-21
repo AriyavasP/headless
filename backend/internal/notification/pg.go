@@ -127,3 +127,10 @@ func (p *PG) MarkAllRead(ctx context.Context, userID int64) error {
 		userID)
 	return err
 }
+
+func (p *PG) MarkRead(ctx context.Context, userID, id int64) error {
+	_, err := p.pool.Exec(ctx,
+		`UPDATE rea_notifications SET read_at = now() WHERE id = $1 AND user_id = $2 AND read_at IS NULL`,
+		id, userID)
+	return err
+}

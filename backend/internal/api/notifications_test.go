@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -76,6 +77,10 @@ func notifTestGetNotifications(t *testing.T, env *notifTestEnv, token string) (i
 
 func notifTestRead(t *testing.T, env *notifTestEnv, token string) *httptest.ResponseRecorder {
 	return doJSON(t, env.mux, http.MethodPost, "/api/notifications/read", nil, map[string]string{"Session-Token": token})
+}
+
+func notifTestMarkOneRead(t *testing.T, env *notifTestEnv, token string, id int64) *httptest.ResponseRecorder {
+	return doJSON(t, env.mux, http.MethodPost, fmt.Sprintf("/api/notifications/%d/read", id), nil, map[string]string{"Session-Token": token})
 }
 
 func notifTestWebsocketTicket(t *testing.T, env *notifTestEnv, token string) string {
@@ -345,5 +350,150 @@ func TestNotificationsNoSessionToken(t *testing.T) {
 	}
 	if rec.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("Cache-Control = %q", rec.Header().Get("Cache-Control"))
+	}
+}
+
+func TestNotificationsMarkOneRead(t *testing.T) {
+	env := newNotifTestEnv(t)
+	token1 := env.token(t, 1)
+	token2 := env.token(t, 2)
+
+	// Add notifications for both users.
+	rec := notifTestWebhook(t, env, env.secret, map[string]any{
+		"order_id": 30, "order_number": "3001", "user_id": 1,
+		"type": "payment_success", "total_minor": 100,
+		"tracking_provider": "", "tracking_number": "",
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("webhook user1 status %d body %s", rec.Code, rec.Body.String())
+	}
+	rec = notifTestWebhook(t, env, env.secret, map[string]any{
+		"order_id": 31, "order_number": "3002", "user_id": 2,
+		"type": "shipped", "total_minor": 200,
+		"tracking_provider": "UPS", "tracking_number": "1Z111",
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("webhook user2 status %d body %s", rec.Code, rec.Body.String())
+	}
+
+	// Get user1 notifications, find id.
+	_, items1 := notifTestGetNotifications(t, env, token1)
+	if len(items1) != 1 {
+		t.Fatalf("user1 items len = %d, want 1", len(items1))
+	}
+	id := int64(items1[0]["id"].(float64))
+
+	// Mark that one read.
+	rec = notifTestMarkOneRead(t, env, token1, id)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("mark one read status %d body %s", rec.Code, rec.Body.String())
+	}
+	var resp struct {
+		Unread int              `json:"unread"`
+		Items  []map[string]any `json:"items"`
+	}
+	decodeJSON(t, rec, &resp)
+	if resp.Unread != 0 {
+		t.Fatalf("after mark one read unread = %d, want 0", resp.Unread)
+	}
+	if len(resp.Items) != 1 || resp.Items[0]["read"] != true {
+		t.Fatalf("after mark one read item = %v, want read true", resp.Items)
+	}
+
+	// Ensure user2 notification still unread.
+	unread2, items2 := notifTestGetNotifications(t, env, token2)
+	if unread2 != 1 || len(items2) != 1 {
+		t.Fatalf("user2 after user1 mark read: unread %d items %v, want 1 and 1", unread2, items2)
+	}
+	if items2[0]["read"] != false {
+		t.Fatalf("user2 item read = %v, want false", items2[0]["read"])
+	}
+}
+
+func TestNotificationsMarkOneReadInvalidID(t *testing.T) {
+	env := newNotifTestEnv(t)
+	token := env.token(t, 1)
+
+	// Non-numeric id.
+	rec := doJSON(t, env.mux, http.MethodPost, "/api/notifications/abc/read", nil, map[string]string{"Session-Token": token})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("non-numeric id status %d body %s", rec.Code, rec.Body.String())
+	}
+
+	// Zero id.
+	rec = doJSON(t, env.mux, http.MethodPost, "/api/notifications/0/read", nil, map[string]string{"Session-Token": token})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("zero id status %d body %s", rec.Code, rec.Body.String())
+	}
+
+	// Negative id.
+	rec = doJSON(t, env.mux, http.MethodPost, "/api/notifications/-5/read", nil, map[string]string{"Session-Token": token})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("negative id status %d body %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestNotificationsMarkOneReadNoSession(t *testing.T) {
+	env := newNotifTestEnv(t)
+	rec := doJSON(t, env.mux, http.MethodPost, "/api/notifications/1/read", nil, nil)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("status %d body %s", rec.Code, rec.Body.String())
+	}
+	if rec.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("Cache-Control = %q", rec.Header().Get("Cache-Control"))
+	}
+}
+
+func TestNotificationsProcessingTypeAndLaterPaymentSuccess(t *testing.T) {
+	env := newNotifTestEnv(t)
+	token := env.token(t, 1)
+
+	// Send processing webhook.
+	rec := notifTestWebhook(t, env, env.secret, map[string]any{
+		"order_id": 40, "order_number": "4001", "user_id": 1,
+		"type": "processing", "total_minor": 300,
+		"tracking_provider": "", "tracking_number": "",
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("processing webhook status %d body %s", rec.Code, rec.Body.String())
+	}
+
+	// Check it is listed.
+	unread, items := notifTestGetNotifications(t, env, token)
+	if unread != 1 || len(items) != 1 {
+		t.Fatalf("after processing: unread %d items len %d, want 1 and 1", unread, len(items))
+	}
+	if items[0]["type"] != "processing" {
+		t.Fatalf("first item type = %v, want processing", items[0]["type"])
+	}
+
+	// Send payment_success for same order.
+	rec = notifTestWebhook(t, env, env.secret, map[string]any{
+		"order_id": 40, "order_number": "4001", "user_id": 1,
+		"type": "payment_success", "total_minor": 300,
+		"tracking_provider": "", "tracking_number": "",
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("payment_success webhook status %d body %s", rec.Code, rec.Body.String())
+	}
+
+	// Check both notifications exist.
+	unread, items = notifTestGetNotifications(t, env, token)
+	if unread != 2 || len(items) != 2 {
+		t.Fatalf("after payment_success: unread %d items len %d, want 2 and 2", unread, len(items))
+	}
+
+	// Verify types present.
+	var hasProcessing, hasPaymentSuccess bool
+	for _, item := range items {
+		switch item["type"] {
+		case "processing":
+			hasProcessing = true
+		case "payment_success":
+			hasPaymentSuccess = true
+		}
+	}
+	if !hasProcessing || !hasPaymentSuccess {
+		t.Fatalf("items do not contain both processing and payment_success: %v", items)
 	}
 }

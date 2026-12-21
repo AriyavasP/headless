@@ -102,11 +102,78 @@ func runStoreTests(t *testing.T, store Store) {
 	}
 }
 
+func runMarkReadTests(t *testing.T, store Store) {
+	ctx := context.Background()
+
+	n1, _, err := store.Add(ctx, Notification{UserID: 1, OrderID: 20, OrderNumber: "2001", Type: "payment_success", TotalMinor: 100})
+	if err != nil {
+		t.Fatalf("Add n1: %v", err)
+	}
+	n2, _, err := store.Add(ctx, Notification{UserID: 1, OrderID: 21, OrderNumber: "2002", Type: "shipped", TotalMinor: 200})
+	if err != nil {
+		t.Fatalf("Add n2: %v", err)
+	}
+	n3, _, err := store.Add(ctx, Notification{UserID: 2, OrderID: 22, OrderNumber: "2003", Type: "payment_success", TotalMinor: 300})
+	if err != nil {
+		t.Fatalf("Add n3: %v", err)
+	}
+
+	// Mark n1 read for user 1.
+	if err := store.MarkRead(ctx, 1, n1.ID); err != nil {
+		t.Fatalf("MarkRead: %v", err)
+	}
+
+	items, unread, err := store.List(ctx, 1, 10)
+	if err != nil {
+		t.Fatalf("List after MarkRead: %v", err)
+	}
+	if unread != 1 {
+		t.Fatalf("unread after MarkRead = %d, want 1", unread)
+	}
+	for _, item := range items {
+		if item.ID == n1.ID && !item.Read {
+			t.Fatalf("n1 not marked read")
+		}
+		if item.ID == n2.ID && item.Read {
+			t.Fatalf("n2 unexpectedly read")
+		}
+	}
+
+	// Mark foreign id: n3 belongs to user2, try mark read as user1.
+	if err := store.MarkRead(ctx, 1, n3.ID); err != nil {
+		t.Fatalf("MarkRead foreign: %v", err)
+	}
+	items2, unread2, err := store.List(ctx, 2, 10)
+	if err != nil {
+		t.Fatalf("List user2 after foreign MarkRead: %v", err)
+	}
+	if unread2 != 1 {
+		t.Fatalf("user2 unread = %d, want 1", unread2)
+	}
+	for _, item := range items2 {
+		if item.ID == n3.ID && item.Read {
+			t.Fatalf("foreign notification marked read")
+		}
+	}
+
+	// Repeating mark read is fine.
+	if err := store.MarkRead(ctx, 1, n1.ID); err != nil {
+		t.Fatalf("MarkRead repeat: %v", err)
+	}
+
+	// Unknown id no-op.
+	if err := store.MarkRead(ctx, 1, 9999); err != nil {
+		t.Fatalf("MarkRead unknown: %v", err)
+	}
+}
+
 func TestMemoryStore(t *testing.T) {
 	runStoreTests(t, NewMemory())
+	runMarkReadTests(t, NewMemory())
 }
 
 func TestPGStore(t *testing.T) {
 	pool := pgtest.New(t)
 	runStoreTests(t, NewPG(pool))
+	runMarkReadTests(t, NewPG(pool))
 }

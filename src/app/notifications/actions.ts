@@ -4,6 +4,7 @@ import { readSessionToken } from "@/lib/auth/auth-session";
 import {
   fetchNotifications,
   markNotificationsRead,
+  markNotificationRead as markNotificationReadBackend,
   notificationTicket,
   type NotificationList,
 } from "@/lib/notifications/backend";
@@ -18,6 +19,13 @@ export async function markAllNotificationsRead(): Promise<NotificationList | nul
   const token = await readSessionToken();
   if (!token) return null;
   return markNotificationsRead(token);
+}
+
+export async function markNotificationRead(id: number): Promise<NotificationList | null> {
+  if (!Number.isInteger(id) || id <= 0) return null;
+  const token = await readSessionToken();
+  if (!token) return null;
+  return markNotificationReadBackend(token, id);
 }
 
 export async function getNotificationSocket(): Promise<

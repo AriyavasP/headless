@@ -27,6 +27,7 @@ type Store interface {
 	// List returns the newest `limit` notifications of the user and the total unread count of the user.
 	List(ctx context.Context, userID int64, limit int) ([]Notification, int, error)
 	MarkAllRead(ctx context.Context, userID int64) error
+	MarkRead(ctx context.Context, userID, id int64) error
 }
 
 // NewMemory returns an in-memory Store for tests and mock mode.
@@ -93,6 +94,21 @@ func (m *memoryStore) MarkAllRead(_ context.Context, userID int64) error {
 	list := m.byUser[userID]
 	for i := range list {
 		list[i].Read = true
+	}
+	m.byUser[userID] = list
+	return nil
+}
+
+func (m *memoryStore) MarkRead(_ context.Context, userID, id int64) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	list := m.byUser[userID]
+	for i := range list {
+		if list[i].ID == id {
+			list[i].Read = true
+			break
+		}
 	}
 	m.byUser[userID] = list
 	return nil
