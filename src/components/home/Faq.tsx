@@ -6,7 +6,7 @@ import { SectionHeading } from "./SectionHeading";
 /** As live: one white rounded card (8 px inside) holding 48 px question rows, "Q:" in front, a small plus at the right. */
 export function Faq({ faqs }: { faqs: FaqItem[] }) {
   return (
-    <section aria-labelledby="faq-heading" className="md:-mb-[30px]">
+    <section aria-labelledby="faq-heading">
       <SectionHeading id="faq-heading" title={strings.faqHeading} />
       <div className="mt-[33px] rounded-2xl bg-white p-2">
         {faqs.map((item) => (

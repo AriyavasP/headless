@@ -74,7 +74,7 @@ export default function HomePage() {
             articles={articles}
           />
         </div>
-        <div className={LAZY_PAINT}>
+        <div className={`${LAZY_PAINT} md:-mb-[30px]`}>
           <Faq faqs={faqs} />
         </div>
         <div className={LAZY_PAINT}>
