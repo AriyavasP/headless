@@ -12,6 +12,7 @@ import { fetchCollectedCoupons } from "@/lib/auth/collected-backend";
 import { getWooClient } from "@/lib/woocommerce";
 import { stillValid, toCouponCard } from "@/lib/woocommerce/coupons";
 import { formatPostDate } from "@/lib/formatDate";
+import { orderStatusLabel } from "@/lib/account/order-status";
 
 export type AccountOrder = {
   id: number;
@@ -132,7 +133,7 @@ function mapOrderSummary(order: OrderSummary): AccountOrder {
     id: order.id,
     number: order.number,
     date: formatPostDate(order.date),
-    status: order.status_label,
+    status: orderStatusLabel(order.status, order.status_label),
     items: order.item_count,
     total: order.total_minor / 100,
   };
@@ -318,7 +319,7 @@ export async function getOrderDetail(id: number): Promise<OrderDetail | null> {
     id: order.id,
     number: order.number,
     date: formatPostDate(order.date),
-    status: order.status_label,
+    status: orderStatusLabel(order.status, order.status_label),
     items: order.item_count,
     total: order.total_minor / 100,
     lines: order.lines.map((line) => ({
