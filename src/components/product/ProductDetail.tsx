@@ -119,7 +119,7 @@ export async function ProductDetail({ product }: { product: Product }) {
       <div className="mt-0 grid grid-cols-1 gap-6 lg:mt-[23px] lg:grid-cols-[600px_minmax(0,570px)] lg:gap-[30px]">
         <div className="min-w-0">
           <div className="relative">
-            <ProductGallery images={product.images} name={product.name} />
+            <ProductGallery images={product.images} video={product.video} name={product.name} />
             <ProductWishlistFab productId={product.id} name={product.name} />
           </div>
         </div>

@@ -1,5 +1,5 @@
 import { mediaUrl, mediaSrcset } from "./media-url";
-import { MappingError, type Brand, type Category, type Image, type Money, type Product } from "./types";
+import { MappingError, type Brand, type Category, type Image, type Money, type Product, type ProductVideo } from "./types";
 
 type Fields = Record<string, unknown>;
 
@@ -82,6 +82,40 @@ function toBrand(value: unknown, subject: string): Brand | null {
   };
 }
 
+function isVideoUrl(value: unknown): value is string {
+  if (typeof value !== "string" || value === "") return false;
+  if (value.startsWith("/")) {
+    if (value.startsWith("//")) return false;
+    const path = value.split(/[?#]/, 1)[0];
+    return /\.mp4$/i.test(path);
+  }
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+    return /\.mp4$/i.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
+function toProductVideo(value: unknown): ProductVideo | undefined {
+  if (!isFields(value)) return undefined;
+  const src = value.src;
+  if (!isVideoUrl(src)) return undefined;
+  const poster = typeof value.poster === "string" && value.poster !== "" ? mediaUrl(value.poster) : undefined;
+  return {
+    src: mediaUrl(src),
+    ...(poster !== undefined ? { poster } : {}),
+  };
+}
+
+function toVideo(value: unknown): ProductVideo | undefined {
+  if (!isFields(value)) return undefined;
+  const rea = value.rea;
+  if (!isFields(rea)) return undefined;
+  return toProductVideo(rea.video);
+}
+
 export function mapProduct(raw: unknown): Product {
   const fields = isFields(raw) ? raw : {};
   const id = isId(fields.id) ? fields.id : fail("product unknown", "id");
@@ -97,21 +131,30 @@ export function mapProduct(raw: unknown): Product {
   const salePrice =
     prices.sale_price === "" ? null : toMoney(prices.sale_price, currency, minorUnit, subject, "prices.sale_price");
 
-  const images = requireList(fields.images, subject, "images").map((value, i): Image => {
-    const image = requireFields(value, subject, `images[${i}]`);
-    const alt = requireString(image.alt, subject, `images[${i}].alt`);
-    const rawSrcset = typeof image.srcset === "string" && image.srcset !== "" ? image.srcset : undefined;
-    return {
-      id: requireId(image.id, subject, `images[${i}].id`),
-      src: mediaUrl(requireText(image.src, subject, `images[${i}].src`)),
-      alt: alt === "" ? name : alt,
-      ...(rawSrcset !== undefined ? { srcset: mediaSrcset(rawSrcset) } : {}),
-    };
-  });
+  const seenImageIds = new Set<number>();
+  const images = requireList(fields.images, subject, "images")
+    .map((value, i): Image => {
+      const image = requireFields(value, subject, `images[${i}]`);
+      const alt = requireString(image.alt, subject, `images[${i}].alt`);
+      const rawSrcset = typeof image.srcset === "string" && image.srcset !== "" ? image.srcset : undefined;
+      return {
+        id: requireId(image.id, subject, `images[${i}].id`),
+        src: mediaUrl(requireText(image.src, subject, `images[${i}].src`)),
+        alt: alt === "" ? name : alt,
+        ...(rawSrcset !== undefined ? { srcset: mediaSrcset(rawSrcset) } : {}),
+      };
+    })
+    .filter((image) => {
+      if (seenImageIds.has(image.id)) return false;
+      seenImageIds.add(image.id);
+      return true;
+    });
 
   const categories = requireList(fields.categories, subject, "categories").map((value, i) =>
     toCategory(requireFields(value, subject, `categories[${i}]`), subject, `categories[${i}].`),
   );
+
+  const video = toVideo(fields.extensions);
 
   return {
     id,
@@ -128,6 +171,7 @@ export function mapProduct(raw: unknown): Product {
     brand: toBrand(fields.brands, subject),
     shortDescription: requireString(fields.short_description, subject, "short_description"),
     description: requireString(fields.description, subject, "description"),
+    ...(video !== undefined ? { video } : {}),
   };
 }
 

@@ -18,6 +18,12 @@ export interface StoreApiProduct {
   images: { id: number; src: string; alt: string; srcset?: string }[];
   categories: { id: number; name: string; slug: string }[];
   brands?: { id: number; name: string; slug: string }[];
+  extensions?: {
+    rea?: {
+      video?: { src: string; poster: string } | null;
+    };
+    [key: string]: unknown;
+  };
 }
 
 export interface StoreApiCategory {
@@ -40,6 +46,11 @@ export interface Image {
   src: string;
   alt: string;
   srcset?: string;
+}
+
+export interface ProductVideo {
+  src: string;
+  poster?: string;
 }
 
 export interface Brand {
@@ -66,6 +77,7 @@ export interface Product {
   onSale: boolean;
   inStock: boolean;
   images: Image[]; // alt falls back to product name
+  video?: ProductVideo;
   categories: Category[]; // parent 0 when the Store API omits it
   brand: Brand | null; // first of `brands`, else null
   shortDescription: string; // raw HTML, rendered only by P-02

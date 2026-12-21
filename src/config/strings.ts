@@ -40,6 +40,8 @@ export const strings = {
   galleryLabel: "แกลเลอรีภาพสินค้า",
   galleryPrevious: "ภาพก่อนหน้า",
   galleryNext: "ภาพถัดไป",
+  galleryPlayVideo: "เล่นวิดีโอ",
+  galleryVideo: "วิดีโอ",
   purchaseUnavailable: "ยังสั่งซื้อออนไลน์ไม่ได้ในตอนนี้",
   tableLabel: "ตารางในรายละเอียดสินค้า",
   footerContactHeading: "ช่องทางการติดต่อ",
@@ -76,6 +78,10 @@ export function pageLabel(n: number): string {
 
 export function thumbnailLabel(n: number, total: number): string {
   return `ภาพที่ ${n} จาก ${total}`;
+}
+
+export function videoLabel(n: number, total: number): string {
+  return `${strings.galleryVideo} ${n} จาก ${total}`;
 }
 
 export function carouselPreviousLabel(title: string): string {

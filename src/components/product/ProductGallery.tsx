@@ -5,8 +5,8 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperInstance } from "swiper/types";
 import "swiper/css";
 import { NextIcon, PrevIcon } from "@/components/icons";
-import { strings, thumbnailLabel } from "@/config/strings";
-import type { Image } from "@/lib/woocommerce/types";
+import { strings, thumbnailLabel, videoLabel } from "@/config/strings";
+import type { Image, ProductVideo } from "@/lib/woocommerce/types";
 
 const PLACEHOLDER = "/mock/placeholder.svg";
 
@@ -20,19 +20,42 @@ const PANE_WIDTH = 570;
 const PANE_GAP = 30;
 
 type HoverZoom = { x: number; y: number; w: number; h: number };
+type Slide = { kind: "image"; image: Image } | { kind: "video" };
 
-export function ProductGallery({ images, name }: { images: Image[]; name: string }) {
+export function ProductGallery({
+  images,
+  name,
+  video,
+}: {
+  images: Image[];
+  name: string;
+  video?: ProductVideo;
+}) {
   const [swiper, setSwiper] = useState<SwiperInstance | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const [videoStarted, setVideoStarted] = useState(false);
   const previousRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const zoomButtonRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [hover, setHover] = useState<HoverZoom | null>(null);
-  const total = images.length;
-  const lightboxImage = images[activeIndex] ?? images[0];
+
+  const slides: Slide[] = video
+    ? [
+        ...(images.length > 0 ? [{ kind: "image" as const, image: images[0] }] : []),
+        { kind: "video" as const },
+        ...images.slice(1).map((image) => ({ kind: "image" as const, image })),
+      ]
+    : images.map((image) => ({ kind: "image" as const, image }));
+  const total = slides.length;
+  const activeSlide = slides[activeIndex];
+  const activeImage = activeSlide?.kind === "image" ? activeSlide.image : undefined;
+  const isVideoActive = activeSlide?.kind === "video";
+  const videoSlideIndex = video ? (images.length > 0 ? 1 : 0) : -1;
+  const lightboxImage = activeImage ?? images[0];
 
   function closeLightbox() {
     setIsLightboxOpen(false);
@@ -55,6 +78,14 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [isLightboxOpen]);
+
+  useEffect(() => {
+    if (!video) return;
+    const element = videoRef.current;
+    if (element && activeIndex !== videoSlideIndex) {
+      element.pause();
+    }
+  }, [activeIndex, video, videoSlideIndex]);
 
   const zoomButton = (
     <button
@@ -138,19 +169,21 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
     setHover({ x, y, w: rect.width, h: rect.height });
   }
 
-  const zoomSrc = images[activeIndex]?.src ?? images[0]?.src;
-  const hoverZoom = {
-    onMouseMove: moveZoom,
-    onMouseLeave: () => setHover(null),
-  };
-  const lens = hover ? (
+  const zoomSrc = activeImage?.src ?? images[0]?.src;
+  const hoverZoom = isVideoActive
+    ? {}
+    : {
+        onMouseMove: moveZoom,
+        onMouseLeave: () => setHover(null),
+      };
+  const lens = hover && !isVideoActive ? (
     <div
       aria-hidden="true"
       className="pointer-events-none absolute z-10 bg-black/35"
       style={{ left: hover.x, top: hover.y, width: PANE_WIDTH / ZOOM, height: hover.h / ZOOM }}
     />
   ) : null;
-  const pane = hover && zoomSrc ? (
+  const pane = hover && zoomSrc && !isVideoActive ? (
     <div
       aria-hidden="true"
       data-testid="gallery-zoom-pane"
@@ -166,7 +199,62 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
     />
   ) : null;
 
+  function playVideo() {
+    const element = videoRef.current;
+    if (!element) return;
+    const result = element.play();
+    setVideoStarted(true);
+    result.catch(() => {});
+  }
+
+  function renderVideoSlide(active: boolean) {
+    if (!video) return null;
+    const poster = video.poster || images[0]?.src || PLACEHOLDER;
+    return (
+      <>
+        <video
+          ref={videoRef}
+          src={video.src}
+          playsInline
+          preload="none"
+          poster={poster}
+          controls={videoStarted}
+          tabIndex={active ? undefined : -1}
+          className={`${imageClass}${videoStarted ? " swiper-no-swiping" : ""}`}
+        />
+        {!videoStarted && (
+          <button
+            type="button"
+            aria-label={strings.galleryPlayVideo}
+            tabIndex={active ? 0 : -1}
+            className="absolute inset-0 z-20 flex items-center justify-center"
+            onClick={playVideo}
+          >
+            <span
+              aria-hidden="true"
+              className="flex h-16 w-16 items-center justify-center rounded-pill bg-white/90 text-navy"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-8 w-8 translate-x-[2px]">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+            </span>
+          </button>
+        )}
+      </>
+    );
+  }
+
   if (total <= 1) {
+    if (video && slides[0]?.kind === "video") {
+      return (
+        <div role="region" aria-label={strings.galleryLabel} className="relative -mx-[15px] lg:mx-0">
+          <div ref={boxRef} data-testid="gallery-box" className={boxClass}>
+            {renderVideoSlide(true)}
+          </div>
+        </div>
+      );
+    }
+
     const image = images[0];
     return (
       <div role="region" aria-label={strings.galleryLabel} className="relative -mx-[15px] lg:mx-0">
@@ -206,22 +294,36 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
   return (
     <div role="region" aria-label={strings.galleryLabel} className="relative -mx-[15px] lg:mx-0">
       <div ref={boxRef} data-testid="gallery-box" className={boxClass} {...hoverZoom}>
-        <Swiper className="h-full" speed={0} onSwiper={setSwiper} onSlideChange={(s) => setActiveIndex(s.activeIndex)}>
-          {images.map((image, i) => (
-            <SwiperSlide key={image.id} aria-hidden={i !== activeIndex}>
-              <img
-                src={image.src}
-                alt={image.alt || name}
-                width={800}
-                height={800}
-                loading={i === 0 ? "eager" : "lazy"}
-                className={imageClass}
-              />
-            </SwiperSlide>
-          ))}
+        <Swiper
+          className="h-full"
+          speed={0}
+          onSwiper={setSwiper}
+          onSlideChange={(s) => {
+            setActiveIndex(s.activeIndex);
+            if (video) setHover(null);
+          }}
+        >
+          {slides.map((slide, i) =>
+            slide.kind === "image" ? (
+              <SwiperSlide key={slide.image.id} aria-hidden={i !== activeIndex}>
+                <img
+                  src={slide.image.src}
+                  alt={slide.image.alt || name}
+                  width={800}
+                  height={800}
+                  loading={i === 0 ? "eager" : "lazy"}
+                  className={imageClass}
+                />
+              </SwiperSlide>
+            ) : (
+              <SwiperSlide key="video" aria-hidden={i !== activeIndex}>
+                {renderVideoSlide(i === activeIndex)}
+              </SwiperSlide>
+            ),
+          )}
         </Swiper>
         {lens}
-        {zoomButton}
+        {!isVideoActive && zoomButton}
         <button
           ref={previousRef}
           type="button"
@@ -246,24 +348,49 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
       {pane}
 
       <div className="mt-2 flex gap-2 overflow-x-auto p-1 px-[19px] lg:px-1">
-        {images.map((image, i) => (
+        {slides.map((slide, i) => (
           <button
-            key={image.id}
+            key={slide.kind === "video" ? "video" : slide.image.id}
             type="button"
-            aria-label={thumbnailLabel(i + 1, total)}
+            aria-label={slide.kind === "video" ? videoLabel(i + 1, total) : thumbnailLabel(i + 1, total)}
             aria-current={i === activeIndex ? "true" : undefined}
             className={`h-16 w-16 shrink-0 overflow-hidden rounded border-2 bg-white ${
               i === activeIndex ? "border-navy" : "border-border"
             }`}
             onClick={() => swiper?.slideTo(i)}
           >
-            <img src={image.src} alt="" width={64} height={64} loading="lazy" className={imageClass} />
+            {slide.kind === "video" ? (
+              <span className="relative block h-full w-full">
+                <img
+                  src={video?.poster || images[0]?.src || PLACEHOLDER}
+                  alt=""
+                  width={64}
+                  height={64}
+                  loading="lazy"
+                  className={imageClass}
+                />
+                <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-pill bg-black/35 text-white">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 translate-x-[1px]"
+                    >
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                  </span>
+                </span>
+              </span>
+            ) : (
+              <img src={slide.image.src} alt="" width={64} height={64} loading="lazy" className={imageClass} />
+            )}
           </button>
         ))}
       </div>
 
       <div role="status" aria-live="polite" className="sr-only">
-        {thumbnailLabel(activeIndex + 1, total)}
+        {isVideoActive ? videoLabel(activeIndex + 1, total) : thumbnailLabel(activeIndex + 1, total)}
       </div>
       {lightbox}
     </div>
