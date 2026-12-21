@@ -1,6 +1,6 @@
 # Progress
 
-อัปเดต 2026-12-15 | ประวัติเต็ม (งานที่เสร็จแล้ว รายละเอียดทุกรอบ) อยู่ที่ `docs/progress-archive.md` **ไม่ต้องอ่านเว้นแต่ต้องย้อนดูเหตุผลเก่า** (ค้นด้วย grep หัวข้อ)
+อัปเดต 2026-12-18 | งานที่ commit แล้วไม่เก็บที่นี่ ย้อนดูประวัติด้วย `python3 scripts/history.py search "คำค้น"` (แล้ว `show <id>`) ไม่ต้องอ่านไฟล์ทั้งหมด
 
 ## กติกา (เจ้าของสั่ง)
 - Ollama (DeepSeek) เขียนโค้ดหลัก (`DS_MODEL=deepseek-v4.1-flash:1214-cloud python3 scripts/ollama-edit.py "instruction" ไฟล์... @อ่านอย่างเดียว`, งานใหญ่ใช้ `deepseek-v4-pro:0813-cloud`) Claude ตรวจ แก้ รันเทสต์ ห้ามส่ง `.env`/key/secret ให้ Ollama รายละเอียดใน `CLAUDE.md`
@@ -8,38 +8,31 @@
 - ตอบไทย ไม่ใช้ em dash ไฟล์ใน `docs/` ถูก gitignore ใช้ `git add -f`
 - แก้ Go ต้องรีสตาร์ท backend (`npm run backend`) ระวัง `pkill` กว้างเกิน (`lsof -ti :8080 | xargs kill`) เปิดชั่วคราวแล้วปิดหลังใช้
 
-## สถานะปัจจุบัน (commit หมด ไม่มีงานค้างในต้นไม้)
-ผ่าน: `go vet`, `go test ./...`, `tsc`, Vitest 366, `php -l` 7.4 | ไม่ได้รัน e2e
-เสร็จแล้ว (รายละเอียดใน archive):
-- `/checkout/pay/` จ่ายเสร็จอยู่หน้าเดิม เปลี่ยน box เป็น "ชำระเงินเรียบร้อยแล้ว" ซ่อน QR (confirm ส่ง `order` ตอน paid ด้วย)
-- `/checkout/pay/` เพิ่ม: poller เช็กจน QR หมดอายุ (หลัง 5 นาทีทุก 30 วิ), overlay ขาวทับ QR + box เตือนเมื่อหมดอายุ, ล้างตะกร้าครั้งเดียวต่อออเดอร์ (localStorage), ที่อยู่แยกช่อง (`fields` จาก plugin/Go)
-- บัญชี: ปุ่ม "ชำระเงินต่อ" ในหน้าออเดอร์ (`pay_key` จาก plugin), card ที่อยู่มีหัวข้อ, sidebar active ในหน้าย่อย
-- บัตรและเก็บเงินปลายทางใช้หน้า `/checkout/pay/` เดียวกับ PromptPay (confirm ส่ง `payment_method`, return URL มี `pm`); box ก่อนจ่ายคงติ๊กเขียวเดิม (ตัดสินแล้ว)
-- Checkout: เลือกที่อยู่ที่บันทึกไว้เป็น box + แก้ไข (ไม่บันทึกที่อยู่ใหม่), ติ๊กที่อยู่ใบเสร็จออกแล้วกรอกแยกได้ (Go รับ `billing`)
-- ตะกร้า drawer + `/cart/` แบบ optimistic, คูปองจาก WooCommerce, สินค้าแลกซื้อ + เกณฑ์ตั้งจาก WooCommerce
-- UI ตรง live: header, หมวด/สินค้า, wishlist, ค้นหา, บทความ, หน้าเนื้อหา footer, cart, checkout, PromptPay
-- Login: Google/LINE/Facebook (ทดสอบสายจริงกับ IdP จำลอง), อีเมล+รหัสผ่าน, สมัครแบบกรอกอีเมลก่อน + ลิงก์ยืนยัน, rate limit, ทบทวนความปลอดภัย 2 รอบ
-- Checkout: bacs/cod, Omise ผ่าน Go (บัตร, PromptPay, mobile banking, LINE Pay) ทดสอบ sandbox จริง, คูปองในหน้า checkout, ค่าส่งจาก shipping zone (dev ไม่มี zone)
-- OAuth ทดสอบกับของจริงผ่าน ngrok (2026-12-14): Google และ Facebook ล็อกอินได้ (บัญชีใหม่ role `customer`, Facebook เก็บ `email_proven=false`), LINE ล็อกอินผ่านแต่ LINE ยังไม่ส่งอีเมล (รออนุมัติสิทธิ์ Email address) จึงขึ้น `email_required`
-- UI login ใหม่: floating label, ปุ่ม provider (ลำดับ Facebook, Google, LINE, สี `#1776f1` `#03c754` `#fffefe`), hover animation, modal จากไอคอนคนในหัวเว็บ (ตามภาพต้นแบบ), ชำระเงิน/เก็บคูปองตอนยังไม่ login พาไป `/login/?redirect=` แล้วกลับ โค้ดฟอร์มอยู่ใน `src/app/login/` (`LoginForm`, `LoginModal`) ไม่ใช่ `src/components` เพราะกฎ style (`style-rules.test.ts`) ห้ามเงา/outline-none/สี hex ใน components
-- พื้นที่บัญชี `/account/*` (2026-12-14): drawer ขวาจากไอคอนคน (`components/shell/AccountDrawer.tsx`), layout + แท็บ + เมนูซ้าย (`src/app/account/layout.tsx`, `AccountNav.tsx`, `nav.ts`), หน้า orders (+ `[id]`), wishlist, coupons (การ์ดตั๋ว ใช้ token `ticket-red` #fe3b40), addresses (+ `[kind]` ฟอร์มแก้ไข), details (โปรไฟล์ + เปลี่ยนรหัสผ่าน) ข้อมูลจริงผ่าน Go `/api/account/*` (`backend/internal/account` + `api/account.go`) -> plugin route `rea/v1/customers/{id}/...` ฝั่ง Next อยู่ที่ `src/lib/auth/account-backend.ts`, `src/lib/account/data.ts`, `src/app/account/actions.ts` คูปองของฉัน = คูปองที่เก็บ (`/api/collected-coupons`) ตัดกับคูปองร้านที่ยังไม่หมดอายุ
-- หน้า `/coupons/` (landing เก็บคูปอง) + ปุ่ม `CollectButton` (loading แล้วเปลี่ยน "เก็บ" เป็น "ใช้" กดแล้วใส่ตะกร้า) ใช้ร่วมกับหน้าแรกผ่าน `CouponTicket`
-- ปรับ UI (2026-12-15, DeepSeek เขียน Claude ตรวจ): ปุ่ม scroll up เติมน้ำตามสัดส่วน scroll (ซ่อนบนหน้าสินค้า, โผล่ที่ 5%), ลูกศร carousel ซ่อนบนจอสัมผัส, หน้าสินค้าใช้ `CardWishlistButton` ตัวเดียวกับ landing (ซ่อนปุ่มข้างตะกร้าบน mobile), แถบล่างหน้าสินค้า mobile = แชท LINE + ตะกร้า + ซื้อเลย เลื่อนขึ้นด้วย `translate` (ตรรกะซื้ออยู่ `useProductPurchase.ts`), ปุ่มหัวใจแสดง dot spinner (`toggleWishlistConfirmed` รอซิงก์บัญชี), wishlist เว้น 90px ก่อน footer ยังไม่ได้ดูในเบราว์เซอร์จริง e2e `product-actions.spec.ts` อาจล้าสมัย
-- UX loading/การเปลี่ยนหน้า (2026-12-15): drawer ตะกร้าลบสินค้ารอ WooCommerce ตอบก่อน (แถวจาง + spinner), เพิ่มสินค้าไม่แทนรายการด้วย skeleton, ยอดรวมเป็น spinner ระหว่างรอ, ผลโหลดเงียบไม่เขียนทับการแก้ที่ค้าง; แถบความคืบหน้าบนสุด + overlay รถเข็น (`public/brand/page-loader.svg`, หน่วง 350ms, ไม่ขึ้นถ้ามี skeleton `data-nav-skeleton` หรือลิงก์มี `data-no-progress`) ใน `components/shell/NavigationProgress.tsx`; หน้า account: skeleton วางแบบ absolute ไม่ดันความสูง layout, แท็บ/เมนูข้างไฮไลต์ทันทีที่กด (`AccountNav.tsx`); wishlist มี skeleton; carousel hero โหลดรูปทุก slide แบบ eager; log เวลา `[rea-timing]` (เฉพาะ non-production) ใน `account-backend.ts`/`auth-backend.ts`
-- ตะกร้า (2026-12-16): ลดจำนวน/ลบสินค้าจนยอดไม่ถึงเกณฑ์แลกซื้อ ถามยืนยันก่อน (`RedeemLossDialog` + `useCartEditor`) ยังไม่ได้ดูในเบราว์เซอร์จริง, ทางคูปองยังไม่ถาม
-- font (2026-12-16, เจ้าของเลือก): Noto Sans Thai ตัวเดียวทั้งเว็บ (ตั้งใจให้ต่างจาก live), น้ำหนัก 400/500/600 (`font-bold` = 600, `font-light` = 400 ใน `@theme`)
-- ค้นหาแบบ Spotlight (2026-12-16): `⌘K`/ไอคอนแว่นขยาย, `SpotlightSearch.tsx` + Next route `/api/search/` (debounce 600ms, 6 รายการ) ปุ่มยังแสดงเฉพาะ desktop
-- หน้าสินค้า slug ภาษาไทยเปิดได้ (Go เรียก Store API `/products/{slug}` เพราะ `?slug=` ตัด `%xx` ทิ้ง, `product_slug.go`)
-- หน้าสินค้ามี section "สินค้าที่ดูล่าสุด" (localStorage 15 รายการ, `components/product/RecentlyViewed.tsx`)
-- plugin WordPress `rea-auth` v1.6.0 (คำอธิบายสินค้าใช้ landing ของแบรนด์ผ่าน Store API) ("API Gateway (GO)", route `/wp-json/rea/v1/...` ห้ามเปลี่ยนชื่อโฟลเดอร์/route)
-- กัน order ซ้ำ (2026-12-16): `POST /api/checkout` ครอบด้วย `api/checkout_guard.go` + `internal/checkoutguard` (lock ต่อ cart session ใน Postgres, migration 0006) กดซ้ำได้ order เดิม, บัตรที่ค้าง pending แล้วกลับมาลองใหม่ทีหลังยังตัดใหม่ได้ ทดสอบกับ Woo จริง bacs แล้ว (ก่อนแก้ซ้ำ 5/5 หลังแก้ 0/10) Omise ทดสอบด้วย mock เท่านั้น ไม่มี `DATABASE_URL` จะ lock ต่อ process
-- WebSocket หน้ารอจ่ายเงิน (2026-12-16): Go `api/payment_ws.go` (`/ws/payment` + ticket จาก `/api/omise/ws-ticket`), Next `lib/checkout/payment-socket.ts` ต่อไม่ติดกลับไป poll 4 วิ (ต่อติด poll 6 วิ) hub อยู่ใน memory รองรับ 1 instance production ต้อง proxy `/ws/payment` ไป Go พร้อม Upgrade header (หรือตั้ง `WS_PUBLIC_URL`) ทดสอบ Chrome จริง + Woo จริง + Omise ปลอมแล้ว ยังไม่ได้ลอง sandbox
-- แจ้งเตือนสถานะ order (2026-12-16): order ของสมาชิกที่ login ผูก `customer_id` ตอน `POST /checkout`, plugin `rea-auth` 1.7.0 (`includes/notifications.php`) ยิง `/api/notifications/webhook`, Go `internal/notification` + `api/notifications.go` (migration 0007, `/ws/notifications`), กระดิ่ง `components/notifications/`. dev มี `REA_BACKEND_URL` ใน wp-config (สำรอง `../wp-config.php.bak-before-notifications`) ทดสอบ Chrome จริงครบ 5 ประเภท + COD + guest + มือถือ. ก่อน production: อัปเดต plugin 1.7.0, ตั้ง `REA_BACKEND_URL`, proxy `/ws/notifications`
-- bacs/cod (2026-12-16): แก้ลูกค้าถูกพาไปหน้า `order-received` ของ WordPress หลังสั่ง (`api/checkout_redirect.go`) ทดสอบ Chrome จริง login > สั่ง > หน้าสำเร็จ > คำสั่งซื้อของฉัน > toast, สินค้าแลกซื้อกับ mu-plugin lean ผ่าน, header 1024-1440 ไม่ทับ (ช่วง 1024-1280 ชิดกันไม่มีช่องว่าง)
-- หน้าสำเร็จ bacs แสดงเลขบัญชีจาก WooCommerce (plugin `rea-auth` 1.8.0 `includes/bank-accounts.php` ผ่าน `/api/settings`, dev ยังไม่ได้กรอกบัญชี), header ใช้ hamburger ต่ำกว่า 1280px (2026-12-16) ถ้า class Tailwind ใหม่ไม่ขึ้นบน `next dev` ให้แก้เนื้อหา `globals.css` ชั่วคราวเพื่อ rebuild CSS
-- วิธีชำระเงินเหลือ 4 (2026-12-16, เจ้าของกำหนด): `cod`, `omise`, `omise_promptpay`, `omise_truemoney` (source `truemoney` เบอร์ + OTP) bacs/mobile banking/LINE Pay ถูกปฏิเสธที่ Go ทดสอบผ่านหน้าเว็บ + Omise sandbox ครบ 4 วิธี production ต้องมี `truemoney` เปิดในบัญชี Omise live
-- ที่อยู่ autocomplete ใน checkout และ `/account/addresses/[kind]/`: `components/address/ThaiAddressSuggest.tsx`, ข้อมูล `public/data/th-address.json` (MIT, kongvut/thai-province-data)
-- กระดิ่ง (2026-12-16): ขึ้นตั้งแต่ first paint ด้วย cookie `rea_signed_in` (ไม่มี token) + inline script ใน `layout.tsx` ตั้ง `html[data-signed-in]`, toast ไม่นับเวลาตอนแท็บซ่อน และเด้งย้อนหลังให้แจ้งเตือนที่มาตอนอยู่หน้า checkout (`lib/notifications/toast-pick.ts`)
+## สถานะปัจจุบัน (หัวข้อ "ใหม่ 2026-12-18" ยังไม่ commit)
+ผ่าน: `go vet`, `go test ./...`, `tsc`, Vitest 375, `php -l` | ไม่ได้รัน e2e
+ใหม่ 2026-12-18 (DeepSeek flash เขียน Claude ตรวจ, ยังไม่ commit, ยังไม่ได้ดูในเบราว์เซอร์):
+- แคชที่อยู่ลูกค้า: `backend/internal/account/cached.go` (TTL 60 วินาที, key ตาม uid จาก session, `SaveAddress` เขียนทับแคชทันที, ใช้ store memory+Redis เดิม) ต่อใน `cmd/server/main.go` เฉพาะ client จริง (mock ไม่ห่อ) ต้องรีสตาร์ท backend ที่แก้ที่อยู่นอก Go เห็นค่าเดิมได้นานสุด 60 วินาที สาเหตุที่หน้า `/account/addresses/` ช้า = WordPress dev ช้าเอง (wp-json เปล่า 0.4-1.5 วินาที) ไม่ใช่ Go/Next
+- แก้ bug wishlist: login จาก `/login` แล้วเข้า `/account/wishlist` ไม่ซิงก์ เพราะ `/account` ถูกนับเป็นหน้า auth ตอนนี้ใช้ `shouldSyncOnNavigation` ใน `components/wishlist/sync-paths.ts` (มาจาก login/register/auth ซิงก์เสมอ, ออกจาก `/account` ซิงก์) และเรียก `updateWishlistAddedAt` ก่อน `replaceWishlist` ยังไม่ได้ตรวจ login ผ่าน modal จากหน้าอื่น
+- สถานะคำสั่งซื้อเป็นไทยเสมอ: `lib/account/order-status.ts` แปลงจาก slug (`completed` = "ชำระเงินสำเร็จ" เพราะร้านนี้ completed คือจ่ายแล้ว) ใช้ใน `lib/account/data.ts` slug แปลกใช้ label จาก WordPress
+- noti: plugin `includes/notifications.php` ให้ `completed` ส่ง `payment_success` แทน `shipped` (เก็บ type `shipped` ไว้) กันซ้ำด้วย UNIQUE (order_id, type) copy ไป dev แล้ว ยังไม่ทดสอบเปลี่ยนสถานะจริง ไม่ได้เปลี่ยนเลขเวอร์ชัน (1.8.0) noti เก่าที่เป็น `shipped` ในฐานข้อมูลคงเดิม ก่อน production ต้องอัปเดต plugin
+
+- UI กระดิ่งแจ้งเตือนใหม่ (2026-12-21 ยังไม่ commit): `src/components/notifications/`, `src/lib/notifications/format.ts` + `group.test.ts`; tsc และ unit test ผ่าน ยังไม่ได้ลองใน browser จริง (toast, มือถือ, ปุ่มคัดลอก)
+- กดอ่านทีละรายการ (ยังไม่ commit): `POST /api/notifications/{id}/read`; go test (รวม PG) และ vitest ผ่าน backend ต้องรีสตาร์ทจึงใช้ได้
+- แจ้งเตือนประเภท `processing` (กำลังดำเนินการ, ยังไม่ commit): `payment_success` จาก processing เฉพาะตอน gateway เรียก `payment_complete()` ตอนขึ้น production ต้อง deploy backend + frontend ก่อน plugin (ของเก่าไม่รู้จักประเภทนี้) ข้อจำกัด: Omise manual capture ใช้ `update_status` จึงขึ้นเป็นกำลังดำเนินการ
+- ก่อน production (วิดีโอสินค้า, commit แล้ว): อัปเดต plugin `rea-auth` และตรวจ upload limit ของ server อย่างน้อย 50 MB
+
+## ระบบที่ทำเสร็จแล้วและต้องรู้ตอนแก้หรือขึ้น production
+- plugin WordPress `rea-auth` ปัจจุบัน 1.8.0 ต้องมีโฟลเดอร์ `includes/` ห้ามเปลี่ยนชื่อโฟลเดอร์/route `/wp-json/rea/v1/...` ไฟล์ที่เกี่ยวกับ noti/บัญชี/บัญชีธนาคาร: `includes/notifications.php`, `includes/bank-accounts.php`
+- WebSocket: `/ws/payment` และ `/ws/notifications` hub อยู่ใน memory รองรับ 1 instance production ต้อง proxy ทั้งสอง path ไป Go พร้อม Upgrade header (หรือตั้ง `WS_PUBLIC_URL`) ตั้ง `REA_BACKEND_URL` ใน wp-config ให้ plugin ยิง webhook noti
+- กัน order ซ้ำ: `api/checkout_guard.go` + `internal/checkoutguard` lock ต่อ cart session ใน Postgres (ไม่มี `DATABASE_URL` จะ lock ต่อ process) Omise ทดสอบด้วย mock เท่านั้น
+- วิธีชำระเงินมี 4 (เจ้าของกำหนด): `cod`, `omise`, `omise_promptpay`, `omise_truemoney` อย่างอื่นถูกปฏิเสธที่ Go production ต้องเปิด `truemoney` ในบัญชี Omise live
+- font ทั้งเว็บ Noto Sans Thai (เจ้าของเลือก ตั้งใจต่างจาก live) น้ำหนัก 400/500/600
+- โค้ดฟอร์ม login อยู่ใน `src/app/login/` ไม่ใช่ `src/components` เพราะ `style-rules.test.ts` ห้ามเงา/outline-none/สี hex ใน components
+- หน้า `/checkout/pay/` ใช้ร่วมกันทั้ง PromptPay, บัตร, เก็บเงินปลายทาง (confirm ส่ง `payment_method`, return URL มี `pm`) หน้าสินค้า slug ภาษาไทยเปิดผ่าน Store API `/products/{slug}` (`product_slug.go`)
+- ถ้า class Tailwind ใหม่ไม่ขึ้นบน `next dev` ให้แก้เนื้อหา `globals.css` ชั่วคราวเพื่อ rebuild CSS
+- ที่อยู่ autocomplete ใช้ `public/data/th-address.json` (MIT, kongvut/thai-province-data)
+- log เวลา `[rea-timing]` (เฉพาะ non-production) ใน `account-backend.ts`/`auth-backend.ts`
+- CI/CD Jenkins: commit อยู่ใน branch `dev`/`prod` ในเครื่อง (`7d3d666`) ยังไม่ merge เข้า `main` และไม่ได้ push (repo public) รายละเอียด `python3 scripts/history.py show 2026-12-18-001` และคู่มือ `ci/README.md` ใช้เลย: Jenkins `http://localhost:8085` (admin, รหัสที่ `~/.rea-ci/jenkins_admin_password`), `dev` deploy ไป `prod-sim` อัตโนมัติ, `prod` ต้องกดอนุมัติ (ยังไม่มี host จึง UNSTABLE), ปลายทางตั้งที่ `ci/targets.json`, credential เก็บในหน้า Jenkins ไม่ใช่ไฟล์ (`sim-deploy-ssh`, `env-prod-sim`, `line-channel-token`, `line-target-id`) ห้ามใส่ความลับใน repo หรือแชท, ห้าม `docker system prune` (Jenkins คุม docker.sock), e2e (`rea-e2e`) กดรันเองเท่านั้น
 
 ## เครื่อง dev
 - WordPress `localhost:8081` (docker compose ที่ `../wordpress`, ถ้าไม่ตอบ `docker compose up -d`; wp-cli ใน `wordpress-1577shop-wp-cli-1`), Redis `rea-redis`, Postgres `rea-postgres`
@@ -53,6 +46,7 @@
 - Docker ผ่าน Colima (`colima start` ก่อน) ผู้ใช้ WordPress dev: ID 1 admin (อีเมล `ariyavasp@mindedge.co.th`, อีเมลเดิมสำรองไว้ที่ `~/.jcode/scratch/admin_email_original.txt`), OAuth ปฏิเสธ role administrator/shop_manager โดยตั้งใจ จึงทดสอบด้วยอีเมลอื่น
 - ทดสอบจ่ายเงิน: `npm run backend` + `npm run dev` แล้ว `~/.jcode/scratch/cmp/pay-flow.mjs <card|promptpay|mobileBanking|linePay> [paid|failed]` (บัตรทดสอบ 4242 4242 4242 4242)
 - `~/.jcode/scratch/chrome-live` เก็บ session ล็อกอินร้านจริงของเจ้าของ ลบเมื่อไม่ใช้
+- `prod-sim` (ระบบจำลอง server): Colima profile แยก `colima start --profile prod-sim --cpu 2 --memory 4 --disk 30 --vm-type vz --network-address` VM `192.168.64.2` user `deploy`, registry `rea-registry` พอร์ต 5050 (push `localhost:5050`, sim ดึง `192.168.5.2:5050`), DB `rea_sim` + Redis DB 5, login ปิดเพราะ WP เป็น http `rea-prod` เดิมถูก `compose stop` ไว้ (ไม่ได้ลบ) หลัง `colima start` ต้อง `docker context use colima` เพราะ colima สลับ context เอง, Jenkins อ่านค่าจาก `ci/jenkins/.env` (gitignore) ถ้าสร้าง Jenkins ใหม่ต้อง reload จากดิสก์หนึ่งครั้งเพื่อให้ job ที่ Job DSL สร้างขึ้น
 
 ## ค้าง (เรียงตามความสำคัญ)
 0. **รอทดสอบ:** ลองสแกน QR หมดอายุจริง (overlay 95% ถ้ายังสแกนติดให้ทึบ 100%), สั่งซื้อจริงด้วยที่อยู่ใบเสร็จแยก, สั่งซื้อบัตร (รวม 3DS) และเก็บเงินปลายทางที่ไปหน้า `/checkout/pay/`, ปุ่ม "ชำระเงินต่อ" แสดงป้าย PromptPay เสมอ (ลิงก์ไม่มี `pm`), ยังไม่มี unit test ของ PaymentStatusPoller/ClearCartOnMount/ExpirableQr/SavedAddressPicker
@@ -73,7 +67,8 @@
 7. e2e: ต้องเขียนใหม่หลายสเปก (หมวด/สินค้า, drawer, cart, checkout) และ `login.spec.ts`, `shell-header.spec.ts` ให้ตรงกับ modal login ใหม่ รันเมื่อเจ้าของสั่ง
 8. อื่นๆ: webhook ล้าง cache backend จาก plugin (ตอนนี้รอ ~60 วินาที), ตะกร้าใน Redis (ต้องวัดด้วย k6 ก่อน), rate limit อยู่ในหน่วยความจำ (หลาย instance ต้องย้ายไป Redis)
 
-9. **หน้า `/account/addresses/` ช้าหลายวินาที (ยังไม่รู้สาเหตุ):** ให้เจ้าของกดหน้านี้บน `next dev` แล้วส่งบรรทัด `[rea-timing]` ในเทอร์มินัล เพื่อแยกว่าช้าที่ `/api/account/addresses`, `/api/auth/me` หรือคอมไพล์ dev/ngrok; ยังไม่ได้ลองกด loading/overlay/skeleton ชุดใหม่ในเบราว์เซอร์จริง (skeleton หน้าอื่น: ตะกร้า หมวด สินค้า อาจมีปัญหา layout ขยับแบบเดียวกับ account), การปรับจำนวนสินค้าในตะกร้ายังเป็น optimistic
+9. **หน้า `/account/addresses/`:** เพิ่มแคชแล้ว (ดู "ใหม่ 2026-12-18") รอเจ้าของรีสตาร์ท backend แล้ววัด `[rea-timing]` ครั้งที่สองว่าเหลือหลักสิบ ms; ยังไม่ได้ลองกด loading/overlay/skeleton ชุดใหม่ในเบราว์เซอร์จริง (skeleton หน้าอื่น: ตะกร้า หมวด สินค้า อาจมีปัญหา layout ขยับแบบเดียวกับ account), การปรับจำนวนสินค้าในตะกร้ายังเป็น optimistic
+10. **CI/CD:** รอ server จริง (host, user `deploy`, SSH key ชุดจริงแยกจาก sim, credential `prod-deploy-ssh` `env-prod` `ghcr-push` `ghcr-pull`, แก้ `targets.prod.host`) แล้วทดสอบด่านอนุมัติ, deploy, แจ้ง LINE ของ prod และ HTTPS/WebSocket/Omise webhook ที่จำลองไม่ได้; merge `dev` เข้า `main` และตัดสินใจ push (เวลานั้นเปลี่ยน `REA_GIT_URL` เป็น GitHub และปิด `JENKINS_EXTRA_JAVA_OPTS`); ยังไม่เคยรัน `rea-e2e`; เลิกใช้ LINE ใน `ci/jenkins/.env` ถ้าจะจัดการใน Jenkins UI อย่างเดียว; Dockerfile web ที่แก้ EACCES อยู่ใน `dev` เท่านั้น
 
 ## ข้อควรรู้
 - ธีมร้าน `1577shop` มีระบบยืนยันอีเมลเอง (`wc_email_verified`, ปิด login จนกดลิงก์) และ hook `user_register` ที่ redirect+exit plugin ปิดชั่วคราวตอนสร้างผู้ใช้ ลูกค้าที่สร้างด้วย `wp user create` บน dev จะ login รหัสผ่านไม่ได้

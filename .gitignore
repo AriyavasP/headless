@@ -16,3 +16,7 @@ test-results/
 docs
 
 .deploy/
+
+# local SSH config and Python cache
+.ssh/
+__pycache__/
