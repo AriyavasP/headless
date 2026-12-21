@@ -39,13 +39,13 @@ test.describe("AC-018: gallery box", () => {
   });
 });
 
-for (const [width, saleSize] of [
-  [360, "24px"],
-  [1280, "26px"],
+for (const [width, titleSize, saleSize] of [
+  [360, "26px", "24px"],
+  [1280, "22px", "26px"],
 ] as const) {
   test(`AC-019: ${width}px title and price row`, async ({ page }) => {
     await open(page, width, "/product/sample-002/");
-    await expect(h1(page)).toHaveCSS("font-size", "26px");
+    await expect(h1(page)).toHaveCSS("font-size", titleSize);
     await expect(h1(page)).toHaveCSS("font-weight", "600");
     await expect(h1(page)).toHaveCSS("color", "rgb(0, 30, 69)");
     expect(await h1(page).evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^"?Noto Sans Thai/);
@@ -174,7 +174,7 @@ for (const [width, min] of [[360, 44], [1280, 24]] as const) {
       expect(box.height).toBeGreaterThanOrEqual(min);
       expect(box.width).toBeGreaterThanOrEqual(24);
     }
-    const box = (await page.getByRole("button", { name: "ดูเพิ่มเติม", exact: true }).boundingBox())!;
+    const box = (await page.getByRole("button", { name: "แสดงเพิ่ม", exact: true }).boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(min);
     expect(box.width).toBeGreaterThanOrEqual(24);
   });

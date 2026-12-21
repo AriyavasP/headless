@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { createPortal } from "react-dom";
 import { Swiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperInstance } from "swiper/types";
 import "swiper/css";
@@ -271,7 +272,7 @@ export function ProductGallery({
           {zoomButton}
         </div>
         {pane}
-        {lightbox}
+        {lightbox && createPortal(lightbox, document.body)}
       </div>
     );
   }
@@ -392,7 +393,7 @@ export function ProductGallery({
       <div role="status" aria-live="polite" className="sr-only">
         {isVideoActive ? videoLabel(activeIndex + 1, total) : thumbnailLabel(activeIndex + 1, total)}
       </div>
-      {lightbox}
+      {lightbox && createPortal(lightbox, document.body)}
     </div>
   );
 }

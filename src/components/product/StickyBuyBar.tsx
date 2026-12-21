@@ -36,7 +36,7 @@ export function StickyBuyBar({ productId, inStock, name, targetId }: StickyBuyBa
       (entries) => {
         const entry = entries[0];
         if (entry) {
-          setVisible(!entry.isIntersecting);
+          setVisible(!entry.isIntersecting && entry.boundingClientRect.top < 0);
         }
       },
       { threshold: 0 },

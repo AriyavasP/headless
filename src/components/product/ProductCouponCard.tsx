@@ -78,7 +78,7 @@ export default function ProductCouponCard({
 
   return (
     <section aria-label={SECTION_LABEL}>
-      <div className="mt-[20px] flex w-full max-w-[310px] items-center justify-between gap-[12px] rounded-[8px] border border-slate-line bg-white px-[14px] py-[12px]">
+      <div className="mt-[20px] flex w-full max-w-[310px] max-lg:w-fit items-center justify-between gap-[12px] rounded-[8px] border border-slate-line bg-white px-[14px] py-[12px]">
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-[6px]">
             <span className="shrink-0 rounded-[4px] bg-slate-bg px-[7px] py-[2px] text-sm font-bold text-navy">

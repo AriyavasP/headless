@@ -8,24 +8,24 @@ async function heights(locator: Locator) {
   return locator.evaluate((el) => ({ visible: el.clientHeight, full: el.scrollHeight }));
 }
 
-test("AC-013: sample-005 short description is collapsed with a ดูเพิ่มเติม button", async ({ page }) => {
+test("AC-013: sample-005 short description is collapsed with a แสดงเพิ่ม button", async ({ page }) => {
   await gotoProduct(page, "/product/sample-005/");
   const { visible, full } = await heights(shortText(page));
   expect(visible).toBeLessThan(full);
-  await expect(toggle(page, "ดูเพิ่มเติม")).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle(page, "แสดงเพิ่ม")).toHaveAttribute("aria-expanded", "false");
 });
 
 test("AC-014 and AC-015: the toggle expands and collapses the text", async ({ page }) => {
   await gotoProduct(page, "/product/sample-005/");
-  await toggle(page, "ดูเพิ่มเติม").click();
+  await toggle(page, "แสดงเพิ่ม").click();
   const open = await heights(shortText(page));
   expect(open.visible).toBe(open.full);
-  await expect(toggle(page, "ดูน้อยลง")).toHaveAttribute("aria-expanded", "true");
+  await expect(toggle(page, "แสดงน้อยลง")).toHaveAttribute("aria-expanded", "true");
 
-  await toggle(page, "ดูน้อยลง").click();
+  await toggle(page, "แสดงน้อยลง").click();
   const closed = await heights(shortText(page));
   expect(closed.visible).toBeLessThan(closed.full);
-  await expect(toggle(page, "ดูเพิ่มเติม")).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle(page, "แสดงเพิ่ม")).toHaveAttribute("aria-expanded", "false");
 });
 
 test("UX-008: collapsed at most 4 lines, button at least 44 px high, focus stays on the button", async ({ page }) => {
@@ -39,18 +39,18 @@ test("UX-008: collapsed at most 4 lines, button at least 44 px high, focus stays
   await expect(shortText(page)).toHaveCSS("overflow", "hidden");
   expect(visible).toBeLessThanOrEqual(4 * lineHeight + 12);
 
-  const button = toggle(page, "ดูเพิ่มเติม");
+  const button = toggle(page, "แสดงเพิ่ม");
   const box = await button.boundingBox();
   expect(box!.height).toBeGreaterThanOrEqual(44);
 
   await button.focus();
   await page.keyboard.press("Enter");
-  await expect(toggle(page, "ดูน้อยลง")).toBeFocused();
+  await expect(toggle(page, "แสดงน้อยลง")).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(toggle(page, "ดูเพิ่มเติม")).toBeFocused();
+  await expect(toggle(page, "แสดงเพิ่ม")).toBeFocused();
 });
 
-test("AC-012: sample-001 has no ดูเพิ่มเติม button", async ({ page }) => {
+test("AC-012: sample-001 has no แสดงเพิ่ม button", async ({ page }) => {
   await gotoProduct(page, "/product/sample-001/");
-  await expect(page.getByRole("button", { name: "ดูเพิ่มเติม" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "แสดงเพิ่ม" })).toHaveCount(0);
 });

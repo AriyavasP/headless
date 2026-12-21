@@ -34,8 +34,9 @@ test("AC-001: sale product shows h1, red sale price, struck regular price and ti
 test("AC-002: regular-price product shows its price once and nothing struck through", async ({ page }) => {
   await page.goto("/product/sample-001/");
   await expect(priceRow(page)).toHaveText("฿1,790.00");
-  expect(((await page.locator("main").innerText()).match(/฿1,790\.00/g) ?? []).length).toBe(1);
-  await expect(page.locator("main del")).toHaveCount(0);
+  const productInfo = page.locator("main h1").locator("xpath=..");
+  expect(((await productInfo.innerText()).match(/฿1,790\.00/g) ?? []).length).toBe(1);
+  await expect(productInfo.locator("del")).toHaveCount(0);
 });
 
 test("AC-003: breadcrumb lists home, first category and the current product", async ({ page }) => {
@@ -88,7 +89,7 @@ test("AC-012: short description up to 200 characters renders in full with markup
   await expect(info.locator("strong")).toHaveText("สูตรเข้มข้น");
   await expect(info.getByText("ครีมบำรุงผิวหน้า สูตรเข้มข้น ซึมไว ไม่เหนียวเหนอะหนะ")).toBeVisible();
   expect(await info.innerText()).not.toContain("<strong>");
-  await expect(page.getByRole("button", { name: "ดูเพิ่มเติม" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "แสดงเพิ่ม" })).toHaveCount(0);
 });
 
 test("AC-016: description section renders heading, a 3-item list and the paragraph", async ({ page }) => {

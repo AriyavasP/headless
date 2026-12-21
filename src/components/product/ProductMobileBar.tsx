@@ -13,15 +13,15 @@ export function ProductMobileBar({ backHref }: { backHref: string }) {
         <BackButton fallbackHref={backHref} />
       </div>
       <div className="fixed right-[15px] top-[12px] z-[55] flex gap-[10px]">
-        <div className="flex size-10 items-center justify-center rounded-pill bg-white [&>*]:size-10 [&>*]:flex [&>*]:items-center [&>*]:justify-center">
+        <div className="flex size-10 items-center justify-center rounded-pill bg-white [&>:not(dialog)]:size-10 [&>:not(dialog)]:flex [&>:not(dialog)]:items-center [&>:not(dialog)]:justify-center">
           <IconButton label={strings.iconSearch} icon={<SearchIcon className="h-6 w-6" />} />
         </div>
-        <div className="flex size-10 items-center justify-center rounded-pill bg-white [&>*]:size-10 [&>*]:flex [&>*]:items-center [&>*]:justify-center">
+        <div className="flex size-10 items-center justify-center rounded-pill bg-white [&>:not(dialog)]:size-10 [&>:not(dialog)]:flex [&>:not(dialog)]:items-center [&>:not(dialog)]:justify-center">
           <Suspense fallback={<AccountLinkFallback />}>
             <AccountLink />
           </Suspense>
         </div>
-        <div className="flex size-10 items-center justify-center rounded-pill bg-white [&>*]:size-10 [&>*]:flex [&>*]:items-center [&>*]:justify-center">
+        <div className="flex size-10 items-center justify-center rounded-pill bg-white [&>:not(dialog)]:size-10 [&>:not(dialog)]:flex [&>:not(dialog)]:items-center [&>:not(dialog)]:justify-center">
           <Suspense fallback={<CartLinkFallback />}>
             <CartLink />
           </Suspense>

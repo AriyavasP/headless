@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { loadDrawerCoupons, type DrawerCoupon } from "@/app/cart/actions";
+import { ProductCard, toCardProduct } from "@/components/catalogue/ProductCard";
 import { PriceView } from "@/components/catalogue/PriceView";
-import { getPriceDisplay } from "@/lib/pricing";
+import { getPriceDisplay, getSavings } from "@/lib/pricing";
 import { formatMoney } from "@/lib/money";
 import { NextIcon, PrevIcon } from "@/components/icons";
 import { strings } from "@/config/strings";
@@ -33,9 +34,11 @@ export async function ProductDetail({ product }: { product: Product }) {
 
   const priceDisplay = getPriceDisplay(product);
   const priceString = formatMoney(priceDisplay.kind === "single" ? priceDisplay.price : priceDisplay.sale);
+  const savings = getSavings(product);
 
   let previousProduct: Product | undefined;
   let nextProduct: Product | undefined;
+  let categoryProducts: Product[] = [];
   let initialCoupons: DrawerCoupon[] = [];
 
   try {
@@ -51,6 +54,7 @@ export async function ProductDetail({ product }: { product: Product }) {
     const products = Array.isArray(result)
       ? (result as Product[])
       : ((result as { products?: Product[] | null } | null)?.products ?? []);
+    categoryProducts = products;
     const index = products.findIndex((item) => item.id === product.id);
 
     if (index !== -1) {
@@ -61,6 +65,8 @@ export async function ProductDetail({ product }: { product: Product }) {
     initialCoupons = [];
     // no neighbours
   }
+
+  const sameCategoryProducts = categoryProducts.filter((item) => item.id !== product.id).slice(0, 4);
 
   return (
     <div className="container-product pb-[90px] pt-0 lg:pt-5">
@@ -117,20 +123,29 @@ export async function ProductDetail({ product }: { product: Product }) {
       </div>
 
       <div className="mt-0 grid grid-cols-1 gap-6 lg:mt-[23px] lg:grid-cols-[600px_minmax(0,570px)] lg:gap-[30px]">
-        <div className="min-w-0">
+        <div className="min-w-0 lg:sticky lg:top-[90px] lg:z-10 lg:self-start">
           <div className="relative">
             <ProductGallery images={product.images} video={product.video} name={product.name} />
             <ProductWishlistFab productId={product.id} name={product.name} />
           </div>
         </div>
 
-        <div className="min-w-0">
-          <h1 className="mb-[11px] font-head text-title font-semibold leading-[1.21] text-navy">
+        <div className="flex min-w-0 flex-col">
+          {product.brand && (
+            <p className="hidden text-sm text-muted lg:block">{product.brand.name}</p>
+          )}
+
+          <h1 className="mb-[11px] font-head text-title leading-[1.21] font-semibold text-navy lg:text-[22px] lg:leading-[1.45]">
             {product.name}
           </h1>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <PriceView product={product} size="detail" className="text-price-lg leading-normal" />
+            {savings !== null && (
+              <span className="hidden text-sm text-sale lg:inline">
+                {strings.saveAmount} {formatMoney(savings.amount)} ({savings.percent}%)
+              </span>
+            )}
             {!product.inStock && (
               <span className="rounded-pill border border-navy px-3 py-0.5 text-sm font-medium text-navy">
                 {strings.outOfStock}
@@ -150,30 +165,22 @@ export async function ProductDetail({ product }: { product: Product }) {
             </div>
           )}
 
-          <div id="product-actions" className="mt-[30px]">
+          <div id="product-actions" className="mt-[5px] lg:mt-5">
             <ProductActions productId={product.id} inStock={product.inStock} name={product.name} />
           </div>
 
-          <StickyBuyBar
-            productId={product.id}
-            inStock={product.inStock}
-            name={product.name}
-            price={priceString}
-            targetId="product-actions"
-          />
-
           <dl className="mt-[30px] text-base font-normal leading-[26px]">
             {product.sku !== "" && (
-              <div className="flex gap-0">
-                <dt className="w-[90px] shrink-0 font-normal text-navy">SKU:</dt>
-                <dd className="min-w-0 [overflow-wrap:anywhere]">{product.sku}</dd>
+              <div className="flex gap-0 max-lg:block">
+                <dt className="w-[90px] shrink-0 font-normal text-navy max-lg:inline-block">SKU:</dt>
+                <dd className="min-w-0 [overflow-wrap:anywhere] max-lg:inline">{product.sku}</dd>
               </div>
             )}
 
             {product.categories.length > 0 && (
-              <div className="flex gap-0">
-                <dt className="w-[90px] shrink-0 font-normal text-navy">หมวดหมู่:</dt>
-                <dd className="min-w-0">
+              <div className="flex gap-0 max-lg:block">
+                <dt className="w-[90px] shrink-0 font-normal text-navy max-lg:inline-block">หมวดหมู่:</dt>
+                <dd className="min-w-0 max-lg:inline">
                   {product.categories.map((categoryItem, i) => (
                     <span key={categoryItem.id}>
                       {i > 0 && ", "}
@@ -190,12 +197,20 @@ export async function ProductDetail({ product }: { product: Product }) {
             )}
 
             {product.brand != null && (
-              <div className="flex gap-0">
-                <dt className="w-[90px] shrink-0 font-normal text-navy">แบรนด์:</dt>
-                <dd className="min-w-0 [overflow-wrap:anywhere]">{product.brand.name}</dd>
+              <div className="flex gap-0 max-lg:block">
+                <dt className="w-[90px] shrink-0 font-normal text-navy max-lg:inline-block">แบรนด์:</dt>
+                <dd className="min-w-0 [overflow-wrap:anywhere] max-lg:inline">{product.brand.name}</dd>
               </div>
             )}
           </dl>
+
+          <StickyBuyBar
+            productId={product.id}
+            inStock={product.inStock}
+            name={product.name}
+            price={priceString}
+            targetId="product-actions"
+          />
         </div>
       </div>
 
@@ -205,6 +220,17 @@ export async function ProductDetail({ product }: { product: Product }) {
             <RichText html={product.description} />
           </ProductAccordion>
         </div>
+      )}
+
+      {sameCategoryProducts.length > 0 && (
+        <section className="mt-[60px] hidden lg:block">
+          <h2 className="text-md font-semibold text-navy">{strings.sameCategory}</h2>
+          <div className="-mx-[7.5px] mt-5 grid grid-cols-2 gap-y-[30px] lg:-mx-[15px] lg:grid-cols-4">
+            {sameCategoryProducts.map((item) => (
+              <ProductCard key={item.id} product={toCardProduct(item)} />
+            ))}
+          </div>
+        </section>
       )}
 
       <RecentlyViewed currentId={product.id} />

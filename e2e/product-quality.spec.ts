@@ -38,7 +38,7 @@ for (const slug of ["sample-001", "sample-005"]) {
       page.getByRole("button", { name: "หยิบใส่ตะกร้า", exact: true }),
       page.getByRole("button", { name: "ซื้อเลย", exact: true }),
     ];
-    if (slug === "sample-005") buttons.push(page.getByRole("button", { name: "ดูเพิ่มเติม", exact: true }));
+    if (slug === "sample-005") buttons.push(page.getByRole("button", { name: "แสดงเพิ่ม", exact: true }));
 
     for (const control of buttons) {
       await expect(control).toHaveCount(1);
@@ -92,7 +92,8 @@ for (const slug of ["sample-002", "sample-006"]) {
     await expectRatio(page.getByRole("button", { name: "หยิบใส่ตะกร้า", exact: true }), 4.5);
     await expectRatio(page.getByRole("button", { name: "ซื้อเลย", exact: true }), 4.5);
     await expectRatio(page.getByRole("navigation", { name: "เส้นทางนำทาง" }).locator("[aria-current=page]"), 4.5);
-    await expectRatio(main(page).locator("del"), 4.5);
+    const productInfo = main(page).locator("h1").locator("xpath=..");
+    await expectRatio(productInfo.locator("del").first(), 4.5);
     if (slug === "sample-002") {
       await expectRatio(main(page).locator("span.text-sale"), 4.5);
     } else {
