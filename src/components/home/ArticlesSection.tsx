@@ -62,7 +62,7 @@ export function ArticlesSection({ title, subtitle, articles }: Props) {
                 {/* eslint-disable-next-line @next/next/no-img-element -- plain img with width/height, as ShopCard */}
                 <img
                   src={`/home/${article.image.file}`}
-                  alt=""
+                  alt={article.title}
                   width={article.image.width}
                   height={article.image.height}
                   loading="lazy"

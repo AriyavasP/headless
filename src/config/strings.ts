@@ -54,7 +54,7 @@ export const strings = {
   footerInfiniteHeading: "1577 Infinite",
   footerCertifiedHeading: "ผ่านการรับรองโดย",
   homeTitle: "1577shop | ผลิตภัณฑ์เพื่อสุขภาพและความงาม",
-  homeH1: "1577shop",
+  homeH1: "1577shop ผลิตภัณฑ์เพื่อสุขภาพและความงาม",
   heroShop: "ช้อปเลย",
   viewAll: "ดูทั้งหมด",
   viewAllProducts: "ดูสินค้าทั้งหมด",

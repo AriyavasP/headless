@@ -30,6 +30,11 @@
 - ค้างในเฟส 1: SMS ยืนยันคำสั่งซื้อพร้อมลิงก์ดูคำสั่งซื้อของ Guest (ต้องมีโค้ดบริการ SMS), ตรวจ UI ในเบราว์เซอร์; production ต้องเปิด LINE Pay ในบัญชี Omise live
 - ก่อน production: อัปเดต plugin `rea-auth`, เพิ่ม `REA_OTP_ORIGIN` ให้บริการ OTP ยอมรับ, ตัวนับ rate limit อยู่ในหน่วยความจำ (1 instance)
 
+## เฟส 2 SEO (2026-12-21, branch `feat/requirement-round-1`)
+- เสร็จ: H1/title/meta description/canonical ทุกหน้าสาธารณะ, JSON-LD Product/Breadcrumb/Organization, `robots.ts`, `sitemap.ts`, alt รูป (`lib/seo/`)
+- ค้าง: 301 (ต้องได้รายการ URL เดิม), GA4 (ต้องได้ Measurement ID), คำพ้องและบันทึกคำค้นไม่เจอ (B1), breadcrumb ยังมีหมวดภายในจนกว่าจะทำ A7
+- ตั้ง `SITE_URL` ตอน build ถ้าไม่ใช่ https://www.1577shop.co.th (robots และ metadata ของหน้า static ใช้ค่าตอน build) และอย่าให้ staging ถูก index
+
 ## ระบบที่ทำเสร็จแล้วและต้องรู้ตอนแก้หรือขึ้น production
 - plugin WordPress `rea-auth` ปัจจุบัน 1.8.0 ต้องมีโฟลเดอร์ `includes/` ห้ามเปลี่ยนชื่อโฟลเดอร์/route `/wp-json/rea/v1/...` ไฟล์ที่เกี่ยวกับ noti/บัญชี/บัญชีธนาคาร: `includes/notifications.php`, `includes/bank-accounts.php`
 - WebSocket: `/ws/payment` และ `/ws/notifications` hub อยู่ใน memory รองรับ 1 instance production ต้อง proxy ทั้งสอง path ไป Go พร้อม Upgrade header (หรือตั้ง `WS_PUBLIC_URL`) ตั้ง `REA_BACKEND_URL` ใน wp-config ให้ plugin ยิง webhook noti

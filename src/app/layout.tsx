@@ -11,7 +11,9 @@ import { Footer } from "@/components/shell/Footer";
 import { Header } from "@/components/shell/Header";
 import { NavigationProgress } from "@/components/shell/NavigationProgress";
 import { announcements } from "@/config/announcements";
+import { siteUrl } from "@/config/site";
 import { strings } from "@/config/strings";
+import { jsonLdString, organizationJsonLd } from "@/lib/seo/seo";
 import "./globals.css";
 
 const font = Noto_Sans_Thai({
@@ -22,6 +24,9 @@ const font = Noto_Sans_Thai({
 
 // Tab icon, the same file as the live site's favicon. Pages set their own title and inherit this.
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
+  description:
+    "1577shop ผลิตภัณฑ์เพื่อสุขภาพและความงาม แบรนด์ชั้นนำ พร้อมโปรโมชั่นและจัดส่งทั่วประเทศ",
   icons: {
     icon: [
       { url: "/brand/favicon.webp", sizes: "32x32", type: "image/webp" },
@@ -39,6 +44,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           dangerouslySetInnerHTML={{
             __html: `(function(){try{if(document.cookie.indexOf("rea_signed_in=1")!==-1){document.documentElement.setAttribute("data-signed-in","")}}catch(e){}})()`,
           }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLdString(organizationJsonLd(siteUrl())) }}
         />
       </head>
       <body className="bg-page font-sans text-navy">

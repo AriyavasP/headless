@@ -16,7 +16,7 @@ export function ShopCard({ label, image, href, priority = false, labelBelow = fa
       <span className="relative block">
         <img
           src={`/home/${image.file}`}
-          alt=""
+          alt={label}
           width={image.width}
           height={image.height}
           loading={priority ? "eager" : "lazy"}

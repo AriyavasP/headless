@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import ListingBreadcrumb from "@/components/catalogue/ListingBreadcrumb";
 import { pageTitle } from "@/config/site";
 import { formatPostDate } from "@/lib/formatDate";
+import { plainDescription } from "@/lib/seo/seo";
 import { getWooClient } from "@/lib/woocommerce";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     return {};
   }
 
-  return { title: pageTitle(post.title, 1) };
+  return {
+    title: pageTitle(post.title, 1),
+    description: plainDescription(post.excerpt) || `บทความ ${post.title} จาก 1577shop`,
+    alternates: { canonical: `/blogs/${encodeURIComponent(post.slug)}/` },
+  };
 }
 
 export default async function BlogDetailPage({ params }: { params: Params }) {

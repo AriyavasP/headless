@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { notFound } from "next/navigation";
 import { pageTitle } from "@/config/site";
+import { plainDescription } from "@/lib/seo/seo";
 
 type PageProps = {
   params: Promise<{ slug: string[] }>;
@@ -56,8 +57,23 @@ export async function generateMetadata({
     return {};
   }
 
+  const key = slug.join("/");
+  let html = "";
+
+  try {
+    html = await readFile(htmlPathFor(key), "utf8");
+  } catch {
+    return {};
+  }
+
+  if (html.trim().length === 0) {
+    return {};
+  }
+
   return {
     title: pageTitle(title, 1),
+    description: plainDescription(html) || `${title} จาก 1577shop`,
+    alternates: { canonical: `/${key}/` },
   };
 }
 

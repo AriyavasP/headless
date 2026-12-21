@@ -10,6 +10,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: pageTitle("เก็บโค้ดส่วนลด", 1),
+  description: "รวมโค้ดส่วนลดและคูปองพิเศษจาก 1577shop อัปเดตโปรโมชั่นล่าสุด",
+  alternates: { canonical: "/coupons/" },
 };
 
 function GlobeIcon() {
@@ -28,7 +30,7 @@ export default async function CouponsPage() {
   if (result.status !== "ok" || result.items.length === 0) {
     return (
       <div className="ml-[calc(50%-50vw)] w-screen bg-sky-soft px-[15px] pt-[64px] pb-[92px] text-center lg:px-[30px]">
-        <SectionHeading id="coupons-empty-heading" title={title} subtitle={subtitle} />
+        <SectionHeading id="coupons-empty-heading" title={title} subtitle={subtitle} as="h1" />
         <p className="mt-8 text-base text-dim">ยังไม่มีคูปองในขณะนี้</p>
         <div className="mt-8 flex justify-center">
           <a
@@ -46,7 +48,7 @@ export default async function CouponsPage() {
 
   return (
     <div className="ml-[calc(50%-50vw)] w-screen bg-sky-soft px-[15px] pt-[64px] pb-[92px] text-center lg:px-[30px]">
-      <SectionHeading id="coupons-heading" title={title} subtitle={subtitle} />
+      <SectionHeading id="coupons-heading" title={title} subtitle={subtitle} as="h1" />
       <div className="mt-[50px] flex justify-center">
         <span className="coupon-tab inline-flex rounded-pill border border-[rgb(15_41_66/0.03)] bg-white/85 p-[6px]">
           <span className="coupon-tab-active inline-flex h-[42px] items-center gap-2 rounded-pill bg-coupon px-8 font-head text-sm font-semibold text-white">

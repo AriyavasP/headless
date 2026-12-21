@@ -30,13 +30,13 @@ describe("CategoryTiles", () => {
     });
   });
 
-  it("gives every tile image width, height and an empty alt, all lazy", () => {
+  it("gives every tile image width, height and a descriptive alt, all lazy", () => {
     const found = imgs(html);
     expect(found).toHaveLength(3);
     for (const img of found) {
       expect(img).toMatch(/width="\d+"/);
       expect(img).toMatch(/height="\d+"/);
-      expect(img).toContain('alt=""');
+      expect(img).toMatch(/alt="[^"]+"/);
       expect(img).toContain('loading="lazy"');
     }
   });

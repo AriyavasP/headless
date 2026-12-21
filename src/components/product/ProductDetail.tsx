@@ -21,7 +21,11 @@ import { RecentlyViewed } from "./RecentlyViewed";
 import { RichText } from "./RichText";
 import { StickyBuyBar } from "./StickyBuyBar";
 
-export async function ProductDetail({ product }: { product: Product }) {
+export function productTrail(product: Product): {
+  category: Product["categories"][number] | undefined;
+  categoryHref: string;
+  crumbs: Crumb[];
+} {
   const category = product.categories[0];
   const categoryHref = category ? `/product-category/${category.slug}/` : "/products/";
   const crumbs: Crumb[] = [
@@ -31,6 +35,11 @@ export async function ProductDetail({ product }: { product: Product }) {
       : { label: strings.allProducts, href: "/products/" },
     { label: product.name },
   ];
+  return { category, categoryHref, crumbs };
+}
+
+export async function ProductDetail({ product }: { product: Product }) {
+  const { category, categoryHref, crumbs } = productTrail(product);
 
   const priceDisplay = getPriceDisplay(product);
   const priceString = formatMoney(priceDisplay.kind === "single" ? priceDisplay.price : priceDisplay.sale);

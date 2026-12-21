@@ -15,7 +15,7 @@ export function ProductListItem({ product }: { product: CardProduct }) {
       <Link href={`/product/${product.slug}/`} className="block w-full shrink-0 sm:w-[220px] lg:w-[30%]">
         <img
           src={image?.src ?? PLACEHOLDER}
-          alt={image?.alt && image.alt !== product.name ? image.alt : ""}
+          alt={image?.alt || product.name}
           width={600}
           height={600}
           loading="lazy"

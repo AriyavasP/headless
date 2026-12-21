@@ -13,8 +13,23 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const BLOG_TITLE = "บทความ / รีวิวผลิตภัณฑ์";
 
-export async function generateMetadata(): Promise<Metadata> {
-  return { title: pageTitle(BLOG_TITLE, 1) };
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}): Promise<Metadata> {
+  const sp = await searchParams;
+  const page = parsePage(sp.page);
+  const rawQuery = sp.q;
+  const query = Array.isArray(rawQuery) ? rawQuery[0] : rawQuery;
+  const hasQuery = typeof query === "string" && query.trim() !== "";
+  const canonical = page > 1 ? `/blogs/?page=${page}` : "/blogs/";
+  return {
+    title: pageTitle(BLOG_TITLE, page),
+    description: "บทความและรีวิวผลิตภัณฑ์จาก 1577shop ข้อมูลสุขภาพและความงามที่น่าสนใจ",
+    alternates: { canonical },
+    ...(hasQuery ? { robots: { index: false } } : {}),
+  };
 }
 
 function parsePage(value: string | string[] | undefined): number {

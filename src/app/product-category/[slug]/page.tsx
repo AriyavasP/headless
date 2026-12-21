@@ -14,10 +14,27 @@ const getCategory = cache((slug: string) => getWooClient().getCategoryBySlug(slu
 type Params = Promise<{ slug: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { slug } = await params;
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}): Promise<Metadata> {
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const category = await getCategory(slug);
-  return { title: pageTitle(category?.name ?? strings.notFoundHeading, 1) };
+  if (!category) {
+    return { title: pageTitle(strings.notFoundHeading, 1) };
+  }
+  const rawQuery = sp.q;
+  const query = Array.isArray(rawQuery) ? rawQuery[0] : rawQuery;
+  const hasQuery = typeof query === "string" && query.trim() !== "";
+  return {
+    title: pageTitle(category.name, 1),
+    description: `เลือกซื้อสินค้าในหมวดหมู่ ${category.name} จาก 1577shop`,
+    alternates: { canonical: `/product-category/${category.slug}/` },
+    ...(hasQuery ? { robots: { index: false } } : {}),
+  };
 }
 
 export default async function CategoryPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {

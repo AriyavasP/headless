@@ -65,7 +65,7 @@ export function CategoryTiles({ tiles }: { tiles: CategoryTile[] }) {
                   {/* eslint-disable-next-line @next/next/no-img-element -- plain img with width/height, as ShopCard */}
                   <img
                     src={`/home/${tile.image.file}`}
-                    alt=""
+                    alt={tile.label}
                     width={tile.image.width}
                     height={tile.image.height}
                     loading="lazy"

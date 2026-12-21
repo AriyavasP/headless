@@ -72,7 +72,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                   {/* eslint-disable-next-line @next/next/no-img-element -- plain img with width/height, as ShopCard */}
                   <img
                     src={`/home/${image.file}`}
-                    alt=""
+                    alt={label}
                     width={image.width}
                     height={image.height}
                     loading="eager"

@@ -16,8 +16,9 @@ type Props = {
   trail: { label: string; href?: string }[];
 };
 
-export async function ListingPage({ defaultCategories, searchParams, trail }: Props) {
+export async function ListingPage({ title, defaultCategories, searchParams, trail }: Props) {
   const state = parseListingState(searchParams, defaultCategories);
+  const heading = state.q ? `ผลลัพธ์การค้นหาคำว่า “${state.q}”` : title;
   const client = getWooClient();
 
   const [{ products, total }, categories, brands] = await Promise.all([
@@ -65,6 +66,7 @@ export async function ListingPage({ defaultCategories, searchParams, trail }: Pr
 
   return (
     <div>
+      <h1 className="sr-only">{heading}</h1>
       <div className="pt-[60px] pb-2.5 lg:pt-20">
         <ListingBreadcrumb
           trail={
