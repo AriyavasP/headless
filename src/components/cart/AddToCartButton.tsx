@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { addToCart } from "@/app/cart/actions";
 import { cartStrings } from "@/config/strings";
+import { trackAddToCart } from "@/lib/analytics/events";
 import { bumpCartCount, setCartCount } from "./cartCountStore";
 import {
   closeDrawer,
@@ -54,6 +55,7 @@ export function AddToCartButton({ productId, className, children, "aria-label": 
         const result = await addToCart(productId, 1);
 
         if (result.ok) {
+          trackAddToCart(result.cart, productId);
           setCartCount(result.cart.itemsCount);
           setDrawerCart(result.cart);
         } else {

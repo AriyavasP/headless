@@ -7,6 +7,7 @@ export interface WooClient {
     categorySlugs?: string[];
     brandSlugs?: string[];
     search?: string;
+    logMiss?: boolean;
     ids?: number[];
     orderby?: "popularity" | "date" | "price" | "price-desc" | "date-asc";
     group?: "best_sellers" | "new" | "sale" | "featured";

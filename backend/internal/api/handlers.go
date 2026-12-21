@@ -18,6 +18,7 @@ import (
 	"headless/backend/internal/account"
 	"headless/backend/internal/checkoutguard"
 	"headless/backend/internal/collected"
+	"headless/backend/internal/searchmiss"
 	"headless/backend/internal/wishlist"
 	"headless/backend/internal/woo"
 )
@@ -39,6 +40,8 @@ type Server struct {
 	account    account.Client
 	wooBaseURL string
 	omise      *OmiseDeps
+
+	searchMisses searchmiss.Recorder
 
 	checkoutGuard checkoutguard.Guard
 	guestOTP      *guestOTPState
@@ -94,6 +97,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /readyz", s.readyz)
 	mux.HandleFunc("GET /api/products", s.listProducts)
+	mux.HandleFunc("GET /api/search/misses", s.listSearchMisses)
 	mux.HandleFunc("GET /api/products/{slug}", s.getProduct)
 	mux.HandleFunc("GET /api/best-sellers", s.bestSellers)
 	mux.HandleFunc("GET /api/categories", s.listCategories)
@@ -299,6 +303,9 @@ func (s *Server) listProducts(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.Get("category") == "" && in.Get("include") == "" {
 		s.excludeRedeem(r.Context(), q)
+	}
+	if s.listProductsSynonymOrMiss(w, r, q, in) {
+		return
 	}
 	s.page(w, r, "/products", q)
 }

@@ -27,7 +27,7 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
         headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : undefined,
         // no Next cache for the mock slow category (loading states must stay testable) and for settings and default coupons: Next serves a stale
         // copy once on revalidation, so a new coupon needed two refreshes; the backend already caches for 60 s. Home page coupons use a 30 s cache.
-        ...(isMockSlow(path, params) || path === "/api/settings" || (path === "/api/coupons" && cacheSeconds === undefined) ? { cache: "no-store" as const } : { next: { revalidate: cacheSeconds ?? 60 } }),
+        ...(isMockSlow(path, params) || path === "/api/settings" || (path === "/api/coupons" && cacheSeconds === undefined) || cacheSeconds === 0 ? { cache: "no-store" as const } : { next: { revalidate: cacheSeconds ?? 60 } }),
       });
     } catch (e) {
       throw new WooError(`backend unreachable: ${e instanceof Error ? e.message : String(e)}`);
@@ -42,8 +42,8 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
     }
   }
 
-  async function page(path: string, params: Record<string, string | number | undefined>) {
-    const data = await request<Page>(path, params);
+  async function page(path: string, params: Record<string, string | number | undefined>, cacheSeconds?: number) {
+    const data = await request<Page>(path, params, cacheSeconds);
     if (!data) throw new WooError("backend returned no page");
     return {
       products: data.items.map(mapProduct),
@@ -53,11 +53,12 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
   }
 
   return {
-    listProducts: ({ categorySlug, brandSlug, categorySlugs, brandSlugs, search, orderby, group, minPrice, maxPrice, ids, page: p, perPage }) =>
+    listProducts: ({ categorySlug, brandSlug, categorySlugs, brandSlugs, search, logMiss, orderby, group, minPrice, maxPrice, ids, page: p, perPage }) =>
       page("/api/products", {
         category: categorySlugs?.join(",") ?? categorySlug,
         brand: brandSlugs?.join(",") ?? brandSlug,
         search: search && search.length > 0 ? search : undefined,
+        log_miss: logMiss ? 1 : undefined,
         orderby,
         group,
         min_price: minPrice,
@@ -65,7 +66,7 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
         include: ids && ids.length > 0 ? ids.join(",") : undefined,
         page: p,
         per_page: perPage,
-      }),
+      }, logMiss ? 0 : undefined),
     async getProductBySlug(slug) {
       const raw = await request<StoreApiProduct>(`/api/products/${encodeURIComponent(slug)}`);
       return raw ? mapProduct(raw) : null;

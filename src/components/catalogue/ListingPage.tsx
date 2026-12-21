@@ -1,3 +1,4 @@
+import { SearchEvent } from "@/components/analytics/SearchEvent";
 import { strings } from "@/config/strings";
 import { getWooClient } from "@/lib/woocommerce";
 import ActiveFilters from "./ActiveFilters";
@@ -26,6 +27,7 @@ export async function ListingPage({ title, defaultCategories, searchParams, trai
       categorySlugs: state.categories.length ? state.categories : undefined,
       brandSlugs: state.brands.length ? state.brands : undefined,
       search: state.q || undefined,
+      logMiss: Boolean(state.q),
       orderby: state.orderby,
       group: state.group || undefined,
       minPrice: state.minPrice,
@@ -66,6 +68,7 @@ export async function ListingPage({ title, defaultCategories, searchParams, trai
 
   return (
     <div>
+      {state.q ? <SearchEvent term={state.q} /> : null}
       <h1 className="sr-only">{heading}</h1>
       <div className="pt-[60px] pb-2.5 lg:pt-20">
         <ListingBreadcrumb

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { PurchaseEvent } from "@/components/analytics/PurchaseEvent";
 import ClearCartOnMount from "@/components/checkout/ClearCartOnMount";
 import { ExpirableQr } from "@/components/checkout/ExpirableQr";
 import { PaymentHero } from "@/components/checkout/PaymentHero";
@@ -309,7 +310,20 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
             </div>
 
             {done ? (
-              <ClearCartOnMount orderId={order} />
+              <>
+                <ClearCartOnMount orderId={order} />
+                {orderDetail !== null ? (
+                  <PurchaseEvent
+                    orderNumber={result.orderNumber}
+                    totalMinor={result.totalMinor}
+                    items={orderDetail.items.map(({ name, quantity, totalMinor }) => ({
+                      name,
+                      quantity,
+                      totalMinor,
+                    }))}
+                  />
+                ) : null}
+              </>
             ) : (
               <>
                 <section className="mt-7 text-center">

@@ -15,6 +15,7 @@ import {
 import { OmiseCardFields } from "@/components/checkout/OmiseCardFields";
 import { PhoneOtpDialog } from "@/components/checkout/PhoneOtpDialog";
 import { TH_PROVINCES } from "@/config/thProvinces";
+import { buildBeginCheckoutEvent, pushEvent } from "@/lib/analytics/events";
 import { joinFullName, splitFullName } from "@/lib/checkout/full-name";
 import { decodeHtmlEntities } from "@/lib/htmlEntities";
 import { formatMoney } from "@/lib/money";
@@ -788,6 +789,7 @@ export function CheckoutView({
   const shippingRequestId = useRef(0);
   const lastShippingAddressKey = useRef("");
   const initialShippingLoaded = useRef(false);
+  const beginCheckoutTracked = useRef(false);
 
   const availablePaymentMethods: PaymentMethodOption[] = omisePublicKey
     ? [...PAYMENT_METHODS, ...OMISE_PAYMENT_METHODS]
@@ -979,6 +981,12 @@ export function CheckoutView({
     )?.code ?? "";
     void refreshShippingRates(provinceCode, first.postcode, first.district);
   }, []);
+
+  useEffect(() => {
+    if (beginCheckoutTracked.current) return;
+    beginCheckoutTracked.current = true;
+    pushEvent(buildBeginCheckoutEvent(cart));
+  }, [cart]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

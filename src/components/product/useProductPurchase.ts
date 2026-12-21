@@ -12,6 +12,7 @@ import {
 } from "@/components/cart/cartDrawerStore";
 import { cartErrorMessage } from "@/components/cart/messages";
 import { cartStrings } from "@/config/strings";
+import { trackAddToCart } from "@/lib/analytics/events";
 
 export type Feedback = { kind: "status" | "alert"; message: string };
 
@@ -40,6 +41,7 @@ export function useProductPurchase({
         const result = await addToCart(productId, 1);
 
         if (result.ok) {
+          trackAddToCart(result.cart, productId);
           setDrawerCart(result.cart);
           setCartCount(result.cart.itemsCount);
           openDrawer();
@@ -68,6 +70,7 @@ export function useProductPurchase({
       const result = await addToCart(productId, 1);
 
       if (result.ok) {
+        trackAddToCart(result.cart, productId);
         router.push("/checkout/");
       } else {
         setFeedback({ kind: "alert", message: cartErrorMessage(result.code) });

@@ -53,6 +53,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Skip categories when the data source fails.
   }
 
+  try {
+    const client = getWooClient();
+    const brands = await client.listBrands();
+    for (const brand of brands) {
+      entries.push({ url: `${base}/product-brand/${brand.slug}/` });
+    }
+  } catch {
+    // Skip brands when the data source fails.
+  }
+
   // No catch here on purpose: an error response makes crawlers retry, while a sitemap
   // silently missing every product would be taken as the truth.
   const client = getWooClient();

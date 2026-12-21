@@ -28,6 +28,7 @@ import (
 	"headless/backend/internal/omise"
 	"headless/backend/internal/otp"
 	"headless/backend/internal/ratelimit"
+	"headless/backend/internal/searchmiss"
 	"headless/backend/internal/session"
 	"headless/backend/internal/wishlist"
 	"headless/backend/internal/woo"
@@ -104,6 +105,11 @@ func run(log *slog.Logger) error {
 		log.Info("DATABASE_URL is empty, running without a database")
 	}
 
+	var misses searchmiss.Recorder = searchmiss.NewMemory()
+	if pool != nil {
+		misses = searchmiss.NewPG(pool)
+	}
+
 	var up api.Fetcher
 	var cart api.Carter
 	if cfg.WooBaseURL == "" {
@@ -116,7 +122,7 @@ func run(log *slog.Logger) error {
 		cart = woo.NewCartClient(cfg, nil)
 	}
 
-	apiSrv := api.New(up, cfg.APIKey, log).WithChecks(checks...).WithCart(cart).WithWooBaseURL(cfg.WooBaseURL)
+	apiSrv := api.New(up, cfg.APIKey, log).WithChecks(checks...).WithCart(cart).WithWooBaseURL(cfg.WooBaseURL).WithSearchMisses(misses)
 	var guestOTPProvider otp.Provider
 	switch cfg.OTPMode {
 	case "mock":

@@ -32,7 +32,10 @@
 
 ## เฟส 2 SEO (2026-12-21, branch `feat/requirement-round-1`)
 - เสร็จ: H1/title/meta description/canonical ทุกหน้าสาธารณะ, JSON-LD Product/Breadcrumb/Organization, `robots.ts`, `sitemap.ts`, alt รูป (`lib/seo/`)
-- ค้าง: 301 (ต้องได้รายการ URL เดิม), GA4 (ต้องได้ Measurement ID), คำพ้องและบันทึกคำค้นไม่เจอ (B1), breadcrumb ยังมีหมวดภายในจนกว่าจะทำ A7
+- เสร็จเพิ่ม: หน้า `/product-brand/<slug>/`, redirect URL เดิมใน `next.config.ts`, หน้า membership/pa consent และ PDF คุกกี้ (ยกจากเว็บจริง 2026-12-21), คำพ้อง (`backend/internal/synonym/synonyms.json`), คำค้นไม่เจอ (`GET /api/search/misses` ใช้ API key, ตาราง `search_misses` ต้องรีสตาร์ท backend), event GTM (ตั้ง `GTM_ID=GTM-KQHJH6Q` เฉพาะ production; ผู้ดูแล GTM ต้องตรวจ trigger ว่ารับ event ชื่อ GA4)
+- ก่อนเปิดเว็บ (บังคับ): reverse proxy ต้องส่ง `/promotions/*`, `/redeem/*` (รวม `/wp-content`, `/wp-includes`, `/wp-admin/admin-ajax.php`, `?wc-ajax`) ไป WordPress เดิม, ทดสอบบทความ 22 URL กับข้อมูลจริง, ตัดสินใจ `/membership` (ฟอร์มสมัคร) `/pa` `/register/brand-pro-a97f` `/tel*` `/line-1577shop` `/elementor-199737` `/privacy` ที่ยัง 404
+- URL หน้า `/checkout/pay/` มี order key เมื่อเปิด GTM ค่านี้จะไปถึง Google (เว็บ WooCommerce เดิมเป็นแบบเดียวกัน)
+- ค้าง: breadcrumb ยังมีหมวดภายในจนกว่าจะทำ A7
 - ตั้ง `SITE_URL` ตอน build ถ้าไม่ใช่ https://www.1577shop.co.th (robots และ metadata ของหน้า static ใช้ค่าตอน build) และอย่าให้ staging ถูก index
 
 ## ระบบที่ทำเสร็จแล้วและต้องรู้ตอนแก้หรือขึ้น production

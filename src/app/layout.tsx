@@ -10,6 +10,7 @@ import { AnnouncementBar } from "@/components/shell/AnnouncementBar";
 import { Footer } from "@/components/shell/Footer";
 import { Header } from "@/components/shell/Header";
 import { NavigationProgress } from "@/components/shell/NavigationProgress";
+import { GoogleTagManager } from "@/components/analytics/GoogleTagManager";
 import { announcements } from "@/config/announcements";
 import { siteUrl } from "@/config/site";
 import { strings } from "@/config/strings";
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body className="bg-page font-sans text-navy">
+        <GoogleTagManager />
         <Suspense fallback={null}>
           <NavigationProgress />
         </Suspense>

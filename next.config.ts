@@ -6,6 +6,35 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Lets the dev server be reached through an ngrok tunnel (OAuth tests need a public URL).
   allowedDevOrigins: ["*.ngrok-free.dev", "*.ngrok-free.app", "*.ngrok.app"],
+  async redirects() {
+    return [
+      {
+        source: "/my-account",
+        destination: "/account/",
+        permanent: true,
+      },
+      {
+        source: "/customer-services",
+        destination: "/customerservice/",
+        permanent: true,
+      },
+      {
+        source: "/blogs/category/:path*",
+        destination: "/blogs/",
+        permanent: true,
+      },
+      {
+        source: "/blogs/tag/:path*",
+        destination: "/blogs/",
+        permanent: true,
+      },
+      {
+        source: "/product-tag/:slug",
+        destination: "/product-brand/:slug/",
+        permanent: true,
+      },
+    ];
+  },
   async rewrites() {
     const publicUrl = (process.env.PUBLIC_URL ?? "").trim();
     const wooBase = (process.env.WOOCOMMERCE_BASE_URL ?? "").trim();
