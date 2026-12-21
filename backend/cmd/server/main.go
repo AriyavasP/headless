@@ -26,6 +26,7 @@ import (
 	"headless/backend/internal/mock"
 	"headless/backend/internal/notification"
 	"headless/backend/internal/omise"
+	"headless/backend/internal/otp"
 	"headless/backend/internal/ratelimit"
 	"headless/backend/internal/session"
 	"headless/backend/internal/wishlist"
@@ -116,6 +117,36 @@ func run(log *slog.Logger) error {
 	}
 
 	apiSrv := api.New(up, cfg.APIKey, log).WithChecks(checks...).WithCart(cart).WithWooBaseURL(cfg.WooBaseURL)
+	var guestOTPProvider otp.Provider
+	switch cfg.OTPMode {
+	case "mock":
+		guestOTPLocal := cfg.WooBaseURL == ""
+		if !guestOTPLocal {
+			if u, err := url.Parse(cfg.WooBaseURL); err == nil {
+				switch u.Hostname() {
+				case "localhost", "127.0.0.1", "::1":
+					guestOTPLocal = true
+				}
+			}
+		}
+		if guestOTPLocal {
+			guestOTPProvider = otp.Mock{}
+		} else {
+			log.Warn("guest OTP mock requested but WooCommerce is not local, guest checkout is off")
+		}
+	case "mindedge":
+		if cfg.OTPKey != "" && cfg.OTPSecret != "" && cfg.OTPSigningSecret != "" && cfg.OTPOrigin != "" {
+			guestOTPProvider = otp.NewMindEdge(cfg.OTPKey, cfg.OTPSecret, cfg.OTPSigningSecret, cfg.OTPOrigin, &http.Client{Timeout: cfg.Timeout})
+		} else {
+			log.Warn("guest OTP mindedge configuration is incomplete, guest checkout is off")
+		}
+	default:
+		log.Info("guest checkout is off", "mode", cfg.OTPMode)
+	}
+	apiSrv.WithGuestOTP(api.GuestOTPDeps{
+		Provider: guestOTPProvider,
+		Secret:   []byte(cfg.AuthSecret),
+	})
 	if pool != nil {
 		apiSrv.WithCheckoutGuard(checkoutguard.NewPG(pool))
 	} else {

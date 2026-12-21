@@ -83,6 +83,7 @@ async function readErrorCode(res: Response): Promise<string> {
         if (error === "redeem_threshold_not_met") return "redeem_threshold_not_met";
         if (error === "empty cart") return "empty_cart";
         if (error === "payment_failed") return "payment_failed";
+        if (error === "phone_verification_required") return "phone_verification_required";
         if (error.startsWith("invalid ")) return "invalid_input";
         if (error.startsWith("woocommerce_rest_")) return error;
       }
@@ -97,7 +98,7 @@ function failure(code: string, token: string | undefined): PlaceOrderResult {
   return token ? { ok: false, code, token } : { ok: false, code };
 }
 
-export async function placeOrderRequest(token: string | undefined, input: CheckoutInput, sessionToken?: string): Promise<PlaceOrderResult> {
+export async function placeOrderRequest(token: string | undefined, input: CheckoutInput, sessionToken?: string, phoneProof?: string): Promise<PlaceOrderResult> {
   try {
     const url = new URL(backendBaseUrl() + "/api/checkout");
     const apiKey = process.env.BACKEND_API_KEY;
@@ -106,6 +107,7 @@ export async function placeOrderRequest(token: string | undefined, input: Checko
     if (token) headers["Cart-Token"] = token;
     // Lets the backend attach the order to the signed-in customer. Without it the order stays a guest order.
     if (sessionToken) headers["Session-Token"] = sessionToken;
+    if (phoneProof) headers["Phone-Proof"] = phoneProof;
     if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
     headers["Content-Type"] = "application/json";
 

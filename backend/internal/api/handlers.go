@@ -41,6 +41,7 @@ type Server struct {
 	omise      *OmiseDeps
 
 	checkoutGuard checkoutguard.Guard
+	guestOTP      *guestOTPState
 	paySocket     *paymentSocket
 	notify        *notifications
 

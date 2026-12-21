@@ -131,6 +131,7 @@ func (s *Server) checkoutRoutes(mux *http.ServeMux) {
 	if s.cart == nil {
 		return
 	}
+	s.registerGuestOTPRoutes(mux)
 	if s.checkoutGuard == nil {
 		s.checkoutGuard = checkoutguard.NewMemory() // main swaps in the Postgres guard when a database is configured
 	}
@@ -153,6 +154,13 @@ func (s *Server) checkoutPost(w http.ResponseWriter, r *http.Request) {
 	}
 	if !checkoutValidate(w, req) {
 		return
+	}
+	if !s.guestPhoneVerified(r, req.Phone) {
+		writeError(w, http.StatusForbidden, "phone_verification_required")
+		return
+	}
+	if req.Email == "" {
+		req.Email = checkoutPhoneDigits(req.Phone) + "@guest.invalid"
 	}
 	if checkoutOmiseMethod(req.PaymentMethod) && !s.omiseConfigured() {
 		writeError(w, http.StatusServiceUnavailable, "payment_unavailable")
@@ -331,7 +339,7 @@ func checkoutDecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 }
 
 func checkoutValidate(w http.ResponseWriter, req checkoutRequest) bool {
-	if !checkoutValidEmail(req.Email) {
+	if req.Email != "" && !checkoutValidEmail(req.Email) {
 		writeError(w, http.StatusBadRequest, "invalid email")
 		return false
 	}

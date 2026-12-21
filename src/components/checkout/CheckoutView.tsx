@@ -5,14 +5,16 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ThaiAddressSuggest } from "@/components/address/ThaiAddressSuggest";
 import type { ThaiAddress } from "@/lib/thai-address";
-import { placeOrder, selectShippingRate, updateShippingAddress } from "@/app/checkout/actions";
+import { checkPhoneVerification, placeOrder, selectShippingRate, updateShippingAddress } from "@/app/checkout/actions";
 import { CheckoutCouponBar } from "@/components/checkout/CheckoutCouponBar";
 import {
   FloatingInput,
   type FloatingInputProps,
 } from "@/components/checkout/FloatingField";
 import { OmiseCardFields } from "@/components/checkout/OmiseCardFields";
+import { PhoneOtpDialog } from "@/components/checkout/PhoneOtpDialog";
 import { TH_PROVINCES } from "@/config/thProvinces";
+import { joinFullName, splitFullName } from "@/lib/checkout/full-name";
 import { decodeHtmlEntities } from "@/lib/htmlEntities";
 import { formatMoney } from "@/lib/money";
 import {
@@ -28,11 +30,12 @@ import { SavedAddressPicker, SavedAddressSummary } from "./SavedAddressPicker";
 const checkoutStrings = {
   title: "ชำระเงิน",
   contactSection: "ข้อมูลการติดต่อ",
-  emailLabel: "อีเมล",
+  loginPrompt: "มีบัญชีแล้ว? เข้าสู่ระบบ",
+  emailLabel: "อีเมล (ไม่บังคับ)",
   phoneLabel: "โทรศัพท์",
+  phoneHint: "ใช้ติดต่อเรื่องจัดส่ง",
   shippingSection: "ที่อยู่จัดส่งสินค้า",
-  firstNameLabel: "ชื่อจริง",
-  lastNameLabel: "นามสกุล",
+  fullNameLabel: "ชื่อ-นามสกุล",
   addressLabel: "ที่อยู่",
   subdistrictLabel: "แขวง / ตำบล",
   districtLabel: "เขต / อำเภอ",
@@ -73,12 +76,10 @@ const checkoutStrings = {
   submit: "ยืนยันสั่งซื้อ",
   submitting: "กำลังสั่งซื้อ...",
   editCart: "กลับไปแก้ไขตะกร้า",
-  emailRequired: "กรุณากรอกอีเมล",
   emailInvalid: "กรุณากรอกอีเมลให้ถูกต้อง",
   phoneRequired: "กรุณากรอกเบอร์โทรศัพท์",
   phoneInvalid: "กรุณากรอกเบอร์โทรศัพท์ 9-10 หลัก",
-  firstNameRequired: "กรุณากรอกชื่อ",
-  lastNameRequired: "กรุณากรอกนามสกุล",
+  fullNameRequired: "กรุณากรอกชื่อและนามสกุล",
   addressRequired: "กรุณากรอกที่อยู่",
   subdistrictRequired: "กรุณากรอกแขวง/ตำบล",
   districtRequired: "กรุณากรอกเขต/อำเภอ",
@@ -98,8 +99,7 @@ const POSTCODE_PATTERN = /^\d{5}$/;
 type FormValues = {
   email: string;
   phone: string;
-  firstName: string;
-  lastName: string;
+  fullName: string;
   address: string;
   subdistrict: string;
   district: string;
@@ -112,8 +112,7 @@ type RequiredField = Exclude<keyof FormValues, "notes">;
 type FormErrors = Partial<Record<RequiredField, string>>;
 type BillingValues = Pick<
   FormValues,
-  | "firstName"
-  | "lastName"
+  | "fullName"
   | "phone"
   | "address"
   | "subdistrict"
@@ -141,8 +140,7 @@ type PaymentMethodOption = {
 const INITIAL_VALUES: FormValues = {
   email: "",
   phone: "",
-  firstName: "",
-  lastName: "",
+  fullName: "",
   address: "",
   subdistrict: "",
   district: "",
@@ -152,8 +150,7 @@ const INITIAL_VALUES: FormValues = {
 };
 
 const EMPTY_BILLING: BillingValues = {
-  firstName: "",
-  lastName: "",
+  fullName: "",
   phone: "",
   address: "",
   subdistrict: "",
@@ -172,8 +169,7 @@ const EMPTY_CARD: CardInput = {
 const FIELD_IDS: Record<RequiredField, string> = {
   email: "checkout-email",
   phone: "checkout-phone",
-  firstName: "checkout-first-name",
-  lastName: "checkout-last-name",
+  fullName: "checkout-full-name",
   address: "checkout-address",
   subdistrict: "checkout-subdistrict",
   district: "checkout-district",
@@ -183,8 +179,7 @@ const FIELD_IDS: Record<RequiredField, string> = {
 
 const FIELD_ORDER: RequiredField[] = [
   "email",
-  "firstName",
-  "lastName",
+  "fullName",
   "address",
   "subdistrict",
   "district",
@@ -194,8 +189,7 @@ const FIELD_ORDER: RequiredField[] = [
 ];
 
 const BILLING_FIELD_ORDER: (keyof BillingValues)[] = [
-  "firstName",
-  "lastName",
+  "fullName",
   "address",
   "subdistrict",
   "district",
@@ -205,8 +199,7 @@ const BILLING_FIELD_ORDER: (keyof BillingValues)[] = [
 ];
 
 const BILLING_FIELD_IDS: Record<keyof BillingValues, string> = {
-  firstName: "billing-firstName",
-  lastName: "billing-lastName",
+  fullName: "billing-fullName",
   phone: "billing-phone",
   address: "billing-address",
   subdistrict: "billing-subdistrict",
@@ -272,6 +265,8 @@ function FloatingField({
   autoComplete,
   name,
   maxLength,
+  required,
+  hint,
 }: FloatingFieldProps) {
   return (
     <FloatingInput
@@ -285,6 +280,8 @@ function FloatingField({
       autoComplete={autoComplete}
       name={name}
       maxLength={maxLength}
+      required={required}
+      hint={hint}
     />
   );
 }
@@ -293,9 +290,7 @@ function validate(values: FormValues): FormErrors {
   const errors: FormErrors = {};
 
   const email = values.email.trim();
-  if (!email) {
-    errors.email = checkoutStrings.emailRequired;
-  } else if (!EMAIL_PATTERN.test(email)) {
+  if (email !== "" && !EMAIL_PATTERN.test(email)) {
     errors.email = checkoutStrings.emailInvalid;
   }
 
@@ -309,12 +304,8 @@ function validate(values: FormValues): FormErrors {
     }
   }
 
-  if (!values.firstName.trim()) {
-    errors.firstName = checkoutStrings.firstNameRequired;
-  }
-
-  if (!values.lastName.trim()) {
-    errors.lastName = checkoutStrings.lastNameRequired;
+  if (!splitFullName(values.fullName)) {
+    errors.fullName = checkoutStrings.fullNameRequired;
   }
 
   if (!values.address.trim()) {
@@ -356,12 +347,8 @@ function validateBilling(values: BillingValues): BillingErrors {
     }
   }
 
-  if (!values.firstName.trim()) {
-    errors.firstName = checkoutStrings.firstNameRequired;
-  }
-
-  if (!values.lastName.trim()) {
-    errors.lastName = checkoutStrings.lastNameRequired;
+  if (!splitFullName(values.fullName)) {
+    errors.fullName = checkoutStrings.fullNameRequired;
   }
 
   if (!values.address.trim()) {
@@ -405,27 +392,18 @@ function BillingFields({
     <div className="mt-4">
       <h3 className="font-head text-[17px] font-semibold text-navy">ที่อยู่ใบเสร็จ</h3>
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <FloatingField
-          id={BILLING_FIELD_IDS.firstName}
-          name="billingFirstName"
-          label={checkoutStrings.firstNameLabel}
-          type="text"
-          autoComplete="given-name"
-          value={values.firstName}
-          onChange={(value) => onChange("firstName", value)}
-          error={errors.firstName}
-        />
-
-        <FloatingField
-          id={BILLING_FIELD_IDS.lastName}
-          name="billingLastName"
-          label={checkoutStrings.lastNameLabel}
-          type="text"
-          autoComplete="family-name"
-          value={values.lastName}
-          onChange={(value) => onChange("lastName", value)}
-          error={errors.lastName}
-        />
+        <div className="sm:col-span-2">
+          <FloatingField
+            id={BILLING_FIELD_IDS.fullName}
+            name="billingFullName"
+            label={checkoutStrings.fullNameLabel}
+            type="text"
+            autoComplete="name"
+            value={values.fullName}
+            onChange={(value) => onChange("fullName", value)}
+            error={errors.fullName}
+          />
+        </div>
 
         <div className="sm:col-span-2">
           <FloatingField
@@ -610,6 +588,8 @@ function serverErrorMessage(code: string): string {
       return "ตะกร้าว่างเปล่า";
     case "invalid_input":
       return "ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง";
+    case "invalid_phone":
+      return "กรุณากรอกเบอร์มือถือ 10 หลักที่รับ SMS ได้";
     case "payment_failed":
       return "ชำระเงินไม่สำเร็จ กรุณาตรวจสอบข้อมูลหรือเลือกวิธีชำระอื่น";
     case "woocommerce_rest_product_out_of_stock":
@@ -737,10 +717,10 @@ function OrderSummary({
 
 function valuesFromSaved(a: SavedCheckoutAddress): FormValues {
   return {
-    email: a.email,
+    // The backend fills a placeholder when a customer leaves the email empty.
+    email: a.email.endsWith("@guest.invalid") ? "" : a.email,
     phone: a.phone,
-    firstName: a.firstName,
-    lastName: a.lastName,
+    fullName: joinFullName(a.firstName, a.lastName),
     address: a.address1,
     subdistrict: a.subdistrict,
     district: a.district,
@@ -755,11 +735,13 @@ export function CheckoutView({
   omisePublicKey,
   paymentFailed = false,
   savedAddresses = [],
+  signedIn = false,
 }: {
   cart: Cart;
   omisePublicKey?: string;
   paymentFailed?: boolean;
   savedAddresses?: SavedCheckoutAddress[];
+  signedIn?: boolean;
 }) {
   const router = useRouter();
   const [currentCart, setCurrentCart] = useState(cart);
@@ -776,6 +758,7 @@ export function CheckoutView({
   const [billingErrors, setBillingErrors] = useState<BillingErrors>({});
   const [pending, setPending] = useState(false);
   const [serverError, setServerError] = useState("");
+  const [otpOpen, setOtpOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>(
     omisePublicKey ? "card" : "cashOnDelivery",
   );
@@ -789,6 +772,8 @@ export function CheckoutView({
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [shippingRequestPending, setShippingRequestPending] = useState(false);
   const [shippingUpdating, setShippingUpdating] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const phoneCheckPending = useRef(false);
   const shippingRequestId = useRef(0);
   const lastShippingAddressKey = useRef("");
   const initialShippingLoaded = useRef(false);
@@ -968,7 +953,7 @@ export function CheckoutView({
     const next = valuesFromSaved(saved);
     setValues((prev) => ({
       ...next,
-      email: saved.email !== "" ? saved.email : prev.email,
+      email: next.email !== "" ? next.email : prev.email,
       notes: prev.notes,
     }));
     void refreshShippingRates(next.province, next.postcode, next.district);
@@ -986,6 +971,7 @@ export function CheckoutView({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (phoneCheckPending.current) return;
 
     const nextErrors = validate(values);
     setErrors(nextErrors);
@@ -1054,6 +1040,34 @@ export function CheckoutView({
     setPending(true);
     setServerError("");
 
+    phoneCheckPending.current = true;
+    let phoneCheck: Awaited<ReturnType<typeof checkPhoneVerification>> | null = null;
+    try {
+      phoneCheck = await checkPhoneVerification(values.phone);
+    } catch {
+      phoneCheck = null;
+    } finally {
+      phoneCheckPending.current = false;
+    }
+
+    if (!phoneCheck) {
+      setServerError(serverErrorMessage("unavailable"));
+      setPending(false);
+      return;
+    }
+
+    if (!phoneCheck.ok) {
+      setServerError(serverErrorMessage(phoneCheck.code));
+      setPending(false);
+      return;
+    }
+
+    if (phoneCheck.required) {
+      setPending(false);
+      setOtpOpen(true);
+      return;
+    }
+
     if (paymentMethod === "card") {
       if (!omisePublicKey) {
         setServerError(checkoutStrings.paymentConnectionError);
@@ -1078,11 +1092,14 @@ export function CheckoutView({
       setCardErrors({});
     }
 
+    const shippingName = splitFullName(values.fullName);
+    const billingName = billingSame ? null : splitFullName(billingValues.fullName);
+
     const result = await placeOrder({
       email: values.email,
       phone: values.phone,
-      first_name: values.firstName,
-      last_name: values.lastName,
+      first_name: shippingName?.firstName ?? "",
+      last_name: shippingName?.lastName ?? "",
       address_1: values.address,
       address_2: values.subdistrict,
       city: values.district,
@@ -1092,8 +1109,8 @@ export function CheckoutView({
         ? {}
         : {
             billing: {
-              first_name: billingValues.firstName,
-              last_name: billingValues.lastName,
+              first_name: billingName?.firstName ?? "",
+              last_name: billingName?.lastName ?? "",
               phone: billingValues.phone,
               address_1: billingValues.address,
               address_2: billingValues.subdistrict,
@@ -1126,6 +1143,12 @@ export function CheckoutView({
       router.push(
         `/checkout/pay/?order=${result.orderId}&key=${encodeURIComponent(result.orderKey)}&pm=${result.paymentMethod}`,
       );
+      return;
+    }
+
+    if (result.code === "phone_verification_required") {
+      setPending(false);
+      setOtpOpen(true);
       return;
     }
 
@@ -1182,9 +1205,19 @@ export function CheckoutView({
             </div>
           )}
 
-          <form id="checkout-form" noValidate onSubmit={handleSubmit} className="space-y-8">
+          <form ref={formRef} id="checkout-form" noValidate onSubmit={handleSubmit} className="space-y-8">
             <section>
-              <h2 className={sectionHeadingClass}>{checkoutStrings.contactSection}</h2>
+              <div className="flex items-center justify-between gap-3">
+                <h2 className={sectionHeadingClass}>{checkoutStrings.contactSection}</h2>
+                {!signedIn && (
+                  <Link
+                    href="/login/?redirect=%2Fcheckout%2F"
+                    className="text-[13px] text-body underline hover:text-navy focus-visible:ring-2 focus-visible:ring-navy/40"
+                  >
+                    {checkoutStrings.loginPrompt}
+                  </Link>
+                )}
+              </div>
               <div className="mt-4">
                 <FloatingField
                   id={FIELD_IDS.email}
@@ -1196,6 +1229,7 @@ export function CheckoutView({
                   value={values.email}
                   onChange={(value) => updateField("email", value)}
                   error={errors.email}
+                  required={false}
                 />
               </div>
             </section>
@@ -1223,27 +1257,18 @@ export function CheckoutView({
 
               {addressChoice === "new" && (
                 <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <FloatingField
-                    id={FIELD_IDS.firstName}
-                    name="firstName"
-                    label={checkoutStrings.firstNameLabel}
-                    type="text"
-                    autoComplete="given-name"
-                    value={values.firstName}
-                    onChange={(value) => updateField("firstName", value)}
-                    error={errors.firstName}
-                  />
-
-                  <FloatingField
-                    id={FIELD_IDS.lastName}
-                    name="lastName"
-                    label={checkoutStrings.lastNameLabel}
-                    type="text"
-                    autoComplete="family-name"
-                    value={values.lastName}
-                    onChange={(value) => updateField("lastName", value)}
-                    error={errors.lastName}
-                  />
+                  <div className="sm:col-span-2">
+                    <FloatingField
+                      id={FIELD_IDS.fullName}
+                      name="fullName"
+                      label={checkoutStrings.fullNameLabel}
+                      type="text"
+                      autoComplete="name"
+                      value={values.fullName}
+                      onChange={(value) => updateField("fullName", value)}
+                      error={errors.fullName}
+                    />
+                  </div>
 
                   <div className="sm:col-span-2">
                     <FloatingField
@@ -1418,6 +1443,7 @@ export function CheckoutView({
                     value={values.phone}
                     onChange={(value) => updateField("phone", value)}
                     error={errors.phone}
+                    hint={checkoutStrings.phoneHint}
                   />
                 </div>
               )}
@@ -1684,6 +1710,21 @@ export function CheckoutView({
           <OrderSummary cart={currentCart} onCart={setCurrentCart} idPrefix="d" />
         </aside>
       </div>
+
+      {otpOpen && (
+        <PhoneOtpDialog
+          phone={values.phone}
+          onVerified={() => {
+            setOtpOpen(false);
+            setServerError("");
+            formRef.current?.requestSubmit();
+          }}
+          onClose={() => {
+            setOtpOpen(false);
+            setPending(false);
+          }}
+        />
+      )}
     </main>
   );
 }

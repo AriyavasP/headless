@@ -217,7 +217,7 @@ function AddressBlock({
             <span className="font-semibold text-navy">โทรศัพท์:</span> {address.phone}
           </p>
         ) : null}
-        {address.email !== "" ? (
+        {address.email !== "" && !address.email.endsWith("@guest.invalid") ? (
           <p>
             <span className="font-semibold text-navy">อีเมล:</span> {address.email}
           </p>

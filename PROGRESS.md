@@ -21,6 +21,14 @@
 - แจ้งเตือนประเภท `processing` (กำลังดำเนินการ): `payment_success` จาก processing เฉพาะตอน gateway เรียก `payment_complete()` ตอนขึ้น production ต้อง deploy backend + frontend ก่อน plugin (ของเก่าไม่รู้จักประเภทนี้) ข้อจำกัด: Omise manual capture ใช้ `update_status` จึงขึ้นเป็นกำลังดำเนินการ
 - ก่อน production (วิดีโอสินค้า, commit แล้ว): อัปเดต plugin `rea-auth` และตรวจ upload limit ของ server อย่างน้อย 50 MB
 
+## เฟส 1 Guest checkout (2026-12-21, branch `feat/guest-checkout` ยังไม่ merge)
+แผน: `docs/requirements/round_1-plan.md`
+- เสร็จ: ไม่บังคับ login ที่ `/checkout/`, ชื่อ-นามสกุลช่องเดียว, อีเมลไม่บังคับ (Go ใส่ `<เบอร์>@guest.invalid`, plugin `includes/guest-email.php` กันส่งเมล), OTP ของ Guest (`backend/internal/otp`, `api/checkout_otp.go`, `PhoneOtpDialog.tsx`, cookie `rea_phone_proof` 30 วัน)
+- ต้องใส่ `REA_OTP_MODE=mock` ใน `.env` (รหัสจำลอง 123456, ใช้ได้กับ WooCommerce ในเครื่องเท่านั้น) ไม่ตั้ง = Guest สั่งไม่ได้ ของจริงใช้ `mindedge` + `REA_OTP_*`
+- ผ่าน go test, tsc, Vitest 398, ทดสอบ API กับ WordPress dev (ออเดอร์ #31255) ยังไม่ได้ดู UI ในเบราว์เซอร์, ยังไม่รัน e2e (สเปกที่คาดว่าถูก redirect ไป login ต้องแก้)
+- ค้างในเฟส 1: SMS ยืนยันคำสั่งซื้อ (ต้องมีโค้ดบริการ SMS), LINE Pay, login แบบ popup ในหน้าชำระเงินและปุ่ม LINE บนสุด, บันทึกค่ายินยอมรับข่าวสาร, ลิงก์ดูคำสั่งซื้อของ Guest
+- ก่อน production: อัปเดต plugin `rea-auth`, เพิ่ม `REA_OTP_ORIGIN` ให้บริการ OTP ยอมรับ, ตัวนับ rate limit อยู่ในหน่วยความจำ (1 instance)
+
 ## ระบบที่ทำเสร็จแล้วและต้องรู้ตอนแก้หรือขึ้น production
 - plugin WordPress `rea-auth` ปัจจุบัน 1.8.0 ต้องมีโฟลเดอร์ `includes/` ห้ามเปลี่ยนชื่อโฟลเดอร์/route `/wp-json/rea/v1/...` ไฟล์ที่เกี่ยวกับ noti/บัญชี/บัญชีธนาคาร: `includes/notifications.php`, `includes/bank-accounts.php`
 - WebSocket: `/ws/payment` และ `/ws/notifications` hub อยู่ใน memory รองรับ 1 instance production ต้อง proxy ทั้งสอง path ไป Go พร้อม Upgrade header (หรือตั้ง `WS_PUBLIC_URL`) ตั้ง `REA_BACKEND_URL` ใน wp-config ให้ plugin ยิง webhook noti

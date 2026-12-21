@@ -21,6 +21,8 @@ export type FloatingInputProps = {
   autoComplete?: string;
   name?: string;
   maxLength?: number;
+  required?: boolean;
+  hint?: string;
 };
 
 export function FloatingInput({
@@ -34,8 +36,14 @@ export function FloatingInput({
   autoComplete,
   name,
   maxLength,
+  required = true,
+  hint,
 }: FloatingInputProps) {
   const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
+  const describedBy = [hint ? hintId : null, error ? errorId : null]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div>
@@ -50,15 +58,20 @@ export function FloatingInput({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder=" "
-          aria-required="true"
+          aria-required={required ? "true" : "false"}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errorId : undefined}
+          aria-describedby={describedBy || undefined}
           className={floatingInputClass}
         />
         <label htmlFor={id} className={floatingLabelClass}>
           {label}
         </label>
       </div>
+      {hint && (
+        <p id={hintId} className="mt-1 text-sm text-muted">
+          {hint}
+        </p>
+      )}
       {error && (
         <p id={errorId} className={floatingFieldErrorClass}>
           {error}

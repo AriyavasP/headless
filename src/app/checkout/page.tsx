@@ -22,15 +22,15 @@ type CheckoutPageProps = {
 
 export default async function CheckoutPage({ searchParams }: CheckoutPageProps) {
   const user = await getCurrentUser();
-  if (user.status !== "signed-in") {
-    redirect("/login/?redirect=%2Fcheckout%2F");
-  }
+  const signedIn = user.status === "signed-in";
 
   let savedAddresses: SavedCheckoutAddress[] = [];
-  try {
-    savedAddresses = await getCheckoutAddresses();
-  } catch {
-    savedAddresses = [];
+  if (signedIn) {
+    try {
+      savedAddresses = await getCheckoutAddresses();
+    } catch {
+      savedAddresses = [];
+    }
   }
 
   const params = await searchParams;
@@ -46,6 +46,7 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
       <CheckoutView
         cart={result.cart}
         savedAddresses={savedAddresses}
+        signedIn={signedIn}
         omisePublicKey={omisePublicKey}
         paymentFailed={paymentFailed}
       />

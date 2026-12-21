@@ -22,6 +22,11 @@ type Config struct {
 	FrontendURL                string        // storefront base for payment returns, from FRONTEND_URL; defaults to PublicURL
 	OmiseSecretKey             string        // OMISE_SECRET_KEY; empty disables Omise payments
 	OmiseAPIBase               string        // optional Omise API base, from OMISE_API_BASE
+	OTPMode                    string        // REA_OTP_MODE: mock or mindedge
+	OTPKey                     string        // REA_OTP_KEY
+	OTPSecret                  string        // REA_OTP_SECRET
+	OTPSigningSecret           string        // REA_OTP_SIGNING_SECRET
+	OTPOrigin                  string        // REA_OTP_ORIGIN
 	GoogleID, GoogleSecret     string
 	LineID, LineSecret         string
 	FacebookID, FacebookSecret string
@@ -31,17 +36,22 @@ type Config struct {
 
 func Load() (Config, error) {
 	c := Config{
-		Addr:           ":" + getenv("PORT", "8080"),
-		WooBaseURL:     strings.TrimRight(os.Getenv("WOOCOMMERCE_BASE_URL"), "/"),
-		APIKey:         os.Getenv("BACKEND_API_KEY"),
-		RedisURL:       os.Getenv("REDIS_URL"),
-		DatabaseURL:    os.Getenv("DATABASE_URL"),
-		AuthSecret:     os.Getenv("REA_AUTH_SECRET"),
-		PublicURL:      strings.TrimRight(os.Getenv("PUBLIC_URL"), "/"),
-		FrontendURL:    strings.TrimRight(os.Getenv("FRONTEND_URL"), "/"),
-		OmiseSecretKey: os.Getenv("OMISE_SECRET_KEY"),
-		OmiseAPIBase:   os.Getenv("OMISE_API_BASE"),
-		GoogleID:       os.Getenv("GOOGLE_CLIENT_ID"), GoogleSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
+		Addr:             ":" + getenv("PORT", "8080"),
+		WooBaseURL:       strings.TrimRight(os.Getenv("WOOCOMMERCE_BASE_URL"), "/"),
+		APIKey:           os.Getenv("BACKEND_API_KEY"),
+		RedisURL:         os.Getenv("REDIS_URL"),
+		DatabaseURL:      os.Getenv("DATABASE_URL"),
+		AuthSecret:       os.Getenv("REA_AUTH_SECRET"),
+		PublicURL:        strings.TrimRight(os.Getenv("PUBLIC_URL"), "/"),
+		FrontendURL:      strings.TrimRight(os.Getenv("FRONTEND_URL"), "/"),
+		OmiseSecretKey:   os.Getenv("OMISE_SECRET_KEY"),
+		OmiseAPIBase:     os.Getenv("OMISE_API_BASE"),
+		OTPMode:          os.Getenv("REA_OTP_MODE"),
+		OTPKey:           os.Getenv("REA_OTP_KEY"),
+		OTPSecret:        os.Getenv("REA_OTP_SECRET"),
+		OTPSigningSecret: os.Getenv("REA_OTP_SIGNING_SECRET"),
+		OTPOrigin:        os.Getenv("REA_OTP_ORIGIN"),
+		GoogleID:         os.Getenv("GOOGLE_CLIENT_ID"), GoogleSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
 		LineID: os.Getenv("LINE_CHANNEL_ID"), LineSecret: os.Getenv("LINE_CHANNEL_SECRET"),
 		FacebookID: os.Getenv("FACEBOOK_APP_ID"), FacebookSecret: os.Getenv("FACEBOOK_APP_SECRET"),
 		FacebookGraphVersion: os.Getenv("FACEBOOK_GRAPH_VERSION"),

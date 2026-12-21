@@ -1,15 +1,18 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { placeOrderRequest, type CheckoutInput, type PaymentMethod } from "../../lib/woocommerce/checkout-backend";
 import { cartRequest, type CartOperation } from "../../lib/woocommerce/cart-backend";
 import { clearCartToken, readCartToken, writeCartCount, writeCartToken } from "../../lib/woocommerce/cart-session";
 import type { Cart } from "../../lib/woocommerce/cart-types";
 import { readSessionToken } from "../../lib/auth/auth-session";
+import { getClientIp } from "../../lib/auth/client-ip";
 import { confirmPaymentRequest, paymentSocketTicketRequest } from "../../lib/woocommerce/omise-backend";
+import { otpStatusRequest, requestOtpRequest, verifyOtpRequest } from "../../lib/woocommerce/otp-backend";
 
 const MAX_FIELD_LENGTH = 500;
-const REQUIRED_FIELDS = ["email", "phone", "first_name", "last_name", "address_1", "city", "state", "postcode"] as const;
+const REQUIRED_FIELDS = ["phone", "first_name", "last_name", "address_1", "city", "state", "postcode"] as const;
 const OMISE_TOKEN_PATTERN = /^tokn_[A-Za-z0-9_]{6,100}$/;
 const ORDER_KEY_PATTERN = /^wc_order_[A-Za-z0-9]{6,40}$/;
 const SHIPPING_STATE_PATTERN = /^TH-[A-Z0-9]{2,3}$/;
@@ -17,6 +20,11 @@ const SHIPPING_POSTCODE_PATTERN = /^\d{5}$/;
 const SHIPPING_RATE_ID_PATTERN = /^[A-Za-z0-9_:.-]{1,128}$/;
 const MAX_SHIPPING_CITY_LENGTH = 100;
 const TRUEMONEY_PHONE_PATTERN = /^0\d{9}$/;
+const MAX_OTP_PHONE_LENGTH = 32;
+const MAX_OTP_CHALLENGE_LENGTH = 2048;
+const MAX_OTP_PIN_LENGTH = 8;
+const PHONE_PROOF_COOKIE = "rea_phone_proof";
+const PHONE_PROOF_MAX_AGE = 60 * 60 * 24 * 30;
 
 type PlaceOrderResult =
   | {
@@ -62,6 +70,34 @@ function isTruemoneyPhone(value: unknown): value is string {
   return typeof value === "string" && TRUEMONEY_PHONE_PATTERN.test(value);
 }
 
+function isOtpPhone(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= MAX_OTP_PHONE_LENGTH;
+}
+
+function isOtpChallenge(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= MAX_OTP_CHALLENGE_LENGTH;
+}
+
+function isOtpPin(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= MAX_OTP_PIN_LENGTH;
+}
+
+function phoneProofCookieOptions() {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: PHONE_PROOF_MAX_AGE,
+  };
+}
+
+async function readPhoneProof(): Promise<string | undefined> {
+  const store = await cookies();
+  const value = store.get(PHONE_PROOF_COOKIE)?.value;
+  return value && value.length > 0 ? value : undefined;
+}
+
 function isBillingInput(value: unknown): boolean {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
 
@@ -89,6 +125,7 @@ function isCheckoutInput(value: unknown): value is CheckoutInput {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
 
   const data = value as Record<string, unknown>;
+  if (!isBoundedString(data.email)) return false;
   if (!REQUIRED_FIELDS.every((field) => isBoundedString(data[field]))) return false;
   if (data.address_2 !== undefined && !isBoundedString(data.address_2)) return false;
   if (data.customer_note !== undefined && !isBoundedString(data.customer_note)) return false;
@@ -160,7 +197,7 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   const token = await readCartToken();
   if (!token) return { ok: false, code: "empty_cart" };
 
-  const result = await placeOrderRequest(token, input, await readSessionToken());
+  const result = await placeOrderRequest(token, input, await readSessionToken(), await readPhoneProof());
 
   if (result.ok) {
     if (result.paymentStatus === "failure") {
@@ -188,6 +225,37 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   }
 
   return { ok: false, code: result.code };
+}
+
+export async function requestPhoneOtp(phone: unknown) {
+  if (!isOtpPhone(phone)) return { ok: false, code: "invalid_input" };
+
+  const clientIp = await getClientIp();
+  return requestOtpRequest(phone, clientIp);
+}
+
+export async function verifyPhoneOtp(challenge: unknown, pin: unknown): Promise<{ ok: true } | { ok: false; code: string }> {
+  if (!isOtpChallenge(challenge) || !isOtpPin(pin)) {
+    return { ok: false, code: "invalid_input" };
+  }
+
+  const clientIp = await getClientIp();
+  const result = await verifyOtpRequest(challenge, pin, clientIp);
+  if (!result.ok) {
+    return { ok: false, code: result.code };
+  }
+
+  const store = await cookies();
+  store.set(PHONE_PROOF_COOKIE, result.proof, phoneProofCookieOptions());
+  return { ok: true };
+}
+
+export async function checkPhoneVerification(phone: unknown): Promise<{ ok: true; required: boolean } | { ok: false; code: string }> {
+  if (!isOtpPhone(phone)) return { ok: false, code: "invalid_input" };
+
+  const sessionToken = await readSessionToken();
+  const phoneProof = await readPhoneProof();
+  return otpStatusRequest(phone, sessionToken, phoneProof);
 }
 
 export async function confirmPayment(order: unknown, key: unknown): Promise<ConfirmPaymentResult> {
