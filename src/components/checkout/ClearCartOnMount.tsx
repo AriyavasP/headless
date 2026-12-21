@@ -2,6 +2,15 @@
 
 import { useEffect, useRef } from "react";
 import { clearCartAfterOrder } from "@/app/checkout/actions";
+import { setCartCount } from "@/components/cart/cartCountStore";
+import { setDrawerCart } from "@/components/cart/cartDrawerStore";
+
+/** The cookie is not enough: the drawer and the badge keep their own copy of the ordered cart. */
+async function clearOrderedCart() {
+  await clearCartAfterOrder();
+  setDrawerCart(null);
+  setCartCount(0);
+}
 
 export default function ClearCartOnMount({
   orderId,
@@ -15,7 +24,7 @@ export default function ClearCartOnMount({
     clearedRef.current = true;
 
     if (orderId === undefined) {
-      void clearCartAfterOrder().catch(() => {});
+      void clearOrderedCart().catch(() => {});
       return;
     }
 
@@ -31,7 +40,7 @@ export default function ClearCartOnMount({
 
     if (alreadyCleared) return;
 
-    void clearCartAfterOrder()
+    void clearOrderedCart()
       .then(() => {
         if (!storageAvailable) return;
         try {
