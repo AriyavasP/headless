@@ -21,7 +21,7 @@
 - แจ้งเตือนประเภท `processing` (กำลังดำเนินการ): `payment_success` จาก processing เฉพาะตอน gateway เรียก `payment_complete()` ตอนขึ้น production ต้อง deploy backend + frontend ก่อน plugin (ของเก่าไม่รู้จักประเภทนี้) ข้อจำกัด: Omise manual capture ใช้ `update_status` จึงขึ้นเป็นกำลังดำเนินการ
 - ก่อน production (วิดีโอสินค้า, commit แล้ว): อัปเดต plugin `rea-auth` และตรวจ upload limit ของ server อย่างน้อย 50 MB
 
-## เฟส 1 Guest checkout (2026-12-21, branch `feat/guest-checkout` ยังไม่ merge)
+## เฟส 1 Guest checkout (2026-12-21, branch `feat/requirement-round-1` ใช้กับงานตาม requirement ทุกเฟส, `main` คือระบบปัจจุบัน ยังไม่ merge)
 แผน: `docs/requirements/round_1-plan.md`
 - เสร็จ: ไม่บังคับ login ที่ `/checkout/`, ชื่อ-นามสกุลช่องเดียว, อีเมลไม่บังคับ (Go ใส่ `<เบอร์>@guest.invalid`, plugin `includes/guest-email.php` กันส่งเมล), OTP ของ Guest (`backend/internal/otp`, `api/checkout_otp.go`, `PhoneOtpDialog.tsx`, cookie `rea_phone_proof` 30 วัน)
 - ต้องใส่ `REA_OTP_MODE=mock` ใน `.env` (รหัสจำลอง 123456, ใช้ได้กับ WooCommerce ในเครื่องเท่านั้น) ไม่ตั้ง = Guest สั่งไม่ได้ ของจริงใช้ `mindedge` + `REA_OTP_*`
