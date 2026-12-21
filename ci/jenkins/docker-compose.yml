@@ -1,0 +1,32 @@
+name: rea-jenkins
+
+services:
+  jenkins:
+    build: .
+    container_name: rea-jenkins
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8085:8080"
+    group_add:
+      - "${DOCKER_GID:-991}"
+    environment:
+      CASC_STRICT_SECRET_RESOLUTION: "true"
+      TZ: "Asia/Bangkok"
+      REA_GIT_URL: "${REA_GIT_URL:-https://github.com/AriyavasP/headless.git}"
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false -Duser.timezone=Asia/Bangkok ${JENKINS_EXTRA_JAVA_OPTS:-}"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./casc:/casc:ro
+      - "${REA_CI_DIR:?set REA_CI_DIR in ci/jenkins/.env}:/run/rea-ci:ro"
+      # local repo checkout, used when REA_GIT_URL=file:///repo
+      - "${REA_REPO_DIR:-.}:/repo:ro"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/login"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+
+volumes:
+  jenkins_home:

@@ -1,0 +1,116 @@
+def cfg = [:]
+
+pipeline {
+    agent any
+    options {
+        timestamps()
+        timeout(time: 30, unit: 'MINUTES')
+        disableConcurrentBuilds()
+    }
+    parameters {
+        choice(name: 'TARGET', choices: ['sim', 'prod'], description: 'Deployment target')
+        string(name: 'TAG', defaultValue: '', description: 'Tag to roll back to, empty means the previous tag recorded on the server')
+    }
+    stages {
+        stage('Validate') {
+            steps {
+                script {
+                    if (params.TAG && !(params.TAG =~ /^[0-9a-zA-Z._-]{1,128}$/)) {
+                        error "Invalid tag format: ${params.TAG}"
+                    }
+                    def targetsData = readJSON(text: readFile('ci/targets.json'), returnPojo: true)
+                    def targets = [:]
+                    targetsData.targets.each { k, v ->
+                        def t = [:]
+                        v.each { kk, vv -> t[kk] = vv }
+                        targets[k] = t
+                    }
+                    cfg = targets[params.TARGET]
+                    if (!cfg || !cfg.host) {
+                        error "Target host is not configured for ${params.TARGET} in ci/targets.json"
+                    }
+                }
+            }
+        }
+        stage('Approval') {
+            when { expression { cfg.approval } }
+            steps {
+                script {
+                    if (cfg.notify) {
+                        notifyLineSafely("REA ${params.TARGET} waiting for rollback approval")
+                    }
+                    timeout(time: 2, unit: 'HOURS') {
+                        input(message: "Rollback ${params.TARGET} to ${params.TAG ?: 'previous'}?", ok: 'Rollback', submitter: 'admin')
+                    }
+                }
+            }
+        }
+        stage('Rollback') {
+            steps {
+                script {
+                    def d = "rea/${cfg.project}"
+                    def ssh = "ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 ${cfg.user}@${cfg.host}"
+                    def scp = "scp -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15"
+                    sshagent(credentials: [cfg.sshCredId]) {
+                        // Paths are relative to the remote home. Never use "~": the local shell would expand it.
+                        sh "$ssh 'mkdir -p ${d}'"
+                        sh "$scp scripts/deploy-remote.sh docker-compose.server.yml ${cfg.user}@${cfg.host}:${d}/"
+                        sh "$ssh 'chmod +x ${d}/deploy-remote.sh'"
+                        if (cfg.pullCredId) {
+                            withCredentials([usernamePassword(credentialsId: cfg.pullCredId, usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
+                                def pullRegistryHost = cfg.registryPull.split('/')[0]
+                                def loginCmd = "echo \"\$REG_PASS\" | " + ssh + " \"docker login ${pullRegistryHost} -u '\$REG_USER' --password-stdin\""
+                                sh loginCmd
+                            }
+                        }
+                        env.ROLLBACK_ATTEMPTED = 'true'
+                        def rollbackCmd = "cd ${d} && PROJECT=${cfg.project} REGISTRY=${cfg.registryPull} ./deploy-remote.sh rollback"
+                        if (params.TAG) {
+                            rollbackCmd += " ${params.TAG}"
+                        }
+                        sh "$ssh '${rollbackCmd}'"
+                    }
+                }
+            }
+        }
+    }
+    post {
+        success {
+            script {
+                if (env.ROLLBACK_ATTEMPTED == 'true' && cfg && cfg.notify) {
+                    try { notifyLine("REA ${params.TARGET} rollback SUCCESS: ${params.TAG ?: 'previous'} ${env.BUILD_URL}") } catch (e) { echo "notify failed: ${e.message}" }
+                }
+            }
+        }
+        failure {
+            script {
+                if (env.ROLLBACK_ATTEMPTED == 'true' && cfg && cfg.notify) {
+                    try { notifyLine("REA ${params.TARGET} rollback FAILED: ${params.TAG ?: 'previous'} ${env.BUILD_URL}") } catch (e) { echo "notify failed: ${e.message}" }
+                }
+            }
+        }
+        aborted {
+            script {
+                if (env.ROLLBACK_ATTEMPTED == 'true' && cfg && cfg.notify) {
+                    try { notifyLine("REA ${params.TARGET} rollback ABORTED: ${params.TAG ?: 'previous'} ${env.BUILD_URL}") } catch (e) { echo "notify failed: ${e.message}" }
+                }
+            }
+        }
+    }
+}
+
+def notifyLine(String text) {
+    withCredentials([string(credentialsId: 'line-channel-token', variable: 'LINE_CHANNEL_TOKEN'), string(credentialsId: 'line-target-id', variable: 'LINE_TARGET_ID')]) {
+        withEnv(["MSG=${text}"]) {
+            sh 'ci/notify-line.sh "$MSG"'
+        }
+    }
+}
+
+def notifyLineSafely(String text) {
+    try {
+        notifyLine(text)
+    } catch (e) {
+        echo "Notification failed: ${e.message}"
+    }
+}

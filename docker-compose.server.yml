@@ -1,0 +1,37 @@
+services:
+  backend:
+    image: "${REGISTRY:?REGISTRY is required}/rea-backend:${REA_TAG:?REA_TAG is required}"
+    env_file:
+      - .env
+    environment:
+      PORT: 8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8090}:8080"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  web:
+    image: "${REGISTRY:?REGISTRY is required}/rea-web:${REA_TAG:?REA_TAG is required}"
+    env_file:
+      - .env
+    environment:
+      BACKEND_URL: http://backend:8080
+    depends_on:
+      backend:
+        condition: service_started
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3300}:3000"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

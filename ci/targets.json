@@ -1,0 +1,34 @@
+{
+  "branches": {
+    "dev": "sim",
+    "prod": "prod"
+  },
+  "targets": {
+    "sim": {
+      "host": "192.168.64.2",
+      "user": "deploy",
+      "project": "rea-sim",
+      "sshCredId": "sim-deploy-ssh",
+      "envCredId": "env-prod-sim",
+      "registryPush": "localhost:5050",
+      "registryPull": "192.168.5.2:5050",
+      "pushCredId": "",
+      "pullCredId": "",
+      "approval": false,
+      "notify": false
+    },
+    "prod": {
+      "host": "",
+      "user": "deploy",
+      "project": "rea-prod",
+      "sshCredId": "prod-deploy-ssh",
+      "envCredId": "env-prod",
+      "registryPush": "ghcr.io/ariyavasp/headless",
+      "registryPull": "ghcr.io/ariyavasp/headless",
+      "pushCredId": "ghcr-push",
+      "pullCredId": "ghcr-pull",
+      "approval": true,
+      "notify": true
+    }
+  }
+}
