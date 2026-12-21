@@ -8,17 +8,17 @@
 - ตอบไทย ไม่ใช้ em dash ไฟล์ใน `docs/` ถูก gitignore ใช้ `git add -f`
 - แก้ Go ต้องรีสตาร์ท backend (`npm run backend`) ระวัง `pkill` กว้างเกิน (`lsof -ti :8080 | xargs kill`) เปิดชั่วคราวแล้วปิดหลังใช้
 
-## สถานะปัจจุบัน (หัวข้อ "ใหม่ 2026-12-18" ยังไม่ commit)
+## สถานะปัจจุบัน (commit ลง main แล้ว 2026-12-21)
 ผ่าน: `go vet`, `go test ./...`, `tsc`, Vitest 375, `php -l` | ไม่ได้รัน e2e
-ใหม่ 2026-12-18 (DeepSeek flash เขียน Claude ตรวจ, ยังไม่ commit, ยังไม่ได้ดูในเบราว์เซอร์):
+ใหม่ 2026-12-18 (DeepSeek flash เขียน Claude ตรวจ, ยังไม่ได้ดูในเบราว์เซอร์):
 - แคชที่อยู่ลูกค้า: `backend/internal/account/cached.go` (TTL 60 วินาที, key ตาม uid จาก session, `SaveAddress` เขียนทับแคชทันที, ใช้ store memory+Redis เดิม) ต่อใน `cmd/server/main.go` เฉพาะ client จริง (mock ไม่ห่อ) ต้องรีสตาร์ท backend ที่แก้ที่อยู่นอก Go เห็นค่าเดิมได้นานสุด 60 วินาที สาเหตุที่หน้า `/account/addresses/` ช้า = WordPress dev ช้าเอง (wp-json เปล่า 0.4-1.5 วินาที) ไม่ใช่ Go/Next
 - แก้ bug wishlist: login จาก `/login` แล้วเข้า `/account/wishlist` ไม่ซิงก์ เพราะ `/account` ถูกนับเป็นหน้า auth ตอนนี้ใช้ `shouldSyncOnNavigation` ใน `components/wishlist/sync-paths.ts` (มาจาก login/register/auth ซิงก์เสมอ, ออกจาก `/account` ซิงก์) และเรียก `updateWishlistAddedAt` ก่อน `replaceWishlist` ยังไม่ได้ตรวจ login ผ่าน modal จากหน้าอื่น
 - สถานะคำสั่งซื้อเป็นไทยเสมอ: `lib/account/order-status.ts` แปลงจาก slug (`completed` = "ชำระเงินสำเร็จ" เพราะร้านนี้ completed คือจ่ายแล้ว) ใช้ใน `lib/account/data.ts` slug แปลกใช้ label จาก WordPress
 - noti: plugin `includes/notifications.php` ให้ `completed` ส่ง `payment_success` แทน `shipped` (เก็บ type `shipped` ไว้) กันซ้ำด้วย UNIQUE (order_id, type) copy ไป dev แล้ว ยังไม่ทดสอบเปลี่ยนสถานะจริง ไม่ได้เปลี่ยนเลขเวอร์ชัน (1.8.0) noti เก่าที่เป็น `shipped` ในฐานข้อมูลคงเดิม ก่อน production ต้องอัปเดต plugin
 
-- UI กระดิ่งแจ้งเตือนใหม่ (2026-12-21 ยังไม่ commit): `src/components/notifications/`, `src/lib/notifications/format.ts` + `group.test.ts`; tsc และ unit test ผ่าน ยังไม่ได้ลองใน browser จริง (toast, มือถือ, ปุ่มคัดลอก)
-- กดอ่านทีละรายการ (ยังไม่ commit): `POST /api/notifications/{id}/read`; go test (รวม PG) และ vitest ผ่าน backend ต้องรีสตาร์ทจึงใช้ได้
-- แจ้งเตือนประเภท `processing` (กำลังดำเนินการ, ยังไม่ commit): `payment_success` จาก processing เฉพาะตอน gateway เรียก `payment_complete()` ตอนขึ้น production ต้อง deploy backend + frontend ก่อน plugin (ของเก่าไม่รู้จักประเภทนี้) ข้อจำกัด: Omise manual capture ใช้ `update_status` จึงขึ้นเป็นกำลังดำเนินการ
+- UI กระดิ่งแจ้งเตือนใหม่ (2026-12-21): `src/components/notifications/`, `src/lib/notifications/format.ts` + `group.test.ts`; tsc และ unit test ผ่าน ยังไม่ได้ลองใน browser จริง (toast, มือถือ, ปุ่มคัดลอก)
+- กดอ่านทีละรายการ: `POST /api/notifications/{id}/read`; go test (รวม PG) และ vitest ผ่าน backend ต้องรีสตาร์ทจึงใช้ได้
+- แจ้งเตือนประเภท `processing` (กำลังดำเนินการ): `payment_success` จาก processing เฉพาะตอน gateway เรียก `payment_complete()` ตอนขึ้น production ต้อง deploy backend + frontend ก่อน plugin (ของเก่าไม่รู้จักประเภทนี้) ข้อจำกัด: Omise manual capture ใช้ `update_status` จึงขึ้นเป็นกำลังดำเนินการ
 - ก่อน production (วิดีโอสินค้า, commit แล้ว): อัปเดต plugin `rea-auth` และตรวจ upload limit ของ server อย่างน้อย 50 MB
 
 ## ระบบที่ทำเสร็จแล้วและต้องรู้ตอนแก้หรือขึ้น production
