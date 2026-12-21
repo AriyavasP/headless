@@ -41,6 +41,7 @@ type checkoutRequest struct {
 	OmiseToken     string                  `json:"omise_token"`
 	Bank           string                  `json:"bank"`
 	CustomerNote   string                  `json:"customer_note"`
+	MarketingOptIn bool                    `json:"marketing_opt_in"`
 	TruemoneyPhone string                  `json:"truemoney_phone"`
 	Billing        *checkoutBillingRequest `json:"billing,omitempty"`
 }
@@ -111,16 +112,18 @@ var checkoutAllowedErrors = map[string]bool{
 }
 
 var checkoutAllowedPaymentMethods = map[string]bool{
-	"cod":             true,
-	"omise":           true,
-	"omise_promptpay": true,
-	"omise_truemoney": true,
+	"cod":                  true,
+	"omise":                true,
+	"omise_promptpay":      true,
+	"omise_rabbit_linepay": true,
+	"omise_truemoney":      true,
 }
 
 var checkoutOmiseMethods = map[string]bool{
-	"omise":           true,
-	"omise_promptpay": true,
-	"omise_truemoney": true,
+	"omise":                true,
+	"omise_promptpay":      true,
+	"omise_rabbit_linepay": true,
+	"omise_truemoney":      true,
 }
 
 func checkoutOmiseMethod(method string) bool {
@@ -241,7 +244,7 @@ func (s *Server) checkoutPost(w http.ResponseWriter, r *http.Request) {
 		s.upstreamError(w, err)
 		return
 	}
-	res, err = s.cart.Do(s.checkoutCustomerContext(r), http.MethodPost, "/checkout", token, body)
+	res, err = s.cart.Do(s.checkoutCustomerContextWithMarketing(r, req.MarketingOptIn), http.MethodPost, "/checkout", token, body)
 	if err != nil {
 		s.upstreamError(w, err)
 		return
@@ -433,6 +436,11 @@ func checkoutValidatePayment(w http.ResponseWriter, req checkoutRequest) bool {
 			return false
 		}
 	case "omise_promptpay":
+		if req.OmiseToken != "" || req.Bank != "" || req.TruemoneyPhone != "" {
+			writeError(w, http.StatusBadRequest, "invalid request")
+			return false
+		}
+	case "omise_rabbit_linepay":
 		if req.OmiseToken != "" || req.Bank != "" || req.TruemoneyPhone != "" {
 			writeError(w, http.StatusBadRequest, "invalid request")
 			return false

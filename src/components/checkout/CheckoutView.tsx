@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ThaiAddressSuggest } from "@/components/address/ThaiAddressSuggest";
 import type { ThaiAddress } from "@/lib/thai-address";
 import { checkPhoneVerification, placeOrder, selectShippingRate, updateShippingAddress } from "@/app/checkout/actions";
+import LoginModal from "@/app/login/LoginModal";
 import { CheckoutCouponBar } from "@/components/checkout/CheckoutCouponBar";
 import {
   FloatingInput,
@@ -50,9 +51,11 @@ const checkoutStrings = {
   cashDescription: "ชำระเงินกับพนักงานจัดส่งเมื่อได้รับสินค้า",
   card: "บัตรเครดิตและบัตรเดบิต",
   promptPay: "จ่ายด้วย PromptPay",
+  linePay: "LINE Pay",
   truemoney: "จ่ายด้วยบัญชี TrueMoney Wallet",
   cardDescription: "ชำระด้วยบัตรเครดิตหรือบัตรเดบิตผ่าน Omise",
   promptPayDescription: "สแกน QR พร้อมเพย์เพื่อชำระเงิน",
+  linePayDescription: "ชำระผ่านแอป LINE Pay",
   truemoneyDescription:
     "กรอกเบอร์ที่ผูกกับ TrueMoney Wallet แล้วระบบจะพาไปยืนยันด้วยรหัส OTP",
   truemoneyPhoneLabel: "เบอร์ TrueMoney Wallet",
@@ -125,12 +128,14 @@ type PaymentMethodId =
   | "cashOnDelivery"
   | "card"
   | "promptpay"
+  | "linepay"
   | "truemoney";
 type PaymentMethodCode =
   | "cod"
   | "omise"
   | "omise_promptpay"
-  | "omise_truemoney";
+  | "omise_truemoney"
+  | "omise_rabbit_linepay";
 type PaymentMethodOption = {
   id: PaymentMethodId;
   label: string;
@@ -229,6 +234,11 @@ const OMISE_PAYMENT_METHODS: PaymentMethodOption[] = [
     description: checkoutStrings.promptPayDescription,
   },
   {
+    id: "linepay",
+    label: checkoutStrings.linePay,
+    description: checkoutStrings.linePayDescription,
+  },
+  {
     id: "truemoney",
     label: checkoutStrings.truemoney,
     description: checkoutStrings.truemoneyDescription,
@@ -239,6 +249,7 @@ const PAYMENT_METHOD_CODES: Record<PaymentMethodId, PaymentMethodCode> = {
   cashOnDelivery: "cod",
   card: "omise",
   promptpay: "omise_promptpay",
+  linepay: "omise_rabbit_linepay",
   truemoney: "omise_truemoney",
 };
 
@@ -1121,6 +1132,7 @@ export function CheckoutView({
           }),
       payment_method: PAYMENT_METHOD_CODES[paymentMethod],
       customer_note: notesRequested ? values.notes : "",
+      marketing_opt_in: marketingOptIn,
       ...(omiseToken ? { omise_token: omiseToken } : {}),
       ...(paymentMethod === "truemoney"
         ? { truemoney_phone: (truemoneyPhone ?? values.phone).trim().replace(/[\s-]/g, "") }
@@ -1205,19 +1217,19 @@ export function CheckoutView({
             </div>
           )}
 
+          {!signedIn && (
+            <LoginModal
+              ariaLabel={checkoutStrings.loginPrompt}
+              className="text-[13px] text-body underline hover:text-navy focus-visible:ring-2 focus-visible:ring-navy/40"
+              lineFirst
+            >
+              {checkoutStrings.loginPrompt}
+            </LoginModal>
+          )}
+
           <form ref={formRef} id="checkout-form" noValidate onSubmit={handleSubmit} className="space-y-8">
             <section>
-              <div className="flex items-center justify-between gap-3">
-                <h2 className={sectionHeadingClass}>{checkoutStrings.contactSection}</h2>
-                {!signedIn && (
-                  <Link
-                    href="/login/?redirect=%2Fcheckout%2F"
-                    className="text-[13px] text-body underline hover:text-navy focus-visible:ring-2 focus-visible:ring-navy/40"
-                  >
-                    {checkoutStrings.loginPrompt}
-                  </Link>
-                )}
-              </div>
+              <h2 className={sectionHeadingClass}>{checkoutStrings.contactSection}</h2>
               <div className="mt-4">
                 <FloatingField
                   id={FIELD_IDS.email}

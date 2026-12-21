@@ -331,6 +331,8 @@ func (s *Server) checkoutOmise(w http.ResponseWriter, r *http.Request, req check
 		chargeReq.Card = req.OmiseToken
 	case "omise_promptpay":
 		chargeReq.SourceType = "promptpay"
+	case "omise_rabbit_linepay":
+		chargeReq.SourceType = "rabbit_linepay"
 	case "omise_truemoney":
 		chargeReq.SourceType = "truemoney"
 		chargeReq.SourcePhone = req.TruemoneyPhone

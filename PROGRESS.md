@@ -26,7 +26,8 @@
 - เสร็จ: ไม่บังคับ login ที่ `/checkout/`, ชื่อ-นามสกุลช่องเดียว, อีเมลไม่บังคับ (Go ใส่ `<เบอร์>@guest.invalid`, plugin `includes/guest-email.php` กันส่งเมล), OTP ของ Guest (`backend/internal/otp`, `api/checkout_otp.go`, `PhoneOtpDialog.tsx`, cookie `rea_phone_proof` 30 วัน)
 - ต้องใส่ `REA_OTP_MODE=mock` ใน `.env` (รหัสจำลอง 123456, ใช้ได้กับ WooCommerce ในเครื่องเท่านั้น) ไม่ตั้ง = Guest สั่งไม่ได้ ของจริงใช้ `mindedge` + `REA_OTP_*`
 - ผ่าน go test, tsc, Vitest 398, ทดสอบ API กับ WordPress dev (ออเดอร์ #31255) ยังไม่ได้ดู UI ในเบราว์เซอร์, ยังไม่รัน e2e (สเปกที่คาดว่าถูก redirect ไป login ต้องแก้)
-- ค้างในเฟส 1: SMS ยืนยันคำสั่งซื้อ (ต้องมีโค้ดบริการ SMS), LINE Pay, login แบบ popup ในหน้าชำระเงินและปุ่ม LINE บนสุด, บันทึกค่ายินยอมรับข่าวสาร, ลิงก์ดูคำสั่งซื้อของ Guest
+- เสร็จเพิ่ม: LINE Pay (`omise_rabbit_linepay` วิธีชำระเป็น 5 แบบ, ทดสอบถึงหน้า authorize ของ Omise test #31258 ยังไม่ได้ลองจ่ายจนจบ), ยินยอมรับข่าวสาร (order meta `_rea_marketing_opt_in`, plugin `includes/marketing-consent.php`), login popup ในหน้าชำระเงิน (LINE ปุ่มแรก)
+- ค้างในเฟส 1: SMS ยืนยันคำสั่งซื้อพร้อมลิงก์ดูคำสั่งซื้อของ Guest (ต้องมีโค้ดบริการ SMS), ตรวจ UI ในเบราว์เซอร์; production ต้องเปิด LINE Pay ในบัญชี Omise live
 - ก่อน production: อัปเดต plugin `rea-auth`, เพิ่ม `REA_OTP_ORIGIN` ให้บริการ OTP ยอมรับ, ตัวนับ rate limit อยู่ในหน่วยความจำ (1 instance)
 
 ## ระบบที่ทำเสร็จแล้วและต้องรู้ตอนแก้หรือขึ้น production

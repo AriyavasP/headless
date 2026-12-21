@@ -10,6 +10,7 @@ type LoginModalProps = {
   ariaLabel: string;
   className: string;
   children: ReactNode;
+  lineFirst?: boolean;
 };
 
 type LoginModalData = {
@@ -21,6 +22,7 @@ export default function LoginModal({
   ariaLabel,
   className,
   children,
+  lineFirst = false,
 }: LoginModalProps) {
   const [open, setOpen] = useState(false);
   const [redirectTo, setRedirectTo] = useState("/");
@@ -148,6 +150,7 @@ export default function LoginModal({
                 lostPasswordUrl={data.lostPasswordUrl}
                 idPrefix="modal-"
                 variant="modal"
+                lineFirst={lineFirst}
               />
             ) : null}
           </div>

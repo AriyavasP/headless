@@ -18,6 +18,7 @@ require_once __DIR__ . '/includes/notifications.php';
 require_once __DIR__ . '/includes/bank-accounts.php';
 require_once __DIR__ . '/includes/product-video.php';
 require_once __DIR__ . '/includes/guest-email.php';
+require_once __DIR__ . '/includes/marketing-consent.php';
 
 /**
  * REST controller for trusted backend authentication.

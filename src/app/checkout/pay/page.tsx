@@ -16,7 +16,7 @@ import type { Money } from "@/lib/woocommerce/types";
 export const dynamic = "force-dynamic";
 
 const ORDER_KEY_PATTERN = /^wc_order_[A-Za-z0-9]{6,40}$/;
-const PM_VALUES = ["omise", "omise_promptpay", "omise_truemoney"];
+const PM_VALUES = ["omise", "omise_promptpay", "omise_truemoney", "omise_rabbit_linepay"];
 
 const ORDER_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit",
@@ -260,9 +260,11 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
         ? "ชำระเงินปลายทาง"
         : method === "omise"
           ? "บัตรเครดิต / บัตรเดบิต"
-          : method === "omise_truemoney"
-            ? "จ่ายด้วย TrueMoney Wallet"
-            : "จ่ายด้วย PromptPay";
+          : method === "omise_rabbit_linepay"
+            ? "LINE Pay"
+            : method === "omise_truemoney"
+              ? "จ่ายด้วย TrueMoney Wallet"
+              : "จ่ายด้วย PromptPay";
     const paid = result.status === "paid";
     const done = paid || isCod;
 

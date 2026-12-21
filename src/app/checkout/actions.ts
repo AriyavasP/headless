@@ -58,7 +58,8 @@ function isPaymentMethod(value: unknown): value is PaymentMethod {
     value === "cod" ||
     value === "omise" ||
     value === "omise_promptpay" ||
-    value === "omise_truemoney"
+    value === "omise_truemoney" ||
+    value === "omise_rabbit_linepay"
   );
 }
 
@@ -129,6 +130,7 @@ function isCheckoutInput(value: unknown): value is CheckoutInput {
   if (!REQUIRED_FIELDS.every((field) => isBoundedString(data[field]))) return false;
   if (data.address_2 !== undefined && !isBoundedString(data.address_2)) return false;
   if (data.customer_note !== undefined && !isBoundedString(data.customer_note)) return false;
+  if (data.marketing_opt_in !== undefined && typeof data.marketing_opt_in !== "boolean") return false;
   if (!isPaymentMethod(data.payment_method)) return false;
   if (data.billing !== undefined && !isBillingInput(data.billing)) return false;
 

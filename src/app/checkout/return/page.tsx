@@ -5,7 +5,7 @@ import { confirmPaymentRequest } from "@/lib/woocommerce/omise-backend";
 export const dynamic = "force-dynamic";
 
 const ORDER_KEY_PATTERN = /^wc_order_[A-Za-z0-9]{6,40}$/;
-const PM_VALUES = ["omise", "omise_promptpay", "omise_truemoney"];
+const PM_VALUES = ["omise", "omise_promptpay", "omise_truemoney", "omise_rabbit_linepay"];
 
 type CheckoutReturnPageProps = {
   searchParams: Promise<{

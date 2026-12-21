@@ -181,7 +181,6 @@ func TestCheckoutValidation(t *testing.T) {
 			m["payment_method"] = "omise_mobilebanking"
 			m["bank"] = "mobile_banking_kbank"
 		}, "invalid payment_method"},
-		{"rabbit linepay is not offered", func(m map[string]any) { m["payment_method"] = "omise_rabbit_linepay" }, "invalid payment_method"},
 		{"truemoney phone required", func(m map[string]any) { m["payment_method"] = "omise_truemoney" }, "invalid truemoney_phone"},
 		{"truemoney phone format", func(m map[string]any) {
 			m["payment_method"] = "omise_truemoney"

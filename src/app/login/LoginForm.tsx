@@ -128,6 +128,7 @@ type LoginFormProps = {
   lostPasswordUrl?: string | null;
   idPrefix?: string;
   variant?: "page" | "modal";
+  lineFirst?: boolean;
 };
 
 export default function LoginForm({
@@ -137,9 +138,12 @@ export default function LoginForm({
   lostPasswordUrl,
   idPrefix,
   variant = "page",
+  lineFirst = false,
 }: LoginFormProps) {
   const isModal = variant === "modal";
-  const providerOrder = ["facebook", "google", "line"];
+  const providerOrder = lineFirst
+    ? ["line", "facebook", "google"]
+    : ["facebook", "google", "line"];
   const sortedProviders = [...providers].sort((a, b) => {
     const indexA = providerOrder.indexOf(a);
     const indexB = providerOrder.indexOf(b);
