@@ -195,7 +195,7 @@ func run(log *slog.Logger) error {
 			})
 			apiSrv.WithNotifications(notification.NewPG(pool), cfg.AuthSecret, socketOrigins(cfg.WooBaseURL, cfg.FrontendURL, cfg.PublicURL))
 			apiSrv.WithCheckoutCustomerSecret(cfg.AuthSecret)
-			apiSrv.WithWishlist(wishlist.NewPG(pool)).WithCollected(collected.NewPG(pool)).WithAccount(account.NewHTTPClient(cfg.WooBaseURL, cfg.AuthSecret, cfg.Timeout, nil))
+			apiSrv.WithWishlist(wishlist.NewPG(pool)).WithCollected(collected.NewPG(pool)).WithAccount(account.NewCached(account.NewHTTPClient(cfg.WooBaseURL, cfg.AuthSecret, cfg.Timeout, nil), store, 60*time.Second))
 			log.Info("login enabled", "providers", len(provs))
 		}
 	}
