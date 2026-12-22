@@ -27,6 +27,9 @@ COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
 
+# Next writes its page cache next to the server; the node user must own that folder.
+RUN mkdir -p .next/cache && chown -R node:node .next
+
 USER node
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
