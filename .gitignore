@@ -20,3 +20,6 @@ docs
 # local SSH config and Python cache
 .ssh/
 __pycache__/
+
+# release packages built by scripts/deploy-direct.sh package
+dist/

@@ -3,7 +3,9 @@
 # release folder, run them with PM2 and switch with a symlink. Meant to be run by Jenkins on the server itself
 # (or by hand) from a checkout of the repo.
 #
-#   scripts/deploy-direct.sh deploy      build the checked-out commit, switch to it, health check, roll back on failure
+#   scripts/deploy-direct.sh deploy      build the checked-out commit here, switch to it, health check, roll back on failure
+#   scripts/deploy-direct.sh package     build on THIS machine into dist/rea-<commit>.tar.gz for another server (linux/amd64)
+#   scripts/deploy-direct.sh install F   on the server: unpack that tarball, switch to it, health check, roll back on failure
 #   scripts/deploy-direct.sh rollback    switch back to the previous release
 #   scripts/deploy-direct.sh status
 #
@@ -13,7 +15,8 @@
 #   current -> releases/<commit>     previous -> the one before
 #   shared/.env                runtime settings (Redis, DB, keys, SITE_URL). Never in git. Created by hand once.
 #
-# Needs on the machine: Node 24 (+ npm), Go (version of backend/go.mod), PM2 (npm i -g pm2), curl.
+# Needs: to build (deploy, package) Node 24 + npm, Go (version of backend/go.mod); to run (deploy, install, rollback)
+# Node 24, PM2 (npm i -g pm2), curl. A server that only receives packages needs no Go, npm or git.
 # git is optional: without it set COMMIT=<sha> (Jenkins sets GIT_COMMIT, which is used automatically).
 set -euo pipefail
 
@@ -31,7 +34,7 @@ env_value() { grep -E "^$1=" "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- | 
 
 check_tools() {
   local tool
-  for tool in node npm go pm2 curl; do
+  for tool in "$@"; do
     command -v "$tool" >/dev/null 2>&1 || die "missing command: $tool"
   done
   local major
@@ -92,11 +95,12 @@ prune() {
 
 build() {
   local out="$1" site_url
-  site_url="$(env_value SITE_URL)"
+  # for a package SITE_URL comes from the environment of the build; otherwise from the runtime settings file
+  site_url="${SITE_URL-$(env_value SITE_URL)}"
 
   log "Building the backend..."
   mkdir -p "$out/backend" "$out/web"
-  (cd "$REPO_ROOT/backend" && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$out/backend/server" ./cmd/server)
+  (cd "$REPO_ROOT/backend" && CGO_ENABLED=0 GOOS="${TARGET_OS:-$(go env GOOS)}" GOARCH="${TARGET_ARCH:-$(go env GOARCH)}" go build -trimpath -ldflags="-s -w" -o "$out/backend/server" ./cmd/server)
 
   log "Building the web (SITE_URL=${site_url:-<live shop>})..."
   (
@@ -112,13 +116,14 @@ build() {
   mkdir -p "$out/web/.next"
   cp -R "$REPO_ROOT/.next/static" "$out/web/.next/static"
   cp -R "$REPO_ROOT/public" "$out/web/public"
+  # next copies the build machine's .env files into the standalone folder; settings belong in shared/.env on the server
+  find "$out/web" -maxdepth 1 -name '.env*' -delete
+  # native image libraries built for the build machine: unused (plain <img>) and wrong for another platform
+  find "$out/web/node_modules/@img" -maxdepth 1 \( -name '*darwin*' -o -name '*win32*' \) -exec rm -rf {} + 2>/dev/null || true
 }
 
-deploy() {
-  check_tools
-  [ -f "$ENV_FILE" ] || die "$ENV_FILE not found. Create it once from .env.prod.example (see PROGRESS.md)."
-  local tag dir old
-  tag="${COMMIT:-${GIT_COMMIT:-}}"
+commit_tag() {
+  local tag="${COMMIT:-${GIT_COMMIT:-}}"
   if [ -n "$tag" ]; then
     tag="${tag:0:12}"
   elif command -v git >/dev/null 2>&1 && git -C "$REPO_ROOT" rev-parse HEAD >/dev/null 2>&1; then
@@ -130,16 +135,13 @@ deploy() {
     die "Cannot tell which commit this is: install git or set COMMIT=<sha>."
   fi
   [[ "$tag" =~ ^[0-9a-zA-Z._-]{1,40}$ ]] || die "Invalid commit id: $tag"
-  dir="$RELEASES/$tag"
-  mkdir -p "$RELEASES"
+  printf '%s' "$tag"
+}
 
-  if [ -d "$dir" ] && [ "${FORCE:-0}" != "1" ]; then
-    log "Release $tag already built, reusing it (FORCE=1 rebuilds)."
-  else
-    rm -rf "$dir"
-    build "$dir" || { rm -rf "$dir"; die "Build failed. The running release was not touched."; }
-  fi
-
+# Switch to a finished release folder, check it, and go back to the old one if it does not come up.
+activate() {
+  local dir="$1" tag old
+  tag="$(basename "$dir")"
   old="$(readlink -f "$APP_ROOT/current" 2>/dev/null || true)"
   log "Switching to $tag"
   point_to "$dir"
@@ -167,8 +169,78 @@ deploy() {
   fi
 }
 
+deploy() {
+  check_tools node npm go pm2 curl
+  [ -f "$ENV_FILE" ] || die "$ENV_FILE not found. Create it once from .env.prod.example (see PROGRESS.md)."
+  local tag dir
+  tag="$(commit_tag)"
+  dir="$RELEASES/$tag"
+  mkdir -p "$RELEASES"
+
+  if [ -d "$dir" ] && [ "${FORCE:-0}" != "1" ]; then
+    log "Release $tag already built, reusing it (FORCE=1 rebuilds)."
+  else
+    rm -rf "$dir"
+    build "$dir" || { rm -rf "$dir"; die "Build failed. The running release was not touched."; }
+  fi
+  activate "$dir"
+}
+
+# Build here and pack the result into one file. The server never builds anything.
+package() {
+  check_tools node npm go tar
+  local tag stage out
+  tag="$(commit_tag)"
+  : "${TARGET_OS:=linux}" "${TARGET_ARCH:=amd64}"
+  export TARGET_OS TARGET_ARCH
+  if [ -z "${SITE_URL+x}" ]; then
+    log "SITE_URL is not set: the web will be built for the live shop (indexable, canonical www.1577shop.co.th)."
+    log "For a dev or staging server set it, e.g. SITE_URL=https://cicd.1577shop.net"
+  fi
+  stage="$(mktemp -d)"
+  trap "rm -rf '$stage'" EXIT
+  mkdir -p "$stage/rea-$tag"
+  build "$stage/rea-$tag"
+  cp "$REPO_ROOT/scripts/deploy-direct.sh" "$stage/rea-$tag/deploy-direct.sh"
+  printf 'commit=%s\nsite_url=%s\ntarget=%s/%s\n' "$tag" "${SITE_URL:-}" "$TARGET_OS" "$TARGET_ARCH" > "$stage/rea-$tag/VERSION"
+  mkdir -p "$REPO_ROOT/dist"
+  out="$REPO_ROOT/dist/rea-$tag.tar.gz"
+  # COPYFILE_DISABLE keeps macOS from adding ._ files
+  COPYFILE_DISABLE=1 tar czf "$out" -C "$stage" "rea-$tag"
+  log "Package ready: $out ($(du -h "$out" | cut -f1)), built for $TARGET_OS/$TARGET_ARCH"
+  log "On the server: scp it over, then  APP_ROOT=... PM2_HOME=... ./deploy-direct.sh install rea-$tag.tar.gz"
+}
+
+# On the server: unpack a package into releases/ and switch to it.
+install_package() {
+  local file="${1:-}"
+  check_tools node pm2 curl tar
+  [ -n "$file" ] && [ -f "$file" ] || die "usage: $0 install <rea-COMMIT.tar.gz>"
+  [ -f "$ENV_FILE" ] || die "$ENV_FILE not found. Create it once from .env.prod.example (see PROGRESS.md)."
+
+  local top
+  top="$(tar tzf "$file" | head -1 | cut -d/ -f1)"
+  [[ "$top" =~ ^rea-[0-9a-zA-Z._-]{1,40}$ ]] || die "Not a package made by this script: $file"
+  # every entry must stay inside the package folder
+  if tar tzf "$file" | grep -qvE "^${top}(/|$)" || tar tzf "$file" | grep -q '\.\./'; then
+    die "Package contains paths outside $top: refusing to unpack."
+  fi
+
+  local tag="${top#rea-}" dir="$RELEASES/${top#rea-}"
+  mkdir -p "$RELEASES"
+  if [ -d "$dir" ] && [ "${FORCE:-0}" != "1" ]; then
+    log "Release $tag already unpacked, reusing it (FORCE=1 replaces it)."
+  else
+    rm -rf "$dir" "$RELEASES/$top"
+    tar xzf "$file" -C "$RELEASES"
+    mv "$RELEASES/$top" "$dir"
+    chmod +x "$dir/backend/server"
+  fi
+  activate "$dir"
+}
+
 rollback() {
-  check_tools
+  check_tools node pm2 curl
   [ -L "$APP_ROOT/previous" ] || die "No previous release recorded."
   local target current
   target="$(readlink -f "$APP_ROOT/previous")"
@@ -200,7 +272,9 @@ status() {
 
 case "${1:-deploy}" in
   deploy) deploy ;;
+  package) package ;;
+  install) install_package "${2:-}" ;;
   rollback) rollback ;;
   status) status ;;
-  *) die "usage: $0 [deploy|rollback|status]" ;;
+  *) die "usage: $0 [deploy|package|install FILE|rollback|status]" ;;
 esac
