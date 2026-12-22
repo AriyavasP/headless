@@ -283,8 +283,10 @@ rollback() {
 status() {
   local c p
   c="$(resolve "$APP_ROOT/current")"; p="$(resolve "$APP_ROOT/previous")"
-  echo "Current : ${c:+$(basename "$c")}${c:-none}"
-  echo "Previous: ${p:+$(basename "$p")}${p:-none}"
+  [ -n "$c" ] && c="$(basename "$c")" || c=none
+  [ -n "$p" ] && p="$(basename "$p")" || p=none
+  echo "Current : $c"
+  echo "Previous: $p"
   echo "Releases:"; ls -1t "$RELEASES" 2>/dev/null | sed 's/^/  /'
   pm2 describe "$PM2_PREFIX-web" >/dev/null 2>&1 && pm2 list || echo "(PM2 processes not running)"
 }
