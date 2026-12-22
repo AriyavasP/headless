@@ -126,7 +126,7 @@ export function createMockClient(): WooClient {
       ];
     },
     async getSettings() {
-      return { redeemMinAmount: 2000, bankAccounts: [] };
+      return { redeemMinAmount: 2000, bankAccounts: [], popup: null };
     },
     async listBestSellers(limit) {
       return BEST_SELLER_IDS.map((id) => products.find((p) => p.id === id)!).slice(0, limit);

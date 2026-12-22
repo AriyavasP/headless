@@ -7,7 +7,6 @@ import { BackToTop } from "@/components/shell/BackToTop";
 import { WishlistSync } from "@/components/wishlist/WishlistSync";
 import ShellStateSync from "@/components/shell/ShellStateSync";
 import { AnnouncementBar } from "@/components/shell/AnnouncementBar";
-import { TrustStrip } from "@/components/shell/TrustStrip";
 import { Footer } from "@/components/shell/Footer";
 import { Header } from "@/components/shell/Header";
 import { NavigationProgress } from "@/components/shell/NavigationProgress";
@@ -66,7 +65,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {strings.skipLink}
         </a>
         <AnnouncementBar slides={announcements} />
-        <TrustStrip />
         <Header />
         <main id="main" tabIndex={-1}>
           {children}

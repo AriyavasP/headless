@@ -3,6 +3,7 @@ import type { WooClient } from "./client";
 import { mapOfferedCoupon } from "./coupons";
 import { mapCategory, mapProduct } from "./mappers";
 import { mapPost } from "./posts";
+import { parsePopup } from "../popup";
 import { WooError, type BankAccount, type Brand, type StoreApiCategory, type StoreApiProduct } from "./types";
 
 interface Page {
@@ -104,7 +105,7 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
       return (data?.items ?? []).map(mapOfferedCoupon);
     },
     async getSettings() {
-      const data = await request<{ redeemMinAmount?: unknown; bankAccounts?: unknown }>("/api/settings");
+      const data = await request<{ redeemMinAmount?: unknown; bankAccounts?: unknown; popup?: unknown }>("/api/settings");
       const n = data?.redeemMinAmount;
       const rawAccounts: unknown[] = Array.isArray(data?.bankAccounts) ? data.bankAccounts : [];
       const bankAccounts: BankAccount[] = [];
@@ -130,6 +131,7 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
       return {
         redeemMinAmount: typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : null,
         bankAccounts,
+        popup: parsePopup(data?.popup),
       };
     },
     async listBestSellers(limit) {

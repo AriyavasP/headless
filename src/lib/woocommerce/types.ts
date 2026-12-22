@@ -1,3 +1,5 @@
+import type { PromoPopupData } from "../popup";
+
 // raw, subset of Store API v1 product (shape of GET /wp-json/wc/store/v1/products)
 export interface StoreApiProduct {
   id: number;
@@ -143,4 +145,5 @@ export interface BankAccount {
 export interface ShopSettings {
   redeemMinAmount: number | null; // baht the cart must reach (without redeem products) to buy redeem products
   bankAccounts: BankAccount[];
+  popup: PromoPopupData | null; // the home page popup banner, null when the owner has it off
 }

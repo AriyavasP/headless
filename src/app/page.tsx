@@ -9,6 +9,7 @@ import { CouponSection } from "@/components/home/CouponSection";
 import { CouponSkeleton } from "@/components/home/CouponSkeleton";
 import { Faq } from "@/components/home/Faq";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
+import { PromoPopup } from "@/components/home/PromoPopup";
 import { PromoSection } from "@/components/home/PromoSection";
 import { SectionSkeleton } from "@/components/home/SectionSkeleton";
 import { WhyUs } from "@/components/home/WhyUs";
@@ -41,6 +42,7 @@ export default function HomePage() {
   return (
     <>
       <h1 className="sr-only">{strings.homeH1}</h1>
+      <PromoPopup />
       {/* As live: the hero runs edge to edge with a 16 px gutter, 16 px under the header, outside the content container. */}
       <div className="px-4 pt-4">
         <HeroCarousel slides={heroSlides} />
