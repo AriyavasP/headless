@@ -52,9 +52,9 @@ test("AC-003: breadcrumb lists home, first category and the current product", as
   await expect(items.nth(2).locator('[aria-current="page"]')).toHaveText("สินค้าตัวอย่าง 1");
 });
 
-test("AC-004: details list SKU, category link and brand as plain text", async ({ page }) => {
+test("AC-004: details list category link and brand without SKU", async ({ page }) => {
   await page.goto("/product/sample-001/");
-  await expect(detailValue(page, "รหัสสินค้า")).toHaveText("MOCK-001");
+  await expect(page.getByText("MOCK-001")).toHaveCount(0);
   const category = detailValue(page, "หมวดหมู่").getByRole("link");
   await expect(category).toHaveText("บำรุงผิว");
   await expect(category).toHaveAttribute("href", "/product-category/skincare/");

@@ -1,5 +1,6 @@
 import { SearchEvent } from "@/components/analytics/SearchEvent";
 import { strings } from "@/config/strings";
+import { isInternalCategory } from "@/config/categories";
 import { getWooClient } from "@/lib/woocommerce";
 import ActiveFilters from "./ActiveFilters";
 import CatalogToolbar from "./CatalogToolbar";
@@ -51,7 +52,7 @@ export async function ListingPage({ title, defaultCategories, searchParams, trai
   }
 
   const sidebarCategories = categories
-    .filter((category) => category.slug !== "redeem" && category.slug !== "uncategorized" && category.name !== "Uncategorized")
+    .filter((category) => !isInternalCategory(category.slug) && category.name !== "Uncategorized")
     .map((category) => ({ slug: category.slug, name: category.name }));
 
   const names: Record<string, string> = {};

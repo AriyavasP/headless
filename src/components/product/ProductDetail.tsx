@@ -6,6 +6,7 @@ import { getPriceDisplay, getSavings } from "@/lib/pricing";
 import { formatMoney } from "@/lib/money";
 import { NextIcon, PrevIcon } from "@/components/icons";
 import { strings } from "@/config/strings";
+import { isInternalCategory } from "@/config/categories";
 import { getWooClient } from "@/lib/woocommerce";
 import type { Product } from "@/lib/woocommerce/types";
 import { needsShowMore } from "@/lib/richtext";
@@ -26,7 +27,7 @@ export function productTrail(product: Product): {
   categoryHref: string;
   crumbs: Crumb[];
 } {
-  const category = product.categories[0];
+  const category = product.categories.find((item) => !isInternalCategory(item.slug));
   const categoryHref = category ? `/product-category/${category.slug}/` : "/products/";
   const crumbs: Crumb[] = [
     { label: strings.homeCrumb, href: "/" },
@@ -39,7 +40,9 @@ export function productTrail(product: Product): {
 }
 
 export async function ProductDetail({ product }: { product: Product }) {
-  const { category, categoryHref, crumbs } = productTrail(product);
+  const { categoryHref, crumbs } = productTrail(product);
+  const visibleCategories = product.categories.filter((item) => !isInternalCategory(item.slug));
+  const category = visibleCategories[0] ?? product.categories[0];
 
   const priceDisplay = getPriceDisplay(product);
   const priceString = formatMoney(priceDisplay.kind === "single" ? priceDisplay.price : priceDisplay.sale);
@@ -179,18 +182,11 @@ export async function ProductDetail({ product }: { product: Product }) {
           </div>
 
           <dl className="mt-[30px] text-base font-normal leading-[26px]">
-            {product.sku !== "" && (
-              <div className="flex gap-0 max-lg:block">
-                <dt className="w-[90px] shrink-0 font-normal text-navy max-lg:inline-block">SKU:</dt>
-                <dd className="min-w-0 [overflow-wrap:anywhere] max-lg:inline">{product.sku}</dd>
-              </div>
-            )}
-
-            {product.categories.length > 0 && (
+            {visibleCategories.length > 0 && (
               <div className="flex gap-0 max-lg:block">
                 <dt className="w-[90px] shrink-0 font-normal text-navy max-lg:inline-block">หมวดหมู่:</dt>
                 <dd className="min-w-0 max-lg:inline">
-                  {product.categories.map((categoryItem, i) => (
+                  {visibleCategories.map((categoryItem, i) => (
                     <span key={categoryItem.id}>
                       {i > 0 && ", "}
                       <Link
