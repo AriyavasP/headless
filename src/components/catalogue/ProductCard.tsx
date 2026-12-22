@@ -47,7 +47,7 @@ export function toListProduct(product: Product): CardProduct {
   };
 }
 
-export function ProductCard({ product, flush = false, actions = false, footnote }: { product: CardProduct; flush?: boolean; actions?: boolean; footnote?: ReactNode }) {
+export function ProductCard({ product, flush = false, actions = false, footnote, priority = false }: { product: CardProduct; flush?: boolean; actions?: boolean; footnote?: ReactNode; priority?: boolean | "high" }) {
   const image = product.images[0];
   const priceDisplay = getPriceDisplay(product);
   const preview = {
@@ -66,7 +66,8 @@ export function ProductCard({ product, flush = false, actions = false, footnote 
         alt={image?.alt || product.name}
         width={600}
         height={600}
-        loading="lazy"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority === "high" ? "high" : undefined}
         srcSet={image?.srcset}
         sizes={image?.srcset ? "(min-width: 1024px) 25vw, 50vw" : undefined}
         className={`aspect-square w-full bg-white object-cover ${flush ? "rounded-2xl" : ""}`}

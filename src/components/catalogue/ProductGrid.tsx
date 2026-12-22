@@ -75,9 +75,10 @@ export function ProductGrid({ state, initial, total }: { state: ListingState; in
               : "grid grid-cols-2 gap-y-[30px] md:grid-cols-3 lg:grid-cols-4 -mx-[7.5px] lg:-mx-[15px]"
           }
         >
-          {items.map((product) => (
+          {items.map((product, index) => (
             <li key={product.id} className="min-w-0">
-              <ProductCard product={product} actions />
+              {/* the first row or two is what the shopper sees first: the first two load at top priority, the rest stay lazy so they do not compete with them */}
+              <ProductCard product={product} actions priority={index < 2 ? "high" : false} />
             </li>
           ))}
         </ul>

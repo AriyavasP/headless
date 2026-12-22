@@ -75,7 +75,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                     alt={label}
                     width={image.width}
                     height={image.height}
-                    loading="eager"
+                    loading={i === 0 ? "eager" : "lazy"}
                     fetchPriority={i === 0 ? "high" : undefined}
                     className="aspect-square w-full rounded-media object-cover transition-transform duration-500 ease-out group-hover/slide:scale-105 group-focus-visible/slide:scale-105 motion-reduce:transition-none"
                   />

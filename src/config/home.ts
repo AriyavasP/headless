@@ -13,13 +13,13 @@ export const CATEGORY_SECTION_COUNT = 8;
 
 // The live home hero: one looping carousel of seven brand banners, in the live order.
 export const heroSlides: HeroSlide[] = [
-  { label: "Trylagina 15X", image: { file: "hero-1.webp", alt: "Trylagina 15X", width: 1080, height: 1080 }, href: "/products/?brands=trylagina" },
-  { label: "Trylagina Hya", image: { file: "hero-2.webp", alt: "Trylagina Hya", width: 1080, height: 1080 }, href: "/products/?brands=trylagina-hya" },
-  { label: "Trylagina Bright", image: { file: "banner-1.webp", alt: "Trylagina Bright", width: 1080, height: 1080 }, href: "/products/?brands=trylagina-bright" },
-  { label: "Minus20", image: { file: "banner-3.webp", alt: "Minus20", width: 1080, height: 1080 }, href: "/products/?brands=minus20" },
-  { label: "Promys", image: { file: "banner-4.webp", alt: "Promys", width: 1080, height: 1080 }, href: "/products/?brands=promys" },
-  { label: "Collakenko", image: { file: "hero-3.webp", alt: "Collakenko", width: 1040, height: 1040 }, href: "/products/?brands=collakenko" },
-  { label: "Laura", image: { file: "banner-5.webp", alt: "Laura", width: 1254, height: 1254 }, href: "/products/?brands=laura" },
+  { label: "Trylagina 15X", image: { file: "hero-1.webp", alt: "Trylagina 15X", width: 800, height: 800 }, href: "/products/?brands=trylagina" },
+  { label: "Trylagina Hya", image: { file: "hero-2.webp", alt: "Trylagina Hya", width: 800, height: 800 }, href: "/products/?brands=trylagina-hya" },
+  { label: "Trylagina Bright", image: { file: "banner-1.webp", alt: "Trylagina Bright", width: 800, height: 800 }, href: "/products/?brands=trylagina-bright" },
+  { label: "Minus20", image: { file: "banner-3.webp", alt: "Minus20", width: 800, height: 800 }, href: "/products/?brands=minus20" },
+  { label: "Promys", image: { file: "banner-4.webp", alt: "Promys", width: 800, height: 800 }, href: "/products/?brands=promys" },
+  { label: "Collakenko", image: { file: "hero-3.webp", alt: "Collakenko", width: 800, height: 800 }, href: "/products/?brands=collakenko" },
+  { label: "Laura", image: { file: "banner-5.webp", alt: "Laura", width: 800, height: 800 }, href: "/products/?brands=laura" },
 ];
 
 export const categoryTiles: CategoryTile[] = [

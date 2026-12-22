@@ -44,6 +44,12 @@
 - **ห้ามตั้ง `GTM_ID` บน production จนกว่าจะทำส่วนนี้** ไม่เช่นนั้นจะเก็บข้อมูลโดยไม่ขอความยินยอม (ตอนนี้ไม่ตั้ง GTM_ID จึงไม่ส่งข้อมูลไป Google)
 - ตอนนี้ไม่มีแบนเนอร์คุกกี้เลย ต้องทำก่อนเปิดเว็บ (เฟส 4)
 
+## เฟส 3 ความเร็ว (2026-12-22, ไม่เปลี่ยนหน้าตา)
+- ทำ: ย่อรูป hero/banner หน้าแรกเป็น 800px, รูป hero ที่ไม่ใช่ใบแรกโหลดแบบ lazy, การ์ดสินค้า 2 ใบแรกของหน้ารายการโหลดด้วย priority สูง, รูปหลักหน้าสินค้า preload + `fetchpriority=high` + srcset, ซ่อน SKU และหมวดภายในตามรายการใน `config/categories.ts` (A7)
+- วัดด้วย Lighthouse มือถือบน build จริง (backend dev, 3 รอบ): หน้าแรก LCP 2.0s, หน้าสินค้า 2.7s, หน้ารายการ 3.0s, CLS 0 ทุกหน้า (เดิม 2.6 / 3.0 / 2.9) ตัวเลขนี้เป็นค่าจำลองเน็ต 4G ช้า ค่าจริงบนเครื่อง ~0.5s ต้องวัดซ้ำด้วย PageSpeed บน server จริง เพราะรูปบน dev ต้องผ่านพร็อกซีไป WordPress
+- ลองแล้วไม่ช่วย: `experimental.inlineCss` (ไม่เร็วขึ้น จึงไม่เปิด)
+- ค้าง: ผ่านเกณฑ์ LCP ≤ 2.5s บนหน้าสินค้ากับหน้ารายการยังต้องยืนยันบน server จริง; รันชุด e2e ทั้งชุด
+
 ## ระบบที่ทำเสร็จแล้วและต้องรู้ตอนแก้หรือขึ้น production
 - plugin WordPress `rea-auth` ปัจจุบัน 1.8.0 ต้องมีโฟลเดอร์ `includes/` ห้ามเปลี่ยนชื่อโฟลเดอร์/route `/wp-json/rea/v1/...` ไฟล์ที่เกี่ยวกับ noti/บัญชี/บัญชีธนาคาร: `includes/notifications.php`, `includes/bank-accounts.php`
 - WebSocket: `/ws/payment` และ `/ws/notifications` hub อยู่ใน memory รองรับ 1 instance production ต้อง proxy ทั้งสอง path ไป Go พร้อม Upgrade header (หรือตั้ง `WS_PUBLIC_URL`) ตั้ง `REA_BACKEND_URL` ใน wp-config ให้ plugin ยิง webhook noti

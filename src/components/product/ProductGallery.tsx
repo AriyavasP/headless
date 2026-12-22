@@ -266,6 +266,9 @@ export function ProductGallery({
             width={800}
             height={800}
             loading="eager"
+            fetchPriority="high"
+            srcSet={image?.srcset}
+            sizes={image?.srcset ? "(min-width: 1024px) 50vw, 100vw" : undefined}
             className={imageClass}
           />
           {lens}
@@ -313,6 +316,9 @@ export function ProductGallery({
                   width={800}
                   height={800}
                   loading={i === 0 ? "eager" : "lazy"}
+                  fetchPriority={i === 0 ? "high" : undefined}
+                  srcSet={slide.image.srcset}
+                  sizes={slide.image.srcset ? "(min-width: 1024px) 50vw, 100vw" : undefined}
                   className={imageClass}
                 />
               </SwiperSlide>

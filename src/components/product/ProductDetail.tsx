@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { preload } from "react-dom";
 import { loadDrawerCoupons, type DrawerCoupon } from "@/app/cart/actions";
 import { ProductCard, toCardProduct } from "@/components/catalogue/ProductCard";
 import { PriceView } from "@/components/catalogue/PriceView";
@@ -43,6 +44,16 @@ export async function ProductDetail({ product }: { product: Product }) {
   const { categoryHref, crumbs } = productTrail(product);
   const visibleCategories = product.categories.filter((item) => !isInternalCategory(item.slug));
   const category = visibleCategories[0] ?? product.categories[0];
+
+  // The main photo is the largest thing on screen: have the browser fetch it from the HTML head, before the CSS and scripts.
+  const mainImage = product.images[0];
+  if (mainImage) {
+    preload(mainImage.src, {
+      as: "image",
+      fetchPriority: "high",
+      ...(mainImage.srcset ? { imageSrcSet: mainImage.srcset, imageSizes: "(min-width: 1024px) 50vw, 100vw" } : {}),
+    });
+  }
 
   const priceDisplay = getPriceDisplay(product);
   const priceString = formatMoney(priceDisplay.kind === "single" ? priceDisplay.price : priceDisplay.sale);
