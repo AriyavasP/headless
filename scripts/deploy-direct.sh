@@ -42,6 +42,14 @@ check_tools() {
   [ "$major" -ge 24 ] || die "Node 24 or newer is required (found $(node -v))"
 }
 
+# Where a symlink really points, but only if that is an existing folder (GNU readlink -f also answers for missing targets).
+resolve() {
+  local p
+  p="$(readlink -f "$1" 2>/dev/null || true)"
+  if [ -n "$p" ] && [ -d "$p" ]; then printf '%s' "$p"; fi
+  return 0
+}
+
 wait_healthy() {
   local backend_port web_port i
   backend_port="$(env_value BACKEND_PORT)"; backend_port="${backend_port:-8090}"
@@ -81,8 +89,8 @@ point_to() {
 
 prune() {
   local keep_current keep_previous dir
-  keep_current="$(readlink -f "$APP_ROOT/current" 2>/dev/null || true)"
-  keep_previous="$(readlink -f "$APP_ROOT/previous" 2>/dev/null || true)"
+  keep_current="$(resolve "$APP_ROOT/current")"
+  keep_previous="$(resolve "$APP_ROOT/previous")"
   # newest first; keep the newest $KEEP plus whatever current and previous point to
   ls -1dt "$RELEASES"/*/ 2>/dev/null | tail -n +"$((KEEP + 1))" | while read -r dir; do
     dir="${dir%/}"
@@ -142,7 +150,7 @@ commit_tag() {
 activate() {
   local dir="$1" tag old
   tag="$(basename "$dir")"
-  old="$(readlink -f "$APP_ROOT/current" 2>/dev/null || true)"
+  old="$(resolve "$APP_ROOT/current")"
   log "Switching to $tag"
   point_to "$dir"
   start_release "$APP_ROOT/current"
@@ -252,8 +260,8 @@ rollback() {
   check_tools node pm2 curl
   [ -L "$APP_ROOT/previous" ] || die "No previous release recorded."
   local target current
-  target="$(readlink -f "$APP_ROOT/previous")"
-  current="$(readlink -f "$APP_ROOT/current" 2>/dev/null || true)"
+  target="$(resolve "$APP_ROOT/previous")"
+  current="$(resolve "$APP_ROOT/current")"
   [ -d "$target" ] || die "Previous release folder is gone: $target"
 
   log "Rolling back to $(basename "$target")"
@@ -273,8 +281,10 @@ rollback() {
 }
 
 status() {
-  echo "Current : $(basename "$(readlink -f "$APP_ROOT/current" 2>/dev/null || echo none)")"
-  echo "Previous: $(basename "$(readlink -f "$APP_ROOT/previous" 2>/dev/null || echo none)")"
+  local c p
+  c="$(resolve "$APP_ROOT/current")"; p="$(resolve "$APP_ROOT/previous")"
+  echo "Current : ${c:+$(basename "$c")}${c:-none}"
+  echo "Previous: ${p:+$(basename "$p")}${p:-none}"
   echo "Releases:"; ls -1t "$RELEASES" 2>/dev/null | sed 's/^/  /'
   pm2 describe "$PM2_PREFIX-web" >/dev/null 2>&1 && pm2 list || echo "(PM2 processes not running)"
 }
