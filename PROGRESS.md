@@ -38,6 +38,12 @@
 - ค้าง: breadcrumb ยังมีหมวดภายในจนกว่าจะทำ A7
 - ตั้ง `SITE_URL` ตอน build ถ้าไม่ใช่ https://www.1577shop.co.th (robots และ metadata ของหน้า static ใช้ค่าตอน build) และอย่าให้ staging ถูก index
 
+## แบนเนอร์คุกกี้ PDPA (พักไว้ 2026-12-22)
+- ตัดสินใจข้ามไปก่อน งานที่ทำแล้วเก็บไว้ใน `git stash` ชื่อ "cookie consent banner (Cookie Wow)" (ดูด้วย `git stash list`, นำกลับด้วย `git stash pop`)
+- เว็บจริงใช้ Cookie Wow id `zeSW9fCPPACziQmfMPv3sG56` (ข้อความ ปุ่ม และหน้าตั้งค่าตามภาพที่ร้านส่งมา) ที่ทำไว้: ใส่สคริปต์ใน `<head>` ผ่าน `COOKIEWOW_ID`, Cookie Wow บล็อก GTM จนกว่าจะกดยอมรับ (ทดสอบแล้ว), ตัด `<noscript>` ของ GTM ออก, ตอน `next dev` ปลดข้อจำกัดโดเมนเพื่อดูบน localhost
+- **ห้ามตั้ง `GTM_ID` บน production จนกว่าจะทำส่วนนี้** ไม่เช่นนั้นจะเก็บข้อมูลโดยไม่ขอความยินยอม (ตอนนี้ไม่ตั้ง GTM_ID จึงไม่ส่งข้อมูลไป Google)
+- ตอนนี้ไม่มีแบนเนอร์คุกกี้เลย ต้องทำก่อนเปิดเว็บ (เฟส 4)
+
 ## ระบบที่ทำเสร็จแล้วและต้องรู้ตอนแก้หรือขึ้น production
 - plugin WordPress `rea-auth` ปัจจุบัน 1.8.0 ต้องมีโฟลเดอร์ `includes/` ห้ามเปลี่ยนชื่อโฟลเดอร์/route `/wp-json/rea/v1/...` ไฟล์ที่เกี่ยวกับ noti/บัญชี/บัญชีธนาคาร: `includes/notifications.php`, `includes/bank-accounts.php`
 - WebSocket: `/ws/payment` และ `/ws/notifications` hub อยู่ใน memory รองรับ 1 instance production ต้อง proxy ทั้งสอง path ไป Go พร้อม Upgrade header (หรือตั้ง `WS_PUBLIC_URL`) ตั้ง `REA_BACKEND_URL` ใน wp-config ให้ plugin ยิง webhook noti
