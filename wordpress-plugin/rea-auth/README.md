@@ -2,6 +2,10 @@
 
 Plugin WordPress ให้ backend (Go) เรียกเพื่อ login/สมัคร/ค้นหาลูกค้า ผ่าน `/wp-json/rea/v1`
 
+## เวอร์ชัน 1.9.0
+- เพิ่ม popup ประกาศหน้าแรก ตั้งค่าที่ WooCommerce > Settings > General หมวด "Popup banner": เปิด/ปิด, เลือกภาพจากคลังสื่อ, คำอธิบายภาพ (alt), ลิงก์ปลายทาง (ต้องเป็น path ของหน้าร้าน เช่น `/products/` ค่าอื่นถูกแทนด้วย `/products/`) ค่าไปอยู่ใน `GET /settings` คีย์ `popup` (`null` เมื่อปิดหรือไม่มีภาพ) เปลี่ยนภาพแล้วลูกค้าที่เคยปิดของเก่าจะเห็นของใหม่ โค้ดอยู่ใน `includes/popup.php`
+- **ตอน deploy ต้องอัปโฟลเดอร์ `includes/` ไปด้วย**
+
 ## เวอร์ชัน 1.6.0
 - Store API ของสินค้าตัวเดียว (`products?slug=x` และ `products/{id}`) คืน `description` เป็น landing ของแบรนด์ (term meta `product_single_landing` ของ `product_brand` ตัวแรก, render ด้วย `do_shortcode`) เหมือนที่ธีมทำ รายการสินค้าไม่ถูกแตะ ถ้า render ไม่ได้ใช้ description เดิม โค้ดอยู่ใน `includes/landing-description.php`
 - **ตอน deploy ต้องอัปโฟลเดอร์ `includes/` ไปด้วย** ไม่งั้น `require_once` จะ fatal error

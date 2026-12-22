@@ -230,8 +230,16 @@ func TestSettings(t *testing.T) {
 	code, body := status(t, srv.URL+"/api/settings")
 	var got struct {
 		RedeemMinAmount float64 `json:"redeemMinAmount"`
+		Popup           struct {
+			ID       string `json:"id"`
+			ImageURL string `json:"imageUrl"`
+			Link     string `json:"link"`
+		} `json:"popup"`
 	}
 	if code != 200 || json.Unmarshal(body, &got) != nil || got.RedeemMinAmount != 2000 {
 		t.Fatalf("status %d body %s", code, body)
+	}
+	if got.Popup.ID == "" || got.Popup.ImageURL == "" || got.Popup.Link != "/products/" {
+		t.Fatalf("the settings should carry the sample popup: %s", body)
 	}
 }

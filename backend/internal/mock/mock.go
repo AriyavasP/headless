@@ -141,7 +141,14 @@ func (s *mockShop) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.URL.Path == "/wp-json/rea/v1/settings" {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"redeemMinAmount": 2000})
+		// popup: a sample so the storefront popup can be tried without WordPress; the owner sets the real one in WooCommerce > Settings.
+		json.NewEncoder(w).Encode(map[string]any{
+			"redeemMinAmount": 2000,
+			"popup": map[string]any{
+				"id": "mock-1", "imageUrl": "/mock/popup.webp", "width": 1376, "height": 768,
+				"alt": "1577 Shop.co.th ส่งฟรี เก็บเงินปลายทาง ของแท้จากบริษัท", "link": "/products/",
+			},
+		})
 		return
 	}
 	path := strings.TrimPrefix(r.URL.Path, woo.StoreAPI)
