@@ -103,6 +103,8 @@ build() {
     npm ci --no-audit --no-fund
     # canonical links, sitemap and robots are fixed at build time: empty means the live shop
     SITE_URL="$site_url" NEXT_TELEMETRY_DISABLED=1 npm run build
+    # next build rewrites this tracked file; put it back so the checkout stays clean for the next deploy
+    git checkout -q -- next-env.d.ts 2>/dev/null || true
   )
   cp -R "$REPO_ROOT/.next/standalone/." "$out/web/"
   mkdir -p "$out/web/.next"
