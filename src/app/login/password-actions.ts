@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth/auth-backend";
 import { getClientIp } from "@/lib/auth/client-ip";
 import { writeSessionToken } from "@/lib/auth/auth-session";
+import { authStrings, emailAuthStrings } from "@/config/strings";
 
 const EMAIL_MAX_LENGTH = 254;
 const PASSWORD_MAX_LENGTH = 256;
@@ -162,4 +163,36 @@ export async function completeSignUp(formData: FormData): Promise<void> {
 
   await writeSessionToken(result.token);
   redirect(safeRedirect(result.redirect));
+}
+
+export type InlineSignInState = { error: string | null };
+
+// The login popup keeps the shopper where they are: a wrong password shows a message in the popup
+// instead of sending them to /login/.
+export async function passwordSignInInline(
+  _previous: InlineSignInState,
+  formData: FormData,
+): Promise<InlineSignInState> {
+  const redirectTo = safeRedirect(formData.get("redirect"));
+  const email = readEmail(formData);
+  const password = readPasswordValue(formData, "password", PASSWORD_MIN_LENGTH);
+
+  if (!email || !password) {
+    return { error: emailAuthStrings.errorInvalidRequest };
+  }
+
+  const clientIp = await getClientIp();
+  const result = await passwordLogin({ email, password, clientIp });
+
+  if (!result.ok) {
+    const messages: Record<string, string> = {
+      invalid_credentials: emailAuthStrings.errorInvalidCredentials,
+      too_many_attempts: emailAuthStrings.errorTooManyAttempts,
+      invalid_request: emailAuthStrings.errorInvalidRequest,
+    };
+    return { error: messages[result.code] ?? authStrings.errorFailed };
+  }
+
+  await writeSessionToken(result.token);
+  redirect(redirectTo);
 }

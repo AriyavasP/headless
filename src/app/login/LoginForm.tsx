@@ -1,7 +1,9 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { beginLogin } from "@/app/login/actions";
 import { passwordSignIn } from "@/app/login/password-actions";
 import PasswordField from "@/app/login/PasswordField";
+import InlineSignInForm from "@/app/login/InlineSignInForm";
 import { authStrings, emailAuthStrings } from "@/config/strings";
 
 const emailPlaceholder = "อีเมล *";
@@ -131,6 +133,17 @@ type LoginFormProps = {
   lineFirst?: boolean;
 };
 
+function SignInForm({ isModal, children }: { isModal: boolean; children: ReactNode }) {
+  if (isModal) {
+    return <InlineSignInForm className="mt-6">{children}</InlineSignInForm>;
+  }
+  return (
+    <form action={passwordSignIn} className="mt-8">
+      {children}
+    </form>
+  );
+}
+
 export default function LoginForm({
   providers,
   redirectTo,
@@ -171,7 +184,7 @@ export default function LoginForm({
         </div>
       ) : null}
 
-      <form action={passwordSignIn} className={isModal ? "mt-6" : "mt-8"}>
+      <SignInForm isModal={isModal}>
         <input type="hidden" name="redirect" value={redirectTo} />
         <div className={isModal ? "space-y-4" : "space-y-6"}>
           <div className="relative">
@@ -240,7 +253,7 @@ export default function LoginForm({
             {emailAuthStrings.signInButton}
           </button>
         </div>
-      </form>
+      </SignInForm>
 
       {isModal ? (
         <Link
