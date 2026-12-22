@@ -103,7 +103,8 @@ build() {
     cd "$REPO_ROOT"
     npm ci --no-audit --no-fund
     # canonical links, sitemap and robots are fixed at build time: empty means the live shop
-    SITE_URL="$site_url" NEXT_TELEMETRY_DISABLED=1 npm run build
+    # keep the build inside the memory a small server has (override with BUILD_NODE_OPTIONS)
+    SITE_URL="$site_url" NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS="${BUILD_NODE_OPTIONS:---max-old-space-size=1536}" npm run build
     # next build rewrites this tracked file; put it back so the checkout stays clean for the next deploy
     { command -v git >/dev/null 2>&1 && git checkout -q -- next-env.d.ts 2>/dev/null; } || true
   )
