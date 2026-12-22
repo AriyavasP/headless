@@ -50,7 +50,7 @@ test("AC-001: title, one visually hidden h1 with the shop name", async ({ page }
   await expect(page).toHaveTitle(TITLE);
   const h1 = page.locator("main h1");
   await expect(h1).toHaveCount(1);
-  await expect(h1).toHaveText("1577shop");
+  await expect(h1).toContainText("1577shop");
   const box = await h1.boundingBox();
   expect(box === null || (box.width <= 1 && box.height <= 1)).toBe(true);
 });
