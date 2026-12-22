@@ -206,7 +206,10 @@ package() {
   mkdir -p "$REPO_ROOT/dist"
   out="$REPO_ROOT/dist/rea-$tag.tar.gz"
   # COPYFILE_DISABLE keeps macOS from adding ._ files
-  COPYFILE_DISABLE=1 tar czf "$out" -C "$stage" "rea-$tag"
+  # macOS tar would also store extended attributes (quarantine flags) that Linux tar warns about; leave them out
+  local tar_flags=()
+  if tar --version 2>/dev/null | grep -qi bsdtar; then tar_flags=(--no-xattrs --no-mac-metadata); fi
+  COPYFILE_DISABLE=1 tar ${tar_flags[@]+"${tar_flags[@]}"} -czf "$out" -C "$stage" "rea-$tag"
   log "Package ready: $out ($(du -h "$out" | cut -f1)), built for $TARGET_OS/$TARGET_ARCH"
   log "On the server: scp it over, then  APP_ROOT=... PM2_HOME=... ./deploy-direct.sh install rea-$tag.tar.gz"
 }
@@ -218,13 +221,19 @@ install_package() {
   [ -n "$file" ] && [ -f "$file" ] || die "usage: $0 install <rea-COMMIT.tar.gz>"
   [ -f "$ENV_FILE" ] || die "$ENV_FILE not found. Create it once from .env.prod.example (see PROGRESS.md)."
 
-  local top
-  top="$(tar tzf "$file" | head -1 | cut -d/ -f1)"
+  # Read the listing once into a variable. Piping tar into head or grep -q closes the pipe early, GNU tar then exits
+  # with 141, and with pipefail that either kills the script silently or makes a check pass by mistake.
+  local listing first top bad
+  listing="$(tar tzf "$file" 2>/dev/null)" || die "Cannot read $file (not a gzip tar file?)"
+  [ -n "$listing" ] || die "Empty package: $file"
+  first="${listing%%$'\n'*}"
+  top="${first%%/*}"
   [[ "$top" =~ ^rea-[0-9a-zA-Z._-]{1,40}$ ]] || die "Not a package made by this script: $file"
-  # every entry must stay inside the package folder
-  if tar tzf "$file" | grep -qvE "^${top}(/|$)" || tar tzf "$file" | grep -q '\.\./'; then
-    die "Package contains paths outside $top: refusing to unpack."
-  fi
+  # every entry must stay inside the package folder and must not climb out of it
+  bad="$(grep -cvE "^${top}(/|$)" <<<"$listing" || true)"
+  [ "$bad" = 0 ] || die "Package contains $bad paths outside $top: refusing to unpack."
+  bad="$(grep -cE '(^|/)\.\.(/|$)|^/' <<<"$listing" || true)"
+  [ "$bad" = 0 ] || die "Package contains unsafe paths: refusing to unpack."
 
   local tag="${top#rea-}" dir="$RELEASES/${top#rea-}"
   mkdir -p "$RELEASES"
