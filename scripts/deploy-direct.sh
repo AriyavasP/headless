@@ -13,7 +13,8 @@
 #   current -> releases/<commit>     previous -> the one before
 #   shared/.env                runtime settings (Redis, DB, keys, SITE_URL). Never in git. Created by hand once.
 #
-# Needs on the machine: git, Node 24 (+ npm), Go (version of backend/go.mod), PM2 (npm i -g pm2).
+# Needs on the machine: Node 24 (+ npm), Go (version of backend/go.mod), PM2 (npm i -g pm2), curl.
+# git is optional: without it set COMMIT=<sha> (Jenkins sets GIT_COMMIT, which is used automatically).
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -30,7 +31,7 @@ env_value() { grep -E "^$1=" "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- | 
 
 check_tools() {
   local tool
-  for tool in git node npm go pm2 curl; do
+  for tool in node npm go pm2 curl; do
     command -v "$tool" >/dev/null 2>&1 || die "missing command: $tool"
   done
   local major
@@ -104,7 +105,7 @@ build() {
     # canonical links, sitemap and robots are fixed at build time: empty means the live shop
     SITE_URL="$site_url" NEXT_TELEMETRY_DISABLED=1 npm run build
     # next build rewrites this tracked file; put it back so the checkout stays clean for the next deploy
-    git checkout -q -- next-env.d.ts 2>/dev/null || true
+    { command -v git >/dev/null 2>&1 && git checkout -q -- next-env.d.ts 2>/dev/null; } || true
   )
   cp -R "$REPO_ROOT/.next/standalone/." "$out/web/"
   mkdir -p "$out/web/.next"
@@ -115,12 +116,19 @@ build() {
 deploy() {
   check_tools
   [ -f "$ENV_FILE" ] || die "$ENV_FILE not found. Create it once from .env.prod.example (see PROGRESS.md)."
-  if [ "${ALLOW_DIRTY:-0}" != "1" ] && ! git -C "$REPO_ROOT" diff-index --quiet HEAD --; then
-    die "Working tree is dirty. Commit or stash changes, or set ALLOW_DIRTY=1."
-  fi
-
   local tag dir old
-  tag="$(git -C "$REPO_ROOT" rev-parse --short=12 HEAD)"
+  tag="${COMMIT:-${GIT_COMMIT:-}}"
+  if [ -n "$tag" ]; then
+    tag="${tag:0:12}"
+  elif command -v git >/dev/null 2>&1 && git -C "$REPO_ROOT" rev-parse HEAD >/dev/null 2>&1; then
+    if [ "${ALLOW_DIRTY:-0}" != "1" ] && ! git -C "$REPO_ROOT" diff-index --quiet HEAD --; then
+      die "Working tree is dirty. Commit or stash changes, or set ALLOW_DIRTY=1."
+    fi
+    tag="$(git -C "$REPO_ROOT" rev-parse --short=12 HEAD)"
+  else
+    die "Cannot tell which commit this is: install git or set COMMIT=<sha>."
+  fi
+  [[ "$tag" =~ ^[0-9a-zA-Z._-]{1,40}$ ]] || die "Invalid commit id: $tag"
   dir="$RELEASES/$tag"
   mkdir -p "$RELEASES"
 
