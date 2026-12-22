@@ -112,17 +112,27 @@ export async function removeCartItem(key: string): Promise<ActionResult> {
   return perform("remove-item", token, { key });
 }
 
+/** One coupon per cart, whichever screen the code comes from (cart, drawer, checkout, collect button, account list). */
 export async function applyCoupon(code: string): Promise<ActionResult> {
   if (!isValidCoupon(code)) return { ok: false, code: "invalid_input" };
-  const token = await readCartToken();
-  return perform("apply-coupon", token, { code });
+  return replaceCoupon(code, []);
 }
 
-/** One coupon per cart: drop the coupons given in `remove`, then apply `code`, in one round trip from the browser. */
+/**
+ * One coupon per cart: drop every other coupon, then apply `code`, in one round trip from the browser.
+ * The coupons to drop are read from the cart on the server. `remove` is only the browser's view of the cart, which can be
+ * stale (a coupon typed at checkout, then back to the cart page), so it is used only when the server cart cannot be read.
+ */
 export async function replaceCoupon(code: string, remove: string[]): Promise<ActionResult> {
   if (!isValidCoupon(code) || remove.length > 5 || !remove.every(isValidCoupon)) return { ok: false, code: "invalid_input" };
   let token = await readCartToken();
-  for (const old of remove) {
+  const current = await cartRequest("get", token);
+  if (!current.ok && current.code === "invalid_token") {
+    await clearCartToken();
+    return { ok: false, code: current.code };
+  }
+  const toDrop = current.ok ? current.cart.coupons.map((coupon) => coupon.code) : remove;
+  for (const old of toDrop) {
     if (old.toLowerCase() === code.toLowerCase()) continue;
     const dropped = await cartRequest("remove-coupon", token, { code: old });
     if (dropped.ok) {
@@ -136,8 +146,8 @@ export async function replaceCoupon(code: string, remove: string[]): Promise<Act
   const result = await perform("apply-coupon", token, { code });
   if (result.ok || result.cart) return result;
   // the old coupon may already be gone: report the cart as it is now
-  const current = await cartRequest("get", token);
-  return current.ok ? { ok: false, code: result.code, cart: await remember(current.cart) } : result;
+  const after = await cartRequest("get", token);
+  return after.ok ? { ok: false, code: result.code, cart: await remember(after.cart) } : result;
 }
 
 export async function removeCoupon(code: string): Promise<ActionResult> {
