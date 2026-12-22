@@ -22,6 +22,8 @@ services:
     image: rea-web:${REA_TAG:-local}
     build:
       context: .
+      args:
+        SITE_URL: ${SITE_URL:-}
     env_file:
       - .env.prod
     environment:

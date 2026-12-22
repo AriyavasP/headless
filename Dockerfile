@@ -10,6 +10,10 @@ RUN npm ci --no-audit --no-fund
 FROM node:24-alpine AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
+# Canonical links, sitemap and robots are fixed at build time. Leave empty for the live shop;
+# any other host (dev, staging) is built as noindex.
+ARG SITE_URL=
+ENV SITE_URL=$SITE_URL
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build

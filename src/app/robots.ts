@@ -1,8 +1,11 @@
 import type { MetadataRoute } from "next";
-import { siteUrl } from "@/config/site";
+import { isIndexableSite, siteUrl } from "@/config/site";
 
 export default function robots(): MetadataRoute.Robots {
   const base = siteUrl();
+  if (!isIndexableSite()) {
+    return { rules: { userAgent: "*", disallow: "/" } };
+  }
   return {
     rules: {
       userAgent: "*",

@@ -12,7 +12,7 @@ import { Header } from "@/components/shell/Header";
 import { NavigationProgress } from "@/components/shell/NavigationProgress";
 import { GoogleTagManager } from "@/components/analytics/GoogleTagManager";
 import { announcements } from "@/config/announcements";
-import { siteUrl } from "@/config/site";
+import { isIndexableSite, siteUrl } from "@/config/site";
 import { strings } from "@/config/strings";
 import { jsonLdString, organizationJsonLd } from "@/lib/seo/seo";
 import "./globals.css";
@@ -26,6 +26,7 @@ const font = Noto_Sans_Thai({
 // Tab icon, the same file as the live site's favicon. Pages set their own title and inherit this.
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
+  ...(isIndexableSite() ? {} : { robots: { index: false, follow: false } }),
   description:
     "1577shop ผลิตภัณฑ์เพื่อสุขภาพและความงาม แบรนด์ชั้นนำ พร้อมโปรโมชั่นและจัดส่งทั่วประเทศ",
   icons: {
