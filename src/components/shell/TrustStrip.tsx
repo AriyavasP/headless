@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Kanit } from "next/font/google";
 import { strings } from "@/config/strings";
@@ -11,15 +12,12 @@ const OUTLINE_SMALL = "drop-shadow(1px 0 0 #0f2942) drop-shadow(-1px 0 0 #0f2942
 
 export function TrustStrip() {
   const [scrolled, setScrolled] = useState(false);
-  const [pinnedOpen, setPinnedOpen] = useState(false);
   const [dismissed, setDismissed] = useState<boolean | null>(null);
-  const expanded = !scrolled || pinnedOpen;
+  const expanded = !scrolled;
 
   useEffect(() => {
     const handler = () => {
-      const y = window.scrollY;
-      setScrolled(y > 120);
-      if (y <= 120) setPinnedOpen(false);
+      setScrolled(window.scrollY > 120);
     };
     handler();
     window.addEventListener("scroll", handler, { passive: true });
@@ -54,11 +52,9 @@ export function TrustStrip() {
           : { transform: "rotate(0deg)" }
       }
     >
-      <button
-        type="button"
-        onClick={() => setPinnedOpen((v) => !v)}
+      <Link
+        href="/products"
         aria-label={[strings.trustStrip[2], strings.trustStrip[0], strings.trustStrip[1]].join(", ")}
-        aria-expanded={expanded}
         className={`block border-0 bg-transparent p-0 text-left text-[#0f2942] ${kanit.className}`}
         style={
           expanded
@@ -124,7 +120,7 @@ export function TrustStrip() {
             <span>{strings.trustStripCod}</span>
           </span>
         )}
-      </button>
+      </Link>
       <button
         type="button"
         onClick={close}
