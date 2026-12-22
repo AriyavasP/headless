@@ -16,6 +16,7 @@ export const strings = {
   barPrevious: "ข้อความก่อนหน้า",
   barNext: "ข้อความถัดไป",
   barClose: "ปิดประกาศ",
+  trustStrip: ["ส่งฟรี", "เก็บเงินปลายทาง", "ของแท้จากบริษัท"],
   iconSearch: "ค้นหา",
   iconAccount: "บัญชีของฉัน",
   iconWishlist: "รายการโปรด",
