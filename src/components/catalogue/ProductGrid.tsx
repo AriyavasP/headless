@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { loadMoreProducts } from "@/app/products/actions";
+import { DotSpinner } from "./DotSpinner";
 import { LISTING_PAGE_SIZE, type ListingState } from "./listing-params";
 import { ProductCard, type CardProduct } from "./ProductCard";
 import { ProductListItem } from "./ProductListItem";
@@ -101,9 +102,18 @@ export function ProductGrid({ state, initial, total }: { state: ListingState; in
                 type="button"
                 onClick={handleLoadMore}
                 disabled={isPending}
+                aria-busy={isPending}
                 className="mt-[30px] inline-flex h-[51px] min-w-[180px] items-center justify-center rounded-pill bg-navy px-[30px] py-[17px] text-base font-semibold text-white"
               >
-                {isPending ? LOADING_LABEL : LOAD_MORE_LABEL}
+                {/* the ring replaces the label inside the same button, so the button keeps its width and the page does not shift */}
+                {isPending ? (
+                  <>
+                    <DotSpinner tone="light" size={24} />
+                    <span className="sr-only">{LOADING_LABEL}</span>
+                  </>
+                ) : (
+                  LOAD_MORE_LABEL
+                )}
               </button>
             </>
           )}

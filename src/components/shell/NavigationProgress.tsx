@@ -2,11 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { DotSpinner } from "@/components/catalogue/DotSpinner";
+import { NAVIGATION_START_EVENT } from "./navigation-events";
 
 type Status = "idle" | "loading" | "done";
 
 export function NavigationProgress() {
   const pathname = usePathname();
+  // Changing a filter or the sort order stays on the same listing route, so only the overlay can show the wait.
+  const isListing = /^\/(products|product-category|product-brand)(\/|$)/.test(pathname);
   const searchParams = useSearchParams();
   const searchString = searchParams?.toString() ?? "";
 
@@ -118,7 +122,11 @@ export function NavigationProgress() {
 
     // links that open something else instead of navigating (the cart icon) opt out with data-no-progress
     document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
+    window.addEventListener(NAVIGATION_START_EVENT, start);
+    return () => {
+      document.removeEventListener("click", onClick);
+      window.removeEventListener(NAVIGATION_START_EVENT, start);
+    };
   }, [start]);
 
   useEffect(() => {
@@ -156,14 +164,18 @@ export function NavigationProgress() {
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center bg-white/60"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- animated svg, as ShopCard uses plain img */}
-          <img
-            src="/brand/page-loader.svg"
-            alt=""
-            width={180}
-            height={148}
-            className="h-auto w-[min(150px,50vw)]"
-          />
+          {isListing ? (
+            <DotSpinner size={44} />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- animated svg, as ShopCard uses plain img
+            <img
+              src="/brand/page-loader.svg"
+              alt=""
+              width={180}
+              height={148}
+              className="h-auto w-[min(150px,50vw)]"
+            />
+          )}
         </div>
       )}
     </>

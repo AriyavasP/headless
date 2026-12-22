@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ChangeEvent } from 'react';
+import { announceNavigation } from '@/components/shell/navigation-events';
 import {
   listingPath,
   SORT_OPTIONS,
@@ -113,6 +114,7 @@ export default function CatalogToolbar({ state }: { state: ListingState }) {
   const router = useRouter();
 
   const handleSortChange = (event: ChangeEvent<HTMLSelectElement>) => {
+    announceNavigation();
     router.push(listingPath({ ...state, orderby: event.target.value as SortKey }));
   };
 

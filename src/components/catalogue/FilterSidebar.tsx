@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { CloseIcon } from '@/components/icons';
+import { announceNavigation } from '@/components/shell/navigation-events';
 import { GROUP_OPTIONS, listingPath } from './listing-params';
 import type { ListingState } from './listing-params';
 
@@ -242,6 +243,7 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
 
   const handleApply = () => {
     closeFilters();
+    announceNavigation();
     router.push(
       listingPath({ ...state, categories: draftCategories, brands: draftBrands, group: draftGroup }),
     );
@@ -252,6 +254,7 @@ export default function FilterSidebar({ state, categories, brands }: FilterSideb
     setDraftBrands([]);
     setDraftGroup('');
     closeFilters();
+    announceNavigation();
     router.push(listingPath({ ...state, categories: [], brands: [], group: '', minPrice: undefined, maxPrice: undefined }));
   };
 

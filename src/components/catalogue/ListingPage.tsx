@@ -68,7 +68,7 @@ export async function ListingPage({ title, defaultCategories, searchParams, trai
   }
 
   return (
-    <div>
+    <div className="weight-light">
       {state.q ? <SearchEvent term={state.q} /> : null}
       <h1 className="sr-only">{heading}</h1>
       <div className="pt-[60px] pb-2.5 lg:pt-20">

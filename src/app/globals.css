@@ -210,6 +210,17 @@
   display: none;
 }
 
+/* Thin type for /products. Everything drops to the font's Light (300); what is bold elsewhere
+   becomes Regular (400), so headings and prices still stand out by size and colour. */
+.weight-light,
+.weight-light :where(.font-light, .font-normal, .font-medium) {
+  font-weight: 300;
+}
+
+.weight-light :where(.font-semibold, .font-bold, h1, h2, h3, h4, strong) {
+  font-weight: 400;
+}
+
 /* The brand-name strip: each copy of the list slides one full width to the left, so two copies loop without a jump. */
 @keyframes marquee {
   to {
@@ -309,6 +320,28 @@
 }
 
 /* Login modal entrance */
+/* DotSpinner: a ring of dots; each one lights up in turn and fades, so a bright head chases a tail round the ring.
+   With reduced motion the dots sit still at half strength. */
+@keyframes dot-spinner {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.12;
+  }
+}
+
+.dot-spinner-dot {
+  opacity: 0.5;
+  animation: dot-spinner 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot-spinner-dot {
+    animation: none;
+  }
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;
