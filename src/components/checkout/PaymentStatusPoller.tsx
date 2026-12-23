@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { confirmPayment, getPaymentSocket } from "@/app/checkout/actions";
+import { buildSuccessPath } from "@/lib/checkout/success-outcome";
 import { connectPaymentSocket } from "@/lib/checkout/payment-socket";
 
 const FIRST_CHECK_DELAY_MS = 2_000;
@@ -92,7 +93,7 @@ export function PaymentStatusPoller({
             return;
           }
           stop();
-          router.replace(`/checkout/success/?order=${order}&pm=omise`);
+          router.replace(buildSuccessPath(order, orderKey));
           return;
         }
 

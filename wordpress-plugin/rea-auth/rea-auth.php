@@ -108,7 +108,7 @@ final class REA_Auth {
 			return $url;
 		}
 
-		return $base . '/checkout/success/?order=' . (int) $order->get_id() . '&pm=' . rawurlencode( $order->get_payment_method() );
+		return $base . '/checkout/success/?order=' . (int) $order->get_id() . '&key=' . rawurlencode( $order->get_order_key() ) . '&pm=' . rawurlencode( $order->get_payment_method() );
 	}
 
 	/**

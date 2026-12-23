@@ -55,7 +55,7 @@ Plugin WordPress ให้ backend (Go) เรียกเพื่อ login/ส
 define( 'REA_FRONTEND_URL', 'https://example.com' );
 ```
 
-- `woocommerce_get_return_url` ส่งคำสั่งซื้อ Omise ไป `<storefront>/checkout/success/?order=<id>&pm=<method>` ยกเว้น PromptPay
+- `woocommerce_get_return_url` ส่งคำสั่งซื้อ Omise ไป `<storefront>/checkout/success/?order=<id>&key=<order_key>&pm=<method>` ยกเว้น PromptPay
 - `woocommerce_get_checkout_order_received_url` ใช้ callback เดียวกัน เพื่อรองรับ URL ที่ Omise เรียกจริง
 - `woocommerce_get_checkout_url` ส่ง checkout ไป `<storefront>/checkout/` เมื่อ request เป็น `?wc-api=omise_callback` เพื่อให้การชำระเงินที่ไม่สำเร็จกลับไปหน้า checkout ของ storefront
 - PromptPay (`omise_promptpay`) ยังใช้หน้า thank-you ของ WooCommerce เพราะต้องแสดง QR code ซึ่ง storefront ยังแสดงไม่ได้

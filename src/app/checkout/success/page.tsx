@@ -4,7 +4,12 @@ import { redirect } from "next/navigation";
 import { pageTitle } from "@/config/site";
 import ClearCartOnMount from "@/components/checkout/ClearCartOnMount";
 import BankTransferAccounts from "@/components/checkout/BankTransferAccounts";
+import {
+  decideSuccessOutcome,
+  readSuccessParams,
+} from "@/lib/checkout/success-outcome";
 import { getWooClient } from "@/lib/woocommerce";
+import { confirmPaymentRequest } from "@/lib/woocommerce/omise-backend";
 import type { BankAccount } from "@/lib/woocommerce/types";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +21,7 @@ export const metadata: Metadata = {
 type CheckoutSuccessPageProps = {
   searchParams: Promise<{
     order?: string | string[];
+    key?: string | string[];
     pm?: string | string[];
   }>;
 };
@@ -24,15 +30,16 @@ export default async function CheckoutSuccessPage({
   searchParams,
 }: CheckoutSuccessPageProps) {
   const params = await searchParams;
-  const order = typeof params.order === "string" ? params.order : "";
-  const pm = typeof params.pm === "string" ? params.pm : "";
+  const outcome = await decideSuccessOutcome(params, confirmPaymentRequest);
 
-  if (!/^\d{1,12}$/.test(order)) {
-    redirect("/");
+  if (outcome.kind === "redirect") {
+    redirect(outcome.to);
   }
 
+  const order = readSuccessParams(params)?.order ?? "";
+
   let bankAccounts: BankAccount[] = [];
-  if (pm === "bacs") {
+  if (outcome.method === "bacs") {
     try {
       bankAccounts = (await getWooClient().getSettings()).bankAccounts;
     } catch {
@@ -42,7 +49,7 @@ export default async function CheckoutSuccessPage({
 
   return (
     <main className="container-home pt-[60px] pb-[80px]">
-      {pm.startsWith("omise") ? <ClearCartOnMount orderId={order} /> : null}
+      {outcome.paid ? <ClearCartOnMount orderId={order} /> : null}
       <div className="max-w-[560px] mx-auto rounded-[20px] border border-border bg-white px-6 py-10 text-center">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sky-soft">
           <svg
@@ -62,18 +69,18 @@ export default async function CheckoutSuccessPage({
         <p className="text-base text-navy font-semibold mt-3">
           หมายเลขคำสั่งซื้อ: #{order}
         </p>
-        {pm.startsWith("omise") ? (
+        {outcome.method === "other" && outcome.paid ? (
           <p className="text-base text-body mt-3 leading-7">
             ชำระเงินเรียบร้อยแล้ว เราจะจัดส่งสินค้าให้เร็วที่สุด
           </p>
-        ) : pm === "bacs" ? (
+        ) : outcome.method === "bacs" ? (
           <>
             <p className="text-base text-body mt-3 leading-7">
               กรุณาโอนเงินเข้าบัญชีร้านค้า แล้วแจ้งหลักฐานการโอนกับร้าน คำสั่งซื้อจะถูกจัดส่งหลังตรวจสอบยอด
             </p>
             <BankTransferAccounts accounts={bankAccounts} />
           </>
-        ) : pm === "cod" ? (
+        ) : outcome.method === "cod" ? (
           <p className="text-base text-body mt-3 leading-7">
             ชำระเงินกับพนักงานจัดส่งเมื่อได้รับสินค้า
           </p>
