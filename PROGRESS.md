@@ -78,9 +78,11 @@
 - `prod-sim` (ระบบจำลอง server): Colima profile แยก `colima start --profile prod-sim --cpu 2 --memory 4 --disk 30 --vm-type vz --network-address` VM `192.168.64.2` user `deploy`, registry `rea-registry` พอร์ต 5050 (push `localhost:5050`, sim ดึง `192.168.5.2:5050`), DB `rea_sim` + Redis DB 5, login ปิดเพราะ WP เป็น http `rea-prod` เดิมถูก `compose stop` ไว้ (ไม่ได้ลบ) หลัง `colima start` ต้อง `docker context use colima` เพราะ colima สลับ context เอง, Jenkins อ่านค่าจาก `ci/jenkins/.env` (gitignore) ถ้าสร้าง Jenkins ใหม่ต้อง reload จากดิสก์หนึ่งครั้งเพื่อให้ job ที่ Job DSL สร้างขึ้น
 
 ## ค้าง (เรียงตามความสำคัญ)
-0. **รอทดสอบ:** ลองสแกน QR หมดอายุจริง (overlay 95% ถ้ายังสแกนติดให้ทึบ 100%), สั่งซื้อจริงด้วยที่อยู่ใบเสร็จแยก, สั่งซื้อบัตร (รวม 3DS) และเก็บเงินปลายทางที่ไปหน้า `/checkout/pay/`, ปุ่ม "ชำระเงินต่อ" แสดงป้าย PromptPay เสมอ (ลิงก์ไม่มี `pm`), ยังไม่มี unit test ของ PaymentStatusPoller/ClearCartOnMount/ExpirableQr/SavedAddressPicker
+0. **รอทดสอบหลังเปลี่ยนคีย์ Omise:** คีย์ test ใน `.env`, `.env.bak`, `.env.prod` หมดอายุ (Omise ตอบ `key_expired_error` 2026-12-23) เจ้าของต้องออกคีย์ใหม่จาก Dashboard แล้วรีสตาร์ท backend + `next dev` แล้วทดสอบจ่ายครบทุกช่องทาง (log `omise charge rejected` บอกสาเหตุ) และ flow ใหม่: หน้า `/checkout/success/` ต้องมี `key` (ไม่มีหรือไม่ผ่านการตรวจ = เด้งหน้าแรก), ตะกร้าไม่ล้างตอน Omise ยัง pending, ลิงก์ที่อยู่เดิมแสดงจังหวัดครบ ยังไม่รัน e2e ของ checkout
+0a. **รอทดสอบ:** ลองสแกน QR หมดอายุจริง (overlay 95% ถ้ายังสแกนติดให้ทึบ 100%), สั่งซื้อจริงด้วยที่อยู่ใบเสร็จแยก, สั่งซื้อบัตร (รวม 3DS) และเก็บเงินปลายทางที่ไปหน้า `/checkout/pay/`, ปุ่ม "ชำระเงินต่อ" แสดงป้าย PromptPay เสมอ (ลิงก์ไม่มี `pm`), ยังไม่มี unit test ของ PaymentStatusPoller/ClearCartOnMount/ExpirableQr/SavedAddressPicker
 1. **ก่อนเปิด production:**
    - ขออนุมัติสิทธิ์ Email address ของ LINE Login channel (แท็บ OpenID Connect) แล้วทดสอบ LINE ซ้ำ, ตั้ง Facebook app เป็น Live, Google consent screen เป็น In production, เพิ่ม Redirect URI ของโดเมนจริงทั้ง 3 ราย
+   - ลำดับ deploy: อัป plugin `rea-auth` 1.9.1 (ไฟล์ `rea-auth.php` ไฟล์เดียว) ก่อน แล้วค่อย deploy หน้าร้าน (plugin ใหม่ใช้กับหน้าร้านเก่าได้ แต่หน้าร้านใหม่กับ plugin เก่าทำให้ลิงก์กลับจาก Woo เด้งหน้าแรก)
    - ตั้ง key จริง Omise, ลงทะเบียน webhook `https://<backend>/api/omise/webhook` (เปิดพอร์ตเฉพาะ path นี้), เปิด gateway `rea_omise`, ทดสอบ webhook จริงด้วย tunnel
    - อัปเดต plugin (มี route account ใหม่ `customers/{id}/orders|addresses|profile` ยังไม่เคยทดสอบกับ WordPress จริง ต้องทดสอบก่อน), อัปเดต plugin เป็น 1.6.0 (ต้องมีโฟลเดอร์ `includes/`) แล้วเช็กหน้าสินค้าที่แบรนด์มี landing จริง, ตั้ง `REA_FRONTEND_URL`, `REA_AUTH_SECRET`, `$_SERVER['HTTPS']` ตาม X-Forwarded-Proto (หลัง Cloudflare, origin รับเฉพาะ Cloudflare)
    - SMTP/อีเมลต้องส่งได้จริง (สมัครสมาชิกและอีเมลยืนยันคำสั่งซื้อ) ตรวจ junk
@@ -88,7 +90,7 @@
    - ตั้ง shipping zone ของร้านจริง, เปิด gateway bacs/cod ตามต้องการ
 2. Omise: ผ่อนชำระ (`omise_installment`), คืนเงิน/ยกเลิกออเดอร์, QR หมดอายุ (ตอนนี้ poll 5 นาทีแล้วแจ้งติดต่อร้าน), ใบกำกับภาษี
 3. Checkout: ช่อง "รับข่าวสาร" และ "ที่อยู่ใบเสร็จ" เป็น UI ล้วน, แถบคูปองยังไม่ตรวจภาพเทียบ live, ยังไม่เห็น shipping rate จริงบน UI
-4. PromptPay page: ปุ่ม "ดูคำสั่งซื้อของฉัน" ควรลิงก์ `/account/orders/` (หน้ามีแล้ว) ชื่อจังหวัดบน dev เป็นอังกฤษ
+4. PromptPay page: ปุ่ม "ดูคำสั่งซื้อของฉัน" ควรลิงก์ `/account/orders/` (หน้ามีแล้ว)
 4a. **พื้นที่บัญชี (session หน้า):** ยังไม่ได้เทียบ UI กับภาพต้นแบบในเบราว์เซอร์ (แท็บ, ตั๋วคูปอง, ฟอร์ม), หน้ารายละเอียดคำสั่งซื้อ `/account/orders/[id]/` ยังไม่มีภาพต้นแบบ, `pushCollectedCoupon` กลืน error จึงแจ้งเก็บคูปองไม่สำเร็จไม่ได้ (ต้องให้ server action คืนสถานะ), คูปองที่ผูกกับอีเมล/วันเกิดยังไม่ดึง (ต้องเพิ่ม route ใน plugin), เดือนเกิดอ่านอย่างเดียว, ไม่มีเทสต์ UI ของ `CollectButton`/ฟอร์ม, ปุ่ม "ใช้คูปอง" ใน `/account/coupons/` ยังเป็นข้อความเดิม (หน้าแรกใช้ "ใช้")
 4b. Login modal: (รหัสผ่านผิดแสดง error ใน modal แล้ว `179f311`; เฟส 1 เอาการบังคับ login ที่ `/checkout/` ออกแล้ว Guest สั่งได้ด้วย OTP) ยังไม่ได้เทียบ modal กับภาพต้นแบบแบบพิกเซลในเบราว์เซอร์จริง
 5. เพิ่มเทสต์: บัญชี pending (ยังไม่กดลิงก์ยืนยัน) กับการผูก OAuth อัตโนมัติ (`Lookup`)
