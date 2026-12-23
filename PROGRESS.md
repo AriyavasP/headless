@@ -1,11 +1,11 @@
 # Progress
 
-อัปเดต 2026-12-18 | งานที่ commit แล้วไม่เก็บที่นี่ ย้อนดูประวัติด้วย `python3 scripts/history.py search "คำค้น"` (แล้ว `show <id>`) ไม่ต้องอ่านไฟล์ทั้งหมด
+อัปเดต 2026-12-23 | งานที่ commit แล้วไม่เก็บที่นี่ ย้อนดูประวัติด้วย `python3 scripts/history.py search "คำค้น"` (แล้ว `show <id>`) ไม่ต้องอ่านไฟล์ทั้งหมด
 
 ## กติกา (เจ้าของสั่ง)
 - Ollama (DeepSeek) เขียนโค้ดหลัก (`DS_MODEL=deepseek-v4.1-flash:1214-cloud python3 scripts/ollama-edit.py "instruction" ไฟล์... @อ่านอย่างเดียว`, งานใหญ่ใช้ `deepseek-v4-pro:0813-cloud`) Claude ตรวจ แก้ รันเทสต์ ห้ามส่ง `.env`/key/secret ให้ Ollama รายละเอียดใน `CLAUDE.md`
 - **ไม่รัน e2e เอง** รัน `go vet`, `go test ./...`, `tsc`, `npx vitest run` (ทั้งชุดทุกครั้ง) e2e รันเมื่อเจ้าของสั่ง (ตั้ง `WOOCOMMERCE_BASE_URL=` ว่างให้ backend เป็น mock)
-- ตอบไทย ไม่ใช้ em dash ไฟล์ใน `docs/` ถูก gitignore ใช้ `git add -f`
+- ตอบไทย ไม่ใช้ em dash `docs/` ไม่อยู่ใน git แล้ว (เลิก track 2026-12-23, ไม่ต้อง `git add -f`) อย่า checkout branch เก่าที่ยัง track `docs/` (`dev`, `prod`, `feat/*` เก่า) เพราะ git จะเขียนทับหรือลบไฟล์ใน `docs/` ให้สำรองก่อน สถานะเทียบแผนอยู่ที่ `docs/plan-status-2026-12-23.md`
 - แก้ Go ต้องรีสตาร์ท backend (`npm run backend`) ระวัง `pkill` กว้างเกิน (`lsof -ti :8080 | xargs kill`) เปิดชั่วคราวแล้วปิดหลังใช้
 
 ## สถานะปัจจุบัน (commit ลง main แล้ว 2026-12-21)
@@ -21,7 +21,7 @@
 - แจ้งเตือนประเภท `processing` (กำลังดำเนินการ): `payment_success` จาก processing เฉพาะตอน gateway เรียก `payment_complete()` ตอนขึ้น production ต้อง deploy backend + frontend ก่อน plugin (ของเก่าไม่รู้จักประเภทนี้) ข้อจำกัด: Omise manual capture ใช้ `update_status` จึงขึ้นเป็นกำลังดำเนินการ
 - ก่อน production (วิดีโอสินค้า, commit แล้ว): อัปเดต plugin `rea-auth` และตรวจ upload limit ของ server อย่างน้อย 50 MB
 
-## เฟส 1 Guest checkout (2026-12-21, branch `feat/requirement-round-1` ใช้กับงานตาม requirement ทุกเฟส, `main` คือระบบปัจจุบัน ยังไม่ merge)
+## เฟส 1 Guest checkout (2026-12-21, branch `feat/requirement-round-1` ใช้กับงานตาม requirement ทุกเฟส, merge เข้า `main` แล้ว 2026-12-23 แบบ fast-forward ยังไม่ push `origin/main`)
 แผน: `docs/requirements/round_1-plan.md`
 - เสร็จ: ไม่บังคับ login ที่ `/checkout/`, ชื่อ-นามสกุลช่องเดียว, อีเมลไม่บังคับ (Go ใส่ `<เบอร์>@guest.invalid`, plugin `includes/guest-email.php` กันส่งเมล), OTP ของ Guest (`backend/internal/otp`, `api/checkout_otp.go`, `PhoneOtpDialog.tsx`, cookie `rea_phone_proof` 30 วัน)
 - ต้องใส่ `REA_OTP_MODE=mock` ใน `.env` (รหัสจำลอง 123456, ใช้ได้กับ WooCommerce ในเครื่องเท่านั้น) ไม่ตั้ง = Guest สั่งไม่ได้ ของจริงใช้ `mindedge` + `REA_OTP_*`
@@ -39,7 +39,7 @@
 - ตั้ง `SITE_URL` ตอน build ถ้าไม่ใช่ https://www.1577shop.co.th (robots และ metadata ของหน้า static ใช้ค่าตอน build) และอย่าให้ staging ถูก index
 
 ## แบนเนอร์คุกกี้ PDPA (พักไว้ 2026-12-22)
-- ตัดสินใจข้ามไปก่อน งานที่ทำแล้วเก็บไว้ใน `git stash` ชื่อ "cookie consent banner (Cookie Wow)" (ดูด้วย `git stash list`, นำกลับด้วย `git stash pop`)
+- ตัดสินใจข้ามไปก่อน งานที่ทำแล้วเก็บไว้ใน `git stash` ชื่อ "cookie consent banner (Cookie Wow)" ตอนนี้มี stash 3 รายการ (ดูด้วย `git stash list` อย่า `pop` ตามลำดับโดยไม่ดูชื่อ): `stash@{0}` A2 ข้อความหน้าแรก (พัก 2026-12-22), `stash@{1}` แบนเนอร์คุกกี้ (รายการนี้), `stash@{2}` phase3 UI รอบแรก (เจ้าของปฏิเสธ) นำแบนเนอร์กลับด้วย `git stash pop stash@{1}`
 - เว็บจริงใช้ Cookie Wow id `zeSW9fCPPACziQmfMPv3sG56` (ข้อความ ปุ่ม และหน้าตั้งค่าตามภาพที่ร้านส่งมา) ที่ทำไว้: ใส่สคริปต์ใน `<head>` ผ่าน `COOKIEWOW_ID`, Cookie Wow บล็อก GTM จนกว่าจะกดยอมรับ (ทดสอบแล้ว), ตัด `<noscript>` ของ GTM ออก, ตอน `next dev` ปลดข้อจำกัดโดเมนเพื่อดูบน localhost
 - **ห้ามตั้ง `GTM_ID` บน production จนกว่าจะทำส่วนนี้** ไม่เช่นนั้นจะเก็บข้อมูลโดยไม่ขอความยินยอม (ตอนนี้ไม่ตั้ง GTM_ID จึงไม่ส่งข้อมูลไป Google)
 - ตอนนี้ไม่มีแบนเนอร์คุกกี้เลย ต้องทำก่อนเปิดเว็บ (เฟส 4)
@@ -90,7 +90,7 @@
 3. Checkout: ช่อง "รับข่าวสาร" และ "ที่อยู่ใบเสร็จ" เป็น UI ล้วน, แถบคูปองยังไม่ตรวจภาพเทียบ live, ยังไม่เห็น shipping rate จริงบน UI
 4. PromptPay page: ปุ่ม "ดูคำสั่งซื้อของฉัน" ควรลิงก์ `/account/orders/` (หน้ามีแล้ว) ชื่อจังหวัดบน dev เป็นอังกฤษ
 4a. **พื้นที่บัญชี (session หน้า):** ยังไม่ได้เทียบ UI กับภาพต้นแบบในเบราว์เซอร์ (แท็บ, ตั๋วคูปอง, ฟอร์ม), หน้ารายละเอียดคำสั่งซื้อ `/account/orders/[id]/` ยังไม่มีภาพต้นแบบ, `pushCollectedCoupon` กลืน error จึงแจ้งเก็บคูปองไม่สำเร็จไม่ได้ (ต้องให้ server action คืนสถานะ), คูปองที่ผูกกับอีเมล/วันเกิดยังไม่ดึง (ต้องเพิ่ม route ใน plugin), เดือนเกิดอ่านอย่างเดียว, ไม่มีเทสต์ UI ของ `CollectButton`/ฟอร์ม, ปุ่ม "ใช้คูปอง" ใน `/account/coupons/` ยังเป็นข้อความเดิม (หน้าแรกใช้ "ใช้")
-4b. Login modal: รหัสผ่านผิดยังพาไปหน้า `/login/?error=` (ยังไม่แสดง error ใน modal), บังคับ login ตอนชำระเงินทำที่หน้า `/checkout/` อย่างเดียว (server action สั่งซื้อยังไม่ตรวจซ้ำ), ยังไม่ได้เทียบ modal กับภาพต้นแบบแบบพิกเซลในเบราว์เซอร์จริง
+4b. Login modal: (รหัสผ่านผิดแสดง error ใน modal แล้ว `179f311`; เฟส 1 เอาการบังคับ login ที่ `/checkout/` ออกแล้ว Guest สั่งได้ด้วย OTP) ยังไม่ได้เทียบ modal กับภาพต้นแบบแบบพิกเซลในเบราว์เซอร์จริง
 5. เพิ่มเทสต์: บัญชี pending (ยังไม่กดลิงก์ยืนยัน) กับการผูก OAuth อัตโนมัติ (`Lookup`)
 6. UI: เทียบ drawer ตะกร้า/login บนมือถือ 360px, dropdown "All Products" + ช่วงราคา (ต้องเพิ่ม `on_sale`/`featured` ใน Go), สินค้าหมวด `redeem` โผล่ในรายการบน dev (ควรซ่อน), สินค้า variable ยังไม่รองรับ, ตะกร้าหมดอายุไม่มีข้อความตอนเปิดหน้า
 7. e2e: ต้องเขียนใหม่หลายสเปก (หมวด/สินค้า, drawer, cart, checkout) และ `login.spec.ts`, `shell-header.spec.ts` ให้ตรงกับ modal login ใหม่ รันเมื่อเจ้าของสั่ง
