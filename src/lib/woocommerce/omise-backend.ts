@@ -39,7 +39,8 @@ type ConfirmPaymentResult =
       paymentMethod: string;
       orderNumber: string;
       qrUrl: string;
-      totalMinor: number;
+      // null when the backend sent no usable total: show nothing rather than a made up zero
+      totalMinor: number | null;
       expiresAt: string;
       order: PaymentOrderDetail | null;
     }
@@ -237,7 +238,7 @@ export async function confirmPaymentRequest(order: number, key: string): Promise
               Number.isSafeInteger(totalMinor) &&
               totalMinor >= 0
                 ? totalMinor
-                : 0,
+                : null,
             expiresAt: typeof data.expires_at === "string" ? data.expires_at : "",
             order: readPaymentOrder(data.order),
           };

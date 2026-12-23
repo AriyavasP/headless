@@ -33,7 +33,7 @@ describe("confirmPaymentRequest", () => {
       paymentMethod: "cod",
       orderNumber: "1234",
       qrUrl: "",
-      totalMinor: 0,
+      totalMinor: null,
       expiresAt: "",
       order: null,
     });
@@ -73,7 +73,7 @@ describe("confirmPaymentRequest", () => {
       paymentMethod: "",
       orderNumber: "1235",
       qrUrl: "https://payments.example.test/qr.png",
-      totalMinor: 0,
+      totalMinor: null,
       expiresAt: "",
       order: null,
     });
@@ -282,7 +282,7 @@ describe("confirmPaymentRequest", () => {
       paymentMethod: "",
       orderNumber: "1242",
       qrUrl: "",
-      totalMinor: 0,
+      totalMinor: null,
       expiresAt: "",
       order: {
         date: "2026-12-11T03:30:00Z",
@@ -365,13 +365,13 @@ describe("confirmPaymentRequest", () => {
       paymentMethod: "",
       orderNumber: "1241",
       qrUrl: "",
-      totalMinor: 0,
+      totalMinor: null,
       expiresAt: "",
       order: null,
     });
   });
 
-  it("maps invalid total_minor values to 0", async () => {
+  it("maps missing or invalid total_minor values to null", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockResolvedValueOnce(
@@ -394,7 +394,7 @@ describe("confirmPaymentRequest", () => {
       paymentMethod: "",
       orderNumber: "1238",
       qrUrl: "",
-      totalMinor: 0,
+      totalMinor: null,
       expiresAt: "",
       order: null,
     });
@@ -419,7 +419,7 @@ describe("confirmPaymentRequest", () => {
       paymentMethod: "",
       orderNumber: "1239",
       qrUrl: "",
-      totalMinor: 0,
+      totalMinor: null,
       expiresAt: "",
       order: null,
     });
@@ -448,7 +448,7 @@ describe("confirmPaymentRequest", () => {
       paymentMethod: "",
       orderNumber: "1236",
       qrUrl: "",
-      totalMinor: 0,
+      totalMinor: null,
       expiresAt: "",
       order: null,
     });

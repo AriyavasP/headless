@@ -108,7 +108,7 @@ function OrderTotals({
   paymentLabel,
 }: {
   order: PaymentOrderDetail;
-  totalMinor: number;
+  totalMinor: number | null;
   paymentLabel: string;
 }) {
   return (
@@ -151,14 +151,16 @@ function OrderTotals({
         </span>
       </div>
 
-      <div className="grid grid-cols-[1fr_269px] border-t border-slate-line px-[14px] py-[10px]">
-        <span className="text-right text-[15px] font-bold text-navy">
-          รวมทั้งหมด:
-        </span>
-        <span className="text-right text-[16px] font-bold text-navy">
-          {formatMoney(moneyFromMinor(totalMinor))}
-        </span>
-      </div>
+      {totalMinor !== null ? (
+        <div className="grid grid-cols-[1fr_269px] border-t border-slate-line px-[14px] py-[10px]">
+          <span className="text-right text-[15px] font-bold text-navy">
+            รวมทั้งหมด:
+          </span>
+          <span className="text-right text-[16px] font-bold text-navy">
+            {formatMoney(moneyFromMinor(totalMinor))}
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -275,7 +277,8 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
     }
 
     if (done || (result.status === "pending" && result.qrUrl !== "")) {
-      const total = moneyFromMinor(result.totalMinor);
+      const total =
+        result.totalMinor === null ? null : moneyFromMinor(result.totalMinor);
       const orderDetail = result.order;
       const orderDate =
         orderDetail === null ? "" : formatOrderDate(orderDetail.date);
@@ -301,7 +304,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
               {orderDetail !== null && orderDate !== "" ? (
                 <OverviewCard label="วันที่:" value={orderDate} />
               ) : null}
-              {!done || orderDetail !== null ? (
+              {total !== null && (!done || orderDetail !== null) ? (
                 <OverviewCard label="รวมทั้งหมด:" value={formatMoney(total)} />
               ) : null}
               <OverviewCard
@@ -313,7 +316,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
             {done ? (
               <>
                 <ClearCartOnMount orderId={order} />
-                {orderDetail !== null ? (
+                {orderDetail !== null && result.totalMinor !== null ? (
                   <PurchaseEvent
                     orderNumber={result.orderNumber}
                     totalMinor={result.totalMinor}
