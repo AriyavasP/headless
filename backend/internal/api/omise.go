@@ -340,6 +340,8 @@ func (s *Server) checkoutOmise(w http.ResponseWriter, r *http.Request, req check
 	charge, err := deps.Client.CreateCharge(r.Context(), chargeReq)
 	if err != nil {
 		if errors.Is(err, omise.ErrRejected) {
+			// The customer only sees payment_failed, so the reason (declined card, expired key, disabled channel) must reach the log.
+			s.omiseLogger().Warn("omise charge rejected", "order_id", id, "method", req.PaymentMethod, "err", err)
 			if _, reportErr := deps.Orders.ReportPayment(r.Context(), id, key, wporder.OutcomeFailed, "", 0); reportErr != nil {
 				if errors.Is(reportErr, wporder.ErrUnavailable) {
 					s.upstreamError(w, reportErr)
