@@ -35,6 +35,8 @@ const checkoutStrings = {
   contactSection: "ข้อมูลการติดต่อ",
   loginPrompt: "มีบัญชีแล้ว? เข้าสู่ระบบ",
   emailLabel: "อีเมล (ไม่บังคับ)",
+  emailLabelRequired: "อีเมล",
+  emailRequired: "กรุณากรอกอีเมล",
   phoneLabel: "โทรศัพท์",
   phoneHint: "ใช้ติดต่อเรื่องจัดส่ง",
   shippingSection: "ที่อยู่จัดส่งสินค้า",
@@ -299,10 +301,13 @@ function FloatingField({
   );
 }
 
-function validate(values: FormValues): FormErrors {
+function validate(values: FormValues, emailRequired: boolean = false): FormErrors {
   const errors: FormErrors = {};
 
   const email = values.email.trim();
+  if (emailRequired && email === "") {
+    errors.email = checkoutStrings.emailRequired;
+  }
   if (email !== "" && !EMAIL_PATTERN.test(email)) {
     errors.email = checkoutStrings.emailInvalid;
   }
@@ -728,6 +733,11 @@ function OrderSummary({
   );
 }
 
+function usableEmail(value: string): string {
+  const email = value.trim();
+  return email === "" || email.endsWith("@guest.invalid") ? "" : email;
+}
+
 function valuesFromSaved(a: SavedCheckoutAddress): FormValues {
   return {
     // The backend fills a placeholder when a customer leaves the email empty.
@@ -749,12 +759,14 @@ export function CheckoutView({
   paymentFailed = false,
   savedAddresses = [],
   signedIn = false,
+  accountEmail = "",
 }: {
   cart: Cart;
   omisePublicKey?: string;
   paymentFailed?: boolean;
   savedAddresses?: SavedCheckoutAddress[];
   signedIn?: boolean;
+  accountEmail?: string;
 }) {
   const router = useRouter();
   const [currentCart, setCurrentCart] = useState(cart);
@@ -762,9 +774,15 @@ export function CheckoutView({
     savedAddresses[0]?.id ?? "new",
   );
   const [choosingAddress, setChoosingAddress] = useState(false);
-  const [values, setValues] = useState<FormValues>(
-    savedAddresses[0] ? valuesFromSaved(savedAddresses[0]) : INITIAL_VALUES,
-  );
+  const [values, setValues] = useState<FormValues>(() => {
+    const saved = savedAddresses[0];
+    return saved
+      ? {
+          ...valuesFromSaved(saved),
+          email: usableEmail(saved.email) || usableEmail(accountEmail),
+        }
+      : { ...INITIAL_VALUES, email: usableEmail(accountEmail) };
+  });
   const [errors, setErrors] = useState<FormErrors>({});
   const [billingSame, setBillingSame] = useState(true);
   const [billingValues, setBillingValues] = useState<BillingValues>(EMPTY_BILLING);
@@ -967,7 +985,7 @@ export function CheckoutView({
     const next = valuesFromSaved(saved);
     setValues((prev) => ({
       ...next,
-      email: next.email !== "" ? next.email : prev.email,
+      email: next.email !== "" ? next.email : prev.email !== "" ? prev.email : usableEmail(accountEmail),
       notes: prev.notes,
     }));
     void refreshShippingRates(next.province, next.postcode, next.district);
@@ -990,7 +1008,7 @@ export function CheckoutView({
     event.preventDefault();
     if (phoneCheckPending.current) return;
 
-    const nextErrors = validate(values);
+    const nextErrors = validate(values, signedIn);
     setErrors(nextErrors);
     setTermsError(acceptedTerms ? "" : checkoutStrings.termsError);
 
@@ -1240,14 +1258,14 @@ export function CheckoutView({
                 <FloatingField
                   id={FIELD_IDS.email}
                   name="email"
-                  label={checkoutStrings.emailLabel}
+                  label={signedIn ? checkoutStrings.emailLabelRequired : checkoutStrings.emailLabel}
                   type="email"
                   autoComplete="email"
                   inputMode="email"
                   value={values.email}
                   onChange={(value) => updateField("email", value)}
                   error={errors.email}
-                  required={false}
+                  required={signedIn}
                 />
               </div>
             </section>

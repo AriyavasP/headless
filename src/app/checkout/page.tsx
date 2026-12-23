@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { CheckoutView } from "@/components/checkout/CheckoutView";
 import { pageTitle } from "@/config/site";
-import { getCheckoutAddresses, type SavedCheckoutAddress } from "@/lib/account/data";
+import { getCheckoutAddresses, getProfile, type SavedCheckoutAddress } from "@/lib/account/data";
 import { getCurrentUser } from "@/lib/auth/auth-session";
 import { getCart } from "@/lib/woocommerce/cart-session";
 
@@ -25,11 +25,19 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
   const signedIn = user.status === "signed-in";
 
   let savedAddresses: SavedCheckoutAddress[] = [];
+  let accountEmail = "";
   if (signedIn) {
     try {
       savedAddresses = await getCheckoutAddresses();
     } catch {
       savedAddresses = [];
+    }
+    if (user.status === "signed-in") {
+      try {
+        accountEmail = (await getProfile(user.user.displayName)).email;
+      } catch {
+        accountEmail = "";
+      }
     }
   }
 
@@ -47,6 +55,7 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
         cart={result.cart}
         savedAddresses={savedAddresses}
         signedIn={signedIn}
+        accountEmail={accountEmail}
         omisePublicKey={omisePublicKey}
         paymentFailed={paymentFailed}
       />
