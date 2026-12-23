@@ -27,9 +27,12 @@ ENV HOSTNAME=0.0.0.0
 EXPOSE 3000
 
 # Copy standalone output
-COPY --from=build /app/.next/standalone ./
-COPY --from=build /app/.next/static ./.next/static
-COPY --from=build /app/public ./public
+COPY --from=build --chown=node:node /app/.next/standalone ./
+COPY --from=build --chown=node:node /app/.next/static ./.next/static
+COPY --from=build --chown=node:node /app/public ./public
+
+# Next writes its prerender cache under .next at runtime, so the node user must own it.
+RUN mkdir -p .next/cache && chown node:node .next/cache
 
 # Next writes its page cache next to the server; the node user must own that folder.
 RUN mkdir -p .next/cache && chown -R node:node .next
