@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   isExpired,
   luhnValid,
@@ -91,5 +91,218 @@ describe("validateCard", () => {
 
     expect(errors.name).toBeTruthy();
     expect(errors.expiry).toBeTruthy();
+  });
+});
+
+type FakeScript = {
+  src: string;
+  async: boolean;
+  listeners: Map<string, Set<() => void>>;
+  addEventListener(type: string, listener: () => void): void;
+  removeEventListener(type: string, listener: () => void): void;
+  remove: ReturnType<typeof vi.fn>;
+  fire(type: string): void;
+};
+
+function createFakeScript(): FakeScript {
+  const listeners = new Map<string, Set<() => void>>();
+
+  return {
+    src: "",
+    async: false,
+    listeners,
+    addEventListener(type, listener) {
+      const set = listeners.get(type) ?? new Set<() => void>();
+      set.add(listener);
+      listeners.set(type, set);
+    },
+    removeEventListener(type, listener) {
+      listeners.get(type)?.delete(listener);
+    },
+    remove: vi.fn(),
+    fire(type) {
+      const handlers = listeners.get(type);
+      if (!handlers) return;
+      for (const handler of Array.from(handlers)) {
+        handler();
+      }
+    },
+  };
+}
+
+function installFakeDom() {
+  const scripts: FakeScript[] = [];
+  const removedScripts = new Set<FakeScript>();
+
+  const documentFake = {
+    querySelector(selector: string) {
+      const match = /^script\[src="(.*)"\]$/.exec(selector);
+      if (!match) return null;
+      const src = match[1];
+      return (
+        scripts.find((script) => script.src === src && !removedScripts.has(script)) ?? null
+      );
+    },
+    createElement: vi.fn(() => {
+      const script = createFakeScript();
+      script.remove = vi.fn(() => {
+        removedScripts.add(script);
+      });
+      return script;
+    }),
+    head: {
+      appendChild: vi.fn((script: FakeScript) => {
+        scripts.push(script);
+        return script;
+      }),
+    },
+  };
+
+  const windowFake = {
+    Omise: undefined as unknown,
+    setTimeout: globalThis.setTimeout.bind(globalThis),
+    clearTimeout: globalThis.clearTimeout.bind(globalThis),
+  };
+
+  vi.stubGlobal("window", windowFake);
+  vi.stubGlobal("document", documentFake);
+
+  return { documentFake, scripts, windowFake };
+}
+
+describe("loadOmiseJs", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("resolves with window.Omise after load", async () => {
+    const { loadOmiseJs } = await import("./omise-client");
+    const { scripts, windowFake } = installFakeDom();
+    const omise = { setPublicKey: vi.fn(), createToken: vi.fn() };
+
+    const promise = loadOmiseJs();
+    expect(scripts).toHaveLength(1);
+
+    windowFake.Omise = omise;
+    scripts[0].fire("load");
+
+    await expect(promise).resolves.toBe(omise);
+  });
+
+  it("shares one promise and appends one script for concurrent calls", async () => {
+    const { loadOmiseJs } = await import("./omise-client");
+    const { scripts, windowFake } = installFakeDom();
+    const omise = { setPublicKey: vi.fn(), createToken: vi.fn() };
+
+    const first = loadOmiseJs();
+    const second = loadOmiseJs();
+
+    expect(first).toBe(second);
+    expect(scripts).toHaveLength(1);
+
+    windowFake.Omise = omise;
+    scripts[0].fire("load");
+
+    await expect(first).resolves.toBe(omise);
+  });
+
+  it("retries with a new script after an error event", async () => {
+    const { loadOmiseJs } = await import("./omise-client");
+    const { scripts, windowFake } = installFakeDom();
+    const omise = { setPublicKey: vi.fn(), createToken: vi.fn() };
+
+    const promise = loadOmiseJs();
+    const firstScript = scripts[0];
+
+    firstScript.fire("error");
+
+    await expect(promise).rejects.toThrow("Unable to load Omise.js");
+    expect(firstScript.remove).toHaveBeenCalledTimes(1);
+
+    const retry = loadOmiseJs();
+    expect(scripts).toHaveLength(2);
+    const secondScript = scripts[1];
+    expect(secondScript).not.toBe(firstScript);
+
+    windowFake.Omise = omise;
+    secondScript.fire("load");
+
+    await expect(retry).resolves.toBe(omise);
+  });
+
+  it("retries with a new script after the 10s timeout", async () => {
+    const { loadOmiseJs } = await import("./omise-client");
+    const { scripts, windowFake } = installFakeDom();
+    const omise = { setPublicKey: vi.fn(), createToken: vi.fn() };
+
+    const promise = loadOmiseJs();
+    const firstScript = scripts[0];
+
+    vi.advanceTimersByTime(10_000);
+
+    await expect(promise).rejects.toThrow("Omise.js load timed out");
+    expect(firstScript.remove).toHaveBeenCalledTimes(1);
+
+    const retry = loadOmiseJs();
+    expect(scripts).toHaveLength(2);
+    const secondScript = scripts[1];
+    expect(secondScript).not.toBe(firstScript);
+
+    windowFake.Omise = omise;
+    secondScript.fire("load");
+
+    await expect(retry).resolves.toBe(omise);
+  });
+
+  it("retries with a new script when load fires without window.Omise", async () => {
+    const { loadOmiseJs } = await import("./omise-client");
+    const { scripts, windowFake } = installFakeDom();
+    const omise = { setPublicKey: vi.fn(), createToken: vi.fn() };
+
+    const promise = loadOmiseJs();
+    const firstScript = scripts[0];
+
+    firstScript.fire("load");
+
+    await expect(promise).rejects.toThrow("Omise.js loaded without the Omise global");
+    expect(firstScript.remove).toHaveBeenCalledTimes(1);
+
+    const retry = loadOmiseJs();
+    expect(scripts).toHaveLength(2);
+    const secondScript = scripts[1];
+    expect(secondScript).not.toBe(firstScript);
+
+    windowFake.Omise = omise;
+    secondScript.fire("load");
+
+    await expect(retry).resolves.toBe(omise);
+  });
+
+  it("resolves immediately when window.Omise is already set", async () => {
+    const { loadOmiseJs } = await import("./omise-client");
+    const { documentFake, scripts, windowFake } = installFakeDom();
+    const omise = { setPublicKey: vi.fn(), createToken: vi.fn() };
+    windowFake.Omise = omise;
+
+    const promise = loadOmiseJs();
+
+    await expect(promise).resolves.toBe(omise);
+    expect(scripts).toHaveLength(0);
+    expect(documentFake.createElement).not.toHaveBeenCalled();
+  });
+
+  it("rejects with a browser-only error when window is undefined", async () => {
+    vi.stubGlobal("window", undefined);
+    const { loadOmiseJs } = await import("./omise-client");
+
+    const promise = loadOmiseJs();
+
+    await expect(promise).rejects.toThrow("Omise.js can only be loaded in a browser");
   });
 });

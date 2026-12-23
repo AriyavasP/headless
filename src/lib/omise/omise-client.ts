@@ -165,28 +165,33 @@ export function loadOmiseJs(): Promise<OmiseGlobal> {
       }
     }
 
+    function fail(error: Error) {
+      cleanup();
+      omiseLoader = null;
+      script.remove();
+      reject(error);
+    }
+
     function handleLoad() {
       const omise = window.Omise;
-      cleanup();
 
       if (omise) {
+        cleanup();
         resolve(omise);
       } else {
-        reject(new Error("Omise.js loaded without the Omise global"));
+        fail(new Error("Omise.js loaded without the Omise global"));
       }
     }
 
     function handleError() {
-      cleanup();
-      reject(new Error("Unable to load Omise.js"));
+      fail(new Error("Unable to load Omise.js"));
     }
 
     script.addEventListener("load", handleLoad);
     script.addEventListener("error", handleError);
 
     timeoutId = window.setTimeout(() => {
-      cleanup();
-      reject(new Error("Omise.js load timed out"));
+      fail(new Error("Omise.js load timed out"));
     }, OMISE_LOAD_TIMEOUT_MS);
 
     if (!existingScript) {
