@@ -27,10 +27,13 @@ describe("placeOrderRequest", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ order_id: 123, status: "pending", payment_method: "cod" }), {
-        status: 200,
-        headers: { "Content-Type": "application/json", "Cart-Token": "new-token" },
-      }),
+      new Response(
+        JSON.stringify({ order_id: 123, status: "pending", payment_method: "cod", order_key: "wc_order_abc123" }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", "Cart-Token": "new-token" },
+        },
+      ),
     );
 
     const result = await placeOrderRequest("old-token", input);
@@ -41,7 +44,7 @@ describe("placeOrderRequest", () => {
       paymentMethod: "cod",
       paymentStatus: "",
       redirectUrl: "",
-      orderKey: "",
+      orderKey: "wc_order_abc123",
       qrUrl: "",
       token: "new-token",
     });
@@ -142,10 +145,13 @@ describe("placeOrderRequest", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ order_id: 125, status: "pending", payment_method: "cod" }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }),
+      new Response(
+        JSON.stringify({ order_id: 125, status: "pending", payment_method: "cod", order_key: "wc_order_abc123" }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
     );
 
     await expect(placeOrderRequest("token", input)).resolves.toEqual({
@@ -155,7 +161,7 @@ describe("placeOrderRequest", () => {
       paymentMethod: "cod",
       paymentStatus: "",
       redirectUrl: "",
-      orderKey: "",
+      orderKey: "wc_order_abc123",
       qrUrl: "",
     });
   });
@@ -169,6 +175,7 @@ describe("placeOrderRequest", () => {
           order_id: 126,
           status: "pending",
           payment_method: "cod",
+          order_key: "wc_order_abc123",
           payment_result: ["pending", "https://payments.example.test/qr"],
         }),
         {
@@ -185,7 +192,7 @@ describe("placeOrderRequest", () => {
       paymentMethod: "cod",
       paymentStatus: "",
       redirectUrl: "",
-      orderKey: "",
+      orderKey: "wc_order_abc123",
       qrUrl: "",
     });
   });
@@ -199,7 +206,7 @@ describe("placeOrderRequest", () => {
           order_id: 127,
           status: "pending",
           payment_method: "cod",
-          order_key: 123,
+          order_key: "wc_order_abc123",
           payment_result: { payment_status: 123, redirect_url: null, qr_url: 123 },
         }),
         {
@@ -216,8 +223,154 @@ describe("placeOrderRequest", () => {
       paymentMethod: "cod",
       paymentStatus: "",
       redirectUrl: "",
-      orderKey: "",
+      orderKey: "wc_order_abc123",
       qrUrl: "",
+    });
+  });
+
+  it("rejects a 200 response missing order_key", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ order_id: 130, status: "pending", payment_method: "cod" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    await expect(placeOrderRequest("token", input)).resolves.toEqual({
+      ok: false,
+      code: "unavailable",
+    });
+  });
+
+  it("rejects a 200 response with a non-string order_key", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({ order_id: 131, status: "pending", payment_method: "cod", order_key: 123 }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+    );
+
+    await expect(placeOrderRequest("token", input)).resolves.toEqual({
+      ok: false,
+      code: "unavailable",
+    });
+  });
+
+  it("rejects a 200 response with a badly formatted order_key", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({ order_id: 132, status: "pending", payment_method: "cod", order_key: "bad" }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+    );
+
+    await expect(placeOrderRequest("token", input)).resolves.toEqual({
+      ok: false,
+      code: "unavailable",
+    });
+  });
+
+  it("rejects a 200 response with order_id 0", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          order_id: 0,
+          status: "pending",
+          payment_method: "cod",
+          order_key: "wc_order_abc123",
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+    );
+
+    await expect(placeOrderRequest("token", input)).resolves.toEqual({
+      ok: false,
+      code: "unavailable",
+    });
+  });
+
+  it("rejects a 200 response with order_id -1", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          order_id: -1,
+          status: "pending",
+          payment_method: "cod",
+          order_key: "wc_order_abc123",
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+    );
+
+    await expect(placeOrderRequest("token", input)).resolves.toEqual({
+      ok: false,
+      code: "unavailable",
+    });
+  });
+
+  it("rejects a 200 response with order_id 1.5", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          order_id: 1.5,
+          status: "pending",
+          payment_method: "cod",
+          order_key: "wc_order_abc123",
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+    );
+
+    await expect(placeOrderRequest("token", input)).resolves.toEqual({
+      ok: false,
+      code: "unavailable",
+    });
+  });
+
+  it("preserves the refreshed token when a 200 response has an invalid order_key", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({ order_id: 133, status: "pending", payment_method: "cod", order_key: "bad" }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", "Cart-Token": "new-token" },
+        },
+      ),
+    );
+
+    await expect(placeOrderRequest("token", input)).resolves.toEqual({
+      ok: false,
+      code: "unavailable",
+      token: "new-token",
     });
   });
 
@@ -247,10 +400,13 @@ describe("placeOrderRequest", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ order_id: 128, status: "pending", payment_method: "omise" }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }),
+      new Response(
+        JSON.stringify({ order_id: 128, status: "pending", payment_method: "omise", order_key: "wc_order_abc123" }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
     );
 
     await placeOrderRequest("token", cardInput);
@@ -274,7 +430,12 @@ describe("placeOrderRequest", () => {
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockResolvedValue(
       new Response(
-        JSON.stringify({ order_id: 129, status: "pending", payment_method: "omise_truemoney" }),
+        JSON.stringify({
+          order_id: 129,
+          status: "pending",
+          payment_method: "omise_truemoney",
+          order_key: "wc_order_abc123",
+        }),
         {
           status: 200,
           headers: { "Content-Type": "application/json" },

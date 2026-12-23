@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { placeOrderRequest, type CheckoutInput, type PaymentMethod } from "../../lib/woocommerce/checkout-backend";
 import { cartRequest, type CartOperation } from "../../lib/woocommerce/cart-backend";
 import { clearCartToken, readCartToken, writeCartCount, writeCartToken } from "../../lib/woocommerce/cart-session";
+import { isOrderKey as isValidOrderKey } from "../../lib/checkout/order-key";
 import type { Cart } from "../../lib/woocommerce/cart-types";
 import { readSessionToken } from "../../lib/auth/auth-session";
 import { getClientIp } from "../../lib/auth/client-ip";
@@ -14,7 +15,6 @@ import { otpStatusRequest, requestOtpRequest, verifyOtpRequest } from "../../lib
 const MAX_FIELD_LENGTH = 500;
 const REQUIRED_FIELDS = ["phone", "first_name", "last_name", "address_1", "city", "state", "postcode"] as const;
 const OMISE_TOKEN_PATTERN = /^tokn_[A-Za-z0-9_]{6,100}$/;
-const ORDER_KEY_PATTERN = /^wc_order_[A-Za-z0-9]{6,40}$/;
 const SHIPPING_STATE_PATTERN = /^TH-[A-Z0-9]{2,3}$/;
 const SHIPPING_POSTCODE_PATTERN = /^\d{5}$/;
 const SHIPPING_RATE_ID_PATTERN = /^[A-Za-z0-9_:.-]{1,128}$/;
@@ -150,7 +150,7 @@ function isPositiveSafeInteger(value: unknown): value is number {
 }
 
 function isOrderKey(value: unknown): value is string {
-  return typeof value === "string" && ORDER_KEY_PATTERN.test(value);
+  return isValidOrderKey(value);
 }
 
 function isShippingAddressInput(value: unknown): value is ShippingAddressInput {
@@ -201,12 +201,24 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
 
   const result = await placeOrderRequest(token, input, await readSessionToken(), await readPhoneProof());
 
+  if (
+    typeof result.token === "string" &&
+    result.token.length > 0 &&
+    !(result.ok === false && result.code === "invalid_token")
+  ) {
+    await writeCartToken(result.token);
+  }
+
   if (result.ok) {
     if (result.paymentStatus === "failure") {
       return { ok: false, code: "payment_failed" };
     }
 
-    if (result.redirectUrl === "" && result.qrUrl === "") {
+    if (
+      result.redirectUrl === "" &&
+      result.qrUrl === "" &&
+      (result.paymentStatus === "success" || result.paymentMethod === "cod")
+    ) {
       await clearCartToken();
       revalidatePath("/cart/");
     }

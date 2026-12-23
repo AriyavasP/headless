@@ -1,3 +1,5 @@
+import { isOrderKey } from "../checkout/order-key";
+
 export type PaymentMethod = "cod" | "omise" | "omise_promptpay" | "omise_truemoney" | "omise_rabbit_linepay";
 
 export type CheckoutBilling = {
@@ -132,10 +134,17 @@ export async function placeOrderRequest(token: string | undefined, input: Checko
           const orderId = data.order_id;
           const status = data.status;
           const paymentMethod = data.payment_method;
+          const orderKey = data.order_key;
 
-          if (typeof orderId === "number" && typeof status === "string" && isPaymentMethod(paymentMethod)) {
+          if (
+            typeof orderId === "number" &&
+            Number.isSafeInteger(orderId) &&
+            orderId > 0 &&
+            typeof status === "string" &&
+            isPaymentMethod(paymentMethod) &&
+            isOrderKey(orderKey)
+          ) {
             const { paymentStatus, redirectUrl, qrUrl } = readPaymentResult(data.payment_result);
-            const orderKey = typeof data.order_key === "string" ? data.order_key : "";
             return refreshed
               ? { ok: true, orderId, status, paymentMethod, paymentStatus, redirectUrl, orderKey, qrUrl, token: refreshed }
               : { ok: true, orderId, status, paymentMethod, paymentStatus, redirectUrl, orderKey, qrUrl };
