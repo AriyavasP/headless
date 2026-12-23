@@ -89,6 +89,10 @@ export const TH_PROVINCES: { code: string; name: string }[] = [
   ...OTHER_TH_PROVINCES.sort((a, b) => a.name.localeCompare(b.name, "th")),
 ];
 
+const THAI_PROVINCE_NAME_BY_CODE = new Map<string, string>(
+  TH_PROVINCES.map((province) => [province.code, province.name] as const),
+);
+
 const PROVINCE_CODE_BY_LOWER = new Map<string, string>(
   TH_PROVINCES.map((province) => [province.code.toLowerCase(), province.code] as const),
 );
@@ -154,4 +158,22 @@ export function findProvinceCode(value: string | null | undefined): string {
   }
 
   return BANGKOK_ALIAS_TO_CODE.get(trimmed) ?? "";
+}
+
+export function provinceDisplayName(value: string | null | undefined): string {
+  if (typeof value !== "string") {
+    return "";
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return "";
+  }
+
+  const code = findProvinceCode(trimmed);
+  if (code) {
+    return THAI_PROVINCE_NAME_BY_CODE.get(code) ?? trimmed;
+  }
+
+  return trimmed;
 }

@@ -1,3 +1,4 @@
+import { provinceDisplayName } from "@/config/thProvinces";
 import { readSessionToken } from "@/lib/auth/auth-session";
 import {
   fetchOrders,
@@ -96,7 +97,7 @@ function mapAddressToLines(address: Address): string[] {
     address.address_1,
     address.address_2,
     address.city,
-    address.state,
+    provinceDisplayName(address.state),
     address.postcode,
   ];
 }
@@ -107,7 +108,7 @@ function mapAddressToRows(address: Address): { label: string; value: string }[] 
     { label: "ที่อยู่", value: address.address_1 },
     { label: "แขวง / ตำบล", value: address.address_2 },
     { label: "เขต / อำเภอ", value: address.city },
-    { label: "จังหวัด", value: address.state },
+    { label: "จังหวัด", value: provinceDisplayName(address.state) },
     { label: "รหัสไปรษณีย์", value: address.postcode },
     { label: "โทรศัพท์", value: address.phone },
     { label: "อีเมล", value: address.email },
@@ -121,7 +122,8 @@ function mapAddressToDetail(address: Address): AddressDetail {
     address1: address.address_1,
     address2: address.address_2,
     district: address.city,
-    province: address.state,
+    // WooCommerce labels provinces in English; the edit form's select only has Thai names.
+    province: provinceDisplayName(address.state),
     postcode: address.postcode,
     phone: address.phone,
     email: address.email,

@@ -6,6 +6,7 @@ import { ExpirableQr } from "@/components/checkout/ExpirableQr";
 import { PaymentHero } from "@/components/checkout/PaymentHero";
 import { PaymentStatusPoller } from "@/components/checkout/PaymentStatusPoller";
 import { QrCountdown } from "@/components/checkout/QrCountdown";
+import { provinceDisplayName } from "@/config/thProvinces";
 import { formatMoney } from "@/lib/money";
 import { confirmPaymentRequest } from "@/lib/woocommerce/omise-backend";
 import type {
@@ -199,7 +200,7 @@ function AddressBlock({
             ) : null}
             {address.fields.province.trim() !== "" ? (
               <p>
-                <span className="font-semibold text-navy">จังหวัด:</span> {address.fields.province}
+                <span className="font-semibold text-navy">จังหวัด:</span> {provinceDisplayName(address.fields.province)}
               </p>
             ) : null}
             {address.fields.postcode.trim() !== "" ? (

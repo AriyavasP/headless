@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TH_PROVINCE_NAMES_EN } from "./thProvinceNamesEn";
-import { findProvinceCode, TH_PROVINCES } from "./thProvinces";
+import { findProvinceCode, provinceDisplayName, TH_PROVINCES } from "./thProvinces";
 
 describe("TH_PROVINCES", () => {
   it("has 77 unique codes in the expected format", () => {
@@ -74,6 +74,46 @@ describe("findProvinceCode", () => {
       expect(findProvinceCode(entry.name)).toBe(entry.code);
       expect(findProvinceCode(entry.code)).toBe(entry.code);
       expect(findProvinceCode(TH_PROVINCE_NAMES_EN[entry.code])).toBe(entry.code);
+    }
+  });
+});
+
+describe("provinceDisplayName", () => {
+  it("returns the Thai name for an English label", () => {
+    expect(provinceDisplayName("Chiang Mai")).toBe("เชียงใหม่");
+  });
+
+  it("returns the Thai name for a province code", () => {
+    expect(provinceDisplayName("TH-50")).toBe("เชียงใหม่");
+  });
+
+  it("returns a Thai name unchanged", () => {
+    expect(provinceDisplayName("เชียงใหม่")).toBe("เชียงใหม่");
+  });
+
+  it("handles a province name with a province prefix", () => {
+    expect(provinceDisplayName("จังหวัดเชียงใหม่")).toBe("เชียงใหม่");
+  });
+
+  it("maps Bangkok aliases to the full Thai name", () => {
+    expect(provinceDisplayName("กรุงเทพ")).toBe("กรุงเทพมหานคร");
+  });
+
+  it("returns unknown text trimmed", () => {
+    expect(provinceDisplayName("  Atlantis ")).toBe("Atlantis");
+  });
+
+  it("returns an empty string for empty, whitespace, null, or undefined input", () => {
+    expect(provinceDisplayName("")).toBe("");
+    expect(provinceDisplayName("   ")).toBe("");
+    expect(provinceDisplayName(null)).toBe("");
+    expect(provinceDisplayName(undefined)).toBe("");
+  });
+
+  it("round trips every province from its code and Thai name to its Thai name", () => {
+    for (const entry of TH_PROVINCES) {
+      expect(provinceDisplayName(entry.code)).toBe(entry.name);
+      expect(provinceDisplayName(entry.name)).toBe(entry.name);
     }
   });
 });
