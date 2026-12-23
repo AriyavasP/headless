@@ -2,7 +2,7 @@
 /**
  * Plugin Name: API Gateway (GO)
  * Description: Connects WooCommerce to the API Gateway (GO): trusted login, registration and lookup endpoints, public coupons, and storefront settings.
- * Version: 1.9.0
+ * Version: 1.9.1
  * Requires PHP: 7.4
  * Author: Mind Edge Innovation
  * License: GPL-2.0-or-later
