@@ -1,3 +1,5 @@
+import { TH_PROVINCE_NAMES_EN } from "./thProvinceNamesEn";
+
 const BANGKOK = {
   code: "TH-10",
   name: "กรุงเทพมหานคร",
@@ -86,3 +88,70 @@ export const TH_PROVINCES: { code: string; name: string }[] = [
   BANGKOK,
   ...OTHER_TH_PROVINCES.sort((a, b) => a.name.localeCompare(b.name, "th")),
 ];
+
+const PROVINCE_CODE_BY_LOWER = new Map<string, string>(
+  TH_PROVINCES.map((province) => [province.code.toLowerCase(), province.code] as const),
+);
+
+const THAI_PROVINCE_NAME_TO_CODE = new Map<string, string>(
+  TH_PROVINCES.map((province) => [province.name, province.code] as const),
+);
+
+const ENGLISH_PROVINCE_NAME_TO_CODE = new Map<string, string>(
+  Object.entries(TH_PROVINCE_NAMES_EN).map(
+    ([code, name]) => [normalizeEnglishProvinceName(name), code] as const,
+  ),
+);
+
+const BANGKOK_ALIAS_TO_CODE = new Map<string, string>([
+  ["กรุงเทพ", "TH-10"],
+  ["กรุงเทพฯ", "TH-10"],
+  ["กรุงเทพมหานคร", "TH-10"],
+]);
+
+function normalizeEnglishProvinceName(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+export function findProvinceCode(value: string | null | undefined): string {
+  if (typeof value !== "string") {
+    return "";
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return "";
+  }
+
+  const codeMatch = PROVINCE_CODE_BY_LOWER.get(trimmed.toLowerCase());
+  if (codeMatch) {
+    return codeMatch;
+  }
+
+  if (/^\d{2}$/.test(trimmed)) {
+    const bareCode = PROVINCE_CODE_BY_LOWER.get(`th-${trimmed}`);
+    if (bareCode) {
+      return bareCode;
+    }
+  }
+
+  const thaiMatch = THAI_PROVINCE_NAME_TO_CODE.get(trimmed);
+  if (thaiMatch) {
+    return thaiMatch;
+  }
+
+  const thaiWithoutPrefix = trimmed.replace(/^จังหวัด\s*/, "");
+  if (thaiWithoutPrefix) {
+    const prefixedThaiMatch = THAI_PROVINCE_NAME_TO_CODE.get(thaiWithoutPrefix);
+    if (prefixedThaiMatch) {
+      return prefixedThaiMatch;
+    }
+  }
+
+  const englishMatch = ENGLISH_PROVINCE_NAME_TO_CODE.get(normalizeEnglishProvinceName(trimmed));
+  if (englishMatch) {
+    return englishMatch;
+  }
+
+  return BANGKOK_ALIAS_TO_CODE.get(trimmed) ?? "";
+}

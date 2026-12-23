@@ -14,7 +14,7 @@ import {
 } from "@/components/checkout/FloatingField";
 import { OmiseCardFields } from "@/components/checkout/OmiseCardFields";
 import { PhoneOtpDialog } from "@/components/checkout/PhoneOtpDialog";
-import { TH_PROVINCES } from "@/config/thProvinces";
+import { TH_PROVINCES, findProvinceCode } from "@/config/thProvinces";
 import { buildBeginCheckoutEvent, pushEvent } from "@/lib/analytics/events";
 import { joinFullName, splitFullName } from "@/lib/checkout/full-name";
 import { decodeHtmlEntities } from "@/lib/htmlEntities";
@@ -736,7 +736,7 @@ function valuesFromSaved(a: SavedCheckoutAddress): FormValues {
     address: a.address1,
     subdistrict: a.subdistrict,
     district: a.district,
-    province: TH_PROVINCES.find((p) => p.name === a.province || p.code === a.province)?.code ?? "",
+    province: findProvinceCode(a.province),
     postcode: a.postcode,
     notes: "",
   };
@@ -976,10 +976,7 @@ export function CheckoutView({
     if (initialShippingLoaded.current || !savedAddresses[0]) return;
     initialShippingLoaded.current = true;
     const first = savedAddresses[0];
-    const provinceCode = TH_PROVINCES.find(
-      (p) => p.name === first.province || p.code === first.province,
-    )?.code ?? "";
-    void refreshShippingRates(provinceCode, first.postcode, first.district);
+    void refreshShippingRates(findProvinceCode(first.province), first.postcode, first.district);
   }, []);
 
   useEffect(() => {
