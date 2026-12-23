@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PurchaseEvent } from "@/components/analytics/PurchaseEvent";
 import ClearCartOnMount from "@/components/checkout/ClearCartOnMount";
+import { DotSpinner } from "@/components/catalogue/DotSpinner";
 import { ExpirableQr } from "@/components/checkout/ExpirableQr";
 import { PaymentHero } from "@/components/checkout/PaymentHero";
 import { PaymentStatusPoller } from "@/components/checkout/PaymentStatusPoller";
@@ -89,9 +90,20 @@ function shippingValue(order: PaymentOrderDetail): string {
   return formatMoney(moneyFromMinor(order.shippingMinor));
 }
 
-function OverviewCard({ label, value }: { label: string; value: string }) {
+function OverviewCard({
+  label,
+  value,
+  index = 0,
+}: {
+  label: string;
+  value: string;
+  index?: number;
+}) {
   return (
-    <div className="rounded-[10px] border border-border bg-white px-[18px] py-4">
+    <div
+      className="rounded-[10px] border border-border bg-white px-[18px] py-4 transition-[transform,border-color] duration-200 ease-out hover:-translate-y-[2px] hover:border-slate-line motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-safe:animate-[pay-rise_0.5s_ease-out_both]"
+      style={{ animationDelay: `${index * 80}ms` }}
+    >
       <p className="text-[12px] font-medium leading-[21px] text-slate">
         {label}
       </p>
@@ -285,6 +297,14 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
       const qrUrl = result.status === "pending" ? result.qrUrl : "";
       const expiresAt = result.status === "pending" ? result.expiresAt : "";
 
+      const showOrderNumber = result.orderNumber !== "";
+      const showOrderDate = orderDetail !== null && orderDate !== "";
+      const showTotal = total !== null && (!done || orderDetail !== null);
+      const orderNumberIndex = 0;
+      const dateIndex = showOrderNumber ? 1 : 0;
+      const totalIndex = (showOrderNumber ? 1 : 0) + (showOrderDate ? 1 : 0);
+      const paymentMethodIndex = totalIndex + (showTotal ? 1 : 0);
+
       return (
         <main className="px-4 pb-[80px]">
           <div className="mx-auto w-full max-w-[960px]">
@@ -299,17 +319,23 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
                 <OverviewCard
                   label="เลขที่คำสั่งซื้อ:"
                   value={`#${result.orderNumber}`}
+                  index={orderNumberIndex}
                 />
               ) : null}
               {orderDetail !== null && orderDate !== "" ? (
-                <OverviewCard label="วันที่:" value={orderDate} />
+                <OverviewCard label="วันที่:" value={orderDate} index={dateIndex} />
               ) : null}
               {total !== null && (!done || orderDetail !== null) ? (
-                <OverviewCard label="รวมทั้งหมด:" value={formatMoney(total)} />
+                <OverviewCard
+                  label="รวมทั้งหมด:"
+                  value={formatMoney(total)}
+                  index={totalIndex}
+                />
               ) : null}
               <OverviewCard
                 label="วิธีการชำระเงิน:"
                 value={paymentLabel}
+                index={paymentMethodIndex}
               />
             </div>
 
@@ -330,7 +356,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
               </>
             ) : (
               <>
-                <section className="mt-7 text-center">
+                <section className="mt-7 text-center motion-safe:animate-[pay-fade_0.5s_ease-out_both]">
                   <p className="text-[14px] font-bold leading-[24px] text-navy">
                     สแกน QR เพื่อชำระเงิน
                   </p>
@@ -338,8 +364,11 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
                   <div className="text-center">
                     <QrCountdown expiresAt={expiresAt} />
                   </div>
-                  <div className="sr-only">
-                    <PaymentStatusPoller order={order} orderKey={key} stayOnPaid expiresAt={expiresAt} />
+                  <div className="text-center">
+                    <div className="mx-auto mt-4 inline-flex max-w-full items-center gap-2 rounded-[12px] bg-sky-soft px-4 py-2 text-[14px] text-navy">
+                      <DotSpinner size={18} />
+                      <PaymentStatusPoller order={order} orderKey={key} stayOnPaid expiresAt={expiresAt} />
+                    </div>
                   </div>
                 </section>
 
@@ -358,7 +387,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
             )}
 
             {orderDetail !== null ? (
-              <section className="mt-14 rounded-[10px] border border-border bg-white px-[30px] py-7">
+              <section className="mt-14 rounded-[10px] border border-border bg-white px-[30px] py-7 motion-safe:animate-[pay-fade_0.5s_ease-out_both]">
                 <h2 className="pb-[10px] text-[16px] font-bold leading-[20px] text-navy">
                   รายละเอียดการสั่งซื้อ
                 </h2>
@@ -413,7 +442,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
             ) : null}
 
             {orderDetail !== null ? (
-              <section className="mt-6 rounded-[10px] border border-border bg-white px-[30px] py-7">
+              <section className="mt-6 rounded-[10px] border border-border bg-white px-[30px] py-7 motion-safe:animate-[pay-fade_0.5s_ease-out_both]">
                 <div className="grid gap-6 sm:grid-cols-2">
                   <AddressBlock
                     title="ที่อยู่ในใบเสร็จ"
@@ -430,11 +459,11 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
             <div className="mt-[31px] flex justify-center gap-[14px]">
               <Link
                 href="/"
-                className="inline-flex h-12 items-center gap-2 rounded-[8px] bg-navy px-7 text-[14px] font-semibold text-white"
+                className="group inline-flex h-12 items-center gap-2 rounded-[8px] bg-navy px-7 text-[14px] font-semibold text-white transition-[transform,background-color,color,border-color] duration-200 ease-out hover:-translate-y-[2px] hover:bg-navy/90 active:translate-y-0 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
               >
                 <svg
                   aria-hidden="true"
-                  className="h-4 w-4"
+                  className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-[3px] motion-reduce:transition-none motion-reduce:transform-none"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -447,7 +476,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
               </Link>
               <Link
                 href="/account/orders/"
-                className="inline-flex h-[50px] items-center gap-2 rounded-[8px] border border-slate-edge bg-slate-bg px-7 text-[14px] font-semibold text-slate-ink"
+                className="group inline-flex h-[50px] items-center gap-2 rounded-[8px] border border-slate-edge bg-slate-bg px-7 text-[14px] font-semibold text-slate-ink transition-[transform,background-color,color,border-color] duration-200 ease-out hover:-translate-y-[2px] hover:border-navy hover:bg-white active:translate-y-0 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
               >
                 <svg
                   aria-hidden="true"

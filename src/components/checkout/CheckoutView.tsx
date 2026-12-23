@@ -27,6 +27,7 @@ import {
 } from "@/lib/omise/omise-client";
 import type { Cart } from "@/lib/woocommerce/cart-types";
 import type { SavedCheckoutAddress } from "@/lib/account/data";
+import { DotSpinner } from "@/components/catalogue/DotSpinner";
 import { SavedAddressPicker, SavedAddressSummary } from "./SavedAddressPicker";
 
 const checkoutStrings = {
@@ -1554,9 +1555,13 @@ export function CheckoutView({
                   return (
                     <div
                       key={method.id}
-                      className="border-b border-border last:border-b-0"
+                      className={`border-b border-border last:border-b-0 relative transition-colors duration-200 ease-out motion-reduce:transition-none${isSelected ? " bg-sky-soft" : ""}`}
                     >
-                      <label className="flex min-h-[50px] cursor-pointer items-center gap-3 px-4 py-2">
+                      <span
+                        aria-hidden="true"
+                        className={`absolute left-0 top-0 h-full w-[3px] bg-navy origin-center transition-transform duration-200 ease-out motion-reduce:transition-none ${isSelected ? "scale-y-100" : "scale-y-0"}`}
+                      />
+                      <label className={`flex min-h-[50px] cursor-pointer items-center gap-3 px-4 py-2 transition-colors duration-200 ease-out motion-reduce:transition-none active:bg-hover-grey ${isSelected ? "hover:bg-transparent" : "hover:bg-hover-grey"}`}>
                         <input
                           type="radio"
                           name="paymentMethod"
@@ -1565,11 +1570,11 @@ export function CheckoutView({
                           onChange={() => setPaymentMethod(method.id)}
                           className="h-5 w-5 shrink-0 accent-navy"
                         />
-                        <span className="text-[15px] text-navy">{method.label}</span>
+                        <span className={`text-[15px] text-navy transition-colors duration-200${isSelected ? " font-semibold" : ""}`}>{method.label}</span>
                       </label>
 
                       {isSelected && (
-                        <div className="pb-4 pl-[48px] pr-4">
+                        <div className="pb-4 pl-[48px] pr-4 motion-safe:animate-[pay-rise_0.35s_ease-out_both]">
                           <p className="text-[14px] leading-[1.5] text-body">
                             {method.description}
                           </p>
@@ -1705,14 +1710,16 @@ export function CheckoutView({
                 type="submit"
                 form="checkout-form"
                 disabled={pending}
-                className="inline-flex h-[50px] w-full items-center justify-center rounded-pill bg-navy px-6 text-[15px] font-semibold text-white focus-visible:ring-2 focus-visible:ring-navy/40 focus-visible:ring-offset-2 disabled:opacity-60 lg:h-[66px]"
+                aria-busy={pending}
+                className="inline-flex h-[50px] w-full items-center justify-center gap-2 rounded-pill bg-navy px-6 text-[15px] font-semibold text-white transition-[transform,background-color,opacity] duration-200 ease-out enabled:hover:bg-navy/90 enabled:hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.99] disabled:hover:translate-y-0 disabled:cursor-not-allowed motion-reduce:transition-none motion-reduce:transform-none focus-visible:ring-2 focus-visible:ring-navy/40 focus-visible:ring-offset-2 disabled:opacity-60 lg:h-[66px]"
               >
+                {pending ? <DotSpinner size={18} tone="light" /> : null}
                 {pending ? checkoutStrings.submitting : checkoutStrings.submit}
               </button>
 
               <Link
                 href="/cart/"
-                className="mt-3 inline-flex w-full items-center justify-center rounded-pill text-[13px] text-body hover:text-navy focus-visible:ring-2 focus-visible:ring-navy/40"
+                className="mt-3 inline-flex w-full items-center justify-center rounded-pill text-[13px] text-body transition-colors duration-200 hover:text-navy hover:underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-navy/40 motion-reduce:transition-none"
               >
                 {checkoutStrings.editCart}
               </Link>

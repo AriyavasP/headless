@@ -54,6 +54,10 @@ export function QrCountdown({ expiresAt }: { expiresAt: string }) {
 
   return (
     <p className="mt-3 text-[14px] font-normal leading-[23px] text-navy tabular-nums">
+      <span
+        aria-hidden="true"
+        className="mr-2 inline-block h-2 w-2 rounded-full bg-ok align-middle motion-safe:animate-pulse"
+      />
       {`ชำระเงินภายใน ${countdown}`}
     </p>
   );

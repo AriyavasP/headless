@@ -173,7 +173,7 @@ export function PaymentStatusPoller({
   }, [order, orderKey, router, stayOnPaid, expiresAt]);
 
   return (
-    <p className="mt-4 text-sm text-body" aria-live="polite">
+    <p className="text-sm text-body" aria-live="polite">
       {timedOut ? TIMEOUT_MESSAGE : CHECKING_MESSAGE}
     </p>
   );

@@ -353,6 +353,77 @@
   }
 }
 
+@keyframes pay-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pay-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pay-check {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pay-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+@keyframes pay-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.pay-check-path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+}
+
+.pay-check-path.pay-check-run {
+  animation: pay-check 0.45s 0.25s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pay-check-path {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+}
+
 /* Tailwind v4 preflight makes buttons show the default arrow, show the hand on everything clickable. */
 button:not(:disabled),
 [role="button"]:not([aria-disabled="true"]),

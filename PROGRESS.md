@@ -80,6 +80,7 @@
 ## ค้าง (เรียงตามความสำคัญ)
 0. **รอทดสอบหลังเปลี่ยนคีย์ Omise:** คีย์ test ใน `.env`, `.env.bak`, `.env.prod` หมดอายุ (Omise ตอบ `key_expired_error` 2026-12-23) เจ้าของต้องออกคีย์ใหม่จาก Dashboard แล้วรีสตาร์ท backend + `next dev` แล้วทดสอบจ่ายครบทุกช่องทาง (log `omise charge rejected` บอกสาเหตุ) และ flow ใหม่: หน้า `/checkout/success/` ต้องมี `key` (ไม่มีหรือไม่ผ่านการตรวจ = เด้งหน้าแรก), ตะกร้าไม่ล้างตอน Omise ยัง pending, ลิงก์ที่อยู่เดิมแสดงจังหวัดครบ ยังไม่รัน e2e ของ checkout
 0a. **รอทดสอบ:** ลองสแกน QR หมดอายุจริง (overlay 95% ถ้ายังสแกนติดให้ทึบ 100%), สั่งซื้อจริงด้วยที่อยู่ใบเสร็จแยก, สั่งซื้อบัตร (รวม 3DS) และเก็บเงินปลายทางที่ไปหน้า `/checkout/pay/`, ปุ่ม "ชำระเงินต่อ" แสดงป้าย PromptPay เสมอ (ลิงก์ไม่มี `pm`)
+0b. **รอดูจริงในเบราว์เซอร์:** motion หน้า payment (hover/entrance/loading ใน `globals.css` keyframes `pay-*`, `loading.tsx` ของ `/checkout/` และ `/checkout/pay/`) ตรวจภาพนิ่งหน้า paid แล้ว ยังไม่ได้ดูสถานะ pending (QR, ring, กล่องสถานะ), หมดอายุ และ `/checkout/` ในเบราว์เซอร์จริง กฎ repo ห้าม `shadow-` และสี hex
 1. **ก่อนเปิด production:**
    - ขออนุมัติสิทธิ์ Email address ของ LINE Login channel (แท็บ OpenID Connect) แล้วทดสอบ LINE ซ้ำ, ตั้ง Facebook app เป็น Live, Google consent screen เป็น In production, เพิ่ม Redirect URI ของโดเมนจริงทั้ง 3 ราย
    - ลำดับ deploy: อัป plugin `rea-auth` 1.9.1 (ไฟล์ `rea-auth.php` ไฟล์เดียว) ก่อน แล้วค่อย deploy หน้าร้าน (plugin ใหม่ใช้กับหน้าร้านเก่าได้ แต่หน้าร้านใหม่กับ plugin เก่าทำให้ลิงก์กลับจาก Woo เด้งหน้าแรก)

@@ -61,7 +61,7 @@ export function OmiseCardFields({ value, errors, onChange }: OmiseCardFieldsProp
         />
       </div>
 
-      <p className="text-sm text-muted">ข้อมูลบัตรถูกส่งตรงถึง Omise และไม่ผ่านเซิร์ฟเวอร์ของเรา</p>
+      <p className="text-sm text-muted motion-safe:animate-[pay-fade_0.4s_ease-out_both]">ข้อมูลบัตรถูกส่งตรงถึง Omise และไม่ผ่านเซิร์ฟเวอร์ของเรา</p>
     </div>
   );
 }
