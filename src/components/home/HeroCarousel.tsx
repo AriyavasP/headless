@@ -79,7 +79,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                     fetchPriority={i === 0 ? "high" : undefined}
                     className="aspect-square w-full rounded-media object-cover transition-transform duration-500 ease-out group-hover/slide:scale-105 group-focus-visible/slide:scale-105 motion-reduce:transition-none"
                   />
-                  <span className="absolute bottom-[25px] left-[25px] inline-flex h-[50px] items-center rounded-pill bg-white px-6 font-anuphan text-base text-navy">
+                  <span className="absolute bottom-[25px] left-[25px] inline-flex h-[50px] items-center rounded-pill bg-white bg-[linear-gradient(var(--color-navy),var(--color-navy))] bg-[length:0%_100%] bg-left bg-no-repeat px-6 font-anuphan text-base text-navy transition-[background-size,color] duration-300 ease-out hover:bg-[length:100%_100%] hover:text-white group-focus-visible/slide:bg-[length:100%_100%] group-focus-visible/slide:text-white motion-reduce:transition-none">
                     {strings.heroShop}
                   </span>
                 </span>
