@@ -41,6 +41,7 @@ type omiseConfirmResponse struct {
 	OrderNumber   string               `json:"order_number"`
 	PaymentMethod string               `json:"payment_method,omitempty"`
 	QRURL         string               `json:"qr_url,omitempty"`
+	AuthorizeURL  string               `json:"authorize_url,omitempty"`
 	TotalMinor    int                  `json:"total_minor,omitempty"`
 	ExpiresAt     string               `json:"expires_at,omitempty"`
 	Order         *wporder.OrderDetail `json:"order,omitempty"`
@@ -51,6 +52,7 @@ type orderDetail struct {
 	Number     string
 	Method     string
 	QR         string
+	Authorize  string
 	TotalMinor int
 	ExpiresAt  string
 	Detail     wporder.OrderDetail
@@ -130,6 +132,7 @@ func (s *Server) omiseConfirm(w http.ResponseWriter, r *http.Request) {
 	resp.PaymentMethod = detail.Method
 	if detail.Status == "pending" {
 		resp.QRURL = detail.QR
+		resp.AuthorizeURL = detail.Authorize
 		resp.TotalMinor = detail.TotalMinor
 		resp.ExpiresAt = detail.ExpiresAt
 		resp.Order = &detail.Detail
@@ -282,6 +285,9 @@ func (s *Server) reconcileOrderDetailInner(ctx context.Context, id int, key, cha
 	}
 	detail.Status = "pending"
 	detail.QR = qrURL
+	if qrURL == "" {
+		detail.Authorize = omiseHTTPSURL(charge.AuthorizeURI, s.wooBaseURL)
+	}
 	return detail, nil
 }
 

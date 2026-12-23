@@ -39,6 +39,7 @@ type ConfirmPaymentResult =
       paymentMethod: string;
       orderNumber: string;
       qrUrl: string;
+      authorizeUrl?: string;
       // null when the backend sent no usable total: show nothing rather than a made up zero
       totalMinor: number | null;
       expiresAt: string;
@@ -224,6 +225,7 @@ export async function confirmPaymentRequest(order: number, key: string): Promise
         const data = raw as Record<string, unknown>;
         const status = data.status;
         const totalMinor = data.total_minor;
+        const authorizeUrl = readQrUrl(data.authorize_url);
 
         if (status === "paid" || status === "failed" || status === "pending") {
           return {
@@ -233,6 +235,7 @@ export async function confirmPaymentRequest(order: number, key: string): Promise
               typeof data.payment_method === "string" ? data.payment_method : "",
             orderNumber: typeof data.order_number === "string" ? data.order_number : "",
             qrUrl: readQrUrl(data.qr_url),
+            ...(authorizeUrl !== "" ? { authorizeUrl } : {}),
             totalMinor:
               typeof totalMinor === "number" &&
               Number.isSafeInteger(totalMinor) &&

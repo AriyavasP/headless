@@ -33,6 +33,7 @@ type CheckoutPayPageProps = {
     order?: string | string[];
     key?: string | string[];
     pm?: string | string[];
+    resume?: string | string[];
   }>;
 };
 
@@ -286,6 +287,16 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
 
     if (result.status === "failed") {
       redirect("/checkout/?payment=failed");
+    }
+
+    if (
+      result.status === "pending" &&
+      result.qrUrl === "" &&
+      typeof result.authorizeUrl === "string" &&
+      result.authorizeUrl !== "" &&
+      params.resume === "1"
+    ) {
+      redirect(result.authorizeUrl);
     }
 
     if (done || (result.status === "pending" && result.qrUrl !== "")) {
