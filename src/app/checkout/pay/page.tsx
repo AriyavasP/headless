@@ -446,7 +446,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
                 กลับหน้าหลัก
               </Link>
               <Link
-                href="/account/"
+                href="/account/orders/"
                 className="inline-flex h-[50px] items-center gap-2 rounded-[8px] border border-slate-edge bg-slate-bg px-7 text-[14px] font-semibold text-slate-ink"
               >
                 <svg
