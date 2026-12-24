@@ -1,5 +1,7 @@
 # Dev deploy by hand (no Docker) — what we did, for Jenkins later
 
+> Superseded on 2026-12-24: the dev server now has Docker; see `DEPLOY-DEV-STACK.md`. Kept for the PM2 steps only.
+
 Status: done once by hand on 2026-12-22 and working. Jenkins is **not** wired up yet; this file records the steps
 so the Jenkins job can repeat them once the server is reachable from a public network.
 
