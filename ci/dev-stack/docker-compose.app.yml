@@ -1,0 +1,45 @@
+# Started by dev-stack.sh app-install. REA_TAG and SHARED_NET come from the script environment, container settings from ./app.env.
+name: rea-dev-app
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  backend:
+    image: rea-backend:${REA_TAG:?}
+    env_file:
+      - ./app.env
+    environment:
+      PORT: "8080"
+    restart: unless-stopped
+    logging: *default-logging
+    networks:
+      default: {}
+      tunnel-net:
+        aliases:
+          - rea-dev-backend
+
+  frontend:
+    image: rea-web:${REA_TAG:?}
+    env_file:
+      - ./app.env
+    environment:
+      BACKEND_URL: http://backend:8080
+    depends_on:
+      backend:
+        condition: service_started
+    restart: unless-stopped
+    logging: *default-logging
+    networks:
+      default: {}
+      tunnel-net:
+        aliases:
+          - rea-dev-frontend
+
+networks:
+  tunnel-net:
+    external: true
+    name: ${SHARED_NET:?}

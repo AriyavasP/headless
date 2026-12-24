@@ -1,0 +1,44 @@
+# Shared Docker network (SHARED_NET in .env). Loaded by dev-stack.sh, and automatically by a plain `docker compose` in this folder.
+networks:
+  tunnel-net:
+    external: true
+    name: ${SHARED_NET:?}
+
+services:
+  web:
+    networks:
+      default: {}
+      tunnel-net:
+        aliases:
+          - rea-dev-web
+
+  redis:
+    networks:
+      default: {}
+      tunnel-net:
+        aliases:
+          - rea-dev-redis
+
+  postgres:
+    networks:
+      default: {}
+      tunnel-net:
+        aliases:
+          - rea-dev-postgres
+
+  mailpit:
+    networks:
+      default: {}
+      tunnel-net:
+        aliases:
+          - rea-dev-mailpit
+
+  wordpress:
+    networks:
+      default: {}
+      tunnel-net: {}
+
+  wp-cli:
+    networks:
+      default: {}
+      tunnel-net: {}
