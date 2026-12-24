@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -126,16 +127,7 @@ func run(log *slog.Logger) error {
 	var guestOTPProvider otp.Provider
 	switch cfg.OTPMode {
 	case "mock":
-		guestOTPLocal := cfg.WooBaseURL == ""
-		if !guestOTPLocal {
-			if u, err := url.Parse(cfg.WooBaseURL); err == nil {
-				switch u.Hostname() {
-				case "localhost", "127.0.0.1", "::1":
-					guestOTPLocal = true
-				}
-			}
-		}
-		if guestOTPLocal {
+		if guestOTPMockAllowed(cfg.WooBaseURL) {
 			guestOTPProvider = otp.Mock{}
 		} else {
 			log.Warn("guest OTP mock requested but WooCommerce is not local, guest checkout is off")
@@ -194,7 +186,7 @@ func run(log *slog.Logger) error {
 	} else if pool == nil || cfg.APIKey == "" || cfg.AuthSecret == "" || cfg.PublicURL == "" {
 		log.Info("login is off: it needs DATABASE_URL, BACKEND_API_KEY, REA_AUTH_SECRET and PUBLIC_URL")
 	} else if !secureTransport(cfg.WooBaseURL) {
-		log.Warn("login is off: WOOCOMMERCE_BASE_URL must be https (or localhost) because it carries passwords and the shared secret")
+		log.Warn("login is off: WOOCOMMERCE_BASE_URL must be https, localhost or an internal Docker service name because it carries passwords and the shared secret")
 	} else {
 		var provs []authprov.Provider
 		trusted := map[string]bool{}  // only Google confirms the email address is verified
@@ -258,7 +250,52 @@ func run(log *slog.Logger) error {
 	return nil
 }
 
-// secureTransport reports whether secrets may be sent to base: https, or a loopback address for development.
+func isLoopbackHost(host string) bool {
+	switch host {
+	case "localhost", "127.0.0.1", "::1":
+		return true
+	}
+	return false
+}
+
+// isInternalHost reports whether host is loopback or an internal single-label
+// DNS name. Docker service names are not routable on the public internet,
+// while real domains always contain a dot.
+func isInternalHost(host string) bool {
+	if isLoopbackHost(host) {
+		return true
+	}
+	if host == "" || len(host) > 63 {
+		return false
+	}
+	if net.ParseIP(host) != nil {
+		return false
+	}
+	if host[0] == '-' || host[len(host)-1] == '-' {
+		return false
+	}
+	for i := 0; i < len(host); i++ {
+		c := host[i]
+		if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' {
+			continue
+		}
+		return false
+	}
+	return true
+}
+
+func guestOTPMockAllowed(wooBaseURL string) bool {
+	if wooBaseURL == "" {
+		return true
+	}
+	u, err := url.Parse(wooBaseURL)
+	if err != nil {
+		return false
+	}
+	return isInternalHost(u.Hostname())
+}
+
+// secureTransport reports whether secrets may be sent to base: https, or an internal host for development.
 func secureTransport(base string) bool {
 	u, err := url.Parse(base)
 	if err != nil {
@@ -267,11 +304,7 @@ func secureTransport(base string) bool {
 	if u.Scheme == "https" {
 		return true
 	}
-	switch u.Hostname() {
-	case "localhost", "127.0.0.1", "::1":
-		return u.Scheme == "http"
-	}
-	return false
+	return u.Scheme == "http" && isInternalHost(u.Hostname())
 }
 
 // socketOrigins lists the browser origins (host[:port]) allowed to open the payment WebSocket.
@@ -282,7 +315,7 @@ func socketOrigins(wooBaseURL string, urls ...string) []string {
 			out = append(out, u.Host)
 		}
 	}
-	if u, err := url.Parse(wooBaseURL); err == nil && u.Scheme == "http" && secureTransport(wooBaseURL) {
+	if u, err := url.Parse(wooBaseURL); err == nil && u.Scheme == "http" && isLoopbackHost(u.Hostname()) {
 		out = append(out, "localhost:3000") // local development
 	}
 	return out
