@@ -13,14 +13,14 @@ export function ExpirableQr({
 
   return (
     <>
-      <div className="relative mx-auto mt-[14px] w-[306px] motion-safe:animate-[pay-pop_0.5s_ease-out_both]">
+      <div className="relative mx-auto mt-[14px] w-full max-w-[306px] motion-safe:animate-[pay-pop_0.5s_ease-out_both]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={src}
           alt="QR พร้อมเพย์"
           width={306}
           height={434}
-          className="mx-auto block h-auto w-[306px] transition-[filter,opacity] duration-300"
+          className="mx-auto block h-auto w-full max-w-[306px] transition-[filter,opacity] duration-300"
         />
         {expired ? (
           <div

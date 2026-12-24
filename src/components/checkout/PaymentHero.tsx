@@ -15,7 +15,7 @@ export function PaymentHero({
   const state = paid || cod ? "paid" : expired ? "expired" : "pending";
 
   return (
-    <section className="rounded-[10px] border border-border bg-white px-6 py-8 text-center">
+    <section className="rounded-[10px] border border-border bg-white px-5 py-7 text-center sm:px-6 sm:py-8">
       <div
         key={state}
         className="relative mx-auto h-14 w-14 motion-safe:animate-[pay-pop_0.55s_ease-out_both]"
@@ -61,7 +61,7 @@ export function PaymentHero({
           )}
         </div>
       </div>
-      <h2 className="mt-4 text-[26px] font-bold leading-[34px] text-navy motion-safe:animate-[pay-rise_0.5s_ease-out_both] motion-safe:[animation-delay:150ms]">
+      <h2 className="mt-4 text-[22px] font-bold leading-[30px] text-navy [text-wrap:balance] sm:text-[26px] sm:leading-[34px] motion-safe:animate-[pay-rise_0.5s_ease-out_both] motion-safe:[animation-delay:150ms]">
         {state === "expired"
           ? "QR หมดอายุแล้ว"
           : cod

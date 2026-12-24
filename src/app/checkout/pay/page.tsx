@@ -102,13 +102,13 @@ function OverviewCard({
 }) {
   return (
     <div
-      className="rounded-[10px] border border-border bg-white px-[18px] py-4 transition-[transform,border-color] duration-200 ease-out hover:-translate-y-[2px] hover:border-slate-line motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-safe:animate-[pay-rise_0.5s_ease-out_both]"
+      className="min-w-0 rounded-[10px] border border-border bg-white px-[14px] py-3 sm:px-[18px] sm:py-4 transition-[transform,border-color] duration-200 ease-out hover:-translate-y-[2px] hover:border-slate-line motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-safe:animate-[pay-rise_0.5s_ease-out_both]"
       style={{ animationDelay: `${index * 80}ms` }}
     >
       <p className="text-[12px] font-medium leading-[21px] text-slate">
         {label}
       </p>
-      <p className="mt-[1px] text-[16px] font-bold leading-[21px] text-navy">
+      <p className="mt-[1px] text-[16px] font-bold leading-[21px] text-navy break-words">
         {value}
       </p>
     </div>
@@ -126,50 +126,50 @@ function OrderTotals({
 }) {
   return (
     <div className="w-full">
-      <div className="grid grid-cols-[1fr_269px] px-[14px] pb-2 pt-3">
+      <div className="grid grid-cols-[1fr_auto] gap-x-4 sm:grid-cols-[1fr_269px] sm:gap-x-0 px-0 sm:px-[14px] pb-2 pt-3">
         <span className="text-right text-[16px] font-medium text-slate">
           รวม:
         </span>
-        <span className="text-right text-[16px] font-semibold text-navy">
+        <span className="text-right text-[16px] font-semibold text-navy break-words">
           {formatMoney(moneyFromMinor(order.subtotalMinor))}
         </span>
       </div>
 
       {order.discountMinor > 0 ? (
-        <div className="grid grid-cols-[1fr_269px] px-[14px] py-2">
+        <div className="grid grid-cols-[1fr_auto] gap-x-4 sm:grid-cols-[1fr_269px] sm:gap-x-0 px-0 sm:px-[14px] py-2">
           <span className="text-right text-[16px] font-medium text-slate">
             ส่วนลด:
           </span>
-          <span className="text-right text-[16px] font-semibold text-navy">
+          <span className="text-right text-[16px] font-semibold text-navy break-words">
             {`-${formatMoney(moneyFromMinor(order.discountMinor))}`}
           </span>
         </div>
       ) : null}
 
-      <div className="grid grid-cols-[1fr_269px] px-[14px] py-2">
+      <div className="grid grid-cols-[1fr_auto] gap-x-4 sm:grid-cols-[1fr_269px] sm:gap-x-0 px-0 sm:px-[14px] py-2">
         <span className="text-right text-[16px] font-medium text-slate">
           การจัดส่ง:
         </span>
-        <span className="text-right text-[16px] font-semibold text-navy">
+        <span className="text-right text-[16px] font-semibold text-navy break-words">
           {shippingValue(order)}
         </span>
       </div>
 
-      <div className="grid grid-cols-[1fr_269px] px-[14px] py-2">
+      <div className="grid grid-cols-[1fr_auto] gap-x-4 sm:grid-cols-[1fr_269px] sm:gap-x-0 px-0 sm:px-[14px] py-2">
         <span className="text-right text-[16px] font-medium text-slate">
           วิธีการชำระเงิน:
         </span>
-        <span className="text-right text-[16px] font-semibold text-navy">
+        <span className="text-right text-[16px] font-semibold text-navy break-words">
           {paymentLabel}
         </span>
       </div>
 
       {totalMinor !== null ? (
-        <div className="grid grid-cols-[1fr_269px] border-t border-slate-line px-[14px] py-[10px]">
+        <div className="grid grid-cols-[1fr_auto] gap-x-4 sm:grid-cols-[1fr_269px] sm:gap-x-0 border-t border-slate-line px-0 sm:px-[14px] py-[10px]">
           <span className="text-right text-[15px] font-bold text-navy">
             รวมทั้งหมด:
           </span>
-          <span className="text-right text-[16px] font-bold text-navy">
+          <span className="text-right text-[16px] font-bold text-navy break-words">
             {formatMoney(moneyFromMinor(totalMinor))}
           </span>
         </div>
@@ -190,7 +190,7 @@ function AddressBlock({
       <h2 className="pb-[10px] text-[17px] font-bold leading-[22px] text-navy">
         {title}
       </h2>
-      <div className="text-[16px] leading-[26px] text-slate-ink">
+      <div className="text-[16px] leading-[26px] text-slate-ink [overflow-wrap:anywhere]">
         {address.name !== "" ? (
           <p>
             <span className="font-semibold text-navy">ชื่อ:</span> {address.name}
@@ -319,13 +319,13 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
       return (
         <main className="px-4 pb-[80px]">
           <div className="mx-auto w-full max-w-[960px]">
-            <h1 className="mb-[64px] mt-[88px] text-center font-head text-[30px] font-semibold leading-[36px] text-navy">
+            <h1 className="mb-8 mt-10 text-center font-head text-[26px] font-semibold leading-[32px] text-navy sm:mb-[64px] sm:mt-[88px] sm:text-[30px] sm:leading-[36px]">
               สั่งซื้อและชำระเงิน
             </h1>
 
             <PaymentHero paid={done} cod={isCod} expiresAt={expiresAt} />
 
-            <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {result.orderNumber !== "" ? (
                 <OverviewCard
                   label="เลขที่คำสั่งซื้อ:"
@@ -383,7 +383,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
                   </div>
                 </section>
 
-                <div className="mt-[21px] min-h-[215px] border border-black px-[15px] pb-[29px] pt-[29px]">
+                <div className="mt-[21px] sm:min-h-[215px] border border-black px-[15px] py-5 sm:pb-[29px] sm:pt-[29px]">
                   <p className="mb-[14px] text-center text-[14px] font-bold leading-[24px] text-navy">
                     วิธีการชำระเงิน:
                   </p>
@@ -398,7 +398,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
             )}
 
             {orderDetail !== null ? (
-              <section className="mt-14 rounded-[10px] border border-border bg-white px-[30px] py-7 motion-safe:animate-[pay-fade_0.5s_ease-out_both]">
+              <section className="mt-10 sm:mt-14 rounded-[10px] border border-border bg-white px-4 py-5 sm:px-[30px] sm:py-7 motion-safe:animate-[pay-fade_0.5s_ease-out_both]">
                 <h2 className="pb-[10px] text-[16px] font-bold leading-[20px] text-navy">
                   รายละเอียดการสั่งซื้อ
                 </h2>
@@ -410,7 +410,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
                 {orderDetail.items.map((item, index) => (
                   <div
                     key={`${item.name}-${index}`}
-                    className="flex min-h-[61px] items-center border-b border-slate-line px-[14px] py-[10px]"
+                    className="flex min-h-[61px] items-center gap-3 border-b border-slate-line px-0 sm:px-[14px] py-[10px]"
                   >
                     {item.image !== "" ? (
                       <>
@@ -430,8 +430,8 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
                         className="h-10 w-10 shrink-0 rounded-[8px] border border-slate-line bg-slate-bg"
                       />
                     )}
-                    <div className="ml-[28px] flex min-w-0 flex-1 items-center">
-                      <span className="text-[16px] font-semibold leading-[27px] text-navy">
+                    <div className="flex min-w-0 flex-1 items-center sm:ml-[16px]">
+                      <span className="min-w-0 break-words text-[15px] sm:text-[16px] font-semibold leading-[27px] text-navy">
                         {item.name}
                       </span>
                       <span className="ml-2 shrink-0 rounded-[10px] bg-slate-bg px-[6px] py-[2px] text-[12px] font-semibold text-slate-ink">
@@ -453,7 +453,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
             ) : null}
 
             {orderDetail !== null ? (
-              <section className="mt-6 rounded-[10px] border border-border bg-white px-[30px] py-7 motion-safe:animate-[pay-fade_0.5s_ease-out_both]">
+              <section className="mt-6 rounded-[10px] border border-border bg-white px-4 py-5 sm:px-[30px] sm:py-7 motion-safe:animate-[pay-fade_0.5s_ease-out_both]">
                 <div className="grid gap-6 sm:grid-cols-2">
                   <AddressBlock
                     title="ที่อยู่ในใบเสร็จ"
@@ -467,10 +467,10 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
               </section>
             ) : null}
 
-            <div className="mt-[31px] flex justify-center gap-[14px]">
+            <div className="mt-[31px] flex flex-col gap-3 sm:flex-row sm:justify-center sm:gap-[14px]">
               <Link
                 href="/"
-                className="group inline-flex h-12 items-center gap-2 rounded-[8px] bg-navy px-7 text-[14px] font-semibold text-white transition-[transform,background-color,color,border-color] duration-200 ease-out hover:-translate-y-[2px] hover:bg-navy/90 active:translate-y-0 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+                className="group inline-flex h-12 items-center justify-center gap-2 rounded-[8px] bg-navy px-7 text-[14px] font-semibold text-white transition-[transform,background-color,color,border-color] duration-200 ease-out hover:-translate-y-[2px] hover:bg-navy/90 active:translate-y-0 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
               >
                 <svg
                   aria-hidden="true"
@@ -487,7 +487,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
               </Link>
               <Link
                 href="/account/orders/"
-                className="group inline-flex h-[50px] items-center gap-2 rounded-[8px] border border-slate-edge bg-slate-bg px-7 text-[14px] font-semibold text-slate-ink transition-[transform,background-color,color,border-color] duration-200 ease-out hover:-translate-y-[2px] hover:border-navy hover:bg-white active:translate-y-0 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+                className="group inline-flex h-12 items-center justify-center gap-2 rounded-[8px] border border-slate-edge bg-slate-bg px-7 text-[14px] font-semibold text-slate-ink transition-[transform,background-color,color,border-color] duration-200 ease-out hover:-translate-y-[2px] hover:border-navy hover:bg-white active:translate-y-0 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
               >
                 <svg
                   aria-hidden="true"
