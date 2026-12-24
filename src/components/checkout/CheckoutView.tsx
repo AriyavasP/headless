@@ -1197,8 +1197,8 @@ export function CheckoutView({
       <h1 className="sr-only">{checkoutStrings.title}</h1>
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-[80px]">
-        <details className="group rounded-[20px] border border-border bg-white lg:hidden">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 border-b border-border px-4 py-4 [&::-webkit-details-marker]:hidden">
+        <details className="group rounded-[20px] border border-border bg-white lg:hidden [interpolate-size:allow-keywords] details-content:h-0 details-content:overflow-clip details-content:transition-[height,content-visibility] details-content:duration-300 details-content:ease-out details-content:[transition-behavior:allow-discrete] open:details-content:h-auto motion-reduce:details-content:transition-none">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 border-border px-4 py-4 group-open:border-b [&::-webkit-details-marker]:hidden">
             <h2 className="font-head text-[20px] font-semibold text-navy">
               {checkoutStrings.summaryHeading}
             </h2>
@@ -1213,12 +1213,12 @@ export function CheckoutView({
               <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
             </svg>
           </summary>
-          <div className="p-4">
+          <div className="p-4 opacity-0 transition-opacity duration-300 ease-out group-open:opacity-100 group-open:starting:opacity-0 motion-reduce:transition-none">
             <OrderSummary cart={currentCart} onCart={setCurrentCart} idPrefix="m" />
           </div>
         </details>
 
-        <section className="min-w-0 rounded-[20px] border border-border bg-white p-[30px]">
+        <section className="min-w-0 rounded-[20px] border border-border bg-white p-4 sm:p-[30px]">
           {(paymentFailed || serverError) && (
             <div className="mb-6 space-y-3">
               {paymentFailed && (
@@ -1592,7 +1592,7 @@ export function CheckoutView({
                       </label>
 
                       {isSelected && (
-                        <div className="pb-4 pl-[48px] pr-4 motion-safe:animate-[pay-rise_0.35s_ease-out_both]">
+                        <div className="pb-4 pl-4 pr-4 sm:pl-[48px] motion-safe:animate-[pay-rise_0.35s_ease-out_both]">
                           <p className="text-[14px] leading-[1.5] text-body">
                             {method.description}
                           </p>

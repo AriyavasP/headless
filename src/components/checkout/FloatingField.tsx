@@ -6,7 +6,7 @@ export const floatingInputClass =
   "peer h-[50px] w-full rounded-pill border border-border bg-white px-5 pb-[3px] pt-[19px] text-[16px] leading-[20px] text-body placeholder:text-muted focus-visible:ring-2 focus-visible:ring-navy/40";
 
 export const floatingLabelClass =
-  "pointer-events-none absolute left-5 top-[7px] text-[13px] leading-4 text-navy transition-all duration-150 peer-placeholder-shown:top-[15px] peer-placeholder-shown:text-[16px] peer-placeholder-shown:leading-5 peer-focus:top-[7px] peer-focus:text-[13px] peer-focus:leading-4";
+  "pointer-events-none absolute left-5 top-[7px] text-[13px] leading-4 text-navy transition-all duration-150 peer-placeholder-shown:top-[15px] peer-placeholder-shown:text-[16px] peer-placeholder-shown:leading-5 peer-focus:top-[7px] peer-focus:text-[13px] peer-focus:leading-4 max-w-[calc(100%-2.5rem)] truncate";
 
 export const floatingFieldErrorClass = "mt-1 text-sm text-sale";
 
