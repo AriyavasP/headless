@@ -95,7 +95,7 @@ export function DetailsForm({ profile }: { profile: AccountProfile }) {
         <label htmlFor="email" className={label}>{t.email} *</label>
         <input id="email" name="email" type="email" required defaultValue={profile.email} className={input} />
       </div>
-      <fieldset className="flex flex-col gap-5 rounded-[4px] border border-border px-7 pt-2 pb-7">
+      <fieldset className="flex flex-col gap-5 rounded-[4px] border border-border px-4 pt-2 pb-5 sm:px-7 sm:pb-7">
         <legend className="px-2 font-head text-[16px] text-navy">{t.changePassword}</legend>
         <PasswordInput name="current" text={t.currentPassword} />
         <PasswordInput name="new" text={t.newPassword} />

@@ -10,7 +10,7 @@ export default async function CouponsPage() {
   const coupons = await getCoupons();
   return (
     <>
-      <h2 className="font-head text-[28px] font-semibold text-navy">{accountPageStrings.couponsHeading}</h2>
+      <h2 className="font-head text-[22px] font-semibold text-navy sm:text-[28px]">{accountPageStrings.couponsHeading}</h2>
       {coupons.length === 0 ? (
         <p className="mt-6 text-body">{accountPageStrings.noCoupons}</p>
       ) : (

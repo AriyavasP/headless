@@ -53,16 +53,16 @@ function CouponCard({ coupon }: { coupon: AccountCoupon }) {
     <li className="group/ticket relative transition-[transform,filter] duration-300 ease-out [filter:drop-shadow(0_2px_8px_rgba(15,41,66,0.12))] hover:-translate-y-[5px] hover:[filter:drop-shadow(0_8px_16px_rgba(15,41,66,0.18))] motion-reduce:transform-none motion-reduce:hover:translate-y-0">
       <div className="ticket-zigzag">
         <div className="ticket-notches relative flex min-h-[96px] overflow-hidden bg-white">
-          <div className="flex w-[124px] shrink-0 flex-col items-center justify-center bg-ticket-red px-3 py-4 text-white">
-            <span className="font-head text-[30px] leading-none font-semibold">{coupon.value}</span>
-            <span className="mt-2 text-[12px]">{coupon.minSpend}</span>
+          <div className="flex w-[92px] shrink-0 flex-col items-center justify-center bg-ticket-red px-2 py-4 text-center text-white sm:w-[124px] sm:px-3">
+            <span className="font-head text-[22px] leading-none font-semibold sm:text-[30px]">{coupon.value}</span>
+            <span className="mt-2 text-[11px] leading-tight sm:text-[12px]">{coupon.minSpend}</span>
           </div>
-          <span aria-hidden="true" className="absolute top-3 bottom-3 left-[123px] border-l border-dashed border-white/70" />
-          <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5 px-[22px] py-[16px] pr-[26px]">
-            <p className="truncate font-head text-[19px] font-medium text-navy transition-colors duration-300 group-hover/ticket:text-ticket-red">
+          <span aria-hidden="true" className="absolute top-3 bottom-3 left-[91px] sm:left-[123px] border-l border-dashed border-white/70" />
+          <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5 px-3 py-3 pr-5 sm:px-[22px] sm:py-[16px] sm:pr-[26px]">
+            <p className="truncate font-head text-[16px] sm:text-[19px] font-medium text-navy transition-colors duration-300 group-hover/ticket:text-ticket-red">
               {coupon.title}
             </p>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[13px] text-dim">
                 <ClockIcon />
                 {coupon.expiry}

@@ -10,14 +10,14 @@ export default async function AddressesPage() {
   return (
     <div className="grid gap-6 xl:grid-cols-2">
       {addresses.map((a) => (
-        <section key={a.kind} className="rounded-[16px] border border-border p-7">
-          <header className="flex items-center justify-between gap-3 border-b border-border pb-4">
+        <section key={a.kind} className="rounded-[16px] border border-border p-4 sm:p-7">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
             <h2 className="font-head text-[18px] font-semibold text-navy">{a.title}</h2>
             <a href={`/account/addresses/${a.kind}/`} className="rounded-pill bg-slate-bg bg-[linear-gradient(var(--color-navy),var(--color-navy))] bg-[length:0%_100%] bg-left bg-no-repeat px-4 py-1.5 text-[14px] text-slate transition-[background-size,color] duration-500 ease-out hover:bg-[length:100%_100%] hover:text-white focus-visible:bg-[length:100%_100%] focus-visible:text-white motion-reduce:transition-none">
               {accountPageStrings.editPrefix} {a.title}
             </a>
           </header>
-          <address className="mt-5 flex flex-col gap-0.5 text-[16px] leading-[28px] text-body not-italic">
+          <address className="mt-5 flex flex-col gap-0.5 [overflow-wrap:anywhere] text-[15px] leading-[26px] text-body not-italic sm:text-[16px] sm:leading-[28px]">
             {a.rows?.map((row) => (
               <span key={row.label}><span className="font-semibold text-navy">{row.label}:</span> {row.value}</span>
             ))}

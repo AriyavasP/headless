@@ -12,7 +12,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
 
   return (
     <div className="container-page pb-14">
-      <h1 className="pt-[60px] pb-[40px] text-center font-head text-[28px] font-semibold text-navy">
+      <h1 className="pt-8 pb-6 text-center font-head text-[24px] font-semibold text-navy sm:pt-[60px] sm:pb-[40px] sm:text-[28px]">
         {authStrings.accountPageTitle}
       </h1>
       <div className="mx-auto max-w-[1280px]">
@@ -21,7 +21,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
         </div>
         <div className="mt-4 grid gap-4 lg:grid-cols-[262px_1fr]">
           <AccountSidebar />
-          <section className="relative rounded-[16px] border border-border bg-white p-6 lg:p-8">{children}</section>
+          <section className="relative min-w-0 rounded-[16px] border border-border bg-white p-4 sm:p-6 lg:p-8">{children}</section>
         </div>
       </div>
     </div>

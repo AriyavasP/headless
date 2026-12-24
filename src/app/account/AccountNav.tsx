@@ -89,7 +89,7 @@ export function AccountTabs() {
   // the "my account" tab covers every /account page except orders and coupons
   const current = activeTabIndex(effectivePath);
   return (
-    <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+    <ul className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4 lg:gap-4">
       {accountTabs.map((t, i) => {
         const on = i === current;
         return (
@@ -98,12 +98,12 @@ export function AccountTabs() {
               href={t.href}
               onClick={(e) => handleNavClick(e, t.href)}
               aria-current={on ? "page" : undefined}
-              className={`flex h-full min-h-[104px] flex-col justify-between rounded-[16px] p-4 lg:h-[112px] ${on ? "bg-navy text-white shadow-lg" : "bg-page text-navy"}`}
+              className={`flex h-full min-h-[92px] sm:min-h-[104px] flex-col justify-between rounded-[16px] p-3 sm:p-4 lg:h-[112px] ${on ? "bg-navy text-white shadow-lg" : "bg-page text-navy"}`}
             >
               <span className={`flex size-[46px] items-center justify-center rounded-[12px] ${on ? "bg-sky text-navy" : "bg-navy text-white"}`}>
                 <Icon name={t.icon} />
               </span>
-              <span className="flex items-center justify-between font-head text-[18px] font-semibold">
+              <span className="flex items-center justify-between gap-1 font-head text-[16px] font-semibold leading-tight sm:text-[18px]">
                 {t.label}
                 <span aria-hidden="true">›</span>
               </span>
@@ -126,7 +126,7 @@ export function AccountSidebar() {
   };
 
   return (
-    <nav aria-label="account" className="rounded-[16px] border border-border bg-white py-6">
+    <nav aria-label="account" className="rounded-[16px] border border-border bg-white py-3 sm:py-6">
       <ul className="flex flex-col">
         {accountSidebar.map((l) => {
           const base = norm(l.href);
@@ -138,7 +138,7 @@ export function AccountSidebar() {
                 href={l.href}
                 onClick={(e) => handleNavClick(e, l.href)}
                 aria-current={on ? "page" : undefined}
-                className={`block border-l-2 px-8 py-3 text-[18px] text-navy ${on ? "border-navy" : "border-transparent hover:text-sky"}`}
+                className={`block border-l-2 px-5 py-2.5 text-[16px] sm:px-8 sm:py-3 sm:text-[18px] text-navy ${on ? "border-navy" : "border-transparent hover:text-sky"}`}
               >
                 {l.label}
               </Link>
