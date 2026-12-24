@@ -110,10 +110,10 @@ export default function LoginModal({
         ref={dialogRef}
         onClose={() => setOpen(false)}
         onClick={handleBackdropClick}
-        className="m-auto w-[calc(100%-10px)] max-w-[500px] overflow-visible rounded-[24px] border-0 bg-white p-0 text-navy backdrop:bg-black/50 motion-safe:open:animate-[fadeIn_0.2s_ease-out]"
+        className="m-auto w-[calc(100%-10px)] max-w-[500px] max-h-[calc(100dvh-20px)] overflow-y-auto overscroll-contain rounded-[24px] border-0 bg-white p-0 text-navy backdrop:bg-black/50 motion-safe:open:animate-[fadeIn_0.2s_ease-out]"
       >
         {open ? (
-          <div className="relative px-10 pb-[50px] pt-8">
+          <div className="relative px-5 pb-8 pt-8 sm:px-10 sm:pb-[50px]">
             <button
               type="button"
               aria-label="ปิด"

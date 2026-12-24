@@ -94,7 +94,7 @@ function providerButtonClass(
 ): string {
   if (variant === "modal") {
     const base =
-      "relative flex h-[50px] w-full cursor-pointer items-center justify-center rounded-pill text-[17px] font-semibold transition duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 active:brightness-90";
+      "relative flex h-[50px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-pill px-4 text-center text-[15px] font-semibold leading-tight transition duration-200 ease-out min-[360px]:text-[16px] focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 active:brightness-90 sm:px-14 sm:text-[17px]";
 
     if (provider === "facebook") {
       return `${base} bg-brand-facebook text-white hover:brightness-95`;
@@ -109,7 +109,7 @@ function providerButtonClass(
   }
 
   const base =
-    "relative flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[10px] text-[17px] font-medium transition duration-200 ease-out hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 active:brightness-90";
+    "relative flex h-[48px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-[10px] px-4 text-center text-[15px] font-medium leading-tight transition duration-200 ease-out min-[360px]:text-[16px] hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 active:brightness-90 sm:px-14 sm:text-[17px]";
 
   if (provider === "facebook") {
     return `${base} bg-brand-facebook text-white hover:brightness-95`;
@@ -293,13 +293,15 @@ export default function LoginForm({
                   <span
                     className={
                       isModal
-                        ? "absolute left-[14px] top-1/2 flex -translate-y-1/2"
-                        : "absolute left-[18px] top-1/2 flex -translate-y-1/2"
+                        ? "flex shrink-0 sm:absolute sm:left-[14px] sm:top-1/2 sm:-translate-y-1/2"
+                        : "flex shrink-0 sm:absolute sm:left-[18px] sm:top-1/2 sm:-translate-y-1/2"
                     }
                   >
                     <ProviderIcon provider={provider} />
                   </span>
-                  {providerLabels[provider] ?? provider}
+                  <span className="min-w-0">
+                    {providerLabels[provider] ?? provider}
+                  </span>
                 </button>
               </form>
             ))}
