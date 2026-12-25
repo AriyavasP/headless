@@ -44,7 +44,7 @@ export default async function BlogDetailPage({ params }: { params: Params }) {
   }
 
   return (
-    <main className="container-header pt-[30px]">
+    <main className="container-header pt-[30px] pb-[80px]">
       <ListingBreadcrumb
         trail={[
           { label: "Home", href: "/" },

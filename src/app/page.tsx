@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ArticlesSection } from "@/components/home/ArticlesSection";
+import { ArticlesBlock } from "@/components/home/ArticlesBlock";
 import { BestSellersSection } from "@/components/home/BestSellersSection";
-import { BrandMarquee } from "@/components/home/BrandMarquee";
+import { BrandMarqueeBlock } from "@/components/home/BrandMarqueeBlock";
 import { BrandSection } from "@/components/home/BrandSection";
-import { CategoryTiles } from "@/components/home/CategoryTiles";
+import { CategoryTilesBlock } from "@/components/home/CategoryTilesBlock";
 import { CouponSection } from "@/components/home/CouponSection";
 import { CouponSkeleton } from "@/components/home/CouponSkeleton";
 import { Faq } from "@/components/home/Faq";
@@ -15,13 +15,10 @@ import { SectionSkeleton } from "@/components/home/SectionSkeleton";
 import { WhyUs } from "@/components/home/WhyUs";
 import {
   BEST_SELLER_COUNT,
-  articles,
   articlesSection,
   brandSections,
-  categoryTiles,
   faqs,
   heroSlides,
-  marqueeBrands,
   usps,
 } from "@/config/home";
 import { strings } from "@/config/strings";
@@ -65,21 +62,27 @@ export default function HomePage() {
         >
           <BestSellersSection />
         </Suspense>
-        <BrandMarquee names={marqueeBrands} />
+        <Suspense fallback={null}><BrandMarqueeBlock /></Suspense>
         {brandSections.map((config) => (
           <div key={config.slug} className={LAZY_PAINT}>
             <BrandSection config={config} />
           </div>
         ))}
         <div className={LAZY_PAINT}>
-          <CategoryTiles tiles={categoryTiles} />
+          <CategoryTilesBlock />
         </div>
         <div className={LAZY_PAINT}>
-          <ArticlesSection
-            title={articlesSection.title}
-            subtitle={articlesSection.subtitle}
-            articles={articles}
-          />
+          <Suspense
+            fallback={
+              <SectionSkeleton
+                title={articlesSection.title}
+                subtitle={articlesSection.subtitle}
+                count={3}
+              />
+            }
+          >
+            <ArticlesBlock />
+          </Suspense>
         </div>
         <div className={`${LAZY_PAINT} md:-mb-[30px]`}>
           <Faq faqs={faqs} />

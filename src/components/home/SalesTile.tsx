@@ -15,7 +15,7 @@ export function SalesTile() {
         <p className="mb-[25px] text-sm">{text}</p>
         <Link
           href={href}
-          className="inline-flex h-[50px] w-[200px] items-center justify-center rounded-pill bg-white px-[30px] font-head text-base font-semibold text-ink"
+          className="inline-flex h-[50px] w-[200px] items-center justify-center rounded-pill bg-white bg-linear-to-r from-navy to-navy bg-left bg-no-repeat bg-[length:0%_100%] px-[30px] font-head text-base font-semibold text-ink transition-[background-size,color] duration-300 ease-out hover:bg-[length:100%_100%] hover:text-white focus-visible:bg-[length:100%_100%] focus-visible:text-white"
         >
           {strings.heroShop}
         </Link>

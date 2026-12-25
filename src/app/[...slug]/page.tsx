@@ -100,7 +100,7 @@ export default async function StaticContentPage({ params }: PageProps) {
   }
 
   return (
-    <main className="container-home">
+    <main className="container-home pb-[80px]">
       <h1 className="pt-[87px] pb-[87px] text-center font-head text-[28px] font-semibold text-navy">
         {title}
       </h1>

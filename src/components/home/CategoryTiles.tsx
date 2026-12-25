@@ -60,7 +60,7 @@ export function CategoryTiles({ tiles }: { tiles: CategoryTile[] }) {
         >
           {tiles.map((tile, i) => (
             <SwiperSlide key={tile.href} style={slideStyle} onFocus={(event) => reveal(i, event.target)}>
-              <Link href={tile.href} aria-label={`${strings.heroShop} ${tile.label}`} className="block">
+              <Link href={tile.href} aria-label={`${strings.heroShop} ${tile.label}`} className="group/tile block">
                 <span className="relative block">
                   {/* eslint-disable-next-line @next/next/no-img-element -- plain img with width/height, as ShopCard */}
                   <img
@@ -78,7 +78,7 @@ export function CategoryTiles({ tiles }: { tiles: CategoryTile[] }) {
                     <span className="mb-[25px] font-anuphan text-[28px] leading-[1.3] font-semibold">
                       {tile.label.replace(/^ผลิตภัณฑ์/, "")}
                     </span>
-                    <span className="inline-flex h-[50px] w-[200px] max-w-full items-center justify-center rounded-pill bg-white font-anuphan text-base font-semibold text-ink">
+                    <span className="inline-flex h-[50px] w-[200px] max-w-full items-center justify-center rounded-pill bg-white bg-linear-to-r from-navy to-navy bg-left bg-no-repeat bg-[length:0%_100%] font-anuphan text-base font-semibold text-ink transition-[background-size,color] duration-300 ease-out hover:bg-[length:100%_100%] hover:text-white group-focus-visible/tile:bg-[length:100%_100%] group-focus-visible/tile:text-white">
                       {strings.heroShop}
                     </span>
                   </span>

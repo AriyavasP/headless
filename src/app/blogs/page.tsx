@@ -44,7 +44,7 @@ export default async function BlogsPage({ searchParams }: { searchParams: Search
   const { posts, totalPages } = await getWooClient().listPosts({ page, perPage: 12 });
 
   return (
-    <main className="container-header pt-[30px]">
+    <main className="container-header pt-[30px] pb-[80px]">
       <ListingBreadcrumb
         trail={[{ label: "Home", href: "/" }, { label: BLOG_TITLE }]}
       />
