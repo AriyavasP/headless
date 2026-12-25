@@ -568,5 +568,5 @@ func writeError(w http.ResponseWriter, status int, msg string) {
 
 // publicNotificationPath lists the notification routes that authenticate themselves (shared secret or ticket).
 func publicNotificationPath(path string) bool {
-	return path == "/api/notifications/webhook" || path == "/ws/notifications"
+	return path == "/api/notifications/webhook" || path == "/api/notifications/announce" || path == "/ws/notifications"
 }

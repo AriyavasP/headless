@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -211,7 +212,213 @@ func (s *Server) notificationRoutes(mux *http.ServeMux) {
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	})
 
+	mux.HandleFunc("POST /api/notifications/announce", func(w http.ResponseWriter, r *http.Request) {
+		noStore(w)
+		if !checkSecret(r.Header.Get("X-REA-Secret"), n.secret) {
+			writeError(w, http.StatusUnauthorized, "unauthorized")
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, 128*1024)
+		var req struct {
+			Audience       string  `json:"audience"`
+			UserID         int64   `json:"user_id"`
+			UserIDs        []int64 `json:"user_ids"`
+			Type           string  `json:"type"`
+			Title          string  `json:"title"`
+			Body           string  `json:"body"`
+			Href           string  `json:"href"`
+			CouponCode     string  `json:"coupon_code"`
+			Severity       string  `json:"severity"`
+			ExpiresAt      string  `json:"expires_at"`
+			IdempotencyKey string  `json:"idempotency_key"`
+		}
+		dec := json.NewDecoder(r.Body)
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&req); err != nil {
+			writeError(w, http.StatusBadRequest, "invalid request")
+			return
+		}
+		switch req.Audience {
+		case "all":
+			if req.UserID != 0 || len(req.UserIDs) != 0 {
+				writeError(w, http.StatusBadRequest, "invalid request")
+				return
+			}
+		case "user":
+			if req.UserID <= 0 || len(req.UserIDs) != 0 {
+				writeError(w, http.StatusBadRequest, "invalid request")
+				return
+			}
+		case "users":
+			if req.UserID != 0 || len(req.UserIDs) < 1 || len(req.UserIDs) > 5000 {
+				writeError(w, http.StatusBadRequest, "invalid request")
+				return
+			}
+			for _, id := range req.UserIDs {
+				if id <= 0 {
+					writeError(w, http.StatusBadRequest, "invalid request")
+					return
+				}
+			}
+		default:
+			writeError(w, http.StatusBadRequest, "invalid request")
+			return
+		}
+		if !validAnnouncementType(req.Type) {
+			writeError(w, http.StatusBadRequest, "invalid request")
+			return
+		}
+		title := strings.TrimSpace(req.Title)
+		if n := len([]rune(title)); n < 1 || n > 120 {
+			writeError(w, http.StatusBadRequest, "invalid request")
+			return
+		}
+		if len([]rune(req.Body)) > 500 {
+			writeError(w, http.StatusBadRequest, "invalid request")
+			return
+		}
+		if req.Href != "" {
+			if len(req.Href) > 200 ||
+				!strings.HasPrefix(req.Href, "/") ||
+				strings.HasPrefix(req.Href, "//") ||
+				strings.Contains(req.Href, "://") ||
+				strings.ContainsRune(req.Href, '\\') {
+				writeError(w, http.StatusBadRequest, "invalid request")
+				return
+			}
+		}
+		if req.CouponCode != "" {
+			if req.Type != "coupon" || len(req.CouponCode) > 40 {
+				writeError(w, http.StatusBadRequest, "invalid request")
+				return
+			}
+			for _, ch := range req.CouponCode {
+				if !((ch >= 'A' && ch <= 'Z') ||
+					(ch >= 'a' && ch <= 'z') ||
+					(ch >= '0' && ch <= '9') ||
+					ch == '_' || ch == '-') {
+					writeError(w, http.StatusBadRequest, "invalid request")
+					return
+				}
+			}
+		}
+		severity := ""
+		if req.Severity != "" {
+			if !strings.HasPrefix(req.Type, "system_") {
+				writeError(w, http.StatusBadRequest, "invalid request")
+				return
+			}
+			switch req.Severity {
+			case "info", "warning", "critical":
+				severity = req.Severity
+			default:
+				writeError(w, http.StatusBadRequest, "invalid request")
+				return
+			}
+		} else {
+			switch req.Type {
+			case "system_security":
+				severity = "warning"
+			case "system_maintenance", "system_update":
+				severity = "info"
+			}
+		}
+		var expiresAt *time.Time
+		if req.ExpiresAt != "" {
+			parsed, err := time.Parse(time.RFC3339, req.ExpiresAt)
+			if err != nil {
+				writeError(w, http.StatusBadRequest, "invalid request")
+				return
+			}
+			t := parsed.UTC()
+			expiresAt = &t
+		}
+		if req.Type == "campaign_ending" && expiresAt == nil {
+			writeError(w, http.StatusBadRequest, "invalid request")
+			return
+		}
+		if req.IdempotencyKey != "" {
+			if len(req.IdempotencyKey) > 64 {
+				writeError(w, http.StatusBadRequest, "invalid request")
+				return
+			}
+			for _, ch := range req.IdempotencyKey {
+				if !((ch >= 'A' && ch <= 'Z') ||
+					(ch >= 'a' && ch <= 'z') ||
+					(ch >= '0' && ch <= '9') ||
+					ch == '_' || ch == '-' || ch == ':' || ch == '.') {
+					writeError(w, http.StatusBadRequest, "invalid request")
+					return
+				}
+			}
+		}
+
+		announcementID, delivered, created, err := n.store.Announce(r.Context(), notification.Announcement{
+			IdempotencyKey:  req.IdempotencyKey,
+			Type:            req.Type,
+			Title:           title,
+			Body:            req.Body,
+			Href:            req.Href,
+			CouponCode:      req.CouponCode,
+			Severity:        severity,
+			AudienceUserID:  req.UserID,
+			AudienceUserIDs: req.UserIDs,
+			ExpiresAt:       expiresAt,
+		})
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		if created {
+			for _, d := range delivered {
+				n.hub.publish(d.UserID, d)
+			}
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok":             true,
+			"announcementId": announcementID,
+			"delivered":      len(delivered),
+			"created":        created,
+		})
+	})
+
 	mux.HandleFunc("GET /ws/notifications", s.notificationWS)
+}
+
+func notificationJSON(n notification.Notification) map[string]any {
+	out := map[string]any{
+		"id":        n.ID,
+		"type":      n.Type,
+		"createdAt": n.CreatedAt.UTC().Format(time.RFC3339),
+		"read":      n.Read,
+	}
+	if n.OrderID > 0 {
+		out["orderId"] = n.OrderID
+		out["orderNumber"] = n.OrderNumber
+		out["totalMinor"] = n.TotalMinor
+		out["trackingProvider"] = n.TrackingProvider
+		out["trackingNumber"] = n.TrackingNumber
+	} else {
+		if n.Title != "" {
+			out["title"] = n.Title
+		}
+		if n.Body != "" {
+			out["body"] = n.Body
+		}
+		if n.Href != "" {
+			out["href"] = n.Href
+		}
+		if n.CouponCode != "" {
+			out["couponCode"] = n.CouponCode
+		}
+		if n.Severity != "" {
+			out["severity"] = n.Severity
+		}
+		if n.ExpiresAt != nil {
+			out["expiresAt"] = n.ExpiresAt.UTC().Format(time.RFC3339)
+		}
+	}
+	return out
 }
 
 func writeNotificationList(w http.ResponseWriter, items []notification.Notification, unread int) {
@@ -220,17 +427,7 @@ func writeNotificationList(w http.ResponseWriter, items []notification.Notificat
 	}
 	outItems := make([]map[string]any, len(items))
 	for i, n := range items {
-		outItems[i] = map[string]any{
-			"id":               n.ID,
-			"orderId":          n.OrderID,
-			"orderNumber":      n.OrderNumber,
-			"type":             n.Type,
-			"totalMinor":       n.TotalMinor,
-			"trackingProvider": n.TrackingProvider,
-			"trackingNumber":   n.TrackingNumber,
-			"createdAt":        n.CreatedAt.UTC().Format(time.RFC3339),
-			"read":             n.Read,
-		}
+		outItems[i] = notificationJSON(n)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"unread": unread,
@@ -248,6 +445,14 @@ func checkSecret(got, want string) bool {
 func validNotificationType(t string) bool {
 	switch t {
 	case "payment_success", "order_received", "shipped", "cancelled", "refunded", "processing":
+		return true
+	}
+	return false
+}
+
+func validAnnouncementType(t string) bool {
+	switch t {
+	case "campaign_new", "campaign_ending", "coupon", "system_maintenance", "system_security", "system_update":
 		return true
 	}
 	return false
@@ -324,17 +529,7 @@ func (s *Server) notificationWS(w http.ResponseWriter, r *http.Request) {
 	for {
 		select {
 		case event := <-events:
-			item := map[string]any{
-				"id":               event.ID,
-				"orderId":          event.OrderID,
-				"orderNumber":      event.OrderNumber,
-				"type":             event.Type,
-				"totalMinor":       event.TotalMinor,
-				"trackingProvider": event.TrackingProvider,
-				"trackingNumber":   event.TrackingNumber,
-				"createdAt":        event.CreatedAt.UTC().Format(time.RFC3339),
-				"read":             event.Read,
-			}
+			item := notificationJSON(event)
 			writeWSJSON(ctx, conn, map[string]any{
 				"type": "notification",
 				"data": item,
