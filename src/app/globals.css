@@ -48,6 +48,9 @@
   --color-action: #1a53f0; /* live Download QR button */
   --color-applied-soft: #d1fae5;
   --color-applied-ink: #065f46;
+  --color-warn: #f59e0b; /* system notification, warning accent bar */
+  --color-warn-soft: #fffbeb; /* system notification, warning background */
+  --color-warn-ink: #92400e; /* system notification, warning text and icon */
   --radius-media: 5px;
   --radius-pill: 9999px;
   /* one family for the whole site; the separate names are kept because components use them */
@@ -56,13 +59,16 @@
   --font-cart: var(--font-loaded), ui-sans-serif, system-ui, sans-serif;
   --font-footer: var(--font-loaded), ui-sans-serif, system-ui, sans-serif;
   --font-anuphan: var(--font-loaded), ui-sans-serif, system-ui, sans-serif;
-  /* three weights only: 400 text, 500 light emphasis, 600 headings and buttons */
-  --font-weight-thin: 400;
-  --font-weight-extralight: 400;
-  --font-weight-light: 400;
-  --font-weight-bold: 600;
-  --font-weight-extrabold: 600;
-  --font-weight-black: 600;
+  /* thin body (300), emphasis and bold cap at regular (400) */
+  --font-weight-thin: 300;
+  --font-weight-extralight: 300;
+  --font-weight-light: 300;
+  --font-weight-normal: 300;
+  --font-weight-medium: 300;
+  --font-weight-semibold: 400;
+  --font-weight-bold: 400;
+  --font-weight-extrabold: 400;
+  --font-weight-black: 400;
   --text-xs: 13px;
   --text-xs--line-height: 1.6;
   --text-sm: 14px;
@@ -136,11 +142,12 @@
   body {
     font-size: 15px;
     line-height: 1.714;
+    font-weight: 300;
   }
 
   b,
   strong {
-    font-weight: 600;
+    font-weight: 500;
   }
 
   h1,
@@ -164,6 +171,8 @@
     outline-color: #fff;
   }
 }
+
+h1, h2, h3 { font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -210,15 +219,11 @@
   display: none;
 }
 
-/* Thin type for /products. Everything drops to the font's Light (300); what is bold elsewhere
-   becomes Regular (400), so headings and prices still stand out by size and colour. */
+/* Thin type for /products. Light, normal and medium text drops to the font's Light (300);
+   headings keep 600 from the rule above. */
 .weight-light,
 .weight-light :where(.font-light, .font-normal, .font-medium) {
   font-weight: 300;
-}
-
-.weight-light :where(.font-semibold, .font-bold, h1, h2, h3, h4, strong) {
-  font-weight: 400;
 }
 
 /* The brand-name strip: each copy of the list slides one full width to the left, so two copies loop without a jump. */

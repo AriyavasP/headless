@@ -23,7 +23,8 @@ import {
 } from "@/app/notifications/actions";
 import type { NotificationItem } from "@/lib/notifications/backend";
 import {
-  notificationTitle,
+  itemHref,
+  itemTitle,
   toastMessage,
 } from "@/lib/notifications/format";
 import { connectNotificationSocket } from "@/lib/notifications/socket";
@@ -405,6 +406,26 @@ function NotificationBellInner() {
 
   const renderToast = () => {
     if (!toastVisible || !toastItem || isOpen) return null;
+    const toastHref = itemHref(toastItem);
+    const toastContent = (
+      <>
+        <TypeIcon type={toastItem.type} className="shrink-0" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-sm font-semibold text-ink">
+              {itemTitle(toastItem)}
+            </span>
+          </div>
+          <p className="text-[13px] text-body mt-0.5">{toastMessage(toastItem)}</p>
+        </div>
+      </>
+    );
+    const handleToastClick = () => {
+      if (toastItem && !toastItem.read) {
+        handleRead(toastItem);
+      }
+      dismissToast();
+    };
     return createPortal(
       <div
         role="status"
@@ -420,26 +441,22 @@ function NotificationBellInner() {
         }}
       >
         <div className="flex items-start gap-3 p-4">
-          <Link
-            href={`/account/orders/${toastItem.orderId}/`}
-            onClick={() => {
-              if (toastItem && !toastItem.read) {
-                handleRead(toastItem);
-              }
-              dismissToast();
-            }}
-            className="flex items-start gap-3 min-w-0 flex-1"
-          >
-            <TypeIcon type={toastItem.type} className="shrink-0" />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-sm font-semibold text-ink">
-                  {notificationTitle(toastItem.type)}
-                </span>
-              </div>
-              <p className="text-[13px] text-body mt-0.5">{toastMessage(toastItem)}</p>
+          {toastHref ? (
+            <Link
+              href={toastHref}
+              onClick={handleToastClick}
+              className="flex items-start gap-3 min-w-0 flex-1"
+            >
+              {toastContent}
+            </Link>
+          ) : (
+            <div
+              onClick={handleToastClick}
+              className="flex items-start gap-3 min-w-0 flex-1"
+            >
+              {toastContent}
             </div>
-          </Link>
+          )}
           <button
             type="button"
             onClick={() => dismissToast()}
