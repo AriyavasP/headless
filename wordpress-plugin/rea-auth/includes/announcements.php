@@ -13,19 +13,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Add the announcements admin menu.
+ * Add the announcements screen under the Backoffice menu.
  *
  * @return void
  */
 function rea_announce_menu() {
-	add_menu_page(
+	add_submenu_page(
+		'rea-backoffice',
 		'ประกาศถึงลูกค้า',
 		'ประกาศ',
 		'manage_woocommerce',
 		'rea-announcements',
-		'rea_announce_render_page',
-		'dashicons-megaphone',
-		56
+		'rea_announce_render_page'
 	);
 }
 add_action( 'admin_menu', 'rea_announce_menu' );
@@ -360,6 +359,10 @@ function rea_announce_append_log( $entry ) {
 	array_unshift( $log, $entry );
 	$log = array_slice( $log, 0, 30 );
 	update_option( 'rea_announcement_log', $log, false );
+
+	if ( function_exists( 'rea_backoffice_record_monthly' ) && is_array( $entry ) ) {
+		rea_backoffice_record_monthly( $entry );
+	}
 }
 
 /**
