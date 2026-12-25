@@ -134,13 +134,13 @@ function parseProfile(data: unknown): Profile | null {
   if (!isRecord(data)) return null;
   const required = ["first_name", "last_name", "display_name", "email"];
   if (!required.every((key) => isString(data[key]))) return null;
-  if (data.birth_month !== null && !isString(data.birth_month)) return null;
+  if (data.birth_date !== null && !isString(data.birth_date)) return null;
   return {
     first_name: data.first_name as string,
     last_name: data.last_name as string,
     display_name: data.display_name as string,
     email: data.email as string,
-    birth_month: data.birth_month as string | null,
+    birth_date: data.birth_date as string | null,
   };
 }
 
@@ -250,7 +250,7 @@ export type Profile = {
   last_name: string;
   display_name: string;
   email: string;
-  birth_month: string | null;
+  birth_date: string | null;
 };
 
 export type AccountResult<T> =

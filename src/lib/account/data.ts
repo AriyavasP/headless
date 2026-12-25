@@ -56,7 +56,7 @@ export type AccountProfile = {
   lastName: string;
   displayName: string;
   email: string;
-  birthMonth: string | null;
+  birthDate: string | null;
 };
 export type AddressDetail = {
   firstName: string;
@@ -250,11 +250,11 @@ export async function getCheckoutAddresses(): Promise<SavedCheckoutAddress[]> {
 export async function getProfile(displayName: string): Promise<AccountProfile> {
   const token = await readSessionToken();
   if (!token) {
-    return { firstName: "", lastName: "", displayName, email: "", birthMonth: null };
+    return { firstName: "", lastName: "", displayName, email: "", birthDate: null };
   }
   const result = await fetchProfile(token);
   if (!result.ok) {
-    return { firstName: "", lastName: "", displayName, email: "", birthMonth: null };
+    return { firstName: "", lastName: "", displayName, email: "", birthDate: null };
   }
   const profile = result.data;
   return {
@@ -262,7 +262,7 @@ export async function getProfile(displayName: string): Promise<AccountProfile> {
     lastName: profile.last_name,
     displayName: profile.display_name,
     email: profile.email,
-    birthMonth: profile.birth_month,
+    birthDate: profile.birth_date,
   };
 }
 

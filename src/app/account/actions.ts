@@ -74,7 +74,7 @@ export async function saveProfileAction(
     lastName: string;
     displayName: string;
     email: string;
-    birthMonth: string | null;
+    birthDate: string | null;
     currentPassword?: string;
     newPassword?: string;
   },
@@ -89,7 +89,7 @@ export async function saveProfileAction(
     last_name: input.lastName,
     display_name: input.displayName,
     email: input.email,
-    birth_month: input.birthMonth,
+    birth_date: input.birthDate,
   };
   if (input.newPassword) {
     profile.current_password = input.currentPassword;
@@ -100,7 +100,7 @@ export async function saveProfileAction(
   if (!result.ok) {
     return {
       ok: false,
-      message: thaiErrorMessage(result.code),
+      message: result.field === "birth_date" ? "วันเกิดไม่ถูกต้อง" : thaiErrorMessage(result.code),
       field: result.field,
     };
   }

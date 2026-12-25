@@ -21,6 +21,12 @@
 - แจ้งเตือนประเภท `processing` (กำลังดำเนินการ): `payment_success` จาก processing เฉพาะตอน gateway เรียก `payment_complete()` ตอนขึ้น production ต้อง deploy backend + frontend ก่อน plugin (ของเก่าไม่รู้จักประเภทนี้) ข้อจำกัด: Omise manual capture ใช้ `update_status` จึงขึ้นเป็นกำลังดำเนินการ
 - ก่อน production (วิดีโอสินค้า, commit แล้ว): อัปเดต plugin `rea-auth` และตรวจ upload limit ของ server อย่างน้อย 50 MB
 
+## หน้า /account ออกแบบใหม่ (2026-12-25, ยังไม่ commit, ยังไม่ได้ดูในเบราว์เซอร์)
+- เลย์เอาต์: เมนูเดียว (ไม่มีแผ่นไอคอนซ้ำ), อวาตาร์+ชื่อ+ออกจากระบบ, มือถือเป็นกริด 3 คอลัมน์ไม่เลื่อนข้าง และซ่อนเมนูในหน้าแผงควบคุม (ใช้การ์ดไอคอน `DashboardTiles.tsx` แทน)
+- แผงควบคุม `page.tsx`: ทักทาย, การ์ด 4 ใบ, คำสั่งซื้อล่าสุด, "ควรทำต่อ"; skeleton แยกตามหน้า (`loading.tsx` ทุกโฟลเดอร์ + `skeleton.tsx`)
+- วันเกิด: `birth_month` เปลี่ยนเป็น `birth_date` (YYYY-MM-DD) ครบ plugin/Go/Next, ฟอร์มเป็น date picker พร้อมข้อความชวนกรอก; ต้องรีสตาร์ท backend และคัดลอก plugin `rea-auth` ไป dev/production; ถ้าจะใช้ส่งคูปองจริงให้ตรวจ PDPA ก่อน
+- ค้างเสนอ: กรองสถานะคำสั่งซื้อ, สั่งซื้ออีกครั้ง, จำนวน wishlist บนแผงควบคุม, ตั้งค่าแจ้งเตือน
+
 ## เฟส 1 Guest checkout (2026-12-21, branch `feat/requirement-round-1` ใช้กับงานตาม requirement ทุกเฟส, merge เข้า `main` แล้ว 2026-12-23 แบบ fast-forward ยังไม่ push `origin/main`)
 แผน: `docs/requirements/round_1-plan.md`
 - เสร็จ: ไม่บังคับ login ที่ `/checkout/`, ชื่อ-นามสกุลช่องเดียว, อีเมลไม่บังคับ (Go ใส่ `<เบอร์>@guest.invalid`, plugin `includes/guest-email.php` กันส่งเมล), OTP ของ Guest (`backend/internal/otp`, `api/checkout_otp.go`, `PhoneOtpDialog.tsx`, cookie `rea_phone_proof` 30 วัน)

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"headless/backend/internal/account"
 )
@@ -118,6 +119,10 @@ func (s *Server) accountRoutes(mux *http.ServeMux) {
 			writeError(w, http.StatusBadRequest, "invalid request")
 			return
 		}
+		if in.BirthDate != nil && *in.BirthDate != "" && !validBirthDate(*in.BirthDate) {
+			writeAccountError(w, account.InvalidError{Field: "birth_date"})
+			return
+		}
 		p, err := client.SaveProfile(r.Context(), uid, in)
 		if err != nil {
 			writeAccountError(w, err)
@@ -139,6 +144,16 @@ func (s *Server) accountUser(w http.ResponseWriter, r *http.Request) (int64, boo
 		return 0, false
 	}
 	return uid, true
+}
+
+func validBirthDate(s string) bool {
+	d, err := time.Parse("2006-01-02", s)
+	if err != nil || d.Year() < 1900 {
+		return false
+	}
+	now := time.Now()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	return !d.After(today)
 }
 
 func writeAccountError(w http.ResponseWriter, err error) {

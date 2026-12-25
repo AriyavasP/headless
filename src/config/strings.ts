@@ -230,14 +230,23 @@ export const accountPageStrings = {
   currentPassword: "รหัสผ่านปัจจุบัน (ปล่อยว่างไว้ ถ้าไม่ต้องการเปลี่ยน)",
   newPassword: "รหัสผ่านใหม่ (ปล่อยว่างไว้ ถ้าไม่ต้องการเปลี่ยน)",
   confirmPassword: "ยืนยันรหัสผ่านใหม่",
-  birthMonth: "เดือนเกิด",
-  birthMonthEmpty: "ยังไม่ได้บันทึกเดือนเกิด",
-  birthMonthHint: "คุณสามารถเลือกบันทึกเดือนเกิดเพื่อรับสิทธิ์คูปองวันเกิดได้ที่เมนู \"คูปอง\"",
+  birthDate: "วันเกิด",
+  birthInviteTitle: "บอกวันเกิด แล้วรับสิทธิ์พิเศษ",
+  birthInviteBody: "กรอกวันเกิดไว้ ร้านจะใช้มอบคูปองวันเกิด ของรางวัลจากกิจกรรม และสิทธิ์พิเศษอื่น ๆ ให้คุณในอนาคต ไม่บังคับกรอก และแก้ไขได้ทุกเมื่อ",
   save: "บันทึกการเปลี่ยนแปลง",
   saved: "บันทึกข้อมูลแล้ว",
   passwordMismatch: "รหัสผ่านใหม่ไม่ตรงกัน",
   showPassword: "แสดงรหัสผ่าน",
   hidePassword: "ซ่อนรหัสผ่าน",
+} as const;
+export const accountDashboardStrings = {
+  description: "จัดการคำสั่งซื้อ ที่อยู่ และคูปองของคุณได้ที่นี่",
+  latestOrder: "คำสั่งซื้อล่าสุด",
+  viewAllOrders: "ดูคำสั่งซื้อทั้งหมด",
+  shopNow: "เลือกซื้อสินค้า",
+  nextSteps: "ควรทำต่อ",
+  addShippingAddress: "เพิ่มที่อยู่จัดส่ง",
+  recordBirthDate: "เพิ่มวันเกิดเพื่อรับสิทธิ์พิเศษ",
 } as const;
 export const linkStrings = {
   title: "เชื่อมต่อบัญชี",

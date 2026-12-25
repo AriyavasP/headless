@@ -43,7 +43,7 @@ const validProfile = {
   last_name: "Praipong",
   display_name: "Ariyavas",
   email: "ariyavasp@mindedge.co.th",
-  birth_month: null,
+  birth_date: null,
 };
 
 afterEach(() => {

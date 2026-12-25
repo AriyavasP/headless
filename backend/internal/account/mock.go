@@ -104,7 +104,7 @@ func (m *Mock) seed(uid int64) *mockUser {
 			LastName:    "Praipong",
 			DisplayName: "mock user",
 			Email:       "ariyavasp@mindedge.co.th",
-			BirthMonth:  nil,
+			BirthDate:   nil,
 		},
 		password: "password",
 	}
@@ -268,6 +268,12 @@ func (m *Mock) SaveProfile(_ context.Context, uid int64, in ProfileUpdate) (Prof
 	u.profile.LastName = in.LastName
 	u.profile.DisplayName = in.DisplayName
 	u.profile.Email = in.Email
+	if in.BirthDate != nil && *in.BirthDate != "" {
+		v := *in.BirthDate
+		u.profile.BirthDate = &v
+	} else {
+		u.profile.BirthDate = nil
+	}
 	if in.NewPassword != nil && *in.NewPassword != "" {
 		u.password = *in.NewPassword
 	}

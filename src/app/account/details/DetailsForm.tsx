@@ -34,6 +34,8 @@ function PasswordInput({ name, text }: { name: string; text: string }) {
 }
 
 export function DetailsForm({ profile }: { profile: AccountProfile }) {
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [pending, setPending] = useState(false);
@@ -46,6 +48,7 @@ export function DetailsForm({ profile }: { profile: AccountProfile }) {
 
     const data = new FormData(e.currentTarget);
     const next = String(data.get("new") ?? "");
+    const birthDate = String(data.get("birth") ?? "");
     if (next !== String(data.get("confirm") ?? "")) {
       setError(true);
       setMessage(t.passwordMismatch);
@@ -58,7 +61,7 @@ export function DetailsForm({ profile }: { profile: AccountProfile }) {
       lastName: String(data.get("last") ?? ""),
       displayName: String(data.get("display") ?? ""),
       email: String(data.get("email") ?? ""),
-      birthMonth: profile.birthMonth,
+      birthDate: birthDate || null,
       currentPassword: next ? String(data.get("current") ?? "") : undefined,
       newPassword: next || undefined,
     };
@@ -102,9 +105,12 @@ export function DetailsForm({ profile }: { profile: AccountProfile }) {
         <PasswordInput name="confirm" text={t.confirmPassword} />
       </fieldset>
       <div>
-        <label htmlFor="birth" className={label}>{t.birthMonth}</label>
-        <input id="birth" readOnly value={profile.birthMonth ?? ""} placeholder={t.birthMonthEmpty} className={`${input} bg-page`} />
-        <p className="mt-1 text-[13px] text-dim">💡 {t.birthMonthHint}</p>
+        <label htmlFor="birth" className={label}>{t.birthDate} (ไม่บังคับ)</label>
+        <input id="birth" name="birth" type="date" min="1900-01-01" max={today} defaultValue={profile.birthDate ?? ""} className={input} />
+        <div className="mt-3 rounded-[12px] bg-page px-4 py-3 text-[14px] text-body">
+          <p className="font-semibold">{t.birthInviteTitle}</p>
+          <p className="mt-1">{t.birthInviteBody}</p>
+        </div>
       </div>
       {message && (
         <p role="status" className={error ? "text-sale" : "text-success"}>{message}</p>

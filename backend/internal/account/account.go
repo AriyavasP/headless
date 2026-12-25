@@ -83,7 +83,7 @@ type Profile struct {
 	LastName    string  `json:"last_name"`
 	DisplayName string  `json:"display_name"`
 	Email       string  `json:"email"`
-	BirthMonth  *string `json:"birth_month"`
+	BirthDate   *string `json:"birth_date"`
 }
 
 type ProfileUpdate struct {
@@ -91,6 +91,7 @@ type ProfileUpdate struct {
 	LastName        string  `json:"last_name"`
 	DisplayName     string  `json:"display_name"`
 	Email           string  `json:"email"`
+	BirthDate       *string `json:"birth_date"`
 	CurrentPassword *string `json:"current_password"`
 	NewPassword     *string `json:"new_password"`
 }

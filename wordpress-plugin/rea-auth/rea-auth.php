@@ -1148,9 +1148,9 @@ final class REA_Auth {
 			return $user;
 		}
 
-		$birth_month = get_user_meta( $user->ID, 'rea_birth_month', true );
-		if ( ! is_string( $birth_month ) || '' === $birth_month ) {
-			$birth_month = null;
+		$birth_date = get_user_meta( $user->ID, 'rea_birth_date', true );
+		if ( ! is_string( $birth_date ) || '' === $birth_date ) {
+			$birth_date = null;
 		}
 
 		return new WP_REST_Response(
@@ -1159,7 +1159,7 @@ final class REA_Auth {
 				'last_name'    => (string) $user->last_name,
 				'display_name' => (string) $user->display_name,
 				'email'        => (string) $user->user_email,
-				'birth_month'  => $birth_month,
+				'birth_date'   => $birth_date,
 			),
 			200
 		);
@@ -1181,6 +1181,7 @@ final class REA_Auth {
 		$last_name        = $request->get_param( 'last_name' );
 		$display_name     = $request->get_param( 'display_name' );
 		$email            = self::validate_email( $request->get_param( 'email' ) );
+		$birth_date       = $request->get_param( 'birth_date' );
 		$current_password = $request->get_param( 'current_password' );
 		$new_password     = $request->get_param( 'new_password' );
 
@@ -1200,6 +1201,21 @@ final class REA_Auth {
 		$existing_email_user = get_user_by( 'email', $email );
 		if ( $existing_email_user instanceof WP_User && (int) $existing_email_user->ID !== (int) $user->ID ) {
 			return new WP_Error( 'rea_email_taken', 'email_taken', array( 'status' => 409 ) );
+		}
+
+		if ( null !== $birth_date && '' !== $birth_date ) {
+			if ( ! is_string( $birth_date ) || 1 !== preg_match( '/^\d{4}-\d{2}-\d{2}$/D', $birth_date ) ) {
+				return self::invalid_field( 'birth_date' );
+			}
+
+			$date_parts = explode( '-', $birth_date );
+			$year       = (int) $date_parts[0];
+			$month      = (int) $date_parts[1];
+			$day        = (int) $date_parts[2];
+
+			if ( $year < 1900 || ! checkdate( $month, $day, $year ) || $birth_date > current_time( 'Y-m-d' ) ) {
+				return self::invalid_field( 'birth_date' );
+			}
 		}
 
 		if ( null !== $new_password && '' !== $new_password ) {
@@ -1222,10 +1238,16 @@ final class REA_Auth {
 			)
 		);
 
+		if ( null === $birth_date || '' === $birth_date ) {
+			delete_user_meta( $user->ID, 'rea_birth_date' );
+		} else {
+			update_user_meta( $user->ID, 'rea_birth_date', $birth_date );
+		}
+
 		$updated_user = get_user_by( 'id', $user->ID );
-		$birth_month  = get_user_meta( $user->ID, 'rea_birth_month', true );
-		if ( ! is_string( $birth_month ) || '' === $birth_month ) {
-			$birth_month = null;
+		$birth_date   = get_user_meta( $user->ID, 'rea_birth_date', true );
+		if ( ! is_string( $birth_date ) || '' === $birth_date ) {
+			$birth_date = null;
 		}
 
 		return new WP_REST_Response(
@@ -1234,7 +1256,7 @@ final class REA_Auth {
 				'last_name'    => (string) $updated_user->last_name,
 				'display_name' => (string) $updated_user->display_name,
 				'email'        => (string) $updated_user->user_email,
-				'birth_month'  => $birth_month,
+				'birth_date'   => $birth_date,
 			),
 			200
 		);
