@@ -1197,7 +1197,7 @@ export function CheckoutView({
       <h1 className="sr-only">{checkoutStrings.title}</h1>
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-[80px]">
-        <details className="group rounded-[20px] border border-border bg-white lg:hidden [interpolate-size:allow-keywords] details-content:h-0 details-content:overflow-clip details-content:transition-[height,content-visibility] details-content:duration-300 details-content:ease-out details-content:[transition-behavior:allow-discrete] open:details-content:h-auto motion-reduce:details-content:transition-none">
+        <details className="group rounded-[20px] border border-border bg-white lg:hidden">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 border-border px-4 py-4 group-open:border-b [&::-webkit-details-marker]:hidden">
             <h2 className="font-head text-[20px] font-semibold text-navy">
               {checkoutStrings.summaryHeading}

@@ -152,9 +152,9 @@ export function NavigationProgress() {
         }`}
       >
         <div
-          className="h-full bg-sky transition-[width] ease-out motion-reduce:transition-none"
+          className="h-full w-full origin-left bg-sky transition-transform ease-out motion-reduce:transition-none"
           style={{
-            width: `${width}%`,
+            transform: `scaleX(${width / 100})`,
             transitionDuration: `${duration}ms`,
           }}
         />

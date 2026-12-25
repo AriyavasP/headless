@@ -90,16 +90,20 @@ export function BackToTop() {
       type="button"
       aria-label={strings.backToTop}
       onClick={handleClick}
-      className={`fixed right-8 bottom-4 z-30 flex size-14 items-center justify-center rounded-pill overflow-hidden isolate bg-white border border-border transition-[filter,transform] duration-200 hover:scale-105 motion-reduce:transition-none motion-reduce:hover:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy`}
+      className={`fixed right-8 bottom-4 z-30 flex size-14 items-center justify-center rounded-pill overflow-hidden isolate bg-white transition-[filter,transform] duration-200 hover:scale-105 motion-reduce:transition-none motion-reduce:hover:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy`}
     >
       {chevrons('text-black')}
       <span
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 overflow-hidden bg-navy transition-[height] duration-500 ease-out motion-reduce:transition-none"
-        style={{ height: `${pct}%` }}
+        className="absolute inset-0 overflow-hidden bg-navy transition-transform duration-500 ease-out motion-reduce:transition-none"
+        style={{ transform: `translateY(${100 - pct}%)` }}
       >
-        {/* white copy of the arrow, same spot as the black one, so only the part under water turns white */}
-        <span className="absolute inset-x-0 bottom-0 flex h-14 items-center justify-center">
+        {/* white copy of the arrow, same spot as the black one, so only the part under water turns white.
+            It moves the opposite way to the fill (same duration), so the arrow stays put and the fill only reveals it. */}
+        <span
+          className="absolute inset-0 flex items-center justify-center transition-transform duration-500 ease-out motion-reduce:transition-none"
+          style={{ transform: `translateY(${pct - 100}%)` }}
+        >
           {chevrons('text-white')}
         </span>
       </span>
