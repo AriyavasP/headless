@@ -39,8 +39,10 @@
 
 ## งานถัดไป (ความเร็ว WordPress, ดู history tag `perf`)
 - เจ้าของ: ไม่แก้ด้วยการเพิ่ม `pm.max_children` ให้ลดเวลาต่อคำขอและจำนวนคำขอ
-- ต่อไป: (1) cache `/api/auth/me` 60 วินาทีใน Go โดยยังตรวจ session ทุกครั้ง (2) `DISABLE_WP_CRON` ใน `ci/dev-stack/wp-config.php` หลังเช็กว่า container `wp-cli` รัน cron จริง (3) load test k6 บน staging
-- ลง staging: คัดลอก mu-plugin `rea-store-api-lean.php` และ `ci/dev-stack/uploads.ini` แล้ว restart wordpress
+- ทำแล้วใน repo ยังไม่ลง staging: cache `/api/auth/me` 60 วินาที (ตรวจ session ทุกครั้ง; แก้ชื่อใน WP admin หรือลบผู้ใช้จะเห็นช้าสุด 60 วินาที) ต้องรีสตาร์ท backend; `DISABLE_WP_CRON` + cron loop 60 วินาที ใน `ci/dev-stack/`
+- ลง staging: คัดลอก mu-plugin `rea-store-api-lean.php`, `ci/dev-stack/uploads.ini`, `wp-config.php`, `docker-compose.yml` (เทียบกับไฟล์บน server ก่อน) แล้ว `docker compose up -d wp-cli` และ restart wordpress
+- หลังลง staging ต้องตรวจ: `docker compose exec wp-cli wp cron event run --due-now` ไม่ error และ `wp cron event list` ไม่มีงานค้าง (บน dev คำสั่งนี้ผ่าน บน staging ยังไม่ได้ตรวจ ถ้าไม่ผ่านให้เอา `DISABLE_WP_CRON` ออก)
+- ต่อไป: load test k6 บน staging (หลังลง staging)
 
 ## เฟส 1 Guest checkout (2026-12-21, branch `feat/requirement-round-1` ใช้กับงานตาม requirement ทุกเฟส, merge เข้า `main` และ push แล้ว)
 แผน: `docs/requirements/round_1-plan.md`
