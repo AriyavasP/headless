@@ -112,6 +112,15 @@ function isSeverity(value: unknown): value is NotificationSeverity {
   return value === "info" || value === "warning" || value === "critical";
 }
 
+function isValidNotificationHref(value: string): boolean {
+  if (!value.startsWith("/") || value.startsWith("//")) return false;
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (value[i] === "\\" || code <= 0x1f || code === 0x7f) return false;
+  }
+  return true;
+}
+
 export function notificationCategory(type: NotificationType): NotificationCategory {
   if (type === "campaign_new" || type === "campaign_ending" || type === "coupon") {
     return "campaign";
@@ -132,7 +141,7 @@ function applyOptionalNotificationFields(data: JsonRecord, item: NotificationIte
     item.body = data.body;
   }
   if ("href" in data && data.href !== undefined) {
-    if (!isString(data.href) || !data.href.startsWith("/")) return false;
+    if (!isString(data.href) || !isValidNotificationHref(data.href)) return false;
     item.href = data.href;
   }
   if ("couponCode" in data && data.couponCode !== undefined) {

@@ -30,11 +30,20 @@ export async function beginLogin(formData: FormData): Promise<void> {
     redirect("/login/?error=unavailable");
   }
 
-  // Only the backend's mock provider returns this path, and it exists only when the
-  // backend runs without WooCommerce, so this branch is unreachable against a real shop.
-  // Finish here instead of bouncing through /auth/callback/, because a server action
-  // cannot soft-navigate into a route handler.
+  // Only the backend's mock provider returns this path. Mock login is disabled
+  // in production unless REA_ALLOW_MOCK_LOGIN=1. Finish here instead of bouncing
+  // through /auth/callback/, because a server action cannot soft-navigate into a
+  // route handler.
   if (result.url.startsWith("/mock-provider")) {
+    if (
+      !(
+        process.env.NODE_ENV !== "production" ||
+        process.env.REA_ALLOW_MOCK_LOGIN === "1"
+      )
+    ) {
+      redirect("/login/?error=unavailable");
+    }
+
     const done = await finishLogin({
       state: result.state,
       code: "ok:mock-user:shopper@example.com:true",

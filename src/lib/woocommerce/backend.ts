@@ -16,6 +16,10 @@ function isMockSlow(path: string, params: Record<string, string | number | undef
   return path.includes("mock-slow") || Object.values(params).includes("mock-slow");
 }
 
+function isInvalidSlug(slug: string): boolean {
+  return slug === "" || slug === "." || slug === "..";
+}
+
 export function createBackendClient(baseUrl: string, apiKey?: string): WooClient {
   const base = baseUrl.replace(/\/+$/, "");
 
@@ -69,6 +73,7 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
         per_page: perPage,
       }, logMiss ? 0 : undefined),
     async getProductBySlug(slug) {
+      if (isInvalidSlug(slug)) return null;
       const raw = await request<StoreApiProduct>(`/api/products/${encodeURIComponent(slug)}`);
       return raw ? mapProduct(raw) : null;
     },
@@ -85,10 +90,12 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
       };
     },
     async getPostBySlug(slug) {
+      if (isInvalidSlug(slug)) return null;
       const raw = await request<unknown>(`/api/posts/${encodeURIComponent(slug)}`);
       return raw === null ? null : mapPost(raw);
     },
     async getCategoryBySlug(slug) {
+      if (isInvalidSlug(slug)) return null;
       const raw = await request<StoreApiCategory>(`/api/categories/${encodeURIComponent(slug)}`);
       return raw ? mapCategory(raw) : null;
     },

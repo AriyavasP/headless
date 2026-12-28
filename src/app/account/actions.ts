@@ -43,6 +43,10 @@ export async function saveAddressAction(
     return { ok: false, message: "กรุณาเข้าสู่ระบบใหม่" };
   }
 
+  if (kind !== "billing" && kind !== "shipping") {
+    return { ok: false, message: thaiErrorMessage("invalid") };
+  }
+
   const address: Address = {
     first_name: input.firstName,
     last_name: input.lastName,

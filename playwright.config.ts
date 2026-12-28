@@ -15,7 +15,10 @@ export default defineConfig({
     {
       command: "npm run build && npm run start -- -p 3100",
       port: 3100,
-      env: { BACKEND_URL: "http://localhost:8080" },
+      env: {
+        BACKEND_URL: "http://localhost:8080",
+        REA_ALLOW_MOCK_LOGIN: "1",
+      },
       reuseExistingServer: !process.env.CI,
       timeout: 240000,
     },
