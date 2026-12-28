@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: REA Store API lean
- * Description: For headless cart requests only, do not load plugins that are slow and unused there. Elementor and Omise cost about 60 percent of each cart request. Disable by defining REA_STORE_API_LEAN as false.
+ * Description: On headless cart and GET checkout requests, do not load Elementor, Elementor Pro and Omise. On GET requests to the REA REST API (/wp-json/rea/v1/) and the Store API products route (/wp-json/wc/store/v1/products), do not load just Elementor and Elementor Pro. Elementor and Omise cost about 60 percent of each cart request. Disable by defining REA_STORE_API_LEAN as false.
  */
 
 // Kill switch
@@ -39,12 +39,21 @@ if ( strpos( $path, '..' ) !== false || strpos( $path, '%' ) !== false ) {
     return;
 }
 
-// Determine if active
+// Determine if active and which plugins to remove
 $active = false;
-if ( $path === '/wp-json/wc/store/v1/cart' || strpos( $path, '/wp-json/wc/store/v1/cart/' ) === 0 ) {
+$remove = array();
+
+$is_cart = ( $path === '/wp-json/wc/store/v1/cart' || strpos( $path, '/wp-json/wc/store/v1/cart/' ) === 0 );
+$is_checkout_get = ( $path === '/wp-json/wc/store/v1/checkout' && $_SERVER['REQUEST_METHOD'] === 'GET' );
+$is_rea_get = ( $_SERVER['REQUEST_METHOD'] === 'GET' && ( $path === '/wp-json/rea/v1' || strpos( $path, '/wp-json/rea/v1/' ) === 0 ) );
+$is_products_get = ( $_SERVER['REQUEST_METHOD'] === 'GET' && ( $path === '/wp-json/wc/store/v1/products' || strpos( $path, '/wp-json/wc/store/v1/products/' ) === 0 ) );
+
+if ( $is_cart || $is_checkout_get ) {
     $active = true;
-} elseif ( $path === '/wp-json/wc/store/v1/checkout' && $_SERVER['REQUEST_METHOD'] === 'GET' ) {
+    $remove = array( 'elementor', 'elementor-pro', 'omise' );
+} elseif ( $is_rea_get || $is_products_get ) {
     $active = true;
+    $remove = array( 'elementor', 'elementor-pro' );
 }
 
 if ( ! $active ) {
@@ -52,11 +61,10 @@ if ( ! $active ) {
 }
 
 // Active: filter active plugins
-add_filter( 'option_active_plugins', function( $plugins ) {
+add_filter( 'option_active_plugins', function( $plugins ) use ( $remove ) {
     if ( ! is_array( $plugins ) ) {
         return $plugins;
     }
-    $remove = array( 'elementor', 'elementor-pro', 'omise' );
     $filtered = array();
     foreach ( $plugins as $plugin ) {
         $dir = strstr( $plugin, '/', true );
