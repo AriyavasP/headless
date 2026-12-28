@@ -34,7 +34,7 @@
 - ตรวจปลายทาง redirect (commit แล้ว): `lib/checkout/payment-redirect.ts` รับเฉพาะ `pay.omise.co`, `api.omise.co` และหน้า `/checkout/` ของร้าน; ถ้า Omise ใช้ host อื่นตอน live ต้องเพิ่มที่นี่ (ลูกค้าจะค้างที่หน้า "กำลังตรวจสอบ")
 - CSP แบบ Report-Only (commit แล้ว): `next.config.ts` + `/api/csp-report/` (log ขึ้นต้น `CSP report:`); เปลี่ยนเป็นบังคับจริงหลังดู log บน server จริง รวม GTM, จ่ายเงิน และหน้าที่ login แล้ว (และ Cookie Wow ถ้านำกลับมา ต้องเพิ่ม host)
 - rate limit คูปอง (commit แล้ว): `backend/internal/api/cart_ratelimit.go` 15 ครั้ง/ตะกร้า และ 60 ครั้ง/IP ต่อ 15 นาที อยู่ในหน่วยความจำ (1 instance); login/สมัคร/OTP มี limit อยู่แล้ว
-- staging (`dev` และ `wp.1577shop.net`; prod ใช้อีกโดเมน): กัน search engine แล้วทั้งคู่; ยังต้องตั้ง Cloudflare rate limit ให้ Woo Store API (`/wc/store/` และ `?rest_route=`) บน staging แล้วทำซ้ำบน prod, เช็ก `REA_OTP_MODE` บน server
+- staging (`dev` และ `wp.1577shop.net`; prod ใช้อีกโดเมน): กัน search engine แล้วทั้งคู่; rate limit Store API + wp-login อยู่ใน `ci/dev-stack/nginx.conf` (commit แล้ว ยังไม่ลง server; คัดลอกเฉพาะไฟล์แล้ว reload nginx อย่าใช้ `install --replace` เพราะทับฐานข้อมูล); เจ้าของเข้า Cloudflare dashboard ไม่ได้; prod ยังต้องทำ, เช็ก `REA_OTP_MODE` บน server
 - เหลือ: origin รับเฉพาะ Cloudflare, signup token ใน URL
 
 ## เฟส 1 Guest checkout (2026-12-21, branch `feat/requirement-round-1` ใช้กับงานตาม requirement ทุกเฟส, merge เข้า `main` แล้ว 2026-12-23 แบบ fast-forward ยังไม่ push `origin/main`)
