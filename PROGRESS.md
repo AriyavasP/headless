@@ -37,6 +37,11 @@
 - token สมัครสมาชิกออกจาก URL (cookie `rea_signup`) และ CSP บังคับจริง (commit แล้ว; เจ้าของลองจ่ายเงินผ่าน ยังไม่ได้ยืนยัน social login, หน้าที่ login/แจ้งเตือน, สมัครด้วยอีเมลจนจบ): ถ้า GTM tag, Cookie Wow หรือบริการใหม่ไม่ทำงาน ดู log `CSP report:` แล้วเพิ่ม host ใน `next.config.ts`; `npm run start` กับ WordPress http ในเครื่องจะไม่เห็นรูป (ปกติ `next dev` เห็น)
 - เหลือ: origin รับเฉพาะ Cloudflare, รีวิว security ของ Go backend และ plugin (ยังไม่ได้ทำ)
 
+## งานถัดไป (ความเร็ว WordPress, ดู history tag `perf`)
+- เจ้าของ: ไม่แก้ด้วยการเพิ่ม `pm.max_children` ให้ลดเวลาต่อคำขอและจำนวนคำขอ
+- ต่อไป: (1) cache `/api/auth/me` 60 วินาทีใน Go โดยยังตรวจ session ทุกครั้ง (2) `DISABLE_WP_CRON` ใน `ci/dev-stack/wp-config.php` หลังเช็กว่า container `wp-cli` รัน cron จริง (3) load test k6 บน staging
+- ลง staging: คัดลอก mu-plugin `rea-store-api-lean.php` และ `ci/dev-stack/uploads.ini` แล้ว restart wordpress
+
 ## เฟส 1 Guest checkout (2026-12-21, branch `feat/requirement-round-1` ใช้กับงานตาม requirement ทุกเฟส, merge เข้า `main` และ push แล้ว)
 แผน: `docs/requirements/round_1-plan.md`
 - เสร็จ: ไม่บังคับ login ที่ `/checkout/`, ชื่อ-นามสกุลช่องเดียว, อีเมลไม่บังคับ (Go ใส่ `<เบอร์>@guest.invalid`, plugin `includes/guest-email.php` กันส่งเมล), OTP ของ Guest (`backend/internal/otp`, `api/checkout_otp.go`, `PhoneOtpDialog.tsx`, cookie `rea_phone_proof` 30 วัน)
@@ -82,7 +87,7 @@
 ## เครื่อง dev
 - WordPress `localhost:8081` (docker compose ที่ `../wordpress`, ถ้าไม่ตอบ `docker compose up -d`; wp-cli ใน `wordpress-1577shop-wp-cli-1`), Redis `rea-redis`, Postgres `rea-postgres`
 - landing Minus20 จาก live import ไว้บน dev (Elementor template 31165, term meta `product_single_landing` ของ brand 43, รูปอยู่ใน Media Library ID 31166-31175 เพราะ CDN live กัน hotlink) wp-cli mount read-only งานที่เขียนไฟล์ใน uploads ต้องรันใน container WordPress หลักด้วย user 82
-- WordPress dev ใช้ Redis object cache (2026-12-16): container `wp-redis-cache` (docker run แยก ไม่อยู่ใน compose), plugin `redis-cache` + drop-in `wp-content/object-cache.php`, ค่า `WP_REDIS_*` ใน `wp-config.php` (สำรองอยู่นอก web root `../wp-config.php.bak-before-object-cache`) ปิด = ลบ drop-in เร็วขึ้น ~10-16%, เพิ่ม opcache แล้วไม่ช่วย
+- WordPress dev ใช้ Redis object cache (2026-12-16, activate plugin แล้ว 2026-12-28): container `wp-redis-cache` (docker run แยก ไม่อยู่ใน compose), plugin `redis-cache` + drop-in `wp-content/object-cache.php`, ค่า `WP_REDIS_*` ใน `wp-config.php` (สำรองอยู่นอก web root `../wp-config.php.bak-before-object-cache`) ปิด = ลบ drop-in เร็วขึ้น ~10-16%, OPcache ต้องใหญ่พอ ดู `uploads.ini`
 - WordPress dev มี mu-plugin `rea-store-api-lean.php` (ต้นฉบับ `wordpress-plugin/mu-plugins/`): ไม่โหลด Elementor + Omise plugin เฉพาะ Store API `/cart`, `/cart/*`, `GET /checkout` ตะกร้า/checkout เร็วขึ้น ~55-60% `POST /checkout` และหน้าสินค้าโหลดครบ ปิด = ลบไฟล์ หรือ `define('REA_STORE_API_LEAN', false)` ก่อนขึ้น production: ทดสอบค่าส่งจริง สินค้าแลกซื้อ และเช็กว่าไม่มีหน้า checkout แบบ blocks บน WP ที่ยังใช้ Omise plugin
 - Node ที่ `~/n/bin` (ใส่ใน PATH) plugin บน dev คือสำเนาของ `wordpress-plugin/rea-auth/` ต้อง copy ไป `../wordpress/wp-content/plugins/rea-auth/` เมื่อแก้
 - `.env` (gitignored) ต้องมี: `WOOCOMMERCE_BASE_URL=http://localhost:8081`, `OMISE_PUBLIC_KEY`, `OMISE_SECRET_KEY`, `FRONTEND_URL`, `REA_AUTH_SECRET` (ตรงกับ `wp-config.php`), `BACKEND_API_KEY` (ใส่ไว้แล้ว key เป็น test)
