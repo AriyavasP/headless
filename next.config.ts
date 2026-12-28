@@ -1,5 +1,22 @@
 import type { NextConfig } from "next";
 
+const isDevelopment = process.env.NODE_ENV === "development";
+
+const contentSecurityPolicyReportOnly = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' https://cdn.omise.co https://www.googletagmanager.com${isDevelopment ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: https:${isDevelopment ? " http:" : ""}`,
+  "font-src 'self' data:",
+  `media-src 'self' https:${isDevelopment ? " http:" : ""}`,
+  `connect-src 'self' wss: https://api.omise.co https://vault.omise.co https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com${isDevelopment ? " http: ws:" : ""}`,
+  "frame-src 'self' https://cdn.omise.co https://www.googletagmanager.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.facebook.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "report-uri /api/csp-report/",
+].join("; ");
+
 const nextConfig: NextConfig = {
   output: "standalone",
   trailingSlash: true,
@@ -26,6 +43,10 @@ const nextConfig: NextConfig = {
           {
             key: "Content-Security-Policy",
             value: "frame-ancestors 'self'",
+          },
+          {
+            key: "Content-Security-Policy-Report-Only",
+            value: contentSecurityPolicyReportOnly,
           },
           {
             key: "Permissions-Policy",
