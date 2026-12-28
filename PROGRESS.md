@@ -45,6 +45,13 @@
 - จำลองใน `prod-sim` ผ่านแล้ว 2026-12-28 (ดู history tag `perf`, สคริปต์ `ci/k6/load.js`) sim หยุดไว้ที่ `~/rea/dev-stack` ใน VM
 - ต่อไป: deploy staging แล้วรัน k6 บน staging; หลังจากนั้นลดเวลา `/api/cart`, `add-item`, `/api/account/orders` (ที่ 60 คน p95 ~3.3 วินาที)
 
+## บั๊กจากการทดสอบใน sim 2026-12-28 (ยังไม่แก้ รอเจ้าของสั่ง)
+- หน้าสำเร็จ/ชำระเงินแสดงวันที่เกิน 1 วันถ้าสั่งหลัง 17:00: `rea-auth.php:836` `date('c')` คืนเวลาไทยติดป้าย `+00:00` (แก้: `gmdate('c', getTimestamp())`)
+- การ์ดที่อยู่ใน checkout ขึ้นจังหวัด `Bangkok`: `SavedAddressPicker.tsx` ไม่ได้ใช้ `provinceDisplayName`
+- ตัวกรองแบรนด์ขึ้น `L&#8217;aura`: `lib/woocommerce/backend.ts` `/api/brands` ไม่ decode HTML entity
+- สังเกต: ที่อยู่จัดส่งที่บันทึกไว้แต่ไม่มีเบอร์ (ปกติของ WooCommerce) ลูกค้ากดสั่งแล้วต้องกรอกเพิ่มในฟอร์ม "ใช้ที่อยู่ใหม่"
+- สำเนา plugin ใน `../wordpress` เก่ากว่า repo (ยังใช้ `birth_month`)
+
 ## เฟส 1 Guest checkout (2026-12-21, branch `feat/requirement-round-1` ใช้กับงานตาม requirement ทุกเฟส, merge เข้า `main` และ push แล้ว)
 แผน: `docs/requirements/round_1-plan.md`
 - เสร็จ: ไม่บังคับ login ที่ `/checkout/`, ชื่อ-นามสกุลช่องเดียว, อีเมลไม่บังคับ (Go ใส่ `<เบอร์>@guest.invalid`, plugin `includes/guest-email.php` กันส่งเมล), OTP ของ Guest (`backend/internal/otp`, `api/checkout_otp.go`, `PhoneOtpDialog.tsx`, cookie `rea_phone_proof` 30 วัน)
