@@ -32,7 +32,8 @@
 - ก่อน production: ให้ตรวจโค้ด login ที่แก้ซ้ำ; ลองบทความจริงจาก live กับตัวกรอง HTML (`lib/woocommerce/sanitize.ts` ถ้าแสดงไม่ครบให้ดู allowlist)
 - order key ออกจาก URL: commit แล้ว เปิด URL หน้าจ่ายบนอีกเครื่องไม่ได้ ต้องใช้ลิงก์ที่มี key
 - ตรวจปลายทาง redirect (commit แล้ว): `lib/checkout/payment-redirect.ts` รับเฉพาะ `pay.omise.co`, `api.omise.co` และหน้า `/checkout/` ของร้าน; ถ้า Omise ใช้ host อื่นตอน live ต้องเพิ่มที่นี่ (ลูกค้าจะค้างที่หน้า "กำลังตรวจสอบ")
-- เหลือ: CSP เต็มแบบ Report-Only, rate limit คูปอง/login, origin รับเฉพาะ Cloudflare, signup token ใน URL
+- CSP แบบ Report-Only (commit แล้ว): `next.config.ts` + `/api/csp-report/` (log ขึ้นต้น `CSP report:`); เปลี่ยนเป็นบังคับจริงหลังดู log บน server จริง รวม GTM, จ่ายเงิน และหน้าที่ login แล้ว (และ Cookie Wow ถ้านำกลับมา ต้องเพิ่ม host)
+- เหลือ: rate limit คูปอง/login, origin รับเฉพาะ Cloudflare, signup token ใน URL
 
 ## เฟส 1 Guest checkout (2026-12-21, branch `feat/requirement-round-1` ใช้กับงานตาม requirement ทุกเฟส, merge เข้า `main` แล้ว 2026-12-23 แบบ fast-forward ยังไม่ push `origin/main`)
 แผน: `docs/requirements/round_1-plan.md`
