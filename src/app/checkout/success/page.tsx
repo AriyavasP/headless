@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { pageTitle } from "@/config/site";
 import ClearCartOnMount from "@/components/checkout/ClearCartOnMount";
 import BankTransferAccounts from "@/components/checkout/BankTransferAccounts";
+import { parseOrderParam } from "@/lib/checkout/order-access";
+import { readOrderKey } from "@/lib/checkout/order-access-server";
 import {
   decideSuccessOutcome,
   readSuccessParams,
@@ -30,13 +32,18 @@ export default async function CheckoutSuccessPage({
   searchParams,
 }: CheckoutSuccessPageProps) {
   const params = await searchParams;
-  const outcome = await decideSuccessOutcome(params, confirmPaymentRequest);
+  const orderParam = parseOrderParam(params.order);
+  const key = orderParam === null ? null : await readOrderKey(orderParam);
+  const outcome = await decideSuccessOutcome(
+    { ...params, key },
+    confirmPaymentRequest
+  );
 
   if (outcome.kind === "redirect") {
     redirect(outcome.to);
   }
 
-  const order = readSuccessParams(params)?.order ?? "";
+  const order = readSuccessParams({ ...params, key })?.order ?? "";
 
   let bankAccounts: BankAccount[] = [];
   if (outcome.method === "bacs") {

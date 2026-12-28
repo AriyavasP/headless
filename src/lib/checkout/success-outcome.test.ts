@@ -62,10 +62,8 @@ describe("readSuccessParams", () => {
 });
 
 describe("buildSuccessPath", () => {
-  it("encodes the key", () => {
-    expect(buildSuccessPath(42, "wc_order_AbC123/+=")).toBe(
-      "/checkout/success/?order=42&key=wc_order_AbC123%2F%2B%3D&pm=omise"
-    );
+  it("builds the success path without the order key", () => {
+    expect(buildSuccessPath(42)).toBe("/checkout/success/?order=42&pm=omise");
   });
 });
 
@@ -169,7 +167,7 @@ describe("decideSuccessOutcome", () => {
       )
     ).resolves.toEqual({
       kind: "redirect",
-      to: `/checkout/return/?order=42&key=${encodeURIComponent(KEY)}&pm=omise_promptpay`,
+      to: `/checkout/return/?order=42&pm=omise_promptpay`,
     });
   });
 

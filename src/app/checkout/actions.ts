@@ -5,7 +5,9 @@ import { revalidatePath } from "next/cache";
 import { placeOrderRequest, type CheckoutInput, type PaymentMethod } from "../../lib/woocommerce/checkout-backend";
 import { cartRequest, type CartOperation } from "../../lib/woocommerce/cart-backend";
 import { clearCartToken, readCartToken, writeCartCount, writeCartToken } from "../../lib/woocommerce/cart-session";
-import { isOrderKey as isValidOrderKey } from "../../lib/checkout/order-key";
+import { ORDER_ACCESS_COOKIE_OPTIONS, orderAccessCookieName } from "../../lib/checkout/order-access";
+import { readOrderKey } from "../../lib/checkout/order-access-server";
+import { isOrderKey } from "../../lib/checkout/order-key";
 import type { Cart } from "../../lib/woocommerce/cart-types";
 import { readSessionToken } from "../../lib/auth/auth-session";
 import { getClientIp } from "../../lib/auth/client-ip";
@@ -32,7 +34,6 @@ type PlaceOrderResult =
       orderId: number;
       paymentMethod: PaymentMethod;
       redirectUrl: string;
-      orderKey: string;
       qrUrl: string;
     }
   | { ok: false; code: string };
@@ -149,10 +150,6 @@ function isPositiveSafeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
 
-function isOrderKey(value: unknown): value is string {
-  return isValidOrderKey(value);
-}
-
 function isShippingAddressInput(value: unknown): value is ShippingAddressInput {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
 
@@ -210,6 +207,11 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   }
 
   if (result.ok) {
+    if (isOrderKey(result.orderKey)) {
+      const store = await cookies();
+      store.set(orderAccessCookieName(result.orderId), result.orderKey, ORDER_ACCESS_COOKIE_OPTIONS);
+    }
+
     if (result.paymentStatus === "failure") {
       return { ok: false, code: "payment_failed" };
     }
@@ -228,7 +230,6 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
       orderId: result.orderId,
       paymentMethod: result.paymentMethod,
       redirectUrl: result.redirectUrl,
-      orderKey: result.orderKey,
       qrUrl: result.qrUrl,
     };
   }
@@ -272,8 +273,13 @@ export async function checkPhoneVerification(phone: unknown): Promise<{ ok: true
   return otpStatusRequest(phone, sessionToken, phoneProof);
 }
 
-export async function confirmPayment(order: unknown, key: unknown): Promise<ConfirmPaymentResult> {
-  if (!isPositiveSafeInteger(order) || !isOrderKey(key)) {
+export async function confirmPayment(order: unknown): Promise<ConfirmPaymentResult> {
+  if (!isPositiveSafeInteger(order)) {
+    return { ok: false };
+  }
+
+  const key = await readOrderKey(order);
+  if (!key) {
     return { ok: false };
   }
 
@@ -289,8 +295,13 @@ export async function confirmPayment(order: unknown, key: unknown): Promise<Conf
   };
 }
 
-export async function getPaymentSocket(order: unknown, key: unknown): Promise<{ ok: true; url: string; ticket: string } | { ok: false }> {
-  if (!isPositiveSafeInteger(order) || !isOrderKey(key)) {
+export async function getPaymentSocket(order: unknown): Promise<{ ok: true; url: string; ticket: string } | { ok: false }> {
+  if (!isPositiveSafeInteger(order)) {
+    return { ok: false };
+  }
+
+  const key = await readOrderKey(order);
+  if (!key) {
     return { ok: false };
   }
 

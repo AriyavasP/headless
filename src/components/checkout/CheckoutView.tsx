@@ -1171,13 +1171,13 @@ export function CheckoutView({
 
       if (result.qrUrl !== "") {
         router.push(
-          `/checkout/pay/?order=${result.orderId}&key=${encodeURIComponent(result.orderKey)}`,
+          `/checkout/pay/?order=${result.orderId}`,
         );
         return;
       }
 
       router.push(
-        `/checkout/pay/?order=${result.orderId}&key=${encodeURIComponent(result.orderKey)}&pm=${result.paymentMethod}`,
+        `/checkout/pay/?order=${result.orderId}&pm=${result.paymentMethod}`,
       );
       return;
     }

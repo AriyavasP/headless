@@ -14,7 +14,7 @@ function readPm(pm?: string | string[]): string {
 
 export function readSuccessParams(params: {
   order?: string | string[];
-  key?: string | string[];
+  key?: string | string[] | null;
   pm?: string | string[];
 }): SuccessParams | null {
   const orderParam = typeof params.order === "string" ? params.order : "";
@@ -32,8 +32,8 @@ export function readSuccessParams(params: {
   return { order, key, pm: readPm(params.pm) };
 }
 
-export function buildSuccessPath(order: number, key: string): string {
-  return `/checkout/success/?order=${order}&key=${encodeURIComponent(key)}&pm=omise`;
+export function buildSuccessPath(order: number): string {
+  return `/checkout/success/?order=${order}&pm=omise`;
 }
 
 export type ConfirmLike =
@@ -81,6 +81,6 @@ export async function decideSuccessOutcome(
 
   return {
     kind: "redirect",
-    to: `/checkout/return/?order=${parsed.order}&key=${encodeURIComponent(parsed.key)}&pm=${parsed.pm}`,
+    to: `/checkout/return/?order=${parsed.order}&pm=${parsed.pm}`,
   };
 }

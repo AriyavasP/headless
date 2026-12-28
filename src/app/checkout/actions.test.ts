@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { setCookie } = vi.hoisted(() => ({ setCookie: vi.fn() }));
+
 vi.mock("../../lib/woocommerce/checkout-backend", () => ({ placeOrderRequest: vi.fn() }));
 vi.mock("../../lib/woocommerce/cart-backend", () => ({ cartRequest: vi.fn() }));
 vi.mock("../../lib/woocommerce/cart-session", () => ({
@@ -21,12 +23,13 @@ vi.mock("../../lib/woocommerce/otp-backend", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => ({ get: () => undefined, set: vi.fn() })),
+  cookies: vi.fn(async () => ({ get: () => undefined, set: setCookie })),
 }));
 
 import { revalidatePath } from "next/cache";
 import { placeOrderRequest } from "../../lib/woocommerce/checkout-backend";
 import { clearCartToken, readCartToken, writeCartToken } from "../../lib/woocommerce/cart-session";
+import { ORDER_ACCESS_COOKIE_OPTIONS, orderAccessCookieName } from "../../lib/checkout/order-access";
 import { placeOrder } from "./actions";
 
 const validInput = {
@@ -83,6 +86,34 @@ describe("placeOrder", () => {
 
     expect(result).toEqual({ ok: false, code: "empty_cart" });
     expect(placeOrderRequest).not.toHaveBeenCalled();
+  });
+
+  it("sets the order access cookie and omits the order key from the result", async () => {
+    vi.mocked(placeOrderRequest).mockResolvedValueOnce({ ...baseSuccess });
+
+    const result = await placeOrder(validInput);
+
+    expect(result).toEqual({
+      ok: true,
+      orderId: 123,
+      paymentMethod: "cod",
+      redirectUrl: "",
+      qrUrl: "",
+    });
+    expect(setCookie).toHaveBeenCalledWith(
+      orderAccessCookieName(123),
+      "wc_order_abc123",
+      ORDER_ACCESS_COOKIE_OPTIONS,
+    );
+  });
+
+  it("does not set the order access cookie when the order key is invalid", async () => {
+    vi.mocked(placeOrderRequest).mockResolvedValueOnce({ ...baseSuccess, orderKey: "invalid" });
+
+    const result = await placeOrder(validInput);
+
+    expect(result.ok).toBe(true);
+    expect(setCookie).not.toHaveBeenCalled();
   });
 
   it("clears the cart after a successful cod order with empty URLs and pending payment status", async () => {

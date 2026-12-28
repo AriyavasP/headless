@@ -114,7 +114,7 @@ describe("PaymentStatusPoller", () => {
 
   it("shows the checking message initially", () => {
     mocks.hook.effectsEnabled = false;
-    const element = renderElement({ order: 10, orderKey: "key-10" });
+    const element = renderElement({ order: 10 });
     const html = renderToStaticMarkup(element);
 
     expect(html).toContain(CHECKING_MESSAGE);
@@ -124,20 +124,19 @@ describe("PaymentStatusPoller", () => {
   it("checks after 2 seconds and redirects when paid", async () => {
     mocks.confirmPayment.mockResolvedValue({ ok: true, status: "paid" });
     const order = 77;
-    const orderKey = "order-key-77";
 
-    renderElement({ order, orderKey });
+    renderElement({ order });
 
     expect(mocks.confirmPayment).not.toHaveBeenCalled();
 
     vi.advanceTimersByTime(2_000);
 
-    expect(mocks.confirmPayment).toHaveBeenCalledWith(order, orderKey);
+    expect(mocks.confirmPayment).toHaveBeenCalledWith(order);
 
     await flushMicrotasks();
 
     expect(mocks.router.replace).toHaveBeenCalledWith(
-      buildSuccessPath(order, orderKey),
+      buildSuccessPath(order),
     );
     expect(mocks.router.refresh).not.toHaveBeenCalled();
     expect(mocks.router.push).not.toHaveBeenCalled();
@@ -146,15 +145,14 @@ describe("PaymentStatusPoller", () => {
   it("shows the timeout message after the poll timeout", async () => {
     mocks.confirmPayment.mockResolvedValue({ ok: true, status: "pending" });
     const order = 88;
-    const orderKey = "order-key-88";
 
-    renderElement({ order, orderKey });
+    renderElement({ order });
 
     vi.advanceTimersByTime(5 * 60_000);
     await flushMicrotasks();
 
     mocks.hook.effectsEnabled = false;
-    const html = renderToStaticMarkup(renderElement({ order, orderKey }));
+    const html = renderToStaticMarkup(renderElement({ order }));
 
     expect(html).toContain(TIMEOUT_MESSAGE);
     expect(html).not.toContain(CHECKING_MESSAGE);

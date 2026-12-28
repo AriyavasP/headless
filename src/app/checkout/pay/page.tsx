@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { parseOrderParam } from "@/lib/checkout/order-access";
+import { readOrderKey } from "@/lib/checkout/order-access-server";
 import { redirect } from "next/navigation";
 import { PurchaseEvent } from "@/components/analytics/PurchaseEvent";
 import ClearCartOnMount from "@/components/checkout/ClearCartOnMount";
@@ -18,7 +20,6 @@ import type { Money } from "@/lib/woocommerce/types";
 
 export const dynamic = "force-dynamic";
 
-const ORDER_KEY_PATTERN = /^wc_order_[A-Za-z0-9]{6,40}$/;
 const PM_VALUES = ["omise", "omise_promptpay", "omise_truemoney", "omise_rabbit_linepay"];
 
 const ORDER_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
@@ -31,7 +32,6 @@ const ORDER_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
 type CheckoutPayPageProps = {
   searchParams: Promise<{
     order?: string | string[];
-    key?: string | string[];
     pm?: string | string[];
     resume?: string | string[];
   }>;
@@ -41,25 +41,6 @@ function readPm(pm?: string | string[]): string {
   return typeof pm === "string" && PM_VALUES.includes(pm)
     ? pm
     : "omise_promptpay";
-}
-
-function readPaymentParams(params: {
-  order?: string | string[];
-  key?: string | string[];
-}): { order: number; key: string } | null {
-  const orderParam = typeof params.order === "string" ? params.order : "";
-  const key = typeof params.key === "string" ? params.key : "";
-
-  if (!/^\d+$/.test(orderParam) || !ORDER_KEY_PATTERN.test(key)) {
-    return null;
-  }
-
-  const order = Number(orderParam);
-  if (!Number.isSafeInteger(order) || order <= 0) {
-    return null;
-  }
-
-  return { order, key };
 }
 
 function moneyFromMinor(amount: number): Money {
@@ -244,14 +225,14 @@ function AddressBlock({
   );
 }
 
-function PaymentCheckingCard({ order, orderKey }: { order: number; orderKey: string }) {
+function PaymentCheckingCard({ order }: { order: number }) {
   return (
     <main className="container-home pt-[60px] pb-[80px]">
       <div className="max-w-[560px] mx-auto rounded-[20px] border border-border bg-white px-6 py-10 text-center">
         <h1 className="font-head text-[28px] font-semibold text-navy">
           กำลังตรวจสอบการชำระเงิน
         </h1>
-        <PaymentStatusPoller order={order} orderKey={orderKey} stayOnPaid />
+        <PaymentStatusPoller order={order} stayOnPaid />
       </div>
     </main>
   );
@@ -259,14 +240,15 @@ function PaymentCheckingCard({ order, orderKey }: { order: number; orderKey: str
 
 export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageProps) {
   const params = await searchParams;
-  const paymentParams = readPaymentParams(params);
+  const order = parseOrderParam(params.order);
+  // The key lives in an httpOnly cookie, set by proxy.ts or by placeOrder.
+  const key = order === null ? null : await readOrderKey(order);
 
-  if (!paymentParams) {
+  if (order === null || key === null) {
     redirect("/cart/");
   }
 
   const pmParam = readPm(params.pm);
-  const { order, key } = paymentParams;
   const result = await confirmPaymentRequest(order, key);
 
   if (result.ok) {
@@ -378,7 +360,7 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
                   <div className="text-center">
                     <div className="mx-auto mt-4 inline-flex max-w-full items-center gap-2 rounded-[12px] bg-sky-soft px-4 py-2 text-[14px] text-navy">
                       <DotSpinner size={18} />
-                      <PaymentStatusPoller order={order} orderKey={key} stayOnPaid expiresAt={expiresAt} />
+                      <PaymentStatusPoller order={order} stayOnPaid expiresAt={expiresAt} />
                     </div>
                   </div>
                 </section>
@@ -511,5 +493,5 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
     redirect("/cart/");
   }
 
-  return <PaymentCheckingCard order={order} orderKey={key} />;
+  return <PaymentCheckingCard order={order} />;
 }

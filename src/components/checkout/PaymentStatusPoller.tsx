@@ -19,12 +19,10 @@ const TIMEOUT_MESSAGE =
 
 export function PaymentStatusPoller({
   order,
-  orderKey,
   stayOnPaid = false,
   expiresAt = "",
 }: {
   order: number;
-  orderKey: string;
   stayOnPaid?: boolean;
   expiresAt?: string;
 }) {
@@ -84,7 +82,7 @@ export function PaymentStatusPoller({
 
       checkInFlight = true;
       try {
-        const result = await confirmPayment(order, orderKey);
+        const result = await confirmPayment(order);
         if (stopped) return;
 
         if (result.ok && result.status === "paid") {
@@ -93,7 +91,7 @@ export function PaymentStatusPoller({
             return;
           }
           stop();
-          router.replace(buildSuccessPath(order, orderKey));
+          router.replace(buildSuccessPath(order));
           return;
         }
 
@@ -123,7 +121,7 @@ export function PaymentStatusPoller({
     socketStop = connectPaymentSocket({
       getSocket: async () => {
         try {
-          const result = await getPaymentSocket(order, orderKey);
+          const result = await getPaymentSocket(order);
           if (result.ok) {
             return { ok: true, url: result.url, ticket: result.ticket };
           }
@@ -170,7 +168,7 @@ export function PaymentStatusPoller({
     }
 
     return stop;
-  }, [order, orderKey, router, stayOnPaid, expiresAt]);
+  }, [order, router, stayOnPaid, expiresAt]);
 
   return (
     <p className="text-sm text-body" aria-live="polite">
