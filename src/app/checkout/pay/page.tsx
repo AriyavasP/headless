@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { parseOrderParam } from "@/lib/checkout/order-access";
 import { readOrderKey } from "@/lib/checkout/order-access-server";
+import { safePaymentRedirect } from "@/lib/checkout/payment-redirect";
 import { redirect } from "next/navigation";
 import { PurchaseEvent } from "@/components/analytics/PurchaseEvent";
 import ClearCartOnMount from "@/components/checkout/ClearCartOnMount";
@@ -271,14 +272,9 @@ export default async function CheckoutPayPage({ searchParams }: CheckoutPayPageP
       redirect("/checkout/?payment=failed");
     }
 
-    if (
-      result.status === "pending" &&
-      result.qrUrl === "" &&
-      typeof result.authorizeUrl === "string" &&
-      result.authorizeUrl !== "" &&
-      params.resume === "1"
-    ) {
-      redirect(result.authorizeUrl);
+    const resumeUrl = safePaymentRedirect(result.authorizeUrl);
+    if (result.status === "pending" && result.qrUrl === "" && resumeUrl !== null && params.resume === "1") {
+      redirect(resumeUrl);
     }
 
     if (done || (result.status === "pending" && result.qrUrl !== "")) {

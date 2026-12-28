@@ -158,12 +158,32 @@ describe("placeOrder", () => {
     vi.mocked(placeOrderRequest).mockResolvedValueOnce({
       ...baseSuccess,
       paymentStatus: "success",
-      redirectUrl: "https://payments.example.test/redirect",
+      redirectUrl: "https://pay.omise.co/redirect",
     });
 
     const result = await placeOrder(validInput);
 
     expect(result.ok).toBe(true);
+    expect(clearCartToken).not.toHaveBeenCalled();
+  });
+
+  it("strips the key from a storefront success redirect", async () => {
+    vi.mocked(placeOrderRequest).mockResolvedValueOnce({
+      ...baseSuccess,
+      paymentMethod: "omise",
+      paymentStatus: "success",
+      redirectUrl: "https://shop.example.test/checkout/success?key=secret&order=123",
+    });
+
+    const result = await placeOrder(omiseInput);
+
+    expect(result).toEqual({
+      ok: true,
+      orderId: 123,
+      paymentMethod: "omise",
+      redirectUrl: "/checkout/success?order=123",
+      qrUrl: "",
+    });
     expect(clearCartToken).not.toHaveBeenCalled();
   });
 

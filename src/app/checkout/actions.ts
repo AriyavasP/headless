@@ -8,6 +8,7 @@ import { clearCartToken, readCartToken, writeCartCount, writeCartToken } from ".
 import { ORDER_ACCESS_COOKIE_OPTIONS, orderAccessCookieName } from "../../lib/checkout/order-access";
 import { readOrderKey } from "../../lib/checkout/order-access-server";
 import { isOrderKey } from "../../lib/checkout/order-key";
+import { safePaymentRedirect } from "../../lib/checkout/payment-redirect";
 import type { Cart } from "../../lib/woocommerce/cart-types";
 import { readSessionToken } from "../../lib/auth/auth-session";
 import { getClientIp } from "../../lib/auth/client-ip";
@@ -225,11 +226,16 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
       revalidatePath("/cart/");
     }
 
+    const safeRedirectUrl = safePaymentRedirect(result.redirectUrl);
+    if (result.redirectUrl !== "" && safeRedirectUrl === null) {
+      console.warn("Rejected unsafe payment redirect URL");
+    }
+
     return {
       ok: true,
       orderId: result.orderId,
       paymentMethod: result.paymentMethod,
-      redirectUrl: result.redirectUrl,
+      redirectUrl: safeRedirectUrl ?? "",
       qrUrl: result.qrUrl,
     };
   }
