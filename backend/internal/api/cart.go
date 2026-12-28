@@ -6,7 +6,9 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"time"
 
+	"headless/backend/internal/ratelimit"
 	"headless/backend/internal/woo"
 )
 
@@ -28,6 +30,7 @@ type Carter interface {
 
 func (s *Server) WithCart(c Carter) *Server {
 	s.cart = c
+	s.couponLimiter = ratelimit.New(time.Now, 50000)
 	return s
 }
 
@@ -144,6 +147,9 @@ func (s *Server) cartApplyCoupon(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Code == "" || len(req.Code) > cartMaxCodeLen {
 		writeError(w, http.StatusBadRequest, "invalid code")
+		return
+	}
+	if !s.couponAllowed(w, r) {
 		return
 	}
 	body, _ := json.Marshal(map[string]string{"code": req.Code})

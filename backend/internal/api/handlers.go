@@ -18,6 +18,7 @@ import (
 	"headless/backend/internal/account"
 	"headless/backend/internal/checkoutguard"
 	"headless/backend/internal/collected"
+	"headless/backend/internal/ratelimit"
 	"headless/backend/internal/searchmiss"
 	"headless/backend/internal/wishlist"
 	"headless/backend/internal/woo"
@@ -29,17 +30,18 @@ type Fetcher interface {
 }
 
 type Server struct {
-	up         Fetcher
-	apiKey     string
-	log        *slog.Logger
-	checks     []Check
-	cart       Carter
-	authDeps   *AuthDeps
-	wishlist   wishlist.Store
-	collected  collected.Store
-	account    account.Client
-	wooBaseURL string
-	omise      *OmiseDeps
+	up            Fetcher
+	apiKey        string
+	log           *slog.Logger
+	checks        []Check
+	cart          Carter
+	couponLimiter *ratelimit.Limiter
+	authDeps      *AuthDeps
+	wishlist      wishlist.Store
+	collected     collected.Store
+	account       account.Client
+	wooBaseURL    string
+	omise         *OmiseDeps
 
 	searchMisses searchmiss.Recorder
 

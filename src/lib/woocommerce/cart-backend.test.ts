@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cartRequest } from "./cart-backend";
 
+const getClientIpMock = vi.hoisted(() => vi.fn());
+
+vi.mock("../auth/client-ip", () => ({
+  getClientIp: getClientIpMock,
+}));
+
 const rawCart = {
   items: [
     {
@@ -48,6 +54,7 @@ const rawCart = {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+  getClientIpMock.mockReset();
 });
 
 describe("cartRequest", () => {
@@ -95,6 +102,24 @@ describe("cartRequest", () => {
     expect(new Headers(init.headers).get("Content-Type")).toBe("application/json");
   });
 
+  it("sends X-Client-IP only for apply-coupon", async () => {
+    vi.stubEnv("BACKEND_URL", "http://backend.test");
+    getClientIpMock.mockResolvedValue("203.0.113.10");
+
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify(rawCart), { status: 200 }));
+
+    await cartRequest("apply-coupon", "token", { code: "SAVE10" });
+    await cartRequest("remove-coupon", "token", { code: "SAVE10" });
+
+    const applyInit = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    const removeInit = fetchMock.mock.calls[1]?.[1] as RequestInit;
+    expect(new Headers(applyInit.headers).get("X-Client-IP")).toBe("203.0.113.10");
+    expect(new Headers(removeInit.headers).get("X-Client-IP")).toBeNull();
+    expect(getClientIpMock).toHaveBeenCalledTimes(1);
+  });
+
   it("maps malformed tokens to invalid_token", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
@@ -121,6 +146,22 @@ describe("cartRequest", () => {
     await expect(cartRequest("remove-item", "token", { key: "missing" })).resolves.toEqual({
       ok: false,
       code: "woocommerce_rest_cart_invalid_key",
+    });
+  });
+
+  it("maps rate_limited error code", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ error: "rate_limited" }), {
+        status: 429,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    await expect(cartRequest("apply-coupon", "token", { code: "SAVE10" })).resolves.toEqual({
+      ok: false,
+      code: "rate_limited",
     });
   });
 

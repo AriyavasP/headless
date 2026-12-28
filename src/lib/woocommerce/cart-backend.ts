@@ -1,3 +1,4 @@
+import { getClientIp } from "../auth/client-ip";
 import { mapCart } from "./cart-mapper";
 import type { Cart } from "./cart-types";
 
@@ -31,6 +32,7 @@ async function readErrorCode(res: Response): Promise<string> {
       const error = (data as Record<string, unknown>).error;
       if (typeof error === "string") {
         if (error === "invalid cart token") return "invalid_token";
+        if (error === "rate_limited") return "rate_limited";
         if (error.startsWith("woocommerce_rest_")) return error;
       }
     }
@@ -59,6 +61,15 @@ export async function cartRequest(op: CartOperation, token: string | undefined, 
     if (token) headers["Cart-Token"] = token;
     if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
     if (method === "POST") headers["Content-Type"] = "application/json";
+
+    if (op === "apply-coupon") {
+      try {
+        const clientIp = await getClientIp();
+        if (clientIp) headers["X-Client-IP"] = clientIp;
+      } catch {
+        // Client IP is best effort and must not fail the request.
+      }
+    }
 
     const res = await fetch(url, {
       method,

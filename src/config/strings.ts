@@ -127,6 +127,7 @@ export const cartStrings = {
   couponRemoved: "นำโค้ดส่วนลดออกแล้ว",
   couponEmpty: "กรุณากรอกโค้ดส่วนลด",
   couponInvalid: "โค้ดส่วนลดไม่ถูกต้อง",
+  rateLimited: "ลองใช้โค้ดหลายครั้งเกินไป กรุณารอ 15 นาทีแล้วลองใหม่",
   totalsHeading: "สรุปคำสั่งซื้อ",
   subtotal: "ยอดรวมสินค้า",
   discount: "ส่วนลด",
