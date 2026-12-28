@@ -27,6 +27,10 @@
 - วันเกิด: `birth_month` เปลี่ยนเป็น `birth_date` (YYYY-MM-DD) ครบ plugin/Go/Next, ฟอร์มเป็น date picker พร้อมข้อความชวนกรอก; ต้องรีสตาร์ท backend และคัดลอก plugin `rea-auth` ไป dev/production; ถ้าจะใช้ส่งคูปองจริงให้ตรวจ PDPA ก่อน
 - ค้างเสนอ: กรองสถานะคำสั่งซื้อ, สั่งซื้ออีกครั้ง, จำนวน wishlist บนแผงควบคุม, ตั้งค่าแจ้งเตือน
 
+## Security FE (commit แล้ว 2026-12-28, ดู history tag `security`)
+- ก่อน production: ให้ตรวจโค้ด login ที่แก้ซ้ำ; ลองบทความจริงจาก live กับตัวกรอง HTML (`lib/woocommerce/sanitize.ts` ถ้าแสดงไม่ครบให้ดู allowlist)
+- เหลือ: order key ใน URL (ต้องมีคีย์ Omise ใหม่เพื่อทดสอบ), CSP เต็มแบบ Report-Only, ตรวจปลายทาง redirect, rate limit คูปอง/login, origin รับเฉพาะ Cloudflare, signup token ใน URL
+
 ## เฟส 1 Guest checkout (2026-12-21, branch `feat/requirement-round-1` ใช้กับงานตาม requirement ทุกเฟส, merge เข้า `main` แล้ว 2026-12-23 แบบ fast-forward ยังไม่ push `origin/main`)
 แผน: `docs/requirements/round_1-plan.md`
 - เสร็จ: ไม่บังคับ login ที่ `/checkout/`, ชื่อ-นามสกุลช่องเดียว, อีเมลไม่บังคับ (Go ใส่ `<เบอร์>@guest.invalid`, plugin `includes/guest-email.php` กันส่งเมล), OTP ของ Guest (`backend/internal/otp`, `api/checkout_otp.go`, `PhoneOtpDialog.tsx`, cookie `rea_phone_proof` 30 วัน)
@@ -112,6 +116,7 @@
 
 9. **หน้า `/account/addresses/`:** เพิ่มแคชแล้ว (ดู "ใหม่ 2026-12-18") รอเจ้าของรีสตาร์ท backend แล้ววัด `[rea-timing]` ครั้งที่สองว่าเหลือหลักสิบ ms; ยังไม่ได้ลองกด loading/overlay/skeleton ชุดใหม่ในเบราว์เซอร์จริง (skeleton หน้าอื่น: ตะกร้า หมวด สินค้า อาจมีปัญหา layout ขยับแบบเดียวกับ account), การปรับจำนวนสินค้าในตะกร้ายังเป็น optimistic
 10. **CI/CD:** รอ server จริง (host, user `deploy`, SSH key ชุดจริงแยกจาก sim, credential `prod-deploy-ssh` `env-prod` `ghcr-push` `ghcr-pull`, แก้ `targets.prod.host`) แล้วทดสอบด่านอนุมัติ, deploy, แจ้ง LINE ของ prod และ HTTPS/WebSocket/Omise webhook ที่จำลองไม่ได้; merge `dev` เข้า `main` และตัดสินใจ push (เวลานั้นเปลี่ยน `REA_GIT_URL` เป็น GitHub และปิด `JENKINS_EXTRA_JAVA_OPTS`); ยังไม่เคยรัน `rea-e2e`; เลิกใช้ LINE ใน `ci/jenkins/.env` ถ้าจะจัดการใน Jenkins UI อย่างเดียว; Dockerfile web ที่แก้ EACCES อยู่ใน `dev` เท่านั้น
+11. **รีวิวหลังซื้อ (B3):** ออกแบบแล้ว 2026-12-25 ยังไม่เริ่มโค้ด อ่าน `docs/requirements/review-flow.md` (รายการงาน T1-T7) รอเจ้าของตกลงรูปแบบ CSV กับโลจิสติกส์ (ขวางเฉพาะ T2)
 
 ## ข้อควรรู้
 - ธีมร้าน `1577shop` มีระบบยืนยันอีเมลเอง (`wc_email_verified`, ปิด login จนกดลิงก์) และ hook `user_register` ที่ redirect+exit plugin ปิดชั่วคราวตอนสร้างผู้ใช้ ลูกค้าที่สร้างด้วย `wp user create` บน dev จะ login รหัสผ่านไม่ได้
