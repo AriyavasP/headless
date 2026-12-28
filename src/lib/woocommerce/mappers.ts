@@ -1,4 +1,5 @@
 import { mediaUrl, mediaSrcset } from "./media-url";
+import { sanitizeWpHtml } from "./sanitize";
 import { MappingError, type Brand, type Category, type Image, type Money, type Product, type ProductVideo } from "./types";
 
 type Fields = Record<string, unknown>;
@@ -169,8 +170,8 @@ export function mapProduct(raw: unknown): Product {
     images,
     categories,
     brand: toBrand(fields.brands, subject),
-    shortDescription: requireString(fields.short_description, subject, "short_description"),
-    description: requireString(fields.description, subject, "description"),
+    shortDescription: sanitizeWpHtml(requireString(fields.short_description, subject, "short_description")),
+    description: sanitizeWpHtml(requireString(fields.description, subject, "description")),
     ...(video !== undefined ? { video } : {}),
   };
 }

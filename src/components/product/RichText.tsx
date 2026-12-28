@@ -21,7 +21,7 @@ const BASE =
   "[&_h1]:mt-[15px] [&_h2]:mt-[15px] [&_h3]:mt-[15px] [&_h4]:mt-[15px] [&_h5]:mt-[15px] [&_h6]:mt-[15px] " +
   "[&_a]:text-navy [&_a]:underline";
 
-// Trusted owner HTML (project.md "Decisions made"): the classes only shape layout, nothing is sanitised.
+// The HTML is already sanitised server side in the mappers; this component does not sanitise.
 // Plain function component, so client components such as CollapsibleHtml can import it too.
 export function RichText({ html, className }: { html: string; className?: string }) {
   const hasTable = HAS_TABLE.test(html);

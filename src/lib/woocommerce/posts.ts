@@ -1,4 +1,5 @@
 import { decodeHtmlEntities } from "../htmlEntities";
+import { sanitizeWpHtml } from "./sanitize";
 import type { Post } from "./types";
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -37,6 +38,6 @@ export function mapPost(raw: unknown): Post {
     excerpt,
     date: stringField(post, "date"),
     image: sourceUrl ? { src: sourceUrl, alt } : null,
-    contentHtml: rendered(post, "content") || "",
+    contentHtml: sanitizeWpHtml(rendered(post, "content") || ""),
   };
 }
