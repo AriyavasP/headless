@@ -28,8 +28,10 @@
 - ค้างเสนอ: กรองสถานะคำสั่งซื้อ, สั่งซื้ออีกครั้ง, จำนวน wishlist บนแผงควบคุม, ตั้งค่าแจ้งเตือน
 
 ## Security FE (commit แล้ว 2026-12-28, ดู history tag `security`)
+- 2026-12-28 เจ้าของแจ้ง: คีย์ Omise test ใหม่ใช้งานแล้ว ทดสอบจ่ายเงินเรียบร้อย, `dev.1577shop.net` ใช้ได้แล้ว (แก้ service ใน yml); ข้อ 00 และ 0 ใน "ค้าง" ส่วนคีย์/502 จึงไม่ติดแล้ว
 - ก่อน production: ให้ตรวจโค้ด login ที่แก้ซ้ำ; ลองบทความจริงจาก live กับตัวกรอง HTML (`lib/woocommerce/sanitize.ts` ถ้าแสดงไม่ครบให้ดู allowlist)
-- เหลือ: order key ใน URL (ต้องมีคีย์ Omise ใหม่เพื่อทดสอบ), CSP เต็มแบบ Report-Only, ตรวจปลายทาง redirect, rate limit คูปอง/login, origin รับเฉพาะ Cloudflare, signup token ใน URL
+- order key ออกจาก URL: commit แล้ว เปิด URL หน้าจ่ายบนอีกเครื่องไม่ได้ ต้องใช้ลิงก์ที่มี key
+- เหลือ: CSP เต็มแบบ Report-Only, ตรวจปลายทาง redirect, rate limit คูปอง/login, origin รับเฉพาะ Cloudflare, signup token ใน URL
 
 ## เฟส 1 Guest checkout (2026-12-21, branch `feat/requirement-round-1` ใช้กับงานตาม requirement ทุกเฟส, merge เข้า `main` แล้ว 2026-12-23 แบบ fast-forward ยังไม่ push `origin/main`)
 แผน: `docs/requirements/round_1-plan.md`
