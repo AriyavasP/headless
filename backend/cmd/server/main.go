@@ -221,6 +221,7 @@ func run(log *slog.Logger) error {
 				Pending:      linker.NewPending(10*time.Minute, time.Now),
 				Limiter:      ratelimit.New(time.Now, 50000),
 				RedirectBase: cfg.PublicURL,
+				MeCache:      store,
 			})
 			apiSrv.WithNotifications(notification.NewPG(pool), cfg.AuthSecret, socketOrigins(cfg.WooBaseURL, cfg.FrontendURL, cfg.PublicURL))
 			apiSrv.WithCheckoutCustomerSecret(cfg.AuthSecret)

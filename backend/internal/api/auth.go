@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"headless/backend/internal/cache"
 	"headless/backend/internal/ratelimit"
 	"log/slog"
 	"net/http"
@@ -20,6 +21,7 @@ import (
 type AuthDeps struct {
 	Sessions     session.Store
 	WP           wpauth.Client
+	MeCache      cache.Store
 	Providers    *authprov.Registry
 	States       *session.States
 	Linker       *linker.Linker
@@ -287,6 +289,11 @@ func (s *Server) authRoutes(mux *http.ServeMux) {
 			writeError(w, http.StatusUnauthorized, "unauthorized")
 			return
 		}
+		if cached, ok := s.readMeCache(r.Context(), uid); ok {
+			b, _ := json.Marshal(map[string]any{"id": cached.ID, "display_name": cached.DisplayName})
+			writeJSON(w, http.StatusOK, b)
+			return
+		}
 		user, err := d.WP.User(r.Context(), int(uid))
 		if err != nil {
 			if errors.Is(err, wpauth.ErrNotFound) {
@@ -297,6 +304,7 @@ func (s *Server) authRoutes(mux *http.ServeMux) {
 			}
 			return
 		}
+		s.writeMeCache(r.Context(), uid, user.DisplayName)
 		b, _ := json.Marshal(map[string]any{"id": user.ID, "display_name": user.DisplayName})
 		writeJSON(w, http.StatusOK, b)
 	})

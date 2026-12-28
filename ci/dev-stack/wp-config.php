@@ -61,6 +61,8 @@ define('WP_DEBUG', true);
 define('WP_DEBUG_LOG', true);
 define('WP_DEBUG_DISPLAY', false);
 define('DISALLOW_FILE_EDIT', true);
+// The wp-cli container runs due events, so web requests must not spawn WP-Cron.
+define('DISABLE_WP_CRON', true);
 
 define('WP_REDIS_HOST', 'redis');
 define('WP_REDIS_PORT', 6379);

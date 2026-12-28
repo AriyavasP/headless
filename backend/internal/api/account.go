@@ -128,6 +128,7 @@ func (s *Server) accountRoutes(mux *http.ServeMux) {
 			writeAccountError(w, err)
 			return
 		}
+		s.refreshMe(r.Context(), uid, p.DisplayName)
 		writeJSON(w, http.StatusOK, p)
 	})
 }

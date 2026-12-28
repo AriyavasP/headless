@@ -86,7 +86,7 @@ services:
       - ${HOST_STACK_ROOT:-.}/wordpress:/var/www/html
       - ${HOST_STACK_ROOT:-.}/wp-config.php:/var/www/html/wp-config.php:ro
     entrypoint: ["/bin/sh", "-c"]
-    command: ["while true; do wp cron event run --due-now --path=/var/www/html > /dev/null 2>&1; sleep 300; done"]
+    command: ["while true; do wp cron event run --due-now --path=/var/www/html > /dev/null; sleep 60; done"]
     depends_on:
       db:
         condition: service_healthy
