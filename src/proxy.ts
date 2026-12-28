@@ -6,6 +6,11 @@ import {
   parseOrderParam,
 } from "@/lib/checkout/order-access";
 import { isOrderKey } from "@/lib/checkout/order-key";
+import {
+  encodeSignup,
+  SIGNUP_COOKIE,
+  SIGNUP_COOKIE_OPTIONS,
+} from "@/lib/auth/signup-access";
 
 const CHECKOUT_PAYMENT_PATHS = new Set([
   "/checkout/pay",
@@ -19,9 +24,36 @@ function normalizePathname(pathname: string): string {
 
 export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
+  const normalizedPathname = normalizePathname(pathname);
 
   if (
-    !CHECKOUT_PAYMENT_PATHS.has(normalizePathname(pathname)) ||
+    normalizedPathname === "/register/verify" &&
+    (searchParams.has("token") || searchParams.has("id"))
+  ) {
+    const id = searchParams.get("id");
+    const token = searchParams.get("token");
+    const signup = id !== null && token !== null ? encodeSignup(id, token) : null;
+    const url = request.nextUrl.clone();
+    url.searchParams.delete("token");
+    url.searchParams.delete("id");
+
+    const response = NextResponse.redirect(url, 307);
+    response.headers.set("Cache-Control", "no-store");
+
+    if (signup !== null) {
+      response.cookies.set(SIGNUP_COOKIE, signup, SIGNUP_COOKIE_OPTIONS);
+    } else {
+      response.cookies.delete({
+        name: SIGNUP_COOKIE,
+        path: SIGNUP_COOKIE_OPTIONS.path,
+      });
+    }
+
+    return response;
+  }
+
+  if (
+    !CHECKOUT_PAYMENT_PATHS.has(normalizedPathname) ||
     !searchParams.has("key")
   ) {
     return NextResponse.next();
@@ -47,5 +79,11 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/checkout/pay", "/checkout/return", "/checkout/success"],
+  matcher: [
+    "/checkout/pay",
+    "/checkout/return",
+    "/checkout/success",
+    "/register/verify",
+    "/register/verify/",
+  ],
 };

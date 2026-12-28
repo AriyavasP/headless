@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   completeSignup,
@@ -9,13 +10,17 @@ import {
 } from "@/lib/auth/auth-backend";
 import { getClientIp } from "@/lib/auth/client-ip";
 import { writeSessionToken } from "@/lib/auth/auth-session";
+import {
+  decodeSignup,
+  SIGNUP_COOKIE,
+  SIGNUP_COOKIE_OPTIONS,
+} from "@/lib/auth/signup-access";
 import { authStrings, emailAuthStrings } from "@/config/strings";
 
 const EMAIL_MAX_LENGTH = 254;
 const PASSWORD_MAX_LENGTH = 256;
 const PASSWORD_MIN_LENGTH = 1;
 const REGISTER_PASSWORD_MIN_LENGTH = 8;
-const SIGNUP_TOKEN_PATTERN = /^[a-f0-9]{40}$/;
 
 function readEmail(formData: FormData): string | null {
   const value = formData.get("email");
@@ -46,36 +51,6 @@ function readPasswordValue(
   }
 
   return value;
-}
-
-function readPositiveInt(value: FormDataEntryValue | null): number | null {
-  if (typeof value !== "string" || !/^\d+$/.test(value)) {
-    return null;
-  }
-
-  const id = Number(value);
-  if (!Number.isSafeInteger(id) || id <= 0) {
-    return null;
-  }
-
-  return id;
-}
-
-function readSignupToken(value: FormDataEntryValue | null): string | null {
-  if (typeof value !== "string" || !SIGNUP_TOKEN_PATTERN.test(value)) {
-    return null;
-  }
-
-  return value;
-}
-
-function readRawValue(formData: FormData, name: string): string {
-  const value = formData.get(name);
-  return typeof value === "string" ? value : "";
-}
-
-function verifyErrorPath(code: string, id: string, token: string): string {
-  return `/register/verify/?error=${encodeURIComponent(code)}&id=${encodeURIComponent(id)}&token=${encodeURIComponent(token)}`;
 }
 
 export async function passwordSignIn(formData: FormData): Promise<void> {
@@ -125,10 +100,17 @@ export async function passwordSignUp(formData: FormData): Promise<void> {
 }
 
 export async function completeSignUp(formData: FormData): Promise<void> {
-  const idValue = formData.get("id");
-  const tokenValue = formData.get("token");
-  const id = readPositiveInt(idValue);
-  const token = readSignupToken(tokenValue);
+  const store = await cookies();
+  const signup = decodeSignup(store.get(SIGNUP_COOKIE)?.value);
+
+  if (signup === null) {
+    store.delete({
+      name: SIGNUP_COOKIE,
+      path: SIGNUP_COOKIE_OPTIONS.path,
+    });
+    redirect("/register/verify/?error=invalid_token");
+  }
+
   const password = readPasswordValue(
     formData,
     "password",
@@ -139,28 +121,39 @@ export async function completeSignUp(formData: FormData): Promise<void> {
     "confirm",
     REGISTER_PASSWORD_MIN_LENGTH,
   );
-  const rawId = readRawValue(formData, "id");
-  const rawToken = readRawValue(formData, "token");
 
-  if (id === null || token === null || password === null || confirm === null) {
-    redirect(verifyErrorPath("invalid_request", rawId, rawToken));
+  if (password === null || confirm === null) {
+    redirect("/register/verify/?error=invalid_request");
   }
 
   if (password !== confirm) {
-    redirect(verifyErrorPath("password_mismatch", rawId, rawToken));
+    redirect("/register/verify/?error=password_mismatch");
   }
 
   const clientIp = await getClientIp();
-  const result = await completeSignup({ id, token, password, clientIp });
+  const result = await completeSignup({
+    id: signup.id,
+    token: signup.token,
+    password,
+    clientIp,
+  });
 
   if (!result.ok) {
     if (result.code === "invalid_token") {
+      store.delete({
+        name: SIGNUP_COOKIE,
+        path: SIGNUP_COOKIE_OPTIONS.path,
+      });
       redirect("/register/verify/?error=invalid_token");
     }
 
-    redirect(verifyErrorPath(result.code, String(id), token));
+    redirect(`/register/verify/?error=${encodeURIComponent(result.code)}`);
   }
 
+  store.delete({
+    name: SIGNUP_COOKIE,
+    path: SIGNUP_COOKIE_OPTIONS.path,
+  });
   await writeSessionToken(result.token);
   redirect(safeRedirect(result.redirect));
 }

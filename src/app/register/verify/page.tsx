@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { pageTitle } from "@/config/site";
@@ -6,6 +7,7 @@ import { emailAuthStrings } from "@/config/strings";
 import { completeSignUp } from "@/app/login/password-actions";
 import PasswordField from "@/app/login/PasswordField";
 import { getCurrentUser } from "@/lib/auth/auth-session";
+import { decodeSignup, SIGNUP_COOKIE } from "@/lib/auth/signup-access";
 
 export const dynamic = "force-dynamic";
 
@@ -14,8 +16,6 @@ export const metadata: Metadata = {
 };
 
 type VerifySearchParams = Promise<{
-  id?: string | string[];
-  token?: string | string[];
   error?: string | string[];
 }>;
 
@@ -35,19 +35,6 @@ function paramValue(value: string | string[] | undefined): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
-function isValidId(value: string | undefined): boolean {
-  if (value === undefined || !/^\d+$/.test(value)) {
-    return false;
-  }
-
-  const id = Number(value);
-  return Number.isSafeInteger(id) && id > 0;
-}
-
-function isValidToken(value: string | undefined): boolean {
-  return value !== undefined && /^[a-f0-9]{40}$/.test(value);
-}
-
 export default async function VerifyPage({ searchParams }: VerifyPageProps) {
   const sp = await searchParams;
   const currentUser = await getCurrentUser();
@@ -56,16 +43,15 @@ export default async function VerifyPage({ searchParams }: VerifyPageProps) {
     redirect("/account/");
   }
 
-  const id = paramValue(sp.id);
-  const token = paramValue(sp.token);
   const errorCode = paramValue(sp.error);
-  const validLink = isValidId(id) && isValidToken(token);
+  const cookieStore = await cookies();
+  const signup = decodeSignup(cookieStore.get(SIGNUP_COOKIE)?.value);
   const errorMessage =
     errorCode !== undefined
       ? errorMessages[errorCode] ?? emailAuthStrings.errorFailed
       : null;
 
-  if (!validLink && errorCode === undefined) {
+  if (signup === null && errorCode !== "invalid_token") {
     return (
       <main className="container-page">
         <h1 className="pt-[87px] pb-[87px] text-center font-head text-[28px] font-semibold text-navy">
@@ -123,8 +109,6 @@ export default async function VerifyPage({ searchParams }: VerifyPageProps) {
         ) : null}
 
         <form action={completeSignUp} className="mt-6">
-          <input type="hidden" name="id" value={id ?? ""} />
-          <input type="hidden" name="token" value={token ?? ""} />
           <div className="space-y-5">
             <div>
               <PasswordField
