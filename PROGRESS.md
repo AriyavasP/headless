@@ -1,6 +1,6 @@
 # Progress
 
-อัปเดต 2026-12-23 | งานที่ commit แล้วไม่เก็บที่นี่ ย้อนดูประวัติด้วย `python3 scripts/history.py search "คำค้น"` (แล้ว `show <id>`) ไม่ต้องอ่านไฟล์ทั้งหมด
+อัปเดต 2026-12-28 | งานที่ commit แล้วไม่เก็บที่นี่ ย้อนดูประวัติด้วย `python3 scripts/history.py search "คำค้น"` (แล้ว `show <id>`) ไม่ต้องอ่านไฟล์ทั้งหมด
 
 ## กติกา (เจ้าของสั่ง)
 - Ollama (DeepSeek) เขียนโค้ดหลัก (`DS_MODEL=deepseek-v4.1-flash:1214-cloud python3 scripts/ollama-edit.py "instruction" ไฟล์... @อ่านอย่างเดียว`, งานใหญ่ใช้ `deepseek-v4-pro:0813-cloud`) Claude ตรวจ แก้ รันเทสต์ ห้ามส่ง `.env`/key/secret ให้ Ollama รายละเอียดใน `CLAUDE.md`
@@ -8,8 +8,8 @@
 - ตอบไทย ไม่ใช้ em dash `docs/` ไม่อยู่ใน git แล้ว (เลิก track 2026-12-23, ไม่ต้อง `git add -f`) อย่า checkout branch เก่าที่ยัง track `docs/` (`dev`, `prod`, `feat/*` เก่า) เพราะ git จะเขียนทับหรือลบไฟล์ใน `docs/` ให้สำรองก่อน สถานะเทียบแผนอยู่ที่ `docs/plan-status-2026-12-23.md`
 - แก้ Go ต้องรีสตาร์ท backend (`npm run backend`) ระวัง `pkill` กว้างเกิน (`lsof -ti :8080 | xargs kill`) เปิดชั่วคราวแล้วปิดหลังใช้
 
-## สถานะปัจจุบัน (commit ลง main แล้ว 2026-12-21)
-ผ่าน: `go vet`, `go test ./...`, `tsc`, Vitest 375, `php -l` | ไม่ได้รัน e2e
+## สถานะปัจจุบัน (`main` รวมงานถึง 2026-12-28 แล้ว)
+ผ่านบน `main` 2026-12-28: `go vet`, `go test ./...`, `tsc`, Vitest 561 | ไม่ได้รัน e2e, ไม่ได้รัน `php -l` (เครื่องไม่มี php) | staging ยังเป็น build `4310ea7` ยังไม่ได้ deploy งานหลังจากนั้น
 ใหม่ 2026-12-18 (DeepSeek flash เขียน Claude ตรวจ, ยังไม่ได้ดูในเบราว์เซอร์):
 - แคชที่อยู่ลูกค้า: `backend/internal/account/cached.go` (TTL 60 วินาที, key ตาม uid จาก session, `SaveAddress` เขียนทับแคชทันที, ใช้ store memory+Redis เดิม) ต่อใน `cmd/server/main.go` เฉพาะ client จริง (mock ไม่ห่อ) ต้องรีสตาร์ท backend ที่แก้ที่อยู่นอก Go เห็นค่าเดิมได้นานสุด 60 วินาที สาเหตุที่หน้า `/account/addresses/` ช้า = WordPress dev ช้าเอง (wp-json เปล่า 0.4-1.5 วินาที) ไม่ใช่ Go/Next
 - แก้ bug wishlist: login จาก `/login` แล้วเข้า `/account/wishlist` ไม่ซิงก์ เพราะ `/account` ถูกนับเป็นหน้า auth ตอนนี้ใช้ `shouldSyncOnNavigation` ใน `components/wishlist/sync-paths.ts` (มาจาก login/register/auth ซิงก์เสมอ, ออกจาก `/account` ซิงก์) และเรียก `updateWishlistAddedAt` ก่อน `replaceWishlist` ยังไม่ได้ตรวจ login ผ่าน modal จากหน้าอื่น
@@ -21,14 +21,14 @@
 - แจ้งเตือนประเภท `processing` (กำลังดำเนินการ): `payment_success` จาก processing เฉพาะตอน gateway เรียก `payment_complete()` ตอนขึ้น production ต้อง deploy backend + frontend ก่อน plugin (ของเก่าไม่รู้จักประเภทนี้) ข้อจำกัด: Omise manual capture ใช้ `update_status` จึงขึ้นเป็นกำลังดำเนินการ
 - ก่อน production (วิดีโอสินค้า, commit แล้ว): อัปเดต plugin `rea-auth` และตรวจ upload limit ของ server อย่างน้อย 50 MB
 
-## หน้า /account ออกแบบใหม่ (2026-12-25, ยังไม่ commit, ยังไม่ได้ดูในเบราว์เซอร์)
+## หน้า /account ออกแบบใหม่ (2026-12-25, commit `8ccba18`, ยังไม่ได้ดูในเบราว์เซอร์)
 - เลย์เอาต์: เมนูเดียว (ไม่มีแผ่นไอคอนซ้ำ), อวาตาร์+ชื่อ+ออกจากระบบ, มือถือเป็นกริด 3 คอลัมน์ไม่เลื่อนข้าง และซ่อนเมนูในหน้าแผงควบคุม (ใช้การ์ดไอคอน `DashboardTiles.tsx` แทน)
 - แผงควบคุม `page.tsx`: ทักทาย, การ์ด 4 ใบ, คำสั่งซื้อล่าสุด, "ควรทำต่อ"; skeleton แยกตามหน้า (`loading.tsx` ทุกโฟลเดอร์ + `skeleton.tsx`)
 - วันเกิด: `birth_month` เปลี่ยนเป็น `birth_date` (YYYY-MM-DD) ครบ plugin/Go/Next, ฟอร์มเป็น date picker พร้อมข้อความชวนกรอก; ต้องรีสตาร์ท backend และคัดลอก plugin `rea-auth` ไป dev/production; ถ้าจะใช้ส่งคูปองจริงให้ตรวจ PDPA ก่อน
 - ค้างเสนอ: กรองสถานะคำสั่งซื้อ, สั่งซื้ออีกครั้ง, จำนวน wishlist บนแผงควบคุม, ตั้งค่าแจ้งเตือน
 
 ## Security FE (commit แล้ว 2026-12-28, ดู history tag `security`)
-- 2026-12-28 เจ้าของแจ้ง: คีย์ Omise test ใหม่ใช้งานแล้ว ทดสอบจ่ายเงินเรียบร้อย, `dev.1577shop.net` ใช้ได้แล้ว (แก้ service ใน yml); ข้อ 00 และ 0 ใน "ค้าง" ส่วนคีย์/502 จึงไม่ติดแล้ว
+- 2026-12-28 เจ้าของแจ้ง: คีย์ Omise test ใหม่ใช้งานแล้ว ทดสอบจ่ายเงินเรียบร้อย, `dev.1577shop.net` ใช้ได้แล้ว (แก้ service ใน yml; ก่อน deploy ให้เทียบ `docker-compose.app.yml` บน server กับ `ci/dev-stack/` เพราะ `app-install` เขียนทับ)
 - ก่อน production: ให้ตรวจโค้ด login ที่แก้ซ้ำ; ลองบทความจริงจาก live กับตัวกรอง HTML (`lib/woocommerce/sanitize.ts` ถ้าแสดงไม่ครบให้ดู allowlist)
 - order key ออกจาก URL: commit แล้ว เปิด URL หน้าจ่ายบนอีกเครื่องไม่ได้ ต้องใช้ลิงก์ที่มี key
 - ตรวจปลายทาง redirect (commit แล้ว): `lib/checkout/payment-redirect.ts` รับเฉพาะ `pay.omise.co`, `api.omise.co` และหน้า `/checkout/` ของร้าน; ถ้า Omise ใช้ host อื่นตอน live ต้องเพิ่มที่นี่ (ลูกค้าจะค้างที่หน้า "กำลังตรวจสอบ")
@@ -37,7 +37,7 @@
 - token สมัครสมาชิกออกจาก URL (cookie `rea_signup`) และ CSP บังคับจริง (commit แล้ว; เจ้าของลองจ่ายเงินผ่าน ยังไม่ได้ยืนยัน social login, หน้าที่ login/แจ้งเตือน, สมัครด้วยอีเมลจนจบ): ถ้า GTM tag, Cookie Wow หรือบริการใหม่ไม่ทำงาน ดู log `CSP report:` แล้วเพิ่ม host ใน `next.config.ts`; `npm run start` กับ WordPress http ในเครื่องจะไม่เห็นรูป (ปกติ `next dev` เห็น)
 - เหลือ: origin รับเฉพาะ Cloudflare, รีวิว security ของ Go backend และ plugin (ยังไม่ได้ทำ)
 
-## เฟส 1 Guest checkout (2026-12-21, branch `feat/requirement-round-1` ใช้กับงานตาม requirement ทุกเฟส, merge เข้า `main` แล้ว 2026-12-23 แบบ fast-forward ยังไม่ push `origin/main`)
+## เฟส 1 Guest checkout (2026-12-21, branch `feat/requirement-round-1` ใช้กับงานตาม requirement ทุกเฟส, merge เข้า `main` และ push แล้ว)
 แผน: `docs/requirements/round_1-plan.md`
 - เสร็จ: ไม่บังคับ login ที่ `/checkout/`, ชื่อ-นามสกุลช่องเดียว, อีเมลไม่บังคับ (Go ใส่ `<เบอร์>@guest.invalid`, plugin `includes/guest-email.php` กันส่งเมล), OTP ของ Guest (`backend/internal/otp`, `api/checkout_otp.go`, `PhoneOtpDialog.tsx`, cookie `rea_phone_proof` 30 วัน)
 - ต้องใส่ `REA_OTP_MODE=mock` ใน `.env` (รหัสจำลอง 123456, ใช้ได้กับ WooCommerce ในเครื่องเท่านั้น) ไม่ตั้ง = Guest สั่งไม่ได้ ของจริงใช้ `mindedge` + `REA_OTP_*`
@@ -94,11 +94,8 @@
 - `prod-sim` (ระบบจำลอง server): Colima profile แยก `colima start --profile prod-sim --cpu 2 --memory 4 --disk 30 --vm-type vz --network-address` VM `192.168.64.2` user `deploy`, registry `rea-registry` พอร์ต 5050 (push `localhost:5050`, sim ดึง `192.168.5.2:5050`), DB `rea_sim` + Redis DB 5, login ปิดเพราะ WP เป็น http `rea-prod` เดิมถูก `compose stop` ไว้ (ไม่ได้ลบ) หลัง `colima start` ต้อง `docker context use colima` เพราะ colima สลับ context เอง, Jenkins อ่านค่าจาก `ci/jenkins/.env` (gitignore) ถ้าสร้าง Jenkins ใหม่ต้อง reload จากดิสก์หนึ่งครั้งเพื่อให้ job ที่ Job DSL สร้างขึ้น
 
 ## ค้าง (เรียงตามความสำคัญ)
-00. **Deploy dev server (Docker) ทำต่อรอบหน้า** คู่มือ `ci/DEPLOY-DEV-STACK.md` (อ่านก่อน) สถานะ 2026-12-24: บน server รัน WordPress stack แล้ว (`rea-dev`, URL ในฐานข้อมูล `https://wp.1577shop.net`, `status` OK 4 ข้อ) และแอป tag `4310ea7f3553` (ก่อนหน้า `fe707b1cd323`, `app-status` OK) `https://wp.1577shop.net` เปิดได้ 200
-    - **ติดอยู่:** `https://dev.1577shop.net` ได้ 502 เพราะ rule ใน tunnel (config version 38) ชี้ `http://web:3000` ชื่อ `web` บน `ci-cd_tunnel-net` คือ nginx ของ WordPress (พังหลังเปลี่ยน service แอปเป็น `frontend`) เจ้าของแก้ dashboard แล้วยังไม่เข้า (version ยัง 38) ทางเลือก: (1) dashboard เปลี่ยนเป็น `rea-dev-frontend:3000`, `rea-dev-web:80` และเพิ่ม `dev` Path `^/ws/` ไป `rea-dev-backend:8080` (แนะนำ) หรือ (2) ให้ nginx ของ WordPress ฟังพอร์ต 3000 ส่งต่อ Next และ `/ws/` ไป backend (แก้ `ci/dev-stack/nginx.conf` ไม่ต้องแตะ dashboard) ยังไม่ได้ตัดสินใจ
-    - หลังเว็บเปิดได้: ดูในเบราว์เซอร์ (รูปจาก `wp.1577shop.net`), login อีเมล, Guest OTP 123456, คีย์ Omise ใน `REA/.env` อาจหมดอายุ (ถูก revoke ทุกเดือน เจ้าของให้คัดลอกค่าจาก `.env` ไป `~/.rea-ci/dev-app.env` ได้), Redirect URI `https://dev.1577shop.net/auth/callback/` ใน Google/LINE/Facebook, ล็อก `/wp-admin*` `/wp-login.php` ด้วย Cloudflare Access หรือเปลี่ยนรหัส admin
-    - อื่นๆ: ตั้ง SSH key (ตอนนี้พิมพ์รหัสทุกครั้ง), แรม 3.8 GB และ container อื่นบนเครื่อง (`gatewayllm` exit 137, `postgress_db`, `redis` ฯลฯ) หยุดอยู่ ไม่ใช่ของเรา, `dist/wp-dev-*` ทุกไฟล์สร้างก่อนแก้ wp-cli ต้องสร้างใหม่ก่อน `install --replace`, commit `de75885` `4310ea7` ยังไม่ push, `src/app/globals.css` ยังแก้ค้าง (ไม่ได้อยู่ใน image)
-0. **รอทดสอบหลังเปลี่ยนคีย์ Omise:** คีย์ test ใน `.env`, `.env.bak`, `.env.prod` หมดอายุ (Omise ตอบ `key_expired_error` 2026-12-23) เจ้าของต้องออกคีย์ใหม่จาก Dashboard แล้วรีสตาร์ท backend + `next dev` แล้วทดสอบจ่ายครบทุกช่องทาง (log `omise charge rejected` บอกสาเหตุ) และ flow ใหม่: หน้า `/checkout/success/` ต้องมี `key` (ไม่มีหรือไม่ผ่านการตรวจ = เด้งหน้าแรก), ตะกร้าไม่ล้างตอน Omise ยัง pending, ลิงก์ที่อยู่เดิมแสดงจังหวัดครบ ยังไม่รัน e2e ของ checkout
+00. **Deploy staging:** คู่มือ `ci/DEPLOY-DEV-STACK.md` ลำดับ: เทียบ yml, อัป plugin `rea-auth`, ส่ง `app.env` (คีย์ Omise ใหม่), `app-install`, คัดลอก `nginx.conf` แล้ว reload; หลัง deploy ตรวจ login, OTP, จ่ายเงิน, log `CSP report:`, Redirect URI `https://dev.1577shop.net/auth/callback/`, ล็อก wp-admin
+0. **รอทดสอบหลังแก้วันที่ 2026-12-28:** หน้า `/checkout/success/` ลิงก์ที่อยู่เดิมแสดงจังหวัดครบ และตะกร้าไม่ล้างตอน Omise ยัง pending ยังไม่ได้ยืนยันแยก; ยังไม่รัน e2e ของ checkout
 0a. **รอทดสอบ:** ลองสแกน QR หมดอายุจริง (overlay 95% ถ้ายังสแกนติดให้ทึบ 100%), สั่งซื้อจริงด้วยที่อยู่ใบเสร็จแยก, สั่งซื้อบัตร (รวม 3DS) และเก็บเงินปลายทางที่ไปหน้า `/checkout/pay/`, ปุ่ม "ชำระเงินต่อ" แสดงป้าย PromptPay เสมอ (ลิงก์ไม่มี `pm`)
 0b. **รอดูจริงในเบราว์เซอร์:** motion หน้า payment (hover/entrance/loading ใน `globals.css` keyframes `pay-*`, `loading.tsx` ของ `/checkout/` และ `/checkout/pay/`) ตรวจภาพนิ่งหน้า paid แล้ว ยังไม่ได้ดูสถานะ pending (QR, ring, กล่องสถานะ), หมดอายุ และ `/checkout/` ในเบราว์เซอร์จริง กฎ repo ห้าม `shadow-` และสี hex
 0c. **รอทดสอบจริง:** "ชำระเงินต่อ" (ลิงก์มี `resume=1`) พาไป `authorize_url` ของ Omise สำหรับออเดอร์ pending ที่ไม่มี QR (บัตร 3DS, LINE Pay, TrueMoney) backend ส่ง `authorize_url` ใน `/api/omise/confirm` ต้องรีสตาร์ท `npm run backend` ยังไม่ได้ลองกับ Omise จริง (ติดคีย์) ยังตันอยู่: ออเดอร์ pending ที่ไม่เคยมี charge (เช่นตอนคีย์หมดอายุ) หน้า pay ยังขึ้นการ์ด "กำลังตรวจสอบ" เฉยๆ ต้องมี endpoint สร้าง charge ใหม่ให้ออเดอร์เดิม
