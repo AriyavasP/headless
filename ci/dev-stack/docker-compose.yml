@@ -84,6 +84,8 @@ services:
     extra_hosts: *extra-hosts
     volumes:
       - ${HOST_STACK_ROOT:-.}/wordpress:/var/www/html
+      # same PHP limits as the web container: at the default 128 MB wp-cli dies while loading the plugins, and cron with it
+      - ${HOST_STACK_ROOT:-.}/uploads.ini:/usr/local/etc/php/conf.d/uploads.ini:ro
       - ${HOST_STACK_ROOT:-.}/wp-config.php:/var/www/html/wp-config.php:ro
     entrypoint: ["/bin/sh", "-c"]
     command: ["while true; do wp cron event run --due-now --path=/var/www/html > /dev/null; sleep 60; done"]
