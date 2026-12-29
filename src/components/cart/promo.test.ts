@@ -150,4 +150,34 @@ describe("promo", () => {
     });
     expect(nextGift({ ...cart, promotions: allReached })).toBeNull();
   });
+
+  it("includes member gift tiers only when promotions.member is true", () => {
+    const memberPromo = promotions({
+      member: true,
+      gifts: [
+        { threshold: money(12000), subtotal: money(5000), reached: false, audience: "guest", productIds: [], names: [] },
+        { threshold: money(15000), subtotal: money(5000), reached: false, audience: "member", productIds: [], names: [] },
+      ],
+    });
+    expect(nextGift({ ...cart, promotions: memberPromo })).toBe(10000);
+  });
+
+  it("includes guest gift tiers only when promotions.member is not true", () => {
+    const guestPromo = promotions({
+      member: false,
+      gifts: [
+        { threshold: money(12000), subtotal: money(5000), reached: false, audience: "member", productIds: [], names: [] },
+        { threshold: money(15000), subtotal: money(5000), reached: false, audience: "guest", productIds: [], names: [] },
+      ],
+    });
+    expect(nextGift({ ...cart, promotions: guestPromo })).toBe(10000);
+
+    const anonymousPromo = promotions({
+      gifts: [
+        { threshold: money(12000), subtotal: money(5000), reached: false, audience: "member", productIds: [], names: [] },
+        { threshold: money(15000), subtotal: money(5000), reached: false, audience: "guest", productIds: [], names: [] },
+      ],
+    });
+    expect(nextGift({ ...cart, promotions: anonymousPromo })).toBe(10000);
+  });
 });

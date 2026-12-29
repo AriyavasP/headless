@@ -269,6 +269,22 @@ describe("rea promotions", () => {
     });
   });
 
+  it("maps the member flag from extensions.rea", () => {
+    const cart = mapCart({
+      ...rawCart,
+      extensions: {
+        rea: {
+          otherSubtotal: 249000,
+          redeem: [],
+          gifts: [],
+          member: true,
+        },
+      },
+    });
+
+    expect(cart.promotions?.member).toBe(true);
+  });
+
   it("sets promotions to null for a malformed extensions.rea without throwing", () => {
     const cart = mapCart({
       ...rawCart,

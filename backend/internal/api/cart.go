@@ -327,6 +327,8 @@ func (s *Server) cartForward(w http.ResponseWriter, r *http.Request, method, pat
 		return
 	}
 	token := r.Header.Get("Cart-Token")
+	// Carry the member identity on every upstream cart call, including redeem pruning.
+	r = r.WithContext(s.checkoutCustomerContext(r))
 	res, err := s.cart.Do(r.Context(), method, path, token, body)
 	if err != nil {
 		s.upstreamError(w, err)

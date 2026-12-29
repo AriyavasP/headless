@@ -463,6 +463,7 @@ function rea_promo_cart_data(): array {
 		'otherSubtotal' => 0,
 		'redeem' => array(),
 		'gifts' => array(),
+		'member' => is_user_logged_in(),
 	);
 
 	if ( ! function_exists( 'WC' ) ) {
@@ -577,6 +578,7 @@ function rea_promo_cart_data(): array {
 		'otherSubtotal' => rea_promo_minor( $other ),
 		'redeem' => $redeem_list,
 		'gifts' => $gift_list,
+		'member' => is_user_logged_in(),
 	);
 }
 
@@ -619,6 +621,12 @@ function rea_promo_cart_schema(): array {
 		'gifts' => array(
 			'description' => 'ข้อมูลของแถม',
 			'type' => 'array',
+			'context' => array( 'view', 'edit' ),
+			'readonly' => true,
+		),
+		'member' => array(
+			'description' => 'สถานะสมาชิก',
+			'type' => 'boolean',
 			'context' => array( 'view', 'edit' ),
 			'readonly' => true,
 		),

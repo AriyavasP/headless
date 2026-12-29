@@ -66,8 +66,15 @@ export function redeemProgress(
 
 export function nextGift(cart: Cart | null): number | null {
   if (!cart || !cart.promotions || cart.items.length === 0) return null;
+  const member = cart.promotions.member === true;
   const tier = cart.promotions.gifts
-    .filter((item) => !item.reached && item.audience !== "member")
+    .filter(
+      (item) =>
+        !item.reached &&
+        (item.audience === "all" ||
+          (item.audience === "member" && member) ||
+          (item.audience === "guest" && !member)),
+    )
     .sort((a, b) => a.threshold.amount - b.threshold.amount)[0];
   if (!tier) return null;
   return tier.threshold.amount - tier.subtotal.amount;

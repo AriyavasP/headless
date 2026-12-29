@@ -24,6 +24,7 @@ require_once __DIR__ . '/includes/backoffice.php';
 require_once __DIR__ . '/includes/backoffice-monthly.php';
 require_once __DIR__ . '/includes/announcements.php';
 require_once __DIR__ . '/includes/promotions.php';
+require_once __DIR__ . '/includes/cart-identity.php';
 
 /**
  * REST controller for trusted backend authentication.

@@ -42,6 +42,7 @@ export interface CartPromotions {
   otherSubtotal: Money;
   redeem: CartRedeemOffer[];
   gifts: CartGiftTier[];
+  member?: boolean;
 }
 
 export interface CartCoupon {

@@ -26,6 +26,8 @@ func (s *Server) WithCheckoutGuard(g checkoutguard.Guard) *Server {
 
 func (s *Server) guardedCheckout(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
+	// Cart reads during checkout must see the same member identity as the cart routes.
+	r = r.WithContext(s.checkoutCustomerContext(r))
 	token := r.Header.Get("Cart-Token")
 	if token == "" {
 		s.checkoutPost(w, r)

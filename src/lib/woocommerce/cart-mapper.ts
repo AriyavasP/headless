@@ -257,6 +257,7 @@ function mapPromotions(value: unknown, currency: string, minorUnit: number): Car
   try {
     const subject = "cart";
     const rea = requireFields(value, subject, "extensions.rea");
+    const member = typeof rea.member === "boolean" ? rea.member : undefined;
     return {
       otherSubtotal: toReaMoney(rea.otherSubtotal, currency, minorUnit, subject, "extensions.rea.otherSubtotal"),
       redeem: requireList(rea.redeem, subject, "extensions.rea.redeem").map((offer, index) =>
@@ -265,6 +266,7 @@ function mapPromotions(value: unknown, currency: string, minorUnit: number): Car
       gifts: requireList(rea.gifts, subject, "extensions.rea.gifts").map((gift, index) =>
         toCartGiftTier(gift, index, currency, minorUnit),
       ),
+      ...(member === undefined ? {} : { member }),
     };
   } catch {
     return null;

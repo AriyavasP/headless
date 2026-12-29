@@ -1,4 +1,5 @@
 import { getClientIp } from "../auth/client-ip";
+import { readSessionToken } from "../auth/auth-session";
 import { mapCart } from "./cart-mapper";
 import type { Cart } from "./cart-types";
 
@@ -62,6 +63,13 @@ export async function cartRequest(op: CartOperation, token: string | undefined, 
     if (token) headers["Cart-Token"] = token;
     if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
     if (method === "POST") headers["Content-Type"] = "application/json";
+
+    try {
+      const sessionToken = await readSessionToken();
+      if (sessionToken) headers["Session-Token"] = sessionToken;
+    } catch {
+      // Session token is best effort and must not fail the request.
+    }
 
     if (op === "apply-coupon") {
       try {

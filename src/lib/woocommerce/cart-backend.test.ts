@@ -1,10 +1,15 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cartRequest } from "./cart-backend";
 
 const getClientIpMock = vi.hoisted(() => vi.fn());
+const readSessionTokenMock = vi.hoisted(() => vi.fn());
 
 vi.mock("../auth/client-ip", () => ({
   getClientIp: getClientIpMock,
+}));
+
+vi.mock("../auth/auth-session", () => ({
+  readSessionToken: readSessionTokenMock,
 }));
 
 const rawCart = {
@@ -51,10 +56,15 @@ const rawCart = {
   },
 };
 
+beforeEach(() => {
+  readSessionTokenMock.mockResolvedValue(undefined);
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   getClientIpMock.mockReset();
+  readSessionTokenMock.mockReset();
 });
 
 describe("cartRequest", () => {
@@ -100,6 +110,51 @@ describe("cartRequest", () => {
     expect(init.method).toBe("POST");
     expect(init.body).toBe(JSON.stringify({ key: "abc123", quantity: 3 }));
     expect(new Headers(init.headers).get("Content-Type")).toBe("application/json");
+  });
+
+  it("sends Session-Token when the visitor has a session token", async () => {
+    vi.stubEnv("BACKEND_URL", "http://backend.test");
+    readSessionTokenMock.mockResolvedValue("session-token");
+
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(rawCart), { status: 200 }));
+
+    const result = await cartRequest("get", "cart-token");
+    expect(result.ok).toBe(true);
+
+    const [, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
+    expect(new Headers(init.headers).get("Session-Token")).toBe("session-token");
+  });
+
+  it("does not send Session-Token when readSessionToken returns undefined", async () => {
+    vi.stubEnv("BACKEND_URL", "http://backend.test");
+    readSessionTokenMock.mockResolvedValue(undefined);
+
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(rawCart), { status: 200 }));
+
+    const result = await cartRequest("get", "cart-token");
+    expect(result.ok).toBe(true);
+
+    const [, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
+    expect(new Headers(init.headers).get("Session-Token")).toBeNull();
+  });
+
+  it("still succeeds when reading the session token throws", async () => {
+    vi.stubEnv("BACKEND_URL", "http://backend.test");
+    readSessionTokenMock.mockRejectedValue(new Error("cookie store unavailable"));
+
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(rawCart), { status: 200 }));
+
+    const result = await cartRequest("get", "cart-token");
+    expect(result.ok).toBe(true);
+
+    const [, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
+    expect(new Headers(init.headers).get("Session-Token")).toBeNull();
   });
 
   it("sends X-Client-IP only for apply-coupon", async () => {
