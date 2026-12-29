@@ -45,6 +45,9 @@
 - จำลองใน `prod-sim` ผ่านแล้ว 2026-12-28 (ดู history tag `perf`, สคริปต์ `ci/k6/load.js`) sim หยุดไว้ที่ `~/rea/dev-stack` ใน VM
 - ต่อไป: deploy staging แล้วรัน k6 บน staging; หลังจากนั้นลดเวลา `/api/cart`, `add-item`, `/api/account/orders` (ที่ 60 คน p95 ~3.3 วินาที)
 
+## Deploy staging 2026-12-29 (กำลังทำ เจ้าของรันคำสั่งเอง)
+- เจอ: `wp-cli` PHP memory 128MB โหลด Elementor Pro ไม่ได้ cron จึงพัง แก้ใน `ci/dev-stack/docker-compose.yml` (mount `uploads.ini`) หลังลงให้ตรวจ `wp cron event run --due-now`
+
 ## หลังทดสอบใน sim (แก้แล้ว ดู history tag `shop`)
 - สินค้าของแถมระบุจาก **ชื่อขึ้นต้น `Free Gift`** เท่านั้น (ไม่มีหมวด/tag) ถ้าทีมสินค้าตั้งชื่อแบบอื่นจะโผล่ในร้าน; แลกซื้อ = หมวด `redeem`; ทั้งสองเปิดหน้าสินค้าตรงๆ ได้ "ไม่พบหน้า" (ลิงก์จากบรรทัดในตะกร้าของสินค้าแลกซื้อจึงไปหน้าไม่พบ)
 - ตอน deploy ตั้ง timezone WordPress เป็น `Asia/Bangkok` (`wp option update timezone_string Asia/Bangkok`; dev ตั้งแล้ว)
