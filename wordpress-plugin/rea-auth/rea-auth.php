@@ -833,7 +833,7 @@ final class REA_Auth {
 				'total_minor'    => self::order_total_minor( $order ),
 				'charge_id'      => $charge_id,
 				'detail'         => array(
-					'date'            => $date_created ? (string) $date_created->date( 'c' ) : '',
+					'date'            => $date_created ? (string) wp_date( 'c', $date_created->getTimestamp(), new DateTimeZone( 'Asia/Bangkok' ) ) : '',
 					'items'           => $items,
 					'subtotal_minor'  => self::money_minor( $subtotal ),
 					'discount_minor'  => self::money_minor( $order->get_total_discount() ),
@@ -998,7 +998,7 @@ final class REA_Auth {
 			$items[] = array(
 				'id'           => (int) $order->get_id(),
 				'number'       => (string) $order->get_order_number(),
-				'date'         => $date ? $date->date( 'c' ) : '',
+				'date'         => $date ? wp_date( 'c', $date->getTimestamp(), new DateTimeZone( 'Asia/Bangkok' ) ) : '',
 				'status'       => self::order_status( $order ),
 				'status_label' => wc_get_order_status_name( $order->get_status() ),
 				'item_count'   => (int) $order->get_item_count(),
@@ -1058,7 +1058,7 @@ final class REA_Auth {
 			array(
 				'id'                   => (int) $order->get_id(),
 				'number'               => (string) $order->get_order_number(),
-				'date'                 => $date ? $date->date( 'c' ) : '',
+				'date'                 => $date ? wp_date( 'c', $date->getTimestamp(), new DateTimeZone( 'Asia/Bangkok' ) ) : '',
 				'status'               => self::order_status( $order ),
 				'status_label'         => wc_get_order_status_name( $order->get_status() ),
 				'item_count'           => (int) $order->get_item_count(),

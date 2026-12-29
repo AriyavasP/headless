@@ -79,6 +79,17 @@ describe("mapProduct", () => {
     expect(product.brand?.name).toBe("1577 Beauty");
   });
 
+  it("decodes HTML entities in brand and category names", () => {
+    const product = mapProduct({
+      ...rawProduct(),
+      categories: [{ id: 21, name: "Caf&#233; &amp; Spa", slug: "cafe-spa" }],
+      brands: [{ id: 7, name: "L&#8217;aura", slug: "laura" }],
+    });
+
+    expect(product.brand?.name).toBe("L’aura");
+    expect(product.categories[0]?.name).toBe("Café & Spa");
+  });
+
   it("takes inStock from is_in_stock", () => {
     expect(mapProduct({ ...rawProduct(), is_in_stock: false }).inStock).toBe(false);
   });
@@ -142,6 +153,10 @@ describe("mapCategory", () => {
       name: "Product Health",
       parent: 3,
     });
+  });
+
+  it("decodes HTML entities in the category name", () => {
+    expect(mapCategory({ id: 22, name: "L&#8217;aura &amp; Co", slug: "laura", parent: 0 }).name).toBe("L’aura & Co");
   });
 
   it("defaults parent to 0", () => {

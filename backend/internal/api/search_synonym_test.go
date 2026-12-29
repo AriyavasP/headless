@@ -38,6 +38,9 @@ func TestSearchSynonymMergeSortAndPage(t *testing.T) {
 			t.Fatalf("unexpected path %s", path)
 			return woo.Result{}, nil
 		}
+		if q.Get("search") == "Free Gift" { // the gift-exclusion lookup, not a synonym term
+			return woo.Result{Body: []byte("[]")}, nil
+		}
 		cp := url.Values{}
 		for k, vals := range q {
 			cp[k] = append([]string(nil), vals...)

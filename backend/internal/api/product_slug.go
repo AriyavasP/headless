@@ -55,6 +55,10 @@ func (s *Server) serveEncodedSlugProduct(w http.ResponseWriter, r *http.Request)
 		return true
 	}
 
+	if hiddenProduct(res.Body) {
+		writeError(w, http.StatusNotFound, "product not found")
+		return true
+	}
 	writeJSON(w, http.StatusOK, json.RawMessage(res.Body))
 	return true
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { ListingPage } from "@/components/catalogue/ListingPage";
+import { REDEEM_CATEGORY_SLUG } from "@/config/home";
 import { pageTitle } from "@/config/site";
 import { strings } from "@/config/strings";
 import { getWooClient } from "@/lib/woocommerce";
@@ -22,7 +23,7 @@ export async function generateMetadata({
   searchParams: SearchParams;
 }): Promise<Metadata> {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
-  const category = await getCategory(slug);
+  const category = slug === REDEEM_CATEGORY_SLUG ? null : await getCategory(slug);
   if (!category) {
     return { title: pageTitle(strings.notFoundHeading, 1) };
   }
@@ -39,6 +40,7 @@ export async function generateMetadata({
 
 export default async function CategoryPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  if (slug === REDEEM_CATEGORY_SLUG) notFound();
   const category = await getCategory(slug);
   if (!category) notFound();
   return (

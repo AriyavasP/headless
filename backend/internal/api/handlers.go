@@ -306,6 +306,7 @@ func (s *Server) listProducts(w http.ResponseWriter, r *http.Request) {
 	if in.Get("category") == "" && in.Get("include") == "" {
 		s.excludeRedeem(r.Context(), q)
 	}
+	s.excludeGifts(r.Context(), q)
 	if s.listProductsSynonymOrMiss(w, r, q, in) {
 		return
 	}
@@ -367,6 +368,7 @@ func (s *Server) bestSellers(w http.ResponseWriter, r *http.Request) {
 	q.Set("order", "desc")
 	q.Set("per_page", strconv.Itoa(intParam(r.URL.Query().Get("limit"), 10, 1, 100)))
 	s.excludeRedeem(r.Context(), q)
+	s.excludeGifts(r.Context(), q)
 	s.page(w, r, "/products", q)
 }
 
@@ -385,7 +387,7 @@ func (s *Server) getProduct(w http.ResponseWriter, r *http.Request) {
 		s.upstreamError(w, err)
 		return
 	}
-	if len(items) == 0 {
+	if len(items) == 0 || hiddenProduct(items[0]) {
 		writeError(w, http.StatusNotFound, "product not found")
 		return
 	}

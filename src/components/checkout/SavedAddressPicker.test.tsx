@@ -55,6 +55,23 @@ describe("SavedAddressPicker", () => {
     expect(html.match(/checked=""/g)).toHaveLength(1);
   });
 
+  it("shows the Thai province name for English and code values", () => {
+    const html = renderToStaticMarkup(
+      <SavedAddressPicker
+        addresses={[
+          { ...address, id: "shipping", title: "กรุงเทพ", province: "Bangkok" },
+          { ...address, id: "billing", title: "รหัส", province: "TH-10" },
+        ]}
+        selected="shipping"
+        onSelect={() => {}}
+      />,
+    );
+
+    expect(html.match(/กรุงเทพมหานคร/g)).toHaveLength(2);
+    expect(html).not.toContain("Bangkok");
+    expect(html).not.toContain("TH-10");
+  });
+
   it("shows only the new address option when there are no saved addresses", () => {
     const html = renderToStaticMarkup(
       <SavedAddressPicker
@@ -85,6 +102,20 @@ describe("SavedAddressSummary", () => {
       "123/45 ถนนสุขุมวิท, แขวงคลองเตย, เขตคลองเตย, กรุงเทพมหานคร, 10110, ไทย, 0812345678",
     );
     expect(html).toContain("แก้ไข");
+  });
+
+  it("shows the Thai province name in the summary", () => {
+    const html = renderToStaticMarkup(
+      <SavedAddressSummary
+        address={{ ...address, province: "TH-10" }}
+        onEdit={() => {}}
+      />,
+    );
+
+    expect(html).toContain(
+      "123/45 ถนนสุขุมวิท, แขวงคลองเตย, เขตคลองเตย, กรุงเทพมหานคร, 10110, ไทย, 0812345678",
+    );
+    expect(html).not.toContain("TH-10");
   });
 
   it("omits empty address parts in the summary", () => {

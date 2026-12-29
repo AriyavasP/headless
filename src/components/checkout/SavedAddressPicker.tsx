@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { provinceDisplayName } from "@/config/thProvinces";
 import type { SavedCheckoutAddress } from "@/lib/account/data";
 
 const labelBaseClass =
@@ -78,7 +79,7 @@ export function SavedAddressPicker({
             ? { label: "แขวง / ตำบล", value: address.subdistrict }
             : null,
           address.district ? { label: "เขต / อำเภอ", value: address.district } : null,
-          address.province ? { label: "จังหวัด", value: address.province } : null,
+          address.province ? { label: "จังหวัด", value: provinceDisplayName(address.province) } : null,
           address.postcode ? { label: "รหัสไปรษณีย์", value: address.postcode } : null,
           address.phone ? { label: "โทรศัพท์", value: address.phone } : null,
         ].filter((row): row is { label: string; value: string } => row !== null);
@@ -129,7 +130,7 @@ export function SavedAddressSummary({
     address.address1,
     address.subdistrict,
     address.district,
-    address.province,
+    provinceDisplayName(address.province),
     address.postcode,
     "ไทย",
     address.phone,

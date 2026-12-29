@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from "../htmlEntities";
 import { mediaUrl, mediaSrcset } from "./media-url";
 import { sanitizeWpHtml } from "./sanitize";
 import { MappingError, type Brand, type Category, type Image, type Money, type Product, type ProductVideo } from "./types";
@@ -66,7 +67,7 @@ function toCategory(fields: Fields, subject: string, prefix: string): Category {
   return {
     id: requireId(fields.id, subject, `${prefix}id`),
     slug: requireText(fields.slug, subject, `${prefix}slug`),
-    name: requireText(fields.name, subject, `${prefix}name`),
+    name: decodeHtmlEntities(requireText(fields.name, subject, `${prefix}name`)),
     parent: requireNonNegativeInt(fields.parent ?? 0, subject, `${prefix}parent`),
   };
 }
@@ -79,7 +80,7 @@ function toBrand(value: unknown, subject: string): Brand | null {
   return {
     id: requireId(fields.id, subject, "brands[0].id"),
     slug: requireText(fields.slug, subject, "brands[0].slug"),
-    name: requireText(fields.name, subject, "brands[0].name"),
+    name: decodeHtmlEntities(requireText(fields.name, subject, "brands[0].name")),
   };
 }
 

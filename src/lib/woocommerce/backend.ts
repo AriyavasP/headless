@@ -3,6 +3,7 @@ import type { WooClient } from "./client";
 import { mapOfferedCoupon } from "./coupons";
 import { mapCategory, mapProduct } from "./mappers";
 import { mapPost } from "./posts";
+import { decodeHtmlEntities } from "../htmlEntities";
 import { parsePopup } from "../popup";
 import { WooError, type BankAccount, type Brand, type StoreApiCategory, type StoreApiProduct } from "./types";
 
@@ -105,7 +106,7 @@ export function createBackendClient(baseUrl: string, apiKey?: string): WooClient
     },
     async listBrands() {
       const raw = await request<{ id: number; slug: string; name: string }[]>("/api/brands");
-      return (raw ?? []).map((b): Brand => ({ id: b.id, slug: b.slug, name: b.name }));
+      return (raw ?? []).map((b): Brand => ({ id: b.id, slug: b.slug, name: decodeHtmlEntities(b.name) }));
     },
     async listCoupons(options?: { cached?: boolean }) {
       const data = await request<{ items: unknown[] }>("/api/coupons", {}, options?.cached ? 30 : undefined);
