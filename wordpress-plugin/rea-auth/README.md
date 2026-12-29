@@ -2,6 +2,13 @@
 
 Plugin WordPress ให้ backend (Go) เรียกเพื่อ login/สมัคร/ค้นหาลูกค้า ผ่าน `/wp-json/rea/v1`
 
+## เวอร์ชัน 1.10.0
+- `includes/promotions.php`: บังคับกฎแลกซื้อใน Store API (SKU ละ 1 ชิ้น, ยอดสินค้าอื่นถึงเกณฑ์) และส่งข้อมูลโปรใน `extensions.rea` โดยอ่านจากกฎของ Advanced Dynamic Pricing
+- `includes/cart-identity.php`: Store API รู้จักสมาชิกเมื่อ backend ส่ง `X-REA-Secret` กับ `X-REA-Customer` มาพร้อม `Cart-Token` แบบ guest (ไม่แตะตะกร้าที่สมาชิกบันทึกไว้บนเว็บ, ไม่ใช้กับ admin/shop manager)
+- `includes/member-coupons.php`: `GET /customers/{id}/coupons` และ `POST /customers/{id}/coupons/claim` (`type`: `newuser` หรือ `birthday`) ใช้ user meta และรหัสคูปองชุดเดียวกับธีม
+- `GET /coupons` ค้นจากคูปองที่ยังใช้ได้ (เดิมดูแค่ 50 ใบล่าสุด)
+- **ตอน deploy ต้องอัปโฟลเดอร์ `includes/` ไปด้วย** และ deploy plugin, backend, หน้าร้าน ชุดเดียวกัน
+
 ## เวอร์ชัน 1.9.1
 - ลิงก์กลับหลังจ่าย (`woocommerce_get_return_url`) ของคำสั่งซื้อ Omise มี `key=<order_key>` ด้วย เพราะหน้า `/checkout/success/` ของหน้าร้านตรวจคำสั่งซื้อกับ backend ก่อนแสดงผล ลิงก์ที่ไม่มี `key` จะถูกส่งกลับหน้าแรก
 - **ลำดับ deploy: อัป plugin ตัวนี้ก่อน แล้วค่อย deploy หน้าร้าน** plugin ใหม่ใช้กับหน้าร้านเก่าได้ (หน้าเก่าข้าม `key`) แต่หน้าร้านใหม่กับ plugin เก่าจะทำให้ลิงก์จาก WooCommerce เด้งไปหน้าแรก เปลี่ยนเฉพาะไฟล์ `rea-auth.php` (ไม่ต้องอัป `includes/`)
