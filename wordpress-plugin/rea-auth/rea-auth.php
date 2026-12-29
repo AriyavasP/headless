@@ -25,6 +25,7 @@ require_once __DIR__ . '/includes/backoffice-monthly.php';
 require_once __DIR__ . '/includes/announcements.php';
 require_once __DIR__ . '/includes/promotions.php';
 require_once __DIR__ . '/includes/cart-identity.php';
+require_once __DIR__ . '/includes/member-coupons.php';
 
 /**
  * REST controller for trusted backend authentication.
@@ -1288,6 +1289,12 @@ final class REA_Auth {
 			delete_user_meta( $user->ID, 'rea_birth_date' );
 		} else {
 			update_user_meta( $user->ID, 'rea_birth_date', $birth_date );
+
+			$existing_month = get_user_meta( $user->ID, 'month_of_birth', true );
+			$birth_month    = (int) substr( $birth_date, 5, 2 );
+			if ( empty( $existing_month ) && $birth_month >= 1 && $birth_month <= 12 ) {
+				update_user_meta( $user->ID, 'month_of_birth', $birth_month );
+			}
 		}
 
 		$updated_user = get_user_by( 'id', $user->ID );

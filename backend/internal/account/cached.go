@@ -75,4 +75,12 @@ func (c *CachedClient) SaveProfile(ctx context.Context, uid int64, in ProfileUpd
 	return c.inner.SaveProfile(ctx, uid, in)
 }
 
+func (c *CachedClient) Coupons(ctx context.Context, uid int64) (MemberCoupons, error) {
+	return c.inner.Coupons(ctx, uid)
+}
+
+func (c *CachedClient) ClaimCoupon(ctx context.Context, uid int64, kind string) (MemberCoupons, error) {
+	return c.inner.ClaimCoupon(ctx, uid, kind)
+}
+
 var _ Client = (*CachedClient)(nil)

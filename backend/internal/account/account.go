@@ -96,6 +96,39 @@ type ProfileUpdate struct {
 	NewPassword     *string `json:"new_password"`
 }
 
+type MemberCoupon struct {
+	ID           int     `json:"id"`
+	Code         string  `json:"code"`
+	Name         string  `json:"name"`
+	DiscountType string  `json:"discountType"`
+	Amount       float64 `json:"amount"`
+	MinSpend     float64 `json:"minSpend"`
+	ExpiresAt    *string `json:"expiresAt"`
+}
+
+type CouponOffer struct {
+	Status   string `json:"status"`
+	Reason   string `json:"reason"`
+	Amount   int    `json:"amount"`
+	MinSpend int    `json:"minSpend"`
+	Month    int    `json:"month,omitempty"`
+}
+
+type MemberCoupons struct {
+	Items    []MemberCoupon `json:"items"`
+	NewUser  CouponOffer    `json:"newUser"`
+	Birthday CouponOffer    `json:"birthday"`
+	Claimed  *bool          `json:"claimed,omitempty"`
+}
+
+func (m MemberCoupons) MarshalJSON() ([]byte, error) {
+	type wire MemberCoupons
+	if m.Items == nil {
+		m.Items = []MemberCoupon{}
+	}
+	return json.Marshal(wire(m))
+}
+
 type Client interface {
 	Orders(ctx context.Context, uid int64, page, perPage int) (OrderList, error)
 	Order(ctx context.Context, uid, orderID int64) (OrderDetail, error)
@@ -103,6 +136,8 @@ type Client interface {
 	SaveAddress(ctx context.Context, uid int64, kind string, a Address) (Addresses, error)
 	Profile(ctx context.Context, uid int64) (Profile, error)
 	SaveProfile(ctx context.Context, uid int64, in ProfileUpdate) (Profile, error)
+	Coupons(ctx context.Context, uid int64) (MemberCoupons, error)
+	ClaimCoupon(ctx context.Context, uid int64, kind string) (MemberCoupons, error)
 }
 
 type HTTPClient struct {
@@ -308,6 +343,41 @@ func (c *HTTPClient) SaveProfile(ctx context.Context, uid int64, in ProfileUpdat
 		return Profile{}, ErrUnavailable
 	}
 	return p, nil
+}
+
+func (c *HTTPClient) Coupons(ctx context.Context, uid int64) (MemberCoupons, error) {
+	path := "/customers/" + strconv.FormatInt(uid, 10) + "/coupons"
+	code, data, err := c.do(ctx, http.MethodGet, path, nil)
+	if err != nil {
+		return MemberCoupons{}, err
+	}
+	if code != http.StatusOK {
+		return MemberCoupons{}, accountError(code, data)
+	}
+	var coupons MemberCoupons
+	if err := json.Unmarshal(data, &coupons); err != nil {
+		return MemberCoupons{}, ErrUnavailable
+	}
+	return coupons, nil
+}
+
+func (c *HTTPClient) ClaimCoupon(ctx context.Context, uid int64, kind string) (MemberCoupons, error) {
+	path := "/customers/" + strconv.FormatInt(uid, 10) + "/coupons/claim"
+	body := struct {
+		Type string `json:"type"`
+	}{Type: kind}
+	code, data, err := c.do(ctx, http.MethodPost, path, body)
+	if err != nil {
+		return MemberCoupons{}, err
+	}
+	if code != http.StatusOK {
+		return MemberCoupons{}, accountError(code, data)
+	}
+	var coupons MemberCoupons
+	if err := json.Unmarshal(data, &coupons); err != nil {
+		return MemberCoupons{}, ErrUnavailable
+	}
+	return coupons, nil
 }
 
 var _ Client = (*HTTPClient)(nil)

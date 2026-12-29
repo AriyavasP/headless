@@ -49,6 +49,14 @@ func (f *cachedFakeClient) SaveProfile(context.Context, int64, ProfileUpdate) (P
 	return Profile{}, nil
 }
 
+func (f *cachedFakeClient) Coupons(context.Context, int64) (MemberCoupons, error) {
+	return MemberCoupons{}, nil
+}
+
+func (f *cachedFakeClient) ClaimCoupon(context.Context, int64, string) (MemberCoupons, error) {
+	return MemberCoupons{}, nil
+}
+
 func cachedTestAddresses(tag string) Addresses {
 	return Addresses{
 		Billing:  Address{FirstName: "Billing " + tag, City: "City " + tag},

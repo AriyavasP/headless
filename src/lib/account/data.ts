@@ -5,13 +5,18 @@ import {
   fetchOrder,
   fetchAddresses,
   fetchProfile,
+  fetchMemberCoupons,
   type Address,
   type OrderSummary,
   type OrderDetail as BackendOrderDetail,
+  type CouponOffer,
+  type MemberCoupons,
 } from "@/lib/auth/account-backend";
 import { fetchCollectedCoupons } from "@/lib/auth/collected-backend";
 import { getWooClient } from "@/lib/woocommerce";
-import { stillValid, toCouponCard } from "@/lib/woocommerce/coupons";
+import { stillValid } from "@/lib/woocommerce/coupons";
+import type { OfferedCoupon } from "@/lib/woocommerce/types";
+import { mergeCoupons } from "./coupon-merge";
 import { formatPostDate } from "@/lib/formatDate";
 import { orderStatusLabel } from "@/lib/account/order-status";
 
@@ -149,10 +154,12 @@ export async function getOrders(): Promise<AccountOrder[]> {
   return result.data.items.map(mapOrderSummary);
 }
 
-export async function getCoupons(): Promise<AccountCoupon[]> {
-  const token = await readSessionToken();
-  if (!token) return [];
+export type CouponPage = {
+  coupons: AccountCoupon[];
+  offers: { newUser: CouponOffer; birthday: CouponOffer } | null;
+};
 
+async function loadCollectedCoupons(token: string): Promise<OfferedCoupon[]> {
   try {
     const collectedCodes = await fetchCollectedCoupons(token);
     if (collectedCodes === null) return [];
@@ -160,22 +167,36 @@ export async function getCoupons(): Promise<AccountCoupon[]> {
     const shopCoupons = stillValid(await getWooClient().listCoupons());
     const collectedSet = new Set(collectedCodes.map((code) => code.toLowerCase()));
 
-    return shopCoupons
-      .filter((coupon) => collectedSet.has(coupon.code.toLowerCase()))
-      .map((coupon) => {
-        const card = toCouponCard(coupon, "");
-        return {
-          id: String(coupon.id),
-          code: coupon.code,
-          value: card.value,
-          minSpend: card.minSpend,
-          title: card.title,
-          expiry: card.expiry,
-        };
-      });
+    return shopCoupons.filter((coupon) => collectedSet.has(coupon.code.toLowerCase()));
   } catch {
     return [];
   }
+}
+
+export async function getCouponPage(): Promise<CouponPage> {
+  const token = await readSessionToken();
+  if (!token) return { coupons: [], offers: null };
+
+  let member: MemberCoupons | null = null;
+  try {
+    const result = await fetchMemberCoupons(token);
+    if (result.ok) member = result.data;
+  } catch {
+    member = null;
+  }
+
+  const collected = await loadCollectedCoupons(token);
+  const personal = member ? member.items : [];
+
+  return {
+    coupons: mergeCoupons(personal, collected),
+    offers: member ? { newUser: member.newUser, birthday: member.birthday } : null,
+  };
+}
+
+export async function getCoupons(): Promise<AccountCoupon[]> {
+  const page = await getCouponPage();
+  return page.coupons;
 }
 
 export async function getAddresses(): Promise<AccountAddress[]> {

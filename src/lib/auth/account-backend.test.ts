@@ -6,6 +6,8 @@ import {
   saveAddress,
   fetchProfile,
   saveProfile,
+  fetchMemberCoupons,
+  claimMemberCoupon,
 } from "./account-backend";
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -44,6 +46,37 @@ const validProfile = {
   display_name: "Ariyavas",
   email: "ariyavasp@mindedge.co.th",
   birth_date: null,
+};
+
+const validOfferCoupon = {
+  id: 1,
+  code: "X",
+  name: "n",
+  discountType: "fixed_cart",
+  amount: 50,
+  minSpend: 1000,
+  expiresAt: "2027-01-31T23:59:59+07:00",
+};
+
+const validNewUserOffer = {
+  status: "claimable",
+  reason: "",
+  amount: 50,
+  minSpend: 1000,
+};
+
+const validBirthdayOffer = {
+  status: "claimable",
+  reason: "",
+  amount: 300,
+  minSpend: 3000,
+  month: 3,
+};
+
+const validMemberCoupons = {
+  items: [validOfferCoupon],
+  newUser: validNewUserOffer,
+  birthday: validBirthdayOffer,
 };
 
 afterEach(() => {
@@ -235,5 +268,78 @@ describe("saveProfile", () => {
 
     const result = await saveProfile("token", validProfile);
     expect(result).toEqual({ ok: false, code: "email_taken" });
+  });
+});
+
+describe("fetchMemberCoupons", () => {
+  it("maps success response and sends Session-Token", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(validMemberCoupons));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await fetchMemberCoupons("token-1");
+    expect(result).toEqual({ ok: true, data: validMemberCoupons });
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("http://localhost:8080/api/account/coupons");
+    expect(init.method).toBe("GET");
+    expect(init.cache).toBe("no-store");
+    expect(init.headers).toMatchObject({ "Session-Token": "token-1" });
+  });
+
+  it("returns unavailable when an item is invalid", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        jsonResponse({
+          ...validMemberCoupons,
+          items: [{ ...validOfferCoupon, code: "" }],
+        }),
+      ),
+    );
+
+    const result = await fetchMemberCoupons("token");
+    expect(result).toEqual({ ok: false, code: "unavailable" });
+  });
+
+  it("returns unavailable when an offer is malformed", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        jsonResponse({
+          ...validMemberCoupons,
+          newUser: { ...validNewUserOffer, status: "unknown" },
+        }),
+      ),
+    );
+
+    const result = await fetchMemberCoupons("token");
+    expect(result).toEqual({ ok: false, code: "unavailable" });
+  });
+});
+
+describe("claimMemberCoupon", () => {
+  it("posts the claim type and returns claimed", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ claimed: true }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await claimMemberCoupon("token-1", "newuser");
+    expect(result).toEqual({ ok: true, data: { claimed: true } });
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("http://localhost:8080/api/account/coupons/claim");
+    expect(init.method).toBe("POST");
+    expect(init.cache).toBe("no-store");
+    expect(init.headers).toMatchObject({
+      "Session-Token": "token-1",
+      "Content-Type": "application/json",
+    });
+    expect(JSON.parse(init.body as string)).toEqual({ type: "newuser" });
+  });
+
+  it("returns unavailable when the response shape is invalid", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ claimed: "yes" })));
+
+    const result = await claimMemberCoupon("token-1", "birthday");
+    expect(result).toEqual({ ok: false, code: "unavailable" });
   });
 });

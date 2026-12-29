@@ -11,11 +11,15 @@ import (
 )
 
 type mockUser struct {
-	orders      []OrderSummary
-	orderDetail map[int64]OrderDetail
-	addresses   Addresses
-	profile     Profile
-	password    string
+	orders          []OrderSummary
+	orderDetail     map[int64]OrderDetail
+	addresses       Addresses
+	profile         Profile
+	password        string
+	couponItems     []MemberCoupon
+	newUserClaimed  bool
+	birthdayClaimed bool
+	nextCouponID    int
 }
 
 type Mock struct {
@@ -106,7 +110,8 @@ func (m *Mock) seed(uid int64) *mockUser {
 			Email:       "ariyavasp@mindedge.co.th",
 			BirthDate:   nil,
 		},
-		password: "password",
+		password:     "password",
+		nextCouponID: 1,
 	}
 	m.users[uid] = u
 	key := strings.ToLower(strings.TrimSpace(u.profile.Email))
@@ -278,6 +283,83 @@ func (m *Mock) SaveProfile(_ context.Context, uid int64, in ProfileUpdate) (Prof
 		u.password = *in.NewPassword
 	}
 	return u.profile, nil
+}
+
+func mockCoupons(u *mockUser, claimed *bool) MemberCoupons {
+	newUserStatus := "claimable"
+	if u.newUserClaimed {
+		newUserStatus = "claimed"
+	}
+	birthdayStatus := "claimable"
+	if u.birthdayClaimed {
+		birthdayStatus = "claimed"
+	}
+	items := make([]MemberCoupon, len(u.couponItems))
+	copy(items, u.couponItems)
+	return MemberCoupons{
+		Items: items,
+		NewUser: CouponOffer{
+			Status:   newUserStatus,
+			Reason:   "",
+			Amount:   50,
+			MinSpend: 1000,
+		},
+		Birthday: CouponOffer{
+			Status:   birthdayStatus,
+			Reason:   "",
+			Amount:   300,
+			MinSpend: 3000,
+			Month:    3,
+		},
+		Claimed: claimed,
+	}
+}
+
+func (m *Mock) Coupons(_ context.Context, uid int64) (MemberCoupons, error) {
+	u := m.seed(uid)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return mockCoupons(u, nil), nil
+}
+
+func (m *Mock) ClaimCoupon(_ context.Context, uid int64, kind string) (MemberCoupons, error) {
+	u := m.seed(uid)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	switch kind {
+	case "newuser":
+		if !u.newUserClaimed {
+			u.newUserClaimed = true
+			u.couponItems = append(u.couponItems, MemberCoupon{
+				ID:           u.nextCouponID,
+				Code:         "NEWUSER",
+				Name:         "New user coupon",
+				DiscountType: "fixed_cart",
+				Amount:       50,
+				MinSpend:     1000,
+			})
+			u.nextCouponID++
+		}
+	case "birthday":
+		if !u.birthdayClaimed {
+			u.birthdayClaimed = true
+			u.couponItems = append(u.couponItems, MemberCoupon{
+				ID:           u.nextCouponID,
+				Code:         "BIRTHDAY",
+				Name:         "Birthday coupon",
+				DiscountType: "fixed_cart",
+				Amount:       300,
+				MinSpend:     3000,
+			})
+			u.nextCouponID++
+		}
+	default:
+		return MemberCoupons{}, InvalidError{Field: "type"}
+	}
+
+	claimed := true
+	return mockCoupons(u, &claimed), nil
 }
 
 var _ Client = (*Mock)(nil)

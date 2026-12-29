@@ -5,6 +5,7 @@ import { readSessionToken } from "@/lib/auth/auth-session";
 import {
   saveAddress,
   saveProfile,
+  claimMemberCoupon,
   type Address,
   type Profile,
 } from "@/lib/auth/account-backend";
@@ -111,4 +112,16 @@ export async function saveProfileAction(
 
   revalidatePath("/account/details");
   return { ok: true };
+}
+
+export async function claimCoupon(type: "newuser" | "birthday"): Promise<{ ok: boolean }> {
+  if (type !== "newuser" && type !== "birthday") {
+    return { ok: false };
+  }
+  const token = await readSessionToken();
+  if (!token) return { ok: false };
+  const result = await claimMemberCoupon(token, type);
+  if (!result.ok) return { ok: false };
+  revalidatePath("/account/coupons/");
+  return { ok: result.data.claimed === true };
 }

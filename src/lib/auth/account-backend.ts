@@ -1,3 +1,6 @@
+import { mapOfferedCoupon } from "@/lib/woocommerce/coupons";
+import type { OfferedCoupon } from "@/lib/woocommerce/types";
+
 const DEFAULT_BACKEND_URL = "http://localhost:8080";
 
 type JsonRecord = Record<string, unknown>;
@@ -144,6 +147,70 @@ function parseProfile(data: unknown): Profile | null {
   };
 }
 
+const OFFER_STATUSES = ["claimable", "claimed", "ineligible"] as const;
+
+function isOfferStatus(value: unknown): value is CouponOfferStatus {
+  return typeof value === "string" && (OFFER_STATUSES as readonly string[]).includes(value);
+}
+
+function isAllowedReason(
+  value: unknown,
+  allowed: readonly CouponOfferReason[],
+): value is CouponOfferReason {
+  return typeof value === "string" && (allowed as readonly string[]).includes(value);
+}
+
+function parseCouponOffer(
+  data: unknown,
+  allowedReasons: readonly CouponOfferReason[],
+  allowMonth: boolean,
+): CouponOffer | null {
+  if (!isRecord(data)) return null;
+  const status = data.status;
+  if (!isOfferStatus(status)) return null;
+  const reason = data.reason;
+  if (!isAllowedReason(reason, allowedReasons)) return null;
+  const amount = data.amount;
+  const minSpend = data.minSpend;
+  if (!isNumber(amount) || !isNumber(minSpend)) return null;
+  let month: number | undefined;
+  if (data.month !== undefined) {
+    if (!allowMonth || !isInteger(data.month) || data.month < 1 || data.month > 12) return null;
+    month = data.month;
+  }
+  const offer: CouponOffer = {
+    status,
+    reason,
+    amount,
+    minSpend,
+  };
+  if (month !== undefined) {
+    offer.month = month;
+  }
+  return offer;
+}
+
+const NEW_USER_REASONS: readonly CouponOfferReason[] = ["", "has_order", "legacy_active", "no_email"];
+const BIRTHDAY_REASONS: readonly CouponOfferReason[] = ["", "no_order", "no_birth_date", "not_birth_month", "no_email"];
+
+function parseMemberCoupons(data: unknown): MemberCoupons | null {
+  if (!isRecord(data)) return null;
+  if (!Array.isArray(data.items)) return null;
+  const items: OfferedCoupon[] = [];
+  for (const raw of data.items) {
+    try {
+      items.push(mapOfferedCoupon(raw));
+    } catch {
+      return null;
+    }
+  }
+  const newUser = parseCouponOffer(data.newUser, NEW_USER_REASONS, false);
+  if (!newUser) return null;
+  const birthday = parseCouponOffer(data.birthday, BIRTHDAY_REASONS, true);
+  if (!birthday) return null;
+  return { items, newUser, birthday };
+}
+
 type AccountErrorCode = "unauthorized" | "not_found" | "invalid" | "wrong_password" | "email_taken" | "unavailable";
 
 async function request<T>(
@@ -253,6 +320,30 @@ export type Profile = {
   birth_date: string | null;
 };
 
+export type CouponOfferStatus = "claimable" | "claimed" | "ineligible";
+export type CouponOfferReason =
+  | ""
+  | "has_order"
+  | "legacy_active"
+  | "no_email"
+  | "no_order"
+  | "no_birth_date"
+  | "not_birth_month";
+
+export type CouponOffer = {
+  status: CouponOfferStatus;
+  reason: CouponOfferReason;
+  amount: number;
+  minSpend: number;
+  month?: number;
+};
+
+export type MemberCoupons = {
+  items: OfferedCoupon[];
+  newUser: CouponOffer;
+  birthday: CouponOffer;
+};
+
 export type AccountResult<T> =
   | { ok: true; data: T }
   | { ok: false; code: AccountErrorCode; field?: string };
@@ -331,5 +422,28 @@ export async function saveProfile(
       body: JSON.stringify(input),
     },
     parseProfile,
+  );
+}
+
+export async function fetchMemberCoupons(token: string): Promise<AccountResult<MemberCoupons>> {
+  return request(token, "/api/account/coupons", { method: "GET" }, parseMemberCoupons);
+}
+
+export async function claimMemberCoupon(
+  token: string,
+  type: "newuser" | "birthday",
+): Promise<AccountResult<{ claimed: boolean }>> {
+  return request(
+    token,
+    "/api/account/coupons/claim",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type }),
+    },
+    (data) => {
+      if (!isRecord(data) || typeof data.claimed !== "boolean") return null;
+      return { claimed: data.claimed };
+    },
   );
 }

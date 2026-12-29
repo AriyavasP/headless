@@ -177,4 +177,82 @@ func TestHTTPClientInvalidMapping(t *testing.T) {
 	}
 }
 
+func TestHTTPClientCoupons(t *testing.T) {
+	var gotMethod, gotPath string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotMethod = r.Method
+		gotPath = r.URL.Path
+		if r.Header.Get("X-REA-Secret") != "secret" {
+			t.Errorf("missing secret header")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"items":[{"id":1,"code":"X","name":"n","discountType":"fixed_cart","amount":50,"minSpend":1000,"expiresAt":"2027-01-31T23:59:59+07:00"}],"newUser":{"status":"claimable","reason":"","amount":50,"minSpend":1000},"birthday":{"status":"claimable","reason":"","amount":300,"minSpend":3000,"month":3}}`))
+	}))
+	defer server.Close()
+
+	client := NewHTTPClient(server.URL, "secret", 2*time.Second, nil)
+	got, err := client.Coupons(context.Background(), 7)
+	if err != nil {
+		t.Fatalf("Coupons error: %v", err)
+	}
+	if gotMethod != http.MethodGet || gotPath != "/wp-json/rea/v1/customers/7/coupons" {
+		t.Fatalf("request = %s %s", gotMethod, gotPath)
+	}
+	if len(got.Items) != 1 || got.Items[0].Code != "X" || got.Items[0].ExpiresAt == nil {
+		t.Fatalf("unexpected items: %+v", got.Items)
+	}
+	if got.NewUser.Status != "claimable" || got.NewUser.Amount != 50 || got.Birthday.Month != 3 {
+		t.Fatalf("unexpected offers: %+v %+v", got.NewUser, got.Birthday)
+	}
+}
+
+func TestHTTPClientClaimCoupon(t *testing.T) {
+	var gotMethod, gotPath, gotType string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotMethod = r.Method
+		gotPath = r.URL.Path
+		if r.Header.Get("X-REA-Secret") != "secret" {
+			t.Errorf("missing secret header")
+		}
+		var body struct {
+			Type string `json:"type"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode body: %v", err)
+		}
+		gotType = body.Type
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"items":[{"id":2,"code":"NEWUSER","name":"n","discountType":"fixed_cart","amount":50,"minSpend":1000,"expiresAt":null}],"newUser":{"status":"claimed","reason":"","amount":50,"minSpend":1000},"birthday":{"status":"claimable","reason":"","amount":300,"minSpend":3000,"month":3},"claimed":true}`))
+	}))
+	defer server.Close()
+
+	client := NewHTTPClient(server.URL, "secret", 2*time.Second, nil)
+	got, err := client.ClaimCoupon(context.Background(), 7, "newuser")
+	if err != nil {
+		t.Fatalf("ClaimCoupon error: %v", err)
+	}
+	if gotMethod != http.MethodPost || gotPath != "/wp-json/rea/v1/customers/7/coupons/claim" {
+		t.Fatalf("request = %s %s", gotMethod, gotPath)
+	}
+	if gotType != "newuser" {
+		t.Fatalf("body type = %q", gotType)
+	}
+	if got.Claimed == nil || !*got.Claimed || len(got.Items) != 1 || got.NewUser.Status != "claimed" {
+		t.Fatalf("unexpected claim response: %+v", got)
+	}
+}
+
+func TestHTTPClientCouponsUpstreamError(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer server.Close()
+
+	client := NewHTTPClient(server.URL, "secret", 2*time.Second, nil)
+	_, err := client.Coupons(context.Background(), 7)
+	if !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("expected ErrUnavailable, got %v", err)
+	}
+}
+
 var _ = strconv.Itoa

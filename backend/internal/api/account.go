@@ -131,6 +131,42 @@ func (s *Server) accountRoutes(mux *http.ServeMux) {
 		s.refreshMe(r.Context(), uid, p.DisplayName)
 		writeJSON(w, http.StatusOK, p)
 	})
+
+	mux.HandleFunc("GET /api/account/coupons", func(w http.ResponseWriter, r *http.Request) {
+		uid, ok := s.accountUser(w, r)
+		if !ok {
+			return
+		}
+		coupons, err := client.Coupons(r.Context(), uid)
+		if err != nil {
+			writeAccountError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, coupons)
+	})
+
+	mux.HandleFunc("POST /api/account/coupons/claim", func(w http.ResponseWriter, r *http.Request) {
+		uid, ok := s.accountUser(w, r)
+		if !ok {
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, 1024)
+		var in struct {
+			Type string `json:"type"`
+		}
+		dec := json.NewDecoder(r.Body)
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&in); err != nil || (in.Type != "newuser" && in.Type != "birthday") {
+			writeError(w, http.StatusBadRequest, "invalid request")
+			return
+		}
+		coupons, err := client.ClaimCoupon(r.Context(), uid, in.Type)
+		if err != nil {
+			writeAccountError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, coupons)
+	})
 }
 
 func (s *Server) accountUser(w http.ResponseWriter, r *http.Request) (int64, bool) {

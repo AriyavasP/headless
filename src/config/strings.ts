@@ -239,13 +239,44 @@ export const accountPageStrings = {
   confirmPassword: "ยืนยันรหัสผ่านใหม่",
   birthDate: "วันเกิด",
   birthInviteTitle: "บอกวันเกิด แล้วรับสิทธิ์พิเศษ",
-  birthInviteBody: "กรอกวันเกิดไว้ ร้านจะใช้มอบคูปองวันเกิด ของรางวัลจากกิจกรรม และสิทธิ์พิเศษอื่น ๆ ให้คุณในอนาคต ไม่บังคับกรอก และแก้ไขได้ทุกเมื่อ",
+  birthInviteBody: "กรอกวันเกิดไว้ ร้านจะใช้มอบคูปองวันเกิด ของรางวัลจากกิจกรรม และสิทธิ์พิเศษอื่น ๆ ให้คุณในอนาคต ไม่บังคับกรอก และแก้ไขได้ (เดือนที่ใช้กับคูปองวันเกิดยึดตามที่บันทึกครั้งแรก)",
   save: "บันทึกการเปลี่ยนแปลง",
   saved: "บันทึกข้อมูลแล้ว",
   passwordMismatch: "รหัสผ่านใหม่ไม่ตรงกัน",
   showPassword: "แสดงรหัสผ่าน",
   hidePassword: "ซ่อนรหัสผ่าน",
 } as const;
+export const couponOfferStrings = {
+  newUserTitle: "คูปองลูกค้าใหม่",
+  birthdayTitle: "คูปองเดือนเกิด",
+  claim: "รับคูปอง",
+  claiming: "กำลังรับ...",
+  claimed: "รับแล้ว",
+  claimFailed: "รับคูปองไม่สำเร็จ ลองใหม่อีกครั้ง",
+  birthdayMonthPrefix: "รับได้ในเดือน",
+  birthdayNoBirthDateLink: "กรอกวันเกิดเพื่อรับสิทธิ์",
+  reasonNoOrder: "สำหรับลูกค้าที่เคยสั่งซื้อแล้ว",
+  reasonNoEmail: "เพิ่มอีเมลในข้อมูลบัญชีก่อนรับคูปอง",
+  thaiMonths: [
+    "มกราคม",
+    "กุมภาพันธ์",
+    "มีนาคม",
+    "เมษายน",
+    "พฤษภาคม",
+    "มิถุนายน",
+    "กรกฎาคม",
+    "สิงหาคม",
+    "กันยายน",
+    "ตุลาคม",
+    "พฤศจิกายน",
+    "ธันวาคม",
+  ],
+} as const;
+
+export function couponOfferCondition(amount: number, minSpend: number): string {
+  const money = (n: number) => `฿${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(n)}`;
+  return `ลด ${money(amount)} เมื่อซื้อครบ ${money(minSpend)}`;
+}
 export const accountDashboardStrings = {
   description: "จัดการคำสั่งซื้อ ที่อยู่ และคูปองของคุณได้ที่นี่",
   latestOrder: "คำสั่งซื้อล่าสุด",
