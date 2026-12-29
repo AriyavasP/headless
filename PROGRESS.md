@@ -45,12 +45,10 @@
 - จำลองใน `prod-sim` ผ่านแล้ว 2026-12-28 (ดู history tag `perf`, สคริปต์ `ci/k6/load.js`) sim หยุดไว้ที่ `~/rea/dev-stack` ใน VM
 - ต่อไป: deploy staging แล้วรัน k6 บน staging; หลังจากนั้นลดเวลา `/api/cart`, `add-item`, `/api/account/orders` (ที่ 60 คน p95 ~3.3 วินาที)
 
-## บั๊กจากการทดสอบใน sim 2026-12-28 (ยังไม่แก้ รอเจ้าของสั่ง)
-- หน้าสำเร็จ/ชำระเงินแสดงวันที่เกิน 1 วันถ้าสั่งหลัง 17:00: `rea-auth.php:836` `date('c')` คืนเวลาไทยติดป้าย `+00:00` (แก้: `gmdate('c', getTimestamp())`)
-- การ์ดที่อยู่ใน checkout ขึ้นจังหวัด `Bangkok`: `SavedAddressPicker.tsx` ไม่ได้ใช้ `provinceDisplayName`
-- ตัวกรองแบรนด์ขึ้น `L&#8217;aura`: `lib/woocommerce/backend.ts` `/api/brands` ไม่ decode HTML entity
-- สังเกต: ที่อยู่จัดส่งที่บันทึกไว้แต่ไม่มีเบอร์ (ปกติของ WooCommerce) ลูกค้ากดสั่งแล้วต้องกรอกเพิ่มในฟอร์ม "ใช้ที่อยู่ใหม่"
-- สำเนา plugin ใน `../wordpress` เก่ากว่า repo (ยังใช้ `birth_month`)
+## หลังทดสอบใน sim (แก้แล้ว ดู history tag `shop`)
+- สินค้าของแถมระบุจาก **ชื่อขึ้นต้น `Free Gift`** เท่านั้น (ไม่มีหมวด/tag) ถ้าทีมสินค้าตั้งชื่อแบบอื่นจะโผล่ในร้าน; แลกซื้อ = หมวด `redeem`; ทั้งสองเปิดหน้าสินค้าตรงๆ ได้ "ไม่พบหน้า" (ลิงก์จากบรรทัดในตะกร้าของสินค้าแลกซื้อจึงไปหน้าไม่พบ)
+- ตอน deploy ตั้ง timezone WordPress เป็น `Asia/Bangkok` (`wp option update timezone_string Asia/Bangkok`; dev ตั้งแล้ว)
+- สังเกต (ยังไม่แก้): ที่อยู่จัดส่งที่บันทึกไว้แต่ไม่มีเบอร์ ลูกค้าต้องกรอกเพิ่มตอนสั่ง
 
 ## เฟส 1 Guest checkout (2026-12-21, branch `feat/requirement-round-1` ใช้กับงานตาม requirement ทุกเฟส, merge เข้า `main` และ push แล้ว)
 แผน: `docs/requirements/round_1-plan.md`
@@ -128,7 +126,7 @@
 4a. **พื้นที่บัญชี (session หน้า):** ยังไม่ได้เทียบ UI กับภาพต้นแบบในเบราว์เซอร์ (แท็บ, ตั๋วคูปอง, ฟอร์ม), หน้ารายละเอียดคำสั่งซื้อ `/account/orders/[id]/` ยังไม่มีภาพต้นแบบ, `pushCollectedCoupon` กลืน error จึงแจ้งเก็บคูปองไม่สำเร็จไม่ได้ (ต้องให้ server action คืนสถานะ), คูปองที่ผูกกับอีเมล/วันเกิดยังไม่ดึง (ต้องเพิ่ม route ใน plugin), เดือนเกิดอ่านอย่างเดียว, ไม่มีเทสต์ UI ของ `CollectButton`/ฟอร์ม, ปุ่ม "ใช้คูปอง" ใน `/account/coupons/` ยังเป็นข้อความเดิม (หน้าแรกใช้ "ใช้")
 4b. Login modal: (รหัสผ่านผิดแสดง error ใน modal แล้ว `179f311`; เฟส 1 เอาการบังคับ login ที่ `/checkout/` ออกแล้ว Guest สั่งได้ด้วย OTP) ยังไม่ได้เทียบ modal กับภาพต้นแบบแบบพิกเซลในเบราว์เซอร์จริง
 5. เพิ่มเทสต์: บัญชี pending (ยังไม่กดลิงก์ยืนยัน) กับการผูก OAuth อัตโนมัติ (`Lookup`)
-6. UI: เทียบ drawer ตะกร้า/login บนมือถือ 360px, dropdown "All Products" + ช่วงราคา (ต้องเพิ่ม `on_sale`/`featured` ใน Go), สินค้าหมวด `redeem` โผล่ในรายการบน dev (ควรซ่อน), สินค้า variable ยังไม่รองรับ, ตะกร้าหมดอายุไม่มีข้อความตอนเปิดหน้า
+6. UI: เทียบ drawer ตะกร้า/login บนมือถือ 360px, dropdown "All Products" + ช่วงราคา (ต้องเพิ่ม `on_sale`/`featured` ใน Go), สินค้า variable ยังไม่รองรับ, ตะกร้าหมดอายุไม่มีข้อความตอนเปิดหน้า
 7. e2e: ต้องเขียนใหม่หลายสเปก (หมวด/สินค้า, drawer, cart, checkout) และ `login.spec.ts`, `shell-header.spec.ts` ให้ตรงกับ modal login ใหม่ รันเมื่อเจ้าของสั่ง
 8. อื่นๆ: webhook ล้าง cache backend จาก plugin (ตอนนี้รอ ~60 วินาที), ตะกร้าใน Redis (ต้องวัดด้วย k6 ก่อน), rate limit อยู่ในหน่วยความจำ (หลาย instance ต้องย้ายไป Redis)
 
