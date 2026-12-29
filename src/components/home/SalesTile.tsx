@@ -1,14 +1,30 @@
 import Link from "next/link";
 import { salesTile } from "@/config/home";
 import { strings } from "@/config/strings";
-import { LazyVideo } from "./LazyVideo";
 
-/** The red "1577 Sales" box between the two deal carousels: the live looping red video behind white text (flat red with reduced motion). */
+/** The red "1577 Sales" box between the two deal carousels: a first-frame image behind the looping red video (the image alone with reduced motion), with white text. */
 export function SalesTile() {
   const { eyebrow, title, text, href } = salesTile;
   return (
     <div className="relative flex aspect-[387/553] items-center justify-center overflow-hidden rounded-[10px] bg-sale text-center text-white">
-      <LazyVideo src="/media/sales-bg.mp4" className="absolute inset-0 size-full object-cover motion-reduce:hidden" />
+      {/* eslint-disable-next-line @next/next/no-img-element -- decorative first-frame fallback for the sales video */}
+      <img
+        src="/media/sales-bg.webp"
+        alt=""
+        className="absolute inset-0 size-full object-cover"
+      />
+      <video
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        poster="/media/sales-bg.webp"
+        aria-hidden="true"
+        className="absolute inset-0 size-full object-cover motion-reduce:hidden"
+      >
+        <source src="/media/sales-bg.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)" />
+      </video>
       <div className="relative flex flex-col items-center px-5 py-[30px] lg:px-[30px]">
         <p className="mb-5 text-[12px] font-semibold">{eyebrow}</p>
         <h2 className="mb-[10px] font-head text-[30px] leading-[1.21] font-semibold lg:text-[34px]">{title}</h2>
