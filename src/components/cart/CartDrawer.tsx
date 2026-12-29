@@ -11,6 +11,7 @@ import type { Cart, CartItem } from "@/lib/woocommerce/cart-types";
 import { setCartCount } from "./cartCountStore";
 import { getCoupons } from "./couponCache";
 import { totalWithoutRedeem } from "./optimistic";
+import { lineFlags, nextGift, redeemCards, redeemProgress } from "./promo";
 import { getRedeemConfig, subscribeRedeemConfig, warmRedeemConfig } from "./redeemConfig";
 import { useCartEditor } from "./useCartEditor";
 import {
@@ -77,7 +78,7 @@ const MAX_QUANTITY = 9999;
 
 function ItemRow({ item, busy, onRemove, onQuantity }: { item: CartItem; busy: boolean; onRemove: (key: string) => void; onQuantity: (key: string, quantity: number) => void }) {
   const name = decodeHtmlEntities(item.name);
-  const free = item.lineTotal.amount === 0; // free gifts come from WooCommerce as zero-priced lines
+  const { isGift, locked } = lineFlags(item);
   return (
     <li aria-busy={busy} className={`flex gap-[14px] border-b border-dashed border-border py-5 transition-opacity last:border-b-0 ${busy ? "opacity-50" : ""}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -87,41 +88,47 @@ function ItemRow({ item, busy, onRemove, onQuantity }: { item: CartItem; busy: b
           {name}
         </Link>
         <p className="mt-[5px] flex flex-wrap items-baseline gap-x-[5px] text-[15px]">
-          <span className={free ? "font-semibold text-navy" : "font-semibold text-sale"}>{formatMoney(free ? item.lineTotal : item.price)}</span>
-          {!free && item.regularPrice.amount > item.price.amount && (
+          <span className={isGift ? "font-semibold text-navy" : "font-semibold text-sale"}>{formatMoney(isGift ? item.lineTotal : item.price)}</span>
+          {!isGift && item.regularPrice.amount > item.price.amount && (
             <del className="text-muted">{formatMoney(item.regularPrice)}</del>
           )}
         </p>
-        {free && (
+        {isGift && (
           <p className="mt-1 text-[15px] leading-[1.4] text-navy">
             {cartStrings.drawerQuantity} {item.quantity}
           </p>
         )}
-        {!free && (
+        {!isGift && (
           <div className="mt-auto flex items-center justify-between pt-2">
-            <div className="inline-flex h-10 items-center rounded-pill border border-border">
-              <button
-                type="button"
-                onClick={() => onQuantity(item.key, item.quantity - 1)}
-                disabled={busy || item.quantity <= 1}
-                aria-label={`${cartStrings.decreaseQuantity} ${name}`}
-                className="flex size-10 items-center justify-center text-[18px] text-navy disabled:opacity-40"
-              >
-                −
-              </button>
-              <span aria-live="polite" className="min-w-8 text-center text-[15px] font-semibold text-navy">
-                {item.quantity}
-              </span>
-              <button
-                type="button"
-                onClick={() => onQuantity(item.key, item.quantity + 1)}
-                disabled={busy || item.quantity >= MAX_QUANTITY}
-                aria-label={`${cartStrings.increaseQuantity} ${name}`}
-                className="flex size-10 items-center justify-center text-[18px] text-navy disabled:opacity-40"
-              >
-                +
-              </button>
-            </div>
+            {locked ? (
+              <p className="text-[15px] leading-[1.4] text-navy">
+                {cartStrings.drawerQuantity} {item.quantity}
+              </p>
+            ) : (
+              <div className="inline-flex h-10 items-center rounded-pill border border-border">
+                <button
+                  type="button"
+                  onClick={() => onQuantity(item.key, item.quantity - 1)}
+                  disabled={busy || item.quantity <= 1}
+                  aria-label={`${cartStrings.decreaseQuantity} ${name}`}
+                  className="flex size-10 items-center justify-center text-[18px] text-navy disabled:opacity-40"
+                >
+                  −
+                </button>
+                <span aria-live="polite" className="min-w-8 text-center text-[15px] font-semibold text-navy">
+                  {item.quantity}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onQuantity(item.key, item.quantity + 1)}
+                  disabled={busy || item.quantity >= MAX_QUANTITY}
+                  aria-label={`${cartStrings.increaseQuantity} ${name}`}
+                  className="flex size-10 items-center justify-center text-[18px] text-navy disabled:opacity-40"
+                >
+                  +
+                </button>
+              </div>
+            )}
             <button
               type="button"
               onClick={() => onRemove(item.key)}
@@ -289,6 +296,12 @@ export function CartDrawer() {
   // the threshold counts the cart without its redeem products, so taking something out can lose the offer
   const redeemTotal = cart ? totalWithoutRedeem(cart, (redeem ?? []).map((p) => p.id)) : 0;
   const reached = redeemTotal >= minBaht * 100;
+  const progress = redeemProgress(cart, { total: redeemTotal, threshold: minBaht * 100 });
+  const cards = redeemCards(redeem ?? [], cart);
+  const giftMissing = nextGift(cart);
+  const showRedeem = cart?.promotions
+    ? cards.some((card) => !card.blocked || card.inCart)
+    : reached && redeem !== null && redeem.length > 0;
 
   return (
     <div data-open={open} className="group/drawer">
@@ -349,14 +362,21 @@ export function CartDrawer() {
               </button>
             </div>
           )}
-          {status === "ready" && (
+          {status === "ready" && (progress !== null || typeof giftMissing === "number") && (
             <div className="sticky top-0 z-10 bg-white px-[30px] pb-1">
-              <MarketingBar
-                total={redeemTotal}
-                threshold={minBaht * 100}
-                reached={reached}
-                formatAmount={(n) => formatMoney({ amount: n, currency: "THB", minorUnit: 2 })}
-              />
+              {progress && (
+                <MarketingBar
+                  total={progress.total}
+                  threshold={progress.threshold}
+                  reached={progress.reached}
+                  formatAmount={(n) => formatMoney({ amount: n, currency: "THB", minorUnit: 2 })}
+                />
+              )}
+              {typeof giftMissing === "number" && (
+                <p role="status" className="mt-[8px] text-center text-[13.5px] leading-[1.4] text-navy">
+                  {cartStrings.giftMore} <strong className="font-semibold text-sky">{formatMoney({ amount: giftMissing, currency: "THB", minorUnit: 2 })}</strong> {cartStrings.giftMoreSuffix}
+                </p>
+              )}
             </div>
           )}
           {status === "ready" && items.length === 0 && (
@@ -388,9 +408,9 @@ export function CartDrawer() {
                   <ItemRow key={item.key} item={item} busy={editor.removing.has(item.key)} onRemove={editor.remove} onQuantity={editor.setQuantity} />
                 ))}
               </ul>
-              {reached && redeem && redeem.length > 0 && (
+              {showRedeem && (
                 <div className="px-[30px] pb-5">
-                  <RedeemProducts products={redeem} addingId={addingId} onAdd={(id) => void addRedeem(id)} />
+                  <RedeemProducts products={cards} addingId={addingId} onAdd={(id) => void addRedeem(id)} />
                 </div>
               )}
             </>

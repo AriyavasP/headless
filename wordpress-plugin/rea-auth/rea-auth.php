@@ -2,7 +2,7 @@
 /**
  * Plugin Name: API Gateway (GO)
  * Description: Connects WooCommerce to the API Gateway (GO): trusted login, registration and lookup endpoints, public coupons, and storefront settings.
- * Version: 1.9.1
+ * Version: 1.10.0
  * Requires PHP: 7.4
  * Author: Mind Edge Innovation
  * License: GPL-2.0-or-later
@@ -23,6 +23,7 @@ require_once __DIR__ . '/includes/popup.php';
 require_once __DIR__ . '/includes/backoffice.php';
 require_once __DIR__ . '/includes/backoffice-monthly.php';
 require_once __DIR__ . '/includes/announcements.php';
+require_once __DIR__ . '/includes/promotions.php';
 
 /**
  * REST controller for trusted backend authentication.
@@ -436,10 +437,54 @@ final class REA_Auth {
 			array(
 				'post_type'      => 'shop_coupon',
 				'post_status'    => 'publish',
-				'posts_per_page' => 50,
+				'posts_per_page' => 200,
+				'no_found_rows'  => true,
 				'fields'         => 'ids',
 				'orderby'        => 'date',
 				'order'          => 'DESC',
+				'meta_query'     => array(
+					'relation' => 'AND',
+					array(
+						'relation' => 'OR',
+						array(
+							'key'     => 'date_expires',
+							'compare' => 'NOT EXISTS',
+						),
+						array(
+							'key'     => 'date_expires',
+							'value'   => '',
+							'compare' => '=',
+						),
+						array(
+							'key'     => 'date_expires',
+							'value'   => '0',
+							'compare' => '=',
+						),
+						array(
+							'key'     => 'date_expires',
+							'value'   => time(),
+							'compare' => '>',
+							'type'    => 'NUMERIC',
+						),
+					),
+					array(
+						'relation' => 'OR',
+						array(
+							'key'     => 'customer_email',
+							'compare' => 'NOT EXISTS',
+						),
+						array(
+							'key'     => 'customer_email',
+							'value'   => '',
+							'compare' => '=',
+						),
+						array(
+							'key'     => 'customer_email',
+							'value'   => 'a:0:{}',
+							'compare' => '=',
+						),
+					),
+				),
 			)
 		);
 
@@ -481,7 +526,7 @@ final class REA_Auth {
 				'expiresAt'    => $expires ? gmdate( 'c', $expires->getTimestamp() ) : null,
 			);
 
-			if ( count( $items ) >= 12 ) {
+			if ( count( $items ) >= 30 ) {
 				break;
 			}
 		}

@@ -49,6 +49,8 @@ func (s *Server) cartRoutes(mux *http.ServeMux) {
 }
 
 var cartAllowedErrors = map[string]bool{
+	"rea_redeem_limit":                                true,
+	"rea_redeem_not_eligible":                         true,
 	"woocommerce_rest_cart_coupon_error":              true,
 	"woocommerce_rest_cart_invalid_key":               true,
 	"woocommerce_rest_cart_invalid_product":           true,

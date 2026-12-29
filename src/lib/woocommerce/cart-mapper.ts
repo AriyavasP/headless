@@ -1,4 +1,4 @@
-import type { Cart, CartCoupon, CartItem, CartShippingPackage, CartShippingRate } from "./cart-types";
+import type { Cart, CartCoupon, CartGiftTier, CartItem, CartPromotions, CartRedeemOffer, CartShippingPackage, CartShippingRate } from "./cart-types";
 import { mediaUrl } from "./media-url";
 import { MappingError, type Money } from "./types";
 
@@ -54,11 +54,20 @@ function requireBoolean(value: unknown, subject: string, path: string): boolean 
   return value;
 }
 
+function requireAudience(value: unknown, subject: string, path: string): CartGiftTier["audience"] {
+  if (value !== "all" && value !== "member" && value !== "guest") fail(subject, path);
+  return value;
+}
+
 function toMoney(value: unknown, currency: string, minorUnit: number, subject: string, path: string): Money {
   if (typeof value !== "string" || !MINOR_UNITS.test(value)) fail(subject, path);
   const amount = parseInt(value, 10);
   if (!Number.isSafeInteger(amount)) fail(subject, path);
   return { amount, currency, minorUnit };
+}
+
+function toReaMoney(value: unknown, currency: string, minorUnit: number, subject: string, path: string): Money {
+  return { amount: requireNonNegativeInt(value, subject, path), currency, minorUnit };
 }
 
 function requireMoneyConfig(fields: Fields, subject: string, prefix: string): { currency: string; minorUnit: number } {
@@ -126,8 +135,34 @@ function toCartItem(value: unknown, index: number): CartItem {
     subject,
     `${prefix}.totals.line_total`,
   );
+  const lineSubtotal =
+    totals.line_subtotal === undefined
+      ? undefined
+      : toMoney(
+          totals.line_subtotal,
+          totalsConfig.currency,
+          totalsConfig.minorUnit,
+          subject,
+          `${prefix}.totals.line_subtotal`,
+        );
+  const quantityEditable =
+    isFields(item.quantity_limits) && typeof item.quantity_limits.editable === "boolean"
+      ? item.quantity_limits.editable
+      : undefined;
 
-  return { key, id, quantity, name, slug, image, price, regularPrice, lineTotal };
+  return {
+    key,
+    id,
+    quantity,
+    name,
+    slug,
+    image,
+    price,
+    regularPrice,
+    lineTotal,
+    ...(lineSubtotal === undefined ? {} : { lineSubtotal }),
+    ...(quantityEditable === undefined ? {} : { quantityEditable }),
+  };
 }
 
 function toCoupon(value: unknown, index: number): CartCoupon {
@@ -176,6 +211,66 @@ function toShippingPackage(value: unknown, index: number): CartShippingPackage {
   };
 }
 
+function toCartRedeemOffer(value: unknown, index: number, currency: string, minorUnit: number): CartRedeemOffer {
+  const subject = "cart";
+  const prefix = `extensions.rea.redeem[${index}]`;
+  const offer = requireFields(value, subject, prefix);
+  const needs = requireList(offer.needs, subject, `${prefix}.needs`).map((need, needIndex) =>
+    requireString(need, subject, `${prefix}.needs[${needIndex}]`),
+  );
+  const groups = requireList(offer.groups, subject, `${prefix}.groups`).map((group, groupIndex) => {
+    const groupPrefix = `${prefix}.groups[${groupIndex}]`;
+    return requireList(group, subject, groupPrefix).map((key, keyIndex) =>
+      requireString(key, subject, `${groupPrefix}[${keyIndex}]`),
+    );
+  });
+  return {
+    id: requireId(offer.id, subject, `${prefix}.id`),
+    dealPrice: toReaMoney(offer.dealPrice, currency, minorUnit, subject, `${prefix}.dealPrice`),
+    required: toReaMoney(offer.required, currency, minorUnit, subject, `${prefix}.required`),
+    eligible: requireBoolean(offer.eligible, subject, `${prefix}.eligible`),
+    inCart: requireBoolean(offer.inCart, subject, `${prefix}.inCart`),
+    needs,
+    groups,
+  };
+}
+
+function toCartGiftTier(value: unknown, index: number, currency: string, minorUnit: number): CartGiftTier {
+  const subject = "cart";
+  const prefix = `extensions.rea.gifts[${index}]`;
+  const gift = requireFields(value, subject, prefix);
+  return {
+    threshold: toReaMoney(gift.threshold, currency, minorUnit, subject, `${prefix}.threshold`),
+    subtotal: toReaMoney(gift.subtotal, currency, minorUnit, subject, `${prefix}.subtotal`),
+    reached: requireBoolean(gift.reached, subject, `${prefix}.reached`),
+    audience: requireAudience(gift.audience, subject, `${prefix}.audience`),
+    productIds: requireList(gift.productIds, subject, `${prefix}.productIds`).map((id, idIndex) =>
+      requireId(id, subject, `${prefix}.productIds[${idIndex}]`),
+    ),
+    names: requireList(gift.names, subject, `${prefix}.names`).map((name, nameIndex) =>
+      requireString(name, subject, `${prefix}.names[${nameIndex}]`),
+    ),
+  };
+}
+
+function mapPromotions(value: unknown, currency: string, minorUnit: number): CartPromotions | null {
+  try {
+    const subject = "cart";
+    const rea = requireFields(value, subject, "extensions.rea");
+    return {
+      otherSubtotal: toReaMoney(rea.otherSubtotal, currency, minorUnit, subject, "extensions.rea.otherSubtotal"),
+      redeem: requireList(rea.redeem, subject, "extensions.rea.redeem").map((offer, index) =>
+        toCartRedeemOffer(offer, index, currency, minorUnit),
+      ),
+      gifts: requireList(rea.gifts, subject, "extensions.rea.gifts").map((gift, index) =>
+        toCartGiftTier(gift, index, currency, minorUnit),
+      ),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function mapCart(raw: unknown): Cart {
   const subject = "cart";
   const fields = requireFields(raw, subject, "response");
@@ -206,6 +301,12 @@ export function mapCart(raw: unknown): Cart {
           "totals.total_shipping",
         );
 
+  const extensions = fields.extensions;
+  let promotions: CartPromotions | null | undefined = undefined;
+  if (isFields(extensions) && "rea" in extensions) {
+    promotions = mapPromotions(extensions.rea, totalsConfig.currency, totalsConfig.minorUnit);
+  }
+
   return {
     items,
     coupons,
@@ -224,5 +325,6 @@ export function mapCart(raw: unknown): Cart {
       total: toMoney(totals.total_price, totalsConfig.currency, totalsConfig.minorUnit, subject, "totals.total_price"),
       shipping,
     },
+    ...(promotions === undefined ? {} : { promotions }),
   };
 }

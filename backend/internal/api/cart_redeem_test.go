@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"sync"
 	"testing"
 
@@ -267,5 +268,165 @@ func TestCartWithoutRedeemItemsUntouched(t *testing.T) {
 	}
 	if cart.callCount(http.MethodGet, "/cart") != 0 {
 		t.Fatalf("unexpected get calls")
+	}
+}
+
+func TestCartRedeemListedEligibleStaysBelowThreshold(t *testing.T) {
+	cart := &cartRedeemFakeCarter{}
+	cart.fn = func(method, path, token string, body []byte) (woo.CartResponse, error) {
+		if method == http.MethodPost && path == "/cart/update-item" {
+			return woo.CartResponse{
+				Status: http.StatusOK,
+				Token:  "tok",
+				Body:   []byte(`{"items":[{"key":"normal","id":1,"quantity":1,"categories":[],"totals":{"line_total":"100000"}},{"key":"redeem","id":104,"quantity":1,"categories":[{"slug":"redeem"}],"totals":{"line_total":"0"}}],"totals":{"currency_minor_unit":2},"extensions":{"rea":{"redeem":[{"id":104,"eligible":true}]}}}`),
+			}, nil
+		}
+		return woo.CartResponse{}, fmt.Errorf("unexpected cart call %s %s", method, path)
+	}
+	fetcher := newCartRedeemFetcher()
+	srv := cartRedeemServer(t, cart, fetcher)
+	code, body, hdr := cartDo(t, srv, http.MethodPost, "/api/cart/update-item", "req-token", "", []byte(`{"key":"normal","quantity":2}`))
+	if code != http.StatusOK {
+		t.Fatalf("status %d: %s", code, body)
+	}
+	if hdr.Get("Cart-Token") != "tok" {
+		t.Fatalf("cart token %q", hdr.Get("Cart-Token"))
+	}
+	var got checkoutCart
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Items) != 2 || got.Items[1].Key != "redeem" {
+		t.Fatalf("listed eligible redeem line should stay: %s", body)
+	}
+	if cart.callCount(http.MethodPost, "/cart/remove-item") != 0 {
+		t.Fatalf("unexpected remove calls")
+	}
+	if cart.callCount(http.MethodGet, "/cart") != 0 {
+		t.Fatalf("unexpected get calls")
+	}
+}
+
+func TestCartRedeemListedIneligibleRemovedAboveThreshold(t *testing.T) {
+	cart := &cartRedeemFakeCarter{}
+	cart.fn = func(method, path, token string, body []byte) (woo.CartResponse, error) {
+		if method == http.MethodPost && path == "/cart/update-item" {
+			return woo.CartResponse{
+				Status: http.StatusOK,
+				Token:  "tok1",
+				Body:   []byte(`{"items":[{"key":"normal","id":1,"quantity":2,"categories":[],"totals":{"line_total":"300000"}},{"key":"redeem-bad","id":104,"quantity":1,"categories":[{"slug":"redeem"}],"totals":{"line_total":"0"}},{"key":"redeem-good","id":105,"quantity":1,"categories":[{"slug":"redeem"}],"totals":{"line_total":"0"}}],"totals":{"currency_minor_unit":2},"extensions":{"rea":{"redeem":[{"id":104,"eligible":false},{"id":105,"eligible":true}]}}}`),
+			}, nil
+		}
+		if method == http.MethodPost && path == "/cart/remove-item" {
+			return woo.CartResponse{
+				Status: http.StatusOK,
+				Token:  "tok2",
+				Body:   []byte(`{}`),
+			}, nil
+		}
+		if method == http.MethodGet && path == "/cart" {
+			return woo.CartResponse{
+				Status: http.StatusOK,
+				Token:  "tok2",
+				Body:   []byte(`{"items":[{"key":"normal","id":1,"quantity":2,"categories":[],"totals":{"line_total":"300000"}},{"key":"redeem-good","id":105,"quantity":1,"categories":[{"slug":"redeem"}],"totals":{"line_total":"0"}}],"totals":{"currency_minor_unit":2}}`),
+			}, nil
+		}
+		return woo.CartResponse{}, fmt.Errorf("unexpected cart call %s %s", method, path)
+	}
+	fetcher := newCartRedeemFetcher()
+	srv := cartRedeemServer(t, cart, fetcher)
+	code, body, hdr := cartDo(t, srv, http.MethodPost, "/api/cart/update-item", "req-token", "", []byte(`{"key":"normal","quantity":2}`))
+	if code != http.StatusOK {
+		t.Fatalf("status %d: %s", code, body)
+	}
+	if hdr.Get("Cart-Token") != "tok2" {
+		t.Fatalf("cart token %q", hdr.Get("Cart-Token"))
+	}
+	var got checkoutCart
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Items) != 2 || got.Items[0].Key != "normal" || got.Items[1].Key != "redeem-good" {
+		t.Fatalf("only eligible redeem line should stay: %s", body)
+	}
+	keys := cart.removedKeys()
+	if len(keys) != 1 || keys[0] != "redeem-bad" {
+		t.Fatalf("removed keys %v", keys)
+	}
+	if cart.callCount(http.MethodPost, "/cart/remove-item") != 1 {
+		t.Fatalf("remove calls %d", cart.callCount(http.MethodPost, "/cart/remove-item"))
+	}
+	if cart.callCount(http.MethodGet, "/cart") != 1 {
+		t.Fatalf("get calls %d", cart.callCount(http.MethodGet, "/cart"))
+	}
+}
+
+func TestCartRedeemExtensionsArrayFallsBackToThreshold(t *testing.T) {
+	cart := &cartRedeemFakeCarter{}
+	cart.fn = func(method, path, token string, body []byte) (woo.CartResponse, error) {
+		if method == http.MethodPost && path == "/cart/update-item" {
+			return woo.CartResponse{
+				Status: http.StatusOK,
+				Token:  "tok1",
+				Body:   []byte(`{"items":[{"key":"normal","id":1,"quantity":2,"categories":[],"totals":{"line_total":"100000"}},{"key":"redeem","id":104,"quantity":1,"categories":[{"slug":"redeem"}],"totals":{"line_total":"0"}}],"totals":{"currency_minor_unit":2},"extensions":[]}`),
+			}, nil
+		}
+		if method == http.MethodPost && path == "/cart/remove-item" {
+			return woo.CartResponse{
+				Status: http.StatusOK,
+				Token:  "tok2",
+				Body:   []byte(`{}`),
+			}, nil
+		}
+		if method == http.MethodGet && path == "/cart" {
+			return woo.CartResponse{
+				Status: http.StatusOK,
+				Token:  "tok2",
+				Body:   []byte(`{"items":[{"key":"normal","id":1,"quantity":2,"categories":[],"totals":{"line_total":"100000"}}],"totals":{"currency_minor_unit":2}}`),
+			}, nil
+		}
+		return woo.CartResponse{}, fmt.Errorf("unexpected cart call %s %s", method, path)
+	}
+	fetcher := newCartRedeemFetcher()
+	srv := cartRedeemServer(t, cart, fetcher)
+	code, body, hdr := cartDo(t, srv, http.MethodPost, "/api/cart/update-item", "req-token", "", []byte(`{"key":"normal","quantity":2}`))
+	if code != http.StatusOK {
+		t.Fatalf("status %d: %s", code, body)
+	}
+	if hdr.Get("Cart-Token") != "tok2" {
+		t.Fatalf("cart token %q", hdr.Get("Cart-Token"))
+	}
+	var got checkoutCart
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Items) != 1 || got.Items[0].Key != "normal" {
+		t.Fatalf("extensions array should use old threshold rule: %s", body)
+	}
+	keys := cart.removedKeys()
+	if len(keys) != 1 || keys[0] != "redeem" {
+		t.Fatalf("removed keys %v", keys)
+	}
+}
+
+func TestCartAddItemRedeemNotEligibleErrorPassedThrough(t *testing.T) {
+	cart := &cartRedeemFakeCarter{}
+	cart.fn = func(method, path, token string, body []byte) (woo.CartResponse, error) {
+		if method == http.MethodPost && path == "/cart/add-item" {
+			return woo.CartResponse{
+				Status: http.StatusBadRequest,
+				Body:   []byte(`{"code":"rea_redeem_not_eligible","message":"not eligible"}`),
+			}, nil
+		}
+		return woo.CartResponse{}, fmt.Errorf("unexpected cart call %s %s", method, path)
+	}
+	fetcher := newCartRedeemFetcher()
+	srv := cartRedeemServer(t, cart, fetcher)
+	code, body, _ := cartDo(t, srv, http.MethodPost, "/api/cart/add-item", "req-token", "", []byte(`{"id":104,"quantity":1}`))
+	if code != http.StatusBadRequest {
+		t.Fatalf("status %d: %s", code, body)
+	}
+	if !strings.Contains(string(body), "rea_redeem_not_eligible") {
+		t.Fatalf("missing error code: %s", body)
 	}
 }

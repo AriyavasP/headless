@@ -10,6 +10,9 @@ export type RedeemProduct = {
   price: string;
   regularPrice: string | null;
   inStock: boolean;
+  inCart?: boolean;
+  blocked?: boolean;
+  note?: string | null;
 };
 
 export const redeemStrings = {
@@ -17,6 +20,8 @@ export const redeemStrings = {
   add: "หยิบใส่ตะกร้า",
   adding: "กำลังเพิ่ม",
   outOfStock: "สินค้าหมด",
+  inCart: "อยู่ในตะกร้าแล้ว",
+  locked: "ยังไม่ถึงเกณฑ์",
   prev: "สไลด์ก่อนหน้า",
   next: "สไลด์ถัดไป",
 };
@@ -104,12 +109,18 @@ export function RedeemProducts({
           {products.map((product) => {
             const isAdding = addingId === product.id;
             const isOutOfStock = !product.inStock;
-            const isDisabled = isOutOfStock || isAdding;
+            const isInCart = Boolean(product.inCart);
+            const isBlocked = Boolean(product.blocked);
+            const isDisabled = isOutOfStock || isInCart || isBlocked || isAdding;
             const buttonLabel = isOutOfStock
               ? redeemStrings.outOfStock
-              : isAdding
-                ? redeemStrings.adding
-                : redeemStrings.add;
+              : isInCart
+                ? redeemStrings.inCart
+                : isBlocked
+                  ? redeemStrings.locked
+                  : isAdding
+                    ? redeemStrings.adding
+                    : redeemStrings.add;
 
             return (
               <div
@@ -150,7 +161,7 @@ export function RedeemProducts({
 
                     <button
                       type="button"
-                      aria-label={`${redeemStrings.add} ${product.name}`}
+                      aria-label={`${buttonLabel} ${product.name}`}
                       onClick={() => onAdd(product.id)}
                       disabled={isDisabled}
                       className={`shrink-0 rounded-[6px] bg-navy px-[12px] py-[5px] text-[12px] font-semibold leading-[1.4] text-white ${
@@ -160,6 +171,12 @@ export function RedeemProducts({
                       {buttonLabel}
                     </button>
                   </div>
+
+                  {product.note && (
+                    <p className="mt-[4px] text-[12px] leading-[1.4] text-muted">
+                      {product.note}
+                    </p>
+                  )}
                 </div>
               </div>
             );

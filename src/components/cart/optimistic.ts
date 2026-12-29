@@ -24,7 +24,19 @@ export function withQuantity(cart: Cart, key: string, quantity: number): Cart {
   if (!item || quantity < 1 || quantity === item.quantity) return cart;
   const unit = item.quantity > 0 ? item.lineTotal.amount / item.quantity : item.price.amount;
   const lineTotal = { ...item.lineTotal, amount: Math.round(unit * quantity) };
-  const items = cart.items.map((i) => (i.key === key ? { ...i, quantity, lineTotal } : i));
+  const subtotalUnit =
+    item.lineSubtotal !== undefined && item.quantity > 0
+      ? item.lineSubtotal.amount / item.quantity
+      : item.lineSubtotal?.amount;
+  const lineSubtotal =
+    item.lineSubtotal !== undefined && subtotalUnit !== undefined
+      ? { ...item.lineSubtotal, amount: Math.round(subtotalUnit * quantity) }
+      : undefined;
+  const items = cart.items.map((i) =>
+    i.key === key
+      ? { ...i, quantity, lineTotal, ...(lineSubtotal === undefined ? {} : { lineSubtotal }) }
+      : i,
+  );
   return shift(cart, items, lineTotal.amount - item.lineTotal.amount);
 }
 
@@ -91,9 +103,26 @@ export function totalWithoutRedeem(cart: Cart, redeemIds: number[]): number {
 /** Keys of redeem lines that must go because the rest of the cart no longer reaches the threshold. */
 export function redeemKeysToDrop(cart: Cart, redeemIds: number[], threshold: number): string[] {
   if (redeemIds.length === 0) return [];
-  const keys = cart.items.filter((i) => redeemIds.includes(i.id)).map((i) => i.key);
-  if (keys.length === 0) return [];
-  return totalWithoutRedeem(cart, redeemIds) < threshold ? keys : [];
+  const redeemItems = cart.items.filter((i) => redeemIds.includes(i.id));
+  if (redeemItems.length === 0) return [];
+  const oldRuleDrops = totalWithoutRedeem(cart, redeemIds) < threshold;
+  const itemKeys = new Set(cart.items.map((i) => i.key));
+  const other = cart.items
+    .filter((i) => !redeemIds.includes(i.id))
+    .reduce((sum, i) => sum + (i.lineSubtotal ?? i.lineTotal).amount, 0);
+  const offers = cart.promotions?.redeem ?? [];
+  const keys: string[] = [];
+  for (const line of redeemItems) {
+    const offer = offers.find((o) => o.id === line.id);
+    if (!offer) {
+      if (oldRuleDrops) keys.push(line.key);
+      continue;
+    }
+    const belowRequired = other < offer.required.amount;
+    const missingGroup = offer.groups.some((group) => !group.some((itemKey) => itemKeys.has(itemKey)));
+    if (belowRequired || missingGroup) keys.push(line.key);
+  }
+  return keys;
 }
 
 /** How many redeem lines would be dropped from the given cart. */

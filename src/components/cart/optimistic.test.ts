@@ -79,4 +79,107 @@ describe("optimistic cart", () => {
     expect(redeemLossCount(cart, [99], 999999)).toBe(0);
     expect(redeemLossCount(withRedeem, [], 999999)).toBe(0);
   });
+
+  it("drops an offer redeem line when the other subtotal is below required", () => {
+    const withRedeem: Cart = {
+      ...cart,
+      items: [...cart.items, { ...item("r", 1, 5000), id: 99 }],
+      itemsCount: 4,
+      totals: { items: money(30000), discount: money(0), total: money(30000), shipping: null },
+      promotions: {
+        otherSubtotal: money(25000),
+        redeem: [
+          {
+            id: 99,
+            dealPrice: money(5000),
+            required: money(30000),
+            eligible: true,
+            inCart: false,
+            needs: [],
+            groups: [],
+          },
+        ],
+        gifts: [],
+      },
+    };
+    expect(redeemKeysToDrop(withRedeem, [99], 0)).toEqual(["r"]);
+  });
+
+  it("keeps an offer redeem line when the other subtotal reaches required", () => {
+    const withRedeem: Cart = {
+      ...cart,
+      items: [...cart.items, { ...item("r", 1, 5000), id: 99 }],
+      itemsCount: 4,
+      totals: { items: money(30000), discount: money(0), total: money(30000), shipping: null },
+      promotions: {
+        otherSubtotal: money(25000),
+        redeem: [
+          {
+            id: 99,
+            dealPrice: money(5000),
+            required: money(25000),
+            eligible: true,
+            inCart: false,
+            needs: [],
+            groups: [],
+          },
+        ],
+        gifts: [],
+      },
+    };
+    expect(redeemKeysToDrop(withRedeem, [99], 999999)).toEqual([]);
+  });
+
+  it("drops an offer redeem line when a required group has no item key left", () => {
+    const withRedeem: Cart = {
+      ...cart,
+      items: [...cart.items, { ...item("r", 1, 5000), id: 99 }],
+      itemsCount: 4,
+      totals: { items: money(30000), discount: money(0), total: money(30000), shipping: null },
+      promotions: {
+        otherSubtotal: money(25000),
+        redeem: [
+          {
+            id: 99,
+            dealPrice: money(5000),
+            required: money(0),
+            eligible: true,
+            inCart: false,
+            needs: [],
+            groups: [["a"]],
+          },
+        ],
+        gifts: [],
+      },
+    };
+    expect(redeemKeysToDrop(withRedeem, [99], 0)).toEqual([]);
+    const withoutA: Cart = { ...withRedeem, items: withRedeem.items.filter((i) => i.key !== "a") };
+    expect(redeemKeysToDrop(withoutA, [99], 0)).toEqual(["r"]);
+  });
+
+  it("keeps the old threshold rule for redeem lines without an offer", () => {
+    const withRedeem: Cart = {
+      ...cart,
+      items: [...cart.items, { ...item("r", 1, 5000), id: 99 }],
+      itemsCount: 4,
+      totals: { items: money(30000), discount: money(0), total: money(30000), shipping: null },
+      promotions: {
+        otherSubtotal: money(25000),
+        redeem: [
+          {
+            id: 100,
+            dealPrice: money(5000),
+            required: money(0),
+            eligible: true,
+            inCart: false,
+            needs: [],
+            groups: [["missing"]],
+          },
+        ],
+        gifts: [],
+      },
+    };
+    expect(redeemKeysToDrop(withRedeem, [99], 25000)).toEqual([]);
+    expect(redeemKeysToDrop(withRedeem, [99], 25001)).toEqual(["r"]);
+  });
 });

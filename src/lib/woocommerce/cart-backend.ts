@@ -34,6 +34,7 @@ async function readErrorCode(res: Response): Promise<string> {
         if (error === "invalid cart token") return "invalid_token";
         if (error === "rate_limited") return "rate_limited";
         if (error.startsWith("woocommerce_rest_")) return error;
+        if (error.startsWith("rea_redeem_")) return error;
       }
     }
   } catch {

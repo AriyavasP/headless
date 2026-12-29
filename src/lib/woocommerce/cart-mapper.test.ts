@@ -210,3 +210,88 @@ describe("shipping", () => {
     ).toThrow(MappingError);
   });
 });
+
+describe("rea promotions", () => {
+  it("maps promotions from extensions.rea using cart totals currency", () => {
+    const cart = mapCart({
+      ...rawCart,
+      extensions: {
+        rea: {
+          otherSubtotal: 249000,
+          redeem: [
+            {
+              id: 269,
+              dealPrice: 39000,
+              required: 200000,
+              eligible: true,
+              inCart: false,
+              needs: ["Trylagina"],
+              groups: [["cartItemKey1"]],
+            },
+          ],
+          gifts: [
+            {
+              threshold: 150000,
+              subtotal: 249000,
+              reached: true,
+              audience: "all",
+              productIds: [202074],
+              names: ["Gift"],
+            },
+          ],
+        },
+      },
+    });
+
+    expect(cart.promotions).toEqual({
+      otherSubtotal: { amount: 249000, currency: "THB", minorUnit: 2 },
+      redeem: [
+        {
+          id: 269,
+          dealPrice: { amount: 39000, currency: "THB", minorUnit: 2 },
+          required: { amount: 200000, currency: "THB", minorUnit: 2 },
+          eligible: true,
+          inCart: false,
+          needs: ["Trylagina"],
+          groups: [["cartItemKey1"]],
+        },
+      ],
+      gifts: [
+        {
+          threshold: { amount: 150000, currency: "THB", minorUnit: 2 },
+          subtotal: { amount: 249000, currency: "THB", minorUnit: 2 },
+          reached: true,
+          audience: "all",
+          productIds: [202074],
+          names: ["Gift"],
+        },
+      ],
+    });
+  });
+
+  it("sets promotions to null for a malformed extensions.rea without throwing", () => {
+    const cart = mapCart({
+      ...rawCart,
+      extensions: {
+        rea: {
+          otherSubtotal: 249000,
+          redeem: [{ id: 269 }],
+          gifts: [],
+        },
+      },
+    });
+
+    expect(cart.promotions).toBeNull();
+  });
+
+  it("maps lineSubtotal and quantityEditable when present", () => {
+    const item = rawCart.items[0]!;
+    const cart = mapCart({
+      ...rawCart,
+      items: [{ ...item, quantity_limits: { editable: false } }],
+    });
+
+    expect(cart.items[0]?.lineSubtotal).toEqual({ amount: 39800, currency: "THB", minorUnit: 2 });
+    expect(cart.items[0]?.quantityEditable).toBe(false);
+  });
+});

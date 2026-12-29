@@ -15,6 +15,33 @@ export interface CartItem {
   price: Money;
   regularPrice: Money; // before any sale; equals price when the item is not on sale
   lineTotal: Money;
+  lineSubtotal?: Money;
+  quantityEditable?: boolean;
+}
+
+export interface CartRedeemOffer {
+  id: number;
+  dealPrice: Money;
+  required: Money;
+  eligible: boolean;
+  inCart: boolean;
+  needs: string[];
+  groups: string[][];
+}
+
+export interface CartGiftTier {
+  threshold: Money;
+  subtotal: Money;
+  reached: boolean;
+  audience: "all" | "member" | "guest";
+  productIds: number[];
+  names: string[];
+}
+
+export interface CartPromotions {
+  otherSubtotal: Money;
+  redeem: CartRedeemOffer[];
+  gifts: CartGiftTier[];
 }
 
 export interface CartCoupon {
@@ -48,4 +75,5 @@ export interface Cart {
   needsShipping: boolean;
   shippingPackages: CartShippingPackage[];
   totals: CartTotals;
+  promotions?: CartPromotions | null;
 }

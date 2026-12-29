@@ -8,6 +8,8 @@ const MESSAGES: Record<string, string> = {
   woocommerce_rest_product_too_many_in_cart: cartStrings.notEnoughStock,
   invalid_token: cartStrings.cartExpired,
   rate_limited: cartStrings.rateLimited,
+  rea_redeem_limit: cartStrings.redeemLimit,
+  rea_redeem_not_eligible: cartStrings.redeemNotEligible,
 };
 
 export const cartErrorMessage = (code: string): string => MESSAGES[code] ?? cartStrings.genericError;

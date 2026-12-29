@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { getCoupons } from "@/components/cart/couponCache";
+import { lineFlags } from "@/components/cart/promo";
 import { RedeemLossDialog } from "@/components/cart/RedeemLossDialog";
 import { warmRedeemConfig } from "@/components/cart/redeemConfig";
 import { setCartCount } from "@/components/cart/cartCountStore";
@@ -147,7 +148,7 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
               const name = decodeHtmlEntities(item.name);
               const regularPrice = item.regularPrice ?? item.price;
               const lineTotal = item.lineTotal;
-              const isGift = lineTotal.amount === 0;
+              const { isGift, locked } = lineFlags(item);
               const canDecrease = item.quantity > 1;
               const canIncrease = item.quantity < MAX_QUANTITY;
               const regularTotal = regularPrice.amount * item.quantity;
@@ -179,7 +180,7 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
                     </Link>
 
                     <p className="mt-1 text-sm">
-                      {regularPrice > item.price ? (
+                      {regularPrice.amount > item.price.amount ? (
                         <>
                           <span className="text-muted line-through">{formatMoney(regularPrice)}</span>{" "}
                           <span className="font-semibold text-sale">{formatMoney(item.price)}</span>
@@ -195,35 +196,41 @@ export function CartView({ cart: initialCart, error = false }: { cart: Cart | nu
                       </p>
                     ) : (
                       <>
-                        <div className="mt-3 flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => editor.setQuantity(item.key, item.quantity - 1)}
-                            aria-disabled={!canDecrease}
-                            aria-label={`${cartStrings.decreaseQuantity} ${name}`}
-                            className={`inline-flex h-8 w-8 items-center justify-center rounded-pill border border-border bg-white text-base font-semibold ${
-                              canDecrease ? "text-ink" : "text-muted"
-                            }`}
-                          >
-                            −
-                          </button>
+                        {locked ? (
+                          <p className="mt-3 text-sm text-body">
+                            {QUANTITY_LABEL}: {item.quantity}
+                          </p>
+                        ) : (
+                          <div className="mt-3 flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => editor.setQuantity(item.key, item.quantity - 1)}
+                              aria-disabled={!canDecrease}
+                              aria-label={`${cartStrings.decreaseQuantity} ${name}`}
+                              className={`inline-flex h-8 w-8 items-center justify-center rounded-pill border border-border bg-white text-base font-semibold ${
+                                canDecrease ? "text-ink" : "text-muted"
+                              }`}
+                            >
+                              −
+                            </button>
 
-                          <span aria-live="polite" className="min-w-8 text-center text-base font-semibold text-ink">
-                            {item.quantity}
-                          </span>
+                            <span aria-live="polite" className="min-w-8 text-center text-base font-semibold text-ink">
+                              {item.quantity}
+                            </span>
 
-                          <button
-                            type="button"
-                            onClick={() => editor.setQuantity(item.key, item.quantity + 1)}
-                            aria-disabled={!canIncrease}
-                            aria-label={`${cartStrings.increaseQuantity} ${name}`}
-                            className={`inline-flex h-8 w-8 items-center justify-center rounded-pill border border-border bg-white text-base font-semibold ${
-                              canIncrease ? "text-ink" : "text-muted"
-                            }`}
-                          >
-                            +
-                          </button>
-                        </div>
+                            <button
+                              type="button"
+                              onClick={() => editor.setQuantity(item.key, item.quantity + 1)}
+                              aria-disabled={!canIncrease}
+                              aria-label={`${cartStrings.increaseQuantity} ${name}`}
+                              className={`inline-flex h-8 w-8 items-center justify-center rounded-pill border border-border bg-white text-base font-semibold ${
+                                canIncrease ? "text-ink" : "text-muted"
+                              }`}
+                            >
+                              +
+                            </button>
+                          </div>
+                        )}
 
                         <button
                           type="button"

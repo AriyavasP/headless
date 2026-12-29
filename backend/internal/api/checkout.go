@@ -61,8 +61,9 @@ type checkoutCartItem struct {
 }
 
 type checkoutCart struct {
-	Items  []checkoutCartItem `json:"items"`
-	Totals struct {
+	Items      []checkoutCartItem `json:"items"`
+	Extensions json.RawMessage    `json:"extensions"`
+	Totals     struct {
 		CurrencyMinorUnit int `json:"currency_minor_unit"`
 	} `json:"totals"`
 }
@@ -292,12 +293,35 @@ func (s *Server) checkoutPost(w http.ResponseWriter, r *http.Request) {
 	s.upstreamError(w, errors.New("checkout upstream failure"))
 }
 
+func checkoutRedeemEligibility(raw json.RawMessage) map[int]bool {
+	eligible := map[int]bool{}
+	if len(raw) == 0 {
+		return eligible
+	}
+	var payload struct {
+		Rea struct {
+			Redeem []struct {
+				ID       int  `json:"id"`
+				Eligible bool `json:"eligible"`
+			} `json:"redeem"`
+		} `json:"rea"`
+	}
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		return eligible
+	}
+	for _, item := range payload.Rea.Redeem {
+		eligible[item.ID] = item.Eligible
+	}
+	return eligible
+}
+
 func (s *Server) redeemViolation(ctx context.Context, cart checkoutCart) (keys []string, violated bool, err error) {
 	redeemIDs, err := s.redeemProductIDs(ctx)
 	if err != nil {
 		return nil, false, err
 	}
-	hasRedeem := false
+	eligible := checkoutRedeemEligibility(cart.Extensions)
+	unlisted := []string{}
 	nonRedeem := 0
 	for _, item := range cart.Items {
 		lineTotal, err := strconv.Atoi(item.Totals.LineTotal)
@@ -305,13 +329,19 @@ func (s *Server) redeemViolation(ctx context.Context, cart checkoutCart) (keys [
 			return nil, false, err
 		}
 		if checkoutHasCategory(item.Categories, "redeem") || redeemIDs[item.ID] {
-			hasRedeem = true
-			keys = append(keys, item.Key)
+			if ok, listed := eligible[item.ID]; listed {
+				if !ok {
+					keys = append(keys, item.Key)
+					violated = true
+				}
+			} else {
+				unlisted = append(unlisted, item.Key)
+			}
 		} else {
 			nonRedeem += lineTotal
 		}
 	}
-	if hasRedeem {
+	if len(unlisted) > 0 {
 		minor := cart.Totals.CurrencyMinorUnit
 		if minor < 0 {
 			minor = 0
@@ -320,7 +350,10 @@ func (s *Server) redeemViolation(ctx context.Context, cart checkoutCart) (keys [
 		for i := 0; i < minor; i++ {
 			threshold *= 10
 		}
-		violated = nonRedeem < threshold
+		if nonRedeem < threshold {
+			keys = append(keys, unlisted...)
+			violated = true
+		}
 	}
 	return keys, violated, nil
 }
