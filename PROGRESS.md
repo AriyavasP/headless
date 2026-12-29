@@ -46,6 +46,8 @@
 - ต่อไป: deploy staging แล้วรัน k6 บน staging; หลังจากนั้นลดเวลา `/api/cart`, `add-item`, `/api/account/orders` (ที่ 60 คน p95 ~3.3 วินาที)
 
 ## Deploy staging 2026-12-29 (กำลังทำ เจ้าของรันคำสั่งเอง)
+- ล้างข้อมูลทดสอบใน WP dev และ Postgres บน Mac แล้ว (ออเดอร์, สินค้า MOCK/ทดสอบ, คูปองทดสอบ, user `customer@example.test`, แจ้งเตือน, ประกาศ) สำรองก่อนลบที่ `Headless/backup-local-2026-12-29/`
+- staging ยังไม่มีสินค้าของแถม 202074/202079/205141/205145 ต้องยกข้อมูล WP ขึ้นไปด้วย ไม่ใช่แค่โค้ด; ถ้าใช้ `install --replace` ต้องตั้ง `blog_public=0` (บน Mac เป็น 1 แต่ staging กัน search engine อยู่)
 - เจอ: `wp-cli` PHP memory 128MB โหลด Elementor Pro ไม่ได้ cron จึงพัง แก้ใน `ci/dev-stack/docker-compose.yml` (mount `uploads.ini`) หลังลงให้ตรวจ `wp cron event run --due-now`
 
 ## หลังทดสอบใน sim (แก้แล้ว ดู history tag `shop`)
