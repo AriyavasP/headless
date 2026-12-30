@@ -99,6 +99,22 @@ credential ทั้งหมดเก็บในหน้า Jenkins (Manage J
   `ssh deploy@HOST 'cd rea/<project> && PROJECT=<project> REGISTRY=<registry> ./deploy-remote.sh status'`
 - rollback ฉุกเฉินบน server: `./deploy-remote.sh rollback` โดยไม่ต้องใช้ Jenkins
 
+## deploy ขึ้น staging (กดรันเอง)
+
+- Jenkins job `rea-staging` > Build with Parameters
+- `BRANCH`: branch ที่จะ deploy (ค่าเริ่มต้น `main`)
+- `CHECK_ONLY`: test, build และเชื่อมต่อ โดยไม่เปลี่ยนอะไรบน server
+- `DEPLOY_PLUGIN`: deploy plugin `rea-auth` หรือไม่
+- `RUN_TESTS`: รัน test หรือไม่
+- `ALLOW_OLDER`: อนุญาตให้ deploy แม้ tag บน server ไม่ใช่ ancestor ของ HEAD
+- Jenkins อ่าน repo ในเครื่อง (`file:///repo`) จึง deploy ได้เฉพาะงานที่ commit แล้ว ไม่ต้อง push ขึ้น GitHub
+- อัปเดตเฉพาะ app (backend + storefront) และ plugin `rea-auth` ไม่แตะ WordPress data หรือ database ข้อมูลเช่น pricing rules และ gift products ต้องย้ายแยกเอง
+- ตั้งค่าครั้งแรก: สร้าง Jenkins credential `staging-deploy-ssh` ชนิด SSH username with private key username `webdev` และไฟล์ `~/.rea-ci/staging_known_hosts` ด้วยคำสั่ง:
+  ```bash
+  ssh-keygen -F cicd.1577shop.net -f ~/.ssh/known_hosts | grep -v '^#' > ~/.rea-ci/staging_known_hosts
+  ```
+- rollback: app ใช้ `STACK_ROOT=/home/webdev/rea/dev-stack dev-stack/dev-stack.sh app-rollback` บน server ส่วน plugin ตัวก่อนอยู่ใน `dev-stack/backups/plugin-rea-auth-*.tar.gz` (ถ้า health check ล้มจะ restore กลับเอง)
+
 ## ข้อควรระวัง
 
 - Mac ต้องเปิดอยู่ตอน deploy

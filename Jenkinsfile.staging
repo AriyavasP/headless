@@ -1,0 +1,119 @@
+pipeline {
+    agent any
+    options {
+        timestamps()
+        timeout(time: 60, unit: 'MINUTES')
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+    parameters {
+        string(name: 'BRANCH', defaultValue: 'main', description: 'branch to deploy')
+        booleanParam(name: 'CHECK_ONLY', defaultValue: false, description: 'test, build and connect, change nothing on the server')
+        booleanParam(name: 'DEPLOY_PLUGIN', defaultValue: true, description: 'deploy rea-auth plugin')
+        booleanParam(name: 'RUN_TESTS', defaultValue: true, description: 'run tests')
+        booleanParam(name: 'ALLOW_OLDER', defaultValue: false, description: 'allow older server tag')
+    }
+    environment {
+        NEXT_TELEMETRY_DISABLED = '1'
+        SITE_URL = 'https://dev.1577shop.net'
+        SSH_CONFIG = "${WORKSPACE}/ci/jenkins/staging_ssh_config"
+    }
+    stages {
+        stage('Prepare') {
+            steps {
+                checkout scm
+                script {
+                    env.TAG = sh(script: 'git rev-parse --short=12 HEAD', returnStdout: true).trim()
+                    echo "branch=${params.BRANCH}, commit=${env.TAG}, CHECK_ONLY=${params.CHECK_ONLY}"
+                }
+            }
+        }
+        stage('Server check') {
+            steps {
+                withEnv(["ALLOW_OLDER=${params.ALLOW_OLDER ? '1' : '0'}"]) {
+                    sshagent(credentials: ['staging-deploy-ssh']) {
+                        sh 'scripts/deploy-dev-app.sh --check'
+                    }
+                }
+            }
+        }
+        stage('Test') {
+            when { expression { params.RUN_TESTS } }
+            parallel {
+                stage('Frontend') {
+                    steps {
+                        sh 'npm ci --no-audit --no-fund'
+                        sh 'npm run typecheck'
+                        sh 'npm test'
+                    }
+                }
+                stage('Backend') {
+                    steps {
+                        dir('backend') {
+                            sh 'go vet ./...'
+                            sh '''
+                                if [ -n "$(gofmt -l .)" ]; then
+                                    echo "gofmt needed for:"
+                                    gofmt -l .
+                                    exit 1
+                                fi
+                            '''
+                            script {
+                                def pgName = "ci-pg-" + sh(script: 'echo ${BUILD_TAG} | sha1sum | cut -c1-8', returnStdout: true).trim()
+                                def network = sh(script: 'docker inspect rea-jenkins --format \'{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}\'', returnStdout: true).trim()
+                                try {
+                                    sh "docker run -d --rm --name ${pgName} --network ${network} -e POSTGRES_USER=rea -e POSTGRES_PASSWORD=ci-password -e POSTGRES_DB=postgres postgres:17-alpine"
+                                    def ready = false
+                                    for (int i = 0; i < 30; i++) {
+                                        if (sh(script: "docker exec ${pgName} pg_isready -U rea -d postgres", returnStatus: true) == 0) {
+                                            ready = true
+                                            break
+                                        }
+                                        sleep 2
+                                    }
+                                    if (!ready) {
+                                        error "Postgres container did not become ready in 60 seconds"
+                                    }
+                                    sh "REA_TEST_DATABASE_URL=postgres://rea:ci-password@${pgName}:5432/postgres?sslmode=disable go test -race -count=1 ./..."
+                                } finally {
+                                    sh "docker rm -f ${pgName} || true"
+                                }
+                            }
+                        }
+                    }
+                }
+                stage('PHP lint') {
+                    steps {
+                        sh '''
+                            set -e
+                            for f in $(find wordpress-plugin -name '*.php'); do
+                                php -l "$f" > /dev/null || exit 1
+                            done
+                        '''
+                    }
+                }
+            }
+        }
+        stage('Build only') {
+            when { expression { params.CHECK_ONLY } }
+            steps {
+                sh 'scripts/app-package.sh'
+            }
+        }
+        stage('Deploy') {
+            when { expression { !params.CHECK_ONLY } }
+            steps {
+                sshagent(credentials: ['staging-deploy-ssh']) {
+                    withEnv(["DEPLOY_PLUGIN=${params.DEPLOY_PLUGIN ? '1' : '0'}", "ALLOW_OLDER=${params.ALLOW_OLDER ? '1' : '0'}"]) {
+                        sh 'scripts/deploy-dev-app.sh'
+                    }
+                }
+            }
+        }
+    }
+    post {
+        always {
+            sh 'rm -f dist/rea-app-*.tar.gz dist/rea-auth-*.tar.gz'
+        }
+    }
+}
