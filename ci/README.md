@@ -8,9 +8,10 @@ Jenkins (Docker บน Mac) build บน Mac แล้วส่ง image ขึ�
 
 | Branch | Target | เงื่อนไข |
 |--------|--------|----------|
-| dev | sim | deploy อัตโนมัติ |
 | prod | prod | ต้องกดอนุมัติ |
-| main / hotfix/* | - | CI อย่างเดียว |
+| dev / main / hotfix/* | - | CI อย่างเดียว |
+
+หมายเหตุ: ตอนนี้ไม่มี branch ใด deploy ไป sim ถ้าต้องการให้ deploy กลับไป sim ให้เพิ่ม `"dev": "sim"` กลับใน `ci/targets.json`
 
 ไฟล์ปลายทางทั้งหมดอยู่ที่ `ci/targets.json`
 
@@ -91,7 +92,7 @@ credential ทั้งหมดเก็บในหน้า Jenkins (Manage J
 
 ## ใช้งานประจำวัน
 
-- flow `dev -> prod`: push ไป `dev` auto deploy sim, push ไป `prod` ต้องกดอนุมัติ
+- flow `dev -> prod`: push ไป `dev` รัน CI อย่างเดียว, staging deploy ด้วย job `rea-staging`, push ไป `prod` ต้องกดอนุมัติ
 - hotfix: แตกจาก `prod` -> แก้ -> merge เข้า `prod` -> merge กลับ `dev`
 - rollback: job `rea-rollback` เลือก `TARGET` ใส่ `TAG` หรือเว้นว่างเพื่อย้อนไป tag ก่อนหน้า
 - e2e: job `rea-e2e` กดรันเองเท่านั้น
