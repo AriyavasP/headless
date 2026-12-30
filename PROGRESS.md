@@ -1,15 +1,15 @@
 # Progress
 
-อัปเดต 2026-12-28 | งานที่ commit แล้วไม่เก็บที่นี่ ย้อนดูประวัติด้วย `python3 scripts/history.py search "คำค้น"` (แล้ว `show <id>`) ไม่ต้องอ่านไฟล์ทั้งหมด
+อัปเดต 2026-12-30 | งานที่ commit แล้วไม่เก็บที่นี่ ย้อนดูประวัติด้วย `python3 scripts/history.py search "คำค้น"` (แล้ว `show <id>`) ไม่ต้องอ่านไฟล์ทั้งหมด
 
 ## กติกา (เจ้าของสั่ง)
 - Ollama (DeepSeek) เขียนโค้ดหลัก (`DS_MODEL=deepseek-v4.1-flash:1214-cloud python3 scripts/ollama-edit.py "instruction" ไฟล์... @อ่านอย่างเดียว`, งานใหญ่ใช้ `deepseek-v4-pro:0813-cloud`) Claude ตรวจ แก้ รันเทสต์ ห้ามส่ง `.env`/key/secret ให้ Ollama รายละเอียดใน `CLAUDE.md`
 - **ไม่รัน e2e เอง** รัน `go vet`, `go test ./...`, `tsc`, `npx vitest run` (ทั้งชุดทุกครั้ง) e2e รันเมื่อเจ้าของสั่ง (ตั้ง `WOOCOMMERCE_BASE_URL=` ว่างให้ backend เป็น mock)
-- ตอบไทย ไม่ใช้ em dash `docs/` ไม่อยู่ใน git แล้ว (เลิก track 2026-12-23, ไม่ต้อง `git add -f`) อย่า checkout branch เก่าที่ยัง track `docs/` (`dev`, `prod`, `feat/*` เก่า) เพราะ git จะเขียนทับหรือลบไฟล์ใน `docs/` ให้สำรองก่อน สถานะเทียบแผนอยู่ที่ `docs/plan-status-2026-12-23.md`
+- ตอบไทย ไม่ใช้ em dash `docs/` ไม่อยู่ใน git แล้ว (เลิก track 2026-12-23, ไม่ต้อง `git add -f`) อย่า checkout branch เก่าที่ยัง track `docs/` (`prod`, `feat/*` เก่า) เพราะ git จะเขียนทับหรือลบไฟล์ใน `docs/` ให้สำรองก่อน สถานะเทียบแผนอยู่ที่ `docs/plan-status-2026-12-23.md`
 - แก้ Go ต้องรีสตาร์ท backend (`npm run backend`) ระวัง `pkill` กว้างเกิน (`lsof -ti :8080 | xargs kill`) เปิดชั่วคราวแล้วปิดหลังใช้
 
 ## สถานะปัจจุบัน (`main` รวมงานถึง 2026-12-28 แล้ว)
-ผ่านบน `main` 2026-12-28: `go vet`, `go test ./...`, `tsc`, Vitest 561 | ไม่ได้รัน e2e, ไม่ได้รัน `php -l` (เครื่องไม่มี php) | staging ยังเป็น build `4310ea7` ยังไม่ได้ deploy งานหลังจากนั้น
+ผ่านบน `main` 2026-12-28: `go vet`, `go test ./...`, `tsc`, Vitest 561 | ไม่ได้รัน e2e, ไม่ได้รัน `php -l` (เครื่องไม่มี php) | staging รัน `224fb08` (2026-12-30) วิธี deploy: `ci/DEPLOY-STAGING.md`
 ใหม่ 2026-12-18 (DeepSeek flash เขียน Claude ตรวจ, ยังไม่ได้ดูในเบราว์เซอร์):
 - แคชที่อยู่ลูกค้า: `backend/internal/account/cached.go` (TTL 60 วินาที, key ตาม uid จาก session, `SaveAddress` เขียนทับแคชทันที, ใช้ store memory+Redis เดิม) ต่อใน `cmd/server/main.go` เฉพาะ client จริง (mock ไม่ห่อ) ต้องรีสตาร์ท backend ที่แก้ที่อยู่นอก Go เห็นค่าเดิมได้นานสุด 60 วินาที สาเหตุที่หน้า `/account/addresses/` ช้า = WordPress dev ช้าเอง (wp-json เปล่า 0.4-1.5 วินาที) ไม่ใช่ Go/Next
 - แก้ bug wishlist: login จาก `/login` แล้วเข้า `/account/wishlist` ไม่ซิงก์ เพราะ `/account` ถูกนับเป็นหน้า auth ตอนนี้ใช้ `shouldSyncOnNavigation` ใน `components/wishlist/sync-paths.ts` (มาจาก login/register/auth ซิงก์เสมอ, ออกจาก `/account` ซิงก์) และเรียก `updateWishlistAddedAt` ก่อน `replaceWishlist` ยังไม่ได้ตรวจ login ผ่าน modal จากหน้าอื่น
@@ -45,17 +45,17 @@
 - จำลองใน `prod-sim` ผ่านแล้ว 2026-12-28 (ดู history tag `perf`, สคริปต์ `ci/k6/load.js`) sim หยุดไว้ที่ `~/rea/dev-stack` ใน VM
 - ต่อไป: deploy staging แล้วรัน k6 บน staging; หลังจากนั้นลดเวลา `/api/cart`, `add-item`, `/api/account/orders` (ที่ 60 คน p95 ~3.3 วินาที)
 
-## Deploy staging 2026-12-29 (กำลังทำ เจ้าของรันคำสั่งเอง)
-- 2026-12-30: มี Jenkins job `rea-staging` (กดรันเอง, `http://localhost:8085`) อัปแอปและ plugin `rea-auth` ขึ้น staging ใช้ credential `staging-deploy-ssh` (กุญแจ `~/webdev.pem`) รันแบบ `CHECK_ONLY` ผ่านแล้ว ขั้น deploy จริงยังไม่เคยรันจาก Jenkins; `plugin-install` ทดสอบในเครื่องเท่านั้น
-- 2026-12-30: staging รัน `224fb08` และย้าย ADP, กฎ 24 ข้อ, สินค้า 202074/202079/205141/205145/205854, คูปองสาธารณะ 5 ใบ ขึ้นแล้วด้วย `scripts/promo-migrate.sh` (ค่าเริ่มต้น dry-run) โดยไม่ทับข้อมูลอื่น; ตรวจตะกร้า 51/52 (ข้อที่ตกใช้สินค้า 202433 ซึ่งมีแต่ใน local); จุดกู้คืน `dev-stack/backups/*20261230-033503*`; staging มี `easy-wp-smtp` ตั้งค่า SMTP จริง อย่าใช้ `install --replace` โดยไม่เก็บออกก่อน
+## Deploy staging (ทำแล้ว 2026-12-30; ขั้นตอน: `ci/DEPLOY-STAGING.md`)
+- staging รัน app + `rea-auth` จาก `224fb08` (deploy จาก Jenkins ผ่าน) และย้าย ADP, กฎ 24 ข้อ, สินค้า 202074/202079/205141/205145/205854, คูปองสาธารณะ 5 ใบ แล้ว; ตรวจตะกร้า 51/52 (ข้อที่ตกใช้สินค้า 202433 ซึ่งมีแต่ใน local); จุดกู้คืน `dev-stack/backups` stamp `20261230-032415`, `20261230-033503`
+- staging ยังไม่ได้ตรวจ: ของแถมสมาชิกด้วยบัญชีจริง, สั่งซื้อจริงที่มีของแถม, หน้าตาในเบราว์เซอร์
+- กฎแลกซื้อข้อ 21 ชี้สินค้า 205854 ซึ่งเป็น draft ทั้ง local และ staging จึงยังแลกซื้อไม่ได้ (รอเจ้าของตัดสิน)
+- คูปอง `NPC_ADJ2ZUXB`, `pc_Q5BF3E7D` หมดอายุ 2026-12-31; `pc_XEDGWVXZ`, `MZAKCRHW` หมดอายุ 2027-01-31
 - บั๊กธีมเดิม `class-custom.php:336`: สร้างสินค้าตัวที่สองใน request เดียวแล้ว fatal (กระทบการ import ด้วย) ยังไม่แก้
 - ล้างข้อมูลทดสอบใน WP dev และ Postgres บน Mac แล้ว (ออเดอร์, สินค้า MOCK/ทดสอบ, คูปองทดสอบ, user `customer@example.test`, แจ้งเตือน, ประกาศ) สำรองก่อนลบที่ `Headless/backup-local-2026-12-29/`
-- staging ยังไม่มีสินค้าของแถม 202074/202079/205141/205145 ต้องยกข้อมูล WP ขึ้นไปด้วย ไม่ใช่แค่โค้ด; ถ้าใช้ `install --replace` ต้องตั้ง `blog_public=0` (บน Mac เป็น 1 แต่ staging กัน search engine อยู่)
 - เจอ: `wp-cli` PHP memory 128MB โหลด Elementor Pro ไม่ได้ cron จึงพัง แก้ใน `ci/dev-stack/docker-compose.yml` (mount `uploads.ini`) หลังลงให้ตรวจ `wp cron event run --due-now`
 
 ## หลังทดสอบใน sim (แก้แล้ว ดู history tag `shop`)
 - สินค้าของแถมระบุจาก **ชื่อขึ้นต้น `Free Gift`** เท่านั้น (ไม่มีหมวด/tag) ถ้าทีมสินค้าตั้งชื่อแบบอื่นจะโผล่ในร้าน; แลกซื้อ = หมวด `redeem`; ทั้งสองเปิดหน้าสินค้าตรงๆ ได้ "ไม่พบหน้า" (ลิงก์จากบรรทัดในตะกร้าของสินค้าแลกซื้อจึงไปหน้าไม่พบ)
-- ตอน deploy ตั้ง timezone WordPress เป็น `Asia/Bangkok` (`wp option update timezone_string Asia/Bangkok`; dev ตั้งแล้ว)
 - สังเกต (ยังไม่แก้): ที่อยู่จัดส่งที่บันทึกไว้แต่ไม่มีเบอร์ ลูกค้าต้องกรอกเพิ่มตอนสั่ง
 
 ## เฟส 1 Guest checkout (2026-12-21, branch `feat/requirement-round-1` ใช้กับงานตาม requirement ทุกเฟส, merge เข้า `main` และ push แล้ว)
@@ -115,8 +115,8 @@
 - `prod-sim` (ระบบจำลอง server): Colima profile แยก `colima start --profile prod-sim --cpu 2 --memory 4 --disk 30 --vm-type vz --network-address` VM `192.168.64.2` user `deploy`, registry `rea-registry` พอร์ต 5050 (push `localhost:5050`, sim ดึง `192.168.5.2:5050`), DB `rea_sim` + Redis DB 5, login ปิดเพราะ WP เป็น http `rea-prod` เดิมถูก `compose stop` ไว้ (ไม่ได้ลบ) หลัง `colima start` ต้อง `docker context use colima` เพราะ colima สลับ context เอง, Jenkins อ่านค่าจาก `ci/jenkins/.env` (gitignore) ถ้าสร้าง Jenkins ใหม่ต้อง reload จากดิสก์หนึ่งครั้งเพื่อให้ job ที่ Job DSL สร้างขึ้น
 
 ## ค้าง (เรียงตามความสำคัญ)
-P. **โปรและคูปองชุดใหม่ (โค้ดเสร็จ รอขึ้นจริง):** branch `feat/promotions-redeem` ยังไม่ push/deploy (1) บน production แก้กฎ ADP เอง: กฎ 23 ต้อง login = yes เหลือของแถม 15X, กฎ 1/2 ใช้ brand, กฎ 16-24 หมวดต้องเป็น `redeem` (2) อัป plugin `rea-auth` 1.10.0 พร้อม backend และหน้าร้านชุดเดียวกัน (3) สั่งซื้อทดสอบบน staging ดูของแถมในออเดอร์ (ยังไม่เคยสั่งจริง) (4) ตรวจข้อความ PDPA เรื่องวันเกิด; กฎใน dev ถูกแก้ สำรองที่ `Headless/wdp_rules-backup-2026-12-29.sql`; Woo ยังให้ Guest ใช้คูปองลูกค้าเก่า 300 ได้; รายละเอียด `docs/requirements/pricing-coupon-plan.md` (ไฟล์ในเครื่อง) และ `scripts/history.py search "โปร"`
-00. **Deploy staging:** คู่มือ `ci/DEPLOY-DEV-STACK.md` ลำดับ: เทียบ yml, อัป plugin `rea-auth`, ส่ง `app.env` (คีย์ Omise ใหม่), `app-install`, คัดลอก `nginx.conf` แล้ว reload; หลัง deploy ตรวจ login, OTP, จ่ายเงิน, log `CSP report:`, Redirect URI `https://dev.1577shop.net/auth/callback/`, ล็อก wp-admin
+P. **โปรและคูปองชุดใหม่ (ขึ้น staging แล้ว ยังไม่ขึ้น production):** branch `feat/promotions-redeem` (= `dev`) ยังไม่ push (1) บน production แก้กฎ ADP เอง: กฎ 23 ต้อง login = yes เหลือของแถม 15X, กฎ 1/2 ใช้ brand, กฎ 16-24 หมวดต้องเป็น `redeem` (2) อัป plugin `rea-auth` 1.10.0 พร้อม backend และหน้าร้านชุดเดียวกัน (3) สั่งซื้อทดสอบบน staging ดูของแถมในออเดอร์ (ยังไม่เคยสั่งจริง) (4) ตรวจข้อความ PDPA เรื่องวันเกิด; กฎใน dev ถูกแก้ สำรองที่ `Headless/wdp_rules-backup-2026-12-29.sql`; Woo ยังให้ Guest ใช้คูปองลูกค้าเก่า 300 ได้; รายละเอียด `docs/requirements/pricing-coupon-plan.md` (ไฟล์ในเครื่อง) และ `scripts/history.py search "โปร"`
+00. **ค้างบน staging** (job ไม่ส่งของเหล่านี้ ต้องทำด้วยมือ ดู `ci/DEPLOY-DEV-STACK.md`): เทียบ yml, คัดลอก `nginx.conf` แล้ว reload, mu-plugin/`uploads.ini`/`wp-config.php` (ดูหัวข้อความเร็ว); ตรวจ login, OTP, จ่ายเงิน, log `CSP report:`, Redirect URI `https://dev.1577shop.net/auth/callback/`, ล็อก wp-admin
 0. **รอทดสอบหลังแก้วันที่ 2026-12-28:** หน้า `/checkout/success/` ลิงก์ที่อยู่เดิมแสดงจังหวัดครบ และตะกร้าไม่ล้างตอน Omise ยัง pending ยังไม่ได้ยืนยันแยก; ยังไม่รัน e2e ของ checkout
 0a. **รอทดสอบ:** ลองสแกน QR หมดอายุจริง (overlay 95% ถ้ายังสแกนติดให้ทึบ 100%), สั่งซื้อจริงด้วยที่อยู่ใบเสร็จแยก, สั่งซื้อบัตร (รวม 3DS) และเก็บเงินปลายทางที่ไปหน้า `/checkout/pay/`, ปุ่ม "ชำระเงินต่อ" แสดงป้าย PromptPay เสมอ (ลิงก์ไม่มี `pm`)
 0b. **รอดูจริงในเบราว์เซอร์:** motion หน้า payment (hover/entrance/loading ใน `globals.css` keyframes `pay-*`, `loading.tsx` ของ `/checkout/` และ `/checkout/pay/`) ตรวจภาพนิ่งหน้า paid แล้ว ยังไม่ได้ดูสถานะ pending (QR, ring, กล่องสถานะ), หมดอายุ และ `/checkout/` ในเบราว์เซอร์จริง กฎ repo ห้าม `shadow-` และสี hex

@@ -1,5 +1,7 @@
 # Deploy dev server แบบ Docker (WordPress + DB + Redis + FE/BE)
 
+> **จะ deploy ให้เริ่มที่ `DEPLOY-STAGING.md`** ไฟล์นี้อธิบายหน้าตา server และการแก้ด้วยมือ
+
 สถานะ: ใช้งานครั้งแรก 2026-12-24 แทนวิธีใน `DEPLOY-DEV-MANUAL.md` (PM2 ไม่มี Docker) ไฟล์นี้ไม่มีค่าลับ
 ค่าจริงอยู่ที่ Mac `~/.rea-ci/dev-stack.env`, `~/.rea-ci/dev-app.env` และบน server ใน `dev-stack/.env`, `dev-stack/app.env` (chmod 600)
 
@@ -24,7 +26,7 @@
 - `docker-compose.override.yml` ถูกโหลดเองเมื่อรัน `docker compose` ในโฟลเดอร์ ไม่ต้องใส่ `-f`
 - `docker compose down` ได้ แต่ **ห้าม `-v`** (ลบข้อมูล)
 - Redis ตัวเดียว: backend ใช้ DB 0, WordPress object cache ใช้ DB 1
-- เมลจาก WordPress ไปที่ Mailpit เท่านั้น ไม่ถึงลูกค้าจริง
+- **WordPress บน staging ส่งเมลจริง** ผ่าน plugin `easy-wp-smtp` (ตรวจพบ 2026-12-30) อย่าคาดว่าเมลจะไปจบที่ Mailpit
 
 ## Cloudflare Tunnel (จัดการใน dashboard, cloudflared ใช้ `TUNNEL_TOKEN`)
 

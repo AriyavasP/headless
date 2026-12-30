@@ -102,6 +102,8 @@ credential ทั้งหมดเก็บในหน้า Jenkins (Manage J
 
 ## deploy ขึ้น staging (กดรันเอง)
 
+ขั้นตอนเต็มอยู่ที่ `ci/DEPLOY-STAGING.md` สั่ง job จาก terminal ได้ด้วย `python3 -I scripts/jenkins-staging.py BRANCH=dev CHECK_ONLY=true`
+
 - Jenkins job `rea-staging` > Build with Parameters
 - `BRANCH`: branch ที่จะ deploy (ค่าเริ่มต้น `main`)
 - `CHECK_ONLY`: test, build และเชื่อมต่อ โดยไม่เปลี่ยนอะไรบน server
