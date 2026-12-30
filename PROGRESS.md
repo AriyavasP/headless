@@ -98,7 +98,7 @@
 - ถ้า class Tailwind ใหม่ไม่ขึ้นบน `next dev` ให้แก้เนื้อหา `globals.css` ชั่วคราวเพื่อ rebuild CSS
 - ที่อยู่ autocomplete ใช้ `public/data/th-address.json` (MIT, kongvut/thai-province-data)
 - log เวลา `[rea-timing]` (เฉพาะ non-production) ใน `account-backend.ts`/`auth-backend.ts`
-- CI/CD Jenkins: commit อยู่ใน branch `dev`/`prod` ในเครื่อง (`7d3d666`) ยังไม่ merge เข้า `main` และไม่ได้ push (repo public) รายละเอียด `python3 scripts/history.py show 2026-12-18-001` และคู่มือ `ci/README.md` ใช้เลย: Jenkins `http://localhost:8085` (admin, รหัสที่ `~/.rea-ci/jenkins_admin_password`), `dev` deploy ไป `prod-sim` อัตโนมัติ, `prod` ต้องกดอนุมัติ (ยังไม่มี host จึง UNSTABLE), ปลายทางตั้งที่ `ci/targets.json`, credential เก็บในหน้า Jenkins ไม่ใช่ไฟล์ (`sim-deploy-ssh`, `env-prod-sim`, `line-channel-token`, `line-target-id`) ห้ามใส่ความลับใน repo หรือแชท, ห้าม `docker system prune` (Jenkins คุม docker.sock), e2e (`rea-e2e`) กดรันเองเท่านั้น
+- CI/CD Jenkins: อยู่ใน `main` แล้ว (`7d3d666`) และอยู่บน origin รายละเอียด `python3 scripts/history.py show 2026-12-18-001` และคู่มือ `ci/README.md` ใช้เลย: Jenkins `http://localhost:8085` (admin, รหัสที่ `~/.rea-ci/jenkins_admin_password`), `dev` deploy ไป `prod-sim` อัตโนมัติ, `prod` ต้องกดอนุมัติ (ยังไม่มี host จึง UNSTABLE), ปลายทางตั้งที่ `ci/targets.json`, credential เก็บในหน้า Jenkins ไม่ใช่ไฟล์ (`sim-deploy-ssh`, `env-prod-sim`, `line-channel-token`, `line-target-id`) ห้ามใส่ความลับใน repo หรือแชท, ห้าม `docker system prune` (Jenkins คุม docker.sock), e2e (`rea-e2e`) กดรันเองเท่านั้น
 
 ## เครื่อง dev
 - WordPress `localhost:8081` (docker compose ที่ `../wordpress`, ถ้าไม่ตอบ `docker compose up -d`; wp-cli ใน `wordpress-1577shop-wp-cli-1`), Redis `rea-redis`, Postgres `rea-postgres`
