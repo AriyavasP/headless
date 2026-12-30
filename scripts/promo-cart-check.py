@@ -26,8 +26,13 @@ def get_base_url():
     raw = raw.rstrip("/")
     parsed = urllib.parse.urlparse(raw)
     host = (parsed.hostname or "").lower()
-    if host not in ("localhost", "127.0.0.1"):
-        print("SAFETY: WP_URL host must be localhost or 127.0.0.1", file=sys.stderr)
+    allow_host = os.environ.get("PROMO_ALLOW_HOST", "").lower()
+    allowed = host in ("localhost", "127.0.0.1") or (bool(allow_host) and host == allow_host)
+    if not allowed:
+        print(
+            "SAFETY: WP_URL host must be localhost, 127.0.0.1, or PROMO_ALLOW_HOST",
+            file=sys.stderr,
+        )
         sys.exit(2)
     return raw
 
