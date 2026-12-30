@@ -87,7 +87,7 @@ python3 -I scripts/jenkins-staging.py BRANCH=dev CHECK_ONLY=false
 ```
 
 - defaults `DEPLOY_PLUGIN=true` `RUN_TESTS=true` `ALLOW_OLDER=false` ครั้งล่าสุดใช้เวลา 134 วินาที
-- ต้องส่ง `BRANCH=dev` เสมอ default ของ job คือ `main` ซึ่งไม่มี promotions work
+- ส่ง `BRANCH=dev` (default ของ job คือ `main` ซึ่งอาจตามหลัง `dev` เพราะอัปเดตทีหลังตามข้อ 9)
 - คง `ALLOW_OLDER=false` ถ้า fail ด้วย `"is not an ancestor of HEAD"` ให้หยุดและถาม เจ้าของ: การ deploy จะลบ commits ที่อยู่บน server
 - app install และ plugin install มี health checks และ restore version ก่อนหน้าเองเมื่อ fail
 - จาก web UI แทน: `http://localhost:8085`, job `rea-staging`, `Build with Parameters`
@@ -145,4 +145,5 @@ WP_URL=https://wp.1577shop.net PROMO_ALLOW_HOST=wp.1577shop.net python3 -I scrip
 ## 9. เสร็จแล้ว
 
 - อัปเดต `PROGRESS.md`: tag ที่ขึ้น, stamp ของ backup, สิ่งที่ยังไม่ได้ตรวจ แล้ว commit
+- **เอาเข้า `main` ด้วย** (เจ้าของสั่ง) โดยไม่ checkout: `git fetch . <branch>:dev <branch>:main` (fast-forward เท่านั้น ถ้าถูกปฏิเสธให้หยุดและถามเจ้าของ) ไม่ push เว้นแต่เจ้าของสั่ง
 - รายงานเจ้าของเป็นภาษาไทย บอกผลตรวจและสิ่งที่ยังไม่ได้ตรวจ
