@@ -17,7 +17,7 @@ unclassified:
     url: "http://localhost:8085/"
 # Credentials are NOT defined here on purpose. They live in the Jenkins credential store
 # (Manage Jenkins > Credentials > System > Global), encrypted inside the jenkins_home volume.
-# Needed ids: sim-deploy-ssh, env-prod-sim, line-channel-token, line-target-id (+ prod-* later).
+# Needed ids: sim-deploy-ssh, staging-deploy-ssh, env-prod-sim, line-channel-token, line-target-id (+ prod-* later).
 # See ci/README.md. Do not add secret values to this file.
 jobs:
   - script: >
@@ -28,3 +28,5 @@ jobs:
       pipelineJob('rea-e2e') { displayName('REA e2e (manual)'); definition { cpsScm { scm { git { remote { url('${REA_GIT_URL:-https://github.com/AriyavasP/headless.git}') }; branch('*/dev') } }; scriptPath('Jenkinsfile.e2e'); lightweight(true) } } }
   - script: >
       pipelineJob('rea-notify-test') { displayName('REA LINE notify test'); definition { cpsScm { scm { git { remote { url('${REA_GIT_URL:-https://github.com/AriyavasP/headless.git}') }; branch('*/dev') } }; scriptPath('Jenkinsfile.notify-test'); lightweight(true) } } }
+  - script: >
+      pipelineJob('rea-staging') { displayName('REA deploy staging (manual)'); parameters { stringParam('BRANCH', 'main', 'branch to deploy'); booleanParam('CHECK_ONLY', false, 'check only, no server changes'); booleanParam('DEPLOY_PLUGIN', true, 'deploy rea-auth plugin'); booleanParam('RUN_TESTS', true, 'run tests'); booleanParam('ALLOW_OLDER', false, 'allow older server tag') }; definition { cpsScm { scm { git { remote { url('${REA_GIT_URL:-https://github.com/AriyavasP/headless.git}') }; branch('*/^${BRANCH}') } }; scriptPath('Jenkinsfile.staging'); lightweight(false) } } }

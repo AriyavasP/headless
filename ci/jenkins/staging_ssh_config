@@ -1,0 +1,6 @@
+Host cicd.1577shop.net
+  ProxyCommand docker run --rm -i cloudflare/cloudflared:latest access ssh --hostname %h
+  UserKnownHostsFile /run/rea-ci/staging_known_hosts
+  StrictHostKeyChecking yes
+  BatchMode yes
+  ConnectTimeout 30

@@ -36,6 +36,7 @@ Commands:
   app-status | app-logs [service]
   backup                              dumps MariaDB + Postgres + tar of wp-content/uploads into $STACK_ROOT/backups (keeps newest KEEP_BACKUPS, default 7, per kind)
   restore-db FILE.sql.gz              restore the WordPress DB from a backup (asks y/N unless YES=1)
+  plugin-install FILE.tar.gz          install the rea-auth plugin from a tar.gz (backs up and restores on failure)
   help                                show this help
 USAGE
 }
@@ -500,6 +501,74 @@ prune_incoming() {
   done
 }
 
+cmd_plugin_install() {
+  local file="${1:-}" listing bad line unpacked stamp wp_plugins plugin_dir backup_file
+  [ -n "$file" ] || die "usage: $0 plugin-install FILE.tar.gz"
+  [ "$#" -eq 1 ] || die "usage: $0 plugin-install FILE.tar.gz"
+  [ -f "$file" ] || die "plugin archive not found: $file"
+
+  listing="$(tar -tzf "$file" 2>/dev/null)" || die "cannot read plugin archive: $file"
+  [ -n "$listing" ] || die "empty plugin archive: $file"
+
+  if grep -q '^/' <<<"$listing"; then
+    die "plugin archive contains absolute paths"
+  fi
+  if grep -qE '(^|/)\.\.(/|$)' <<<"$listing"; then
+    die "plugin archive contains unsafe paths"
+  fi
+
+  bad=0
+  while IFS= read -r line; do
+    case "$line" in
+      rea-auth/*) ;;
+      *) bad=$((bad + 1)) ;;
+    esac
+  done <<<"$listing"
+  [ "$bad" -eq 0 ] || die "plugin archive contains paths outside rea-auth/"
+  grep -qxF "rea-auth/rea-auth.php" <<<"$listing" || die "plugin archive missing rea-auth/rea-auth.php"
+
+  check_stack_access
+
+  wp_plugins="$STACK_ROOT/wordpress/wp-content/plugins"
+  plugin_dir="$wp_plugins/rea-auth"
+  [ -f "$plugin_dir/rea-auth.php" ] || die "installed plugin not found: $plugin_dir/rea-auth.php"
+
+  stamp="$(date +%Y%m%d-%H%M%S)"
+  mkdir -p "$INCOMING_DIR"
+  unpacked="$INCOMING_DIR/plugin-$stamp"
+  rm -rf "$unpacked"
+  mkdir -p "$unpacked"
+  tar xzf "$file" -C "$unpacked"
+  [ -d "$unpacked/rea-auth" ] || die "plugin archive did not unpack rea-auth/"
+
+  if ! dc run --rm --no-deps --user 0 --entrypoint sh -v "$(host_path "$unpacked"):/in:ro" wp-cli -c 'set -e; files="$(find /in/rea-auth -type f -name "*.php")"; [ -n "$files" ] || exit 0; printf "%s\n" "$files" | while IFS= read -r f; do php -l "$f" || exit 1; done' </dev/null; then
+    die "plugin lint failed: $file"
+  fi
+
+  mkdir -p "$BACKUPS_DIR"
+  backup_file="$BACKUPS_DIR/plugin-rea-auth-$stamp.tar.gz"
+  if ! dc run --rm --no-deps --user 0 --entrypoint tar wp-cli -czf - -C /var/www/html/wp-content/plugins rea-auth > "$backup_file" </dev/null; then
+    die "plugin backup failed"
+  fi
+  chmod 600 "$backup_file"
+  [ -s "$backup_file" ] || die "backup file is empty: $backup_file"
+
+  if ! {
+    dc run --rm --no-deps --user 0 --entrypoint sh -v "$(host_path "$unpacked"):/in:ro" wp-cli -c 'set -e; rm -rf /var/www/html/wp-content/plugins/rea-auth.new /var/www/html/wp-content/plugins/rea-auth.old; cp -R /in/rea-auth /var/www/html/wp-content/plugins/rea-auth.new; chown -R 82:82 /var/www/html/wp-content/plugins/rea-auth.new; mv /var/www/html/wp-content/plugins/rea-auth /var/www/html/wp-content/plugins/rea-auth.old; mv /var/www/html/wp-content/plugins/rea-auth.new /var/www/html/wp-content/plugins/rea-auth; rm -rf /var/www/html/wp-content/plugins/rea-auth.old' </dev/null &&
+    check_url "/wp-json/" </dev/null &&
+    check_url "/wp-json/rea/v1/coupons" </dev/null
+  }; then
+    if ! dc run --rm --no-deps --user 0 --entrypoint sh -v "$(host_path "$backup_file"):/backup.tar.gz:ro" wp-cli -c 'set -e; rm -rf /var/www/html/wp-content/plugins/rea-auth /var/www/html/wp-content/plugins/rea-auth.new /var/www/html/wp-content/plugins/rea-auth.old; tar -xzf /backup.tar.gz -C /var/www/html/wp-content/plugins; chown -R 82:82 /var/www/html/wp-content/plugins/rea-auth' </dev/null; then
+      die "plugin restore failed"
+    fi
+    die "plugin swap or health check failed; previous plugin was restored"
+  fi
+
+  prune_backups plugin-rea-auth "$KEEP_BACKUPS"
+  rm -rf "$unpacked"
+  log "Plugin installed: rea-auth"
+}
+
 cmd_install() {
   local file="${1:-}" replace=0 top first listing bad line req
   [ -n "$file" ] || die "usage: $0 install BUNDLE.tar.gz [--replace]"
@@ -684,7 +753,7 @@ main() {
       usage
       exit 0
       ;;
-    install|up|down|status|logs|backup|restore-db|app-install|app-rollback|app-status|app-logs)
+    install|up|down|status|logs|backup|restore-db|app-install|app-rollback|app-status|app-logs|plugin-install)
       ;;
     *)
       usage
@@ -705,6 +774,7 @@ main() {
     app-rollback) cmd_app_rollback ;;
     app-status) cmd_app_status ;;
     app-logs) cmd_app_logs "$@" ;;
+    plugin-install) cmd_plugin_install "$@" ;;
   esac
 }
 
