@@ -46,6 +46,8 @@
 - ต่อไป: deploy staging แล้วรัน k6 บน staging; หลังจากนั้นลดเวลา `/api/cart`, `add-item`, `/api/account/orders` (ที่ 60 คน p95 ~3.3 วินาที)
 
 ## Deploy staging 2026-12-29 (กำลังทำ เจ้าของรันคำสั่งเอง)
+- 2026-12-30: มี Jenkins job `rea-staging` (กดรันเอง, `http://localhost:8085`) อัปแอปและ plugin `rea-auth` ขึ้น staging ใช้ credential `staging-deploy-ssh` (กุญแจ `~/webdev.pem`) รันแบบ `CHECK_ONLY` ผ่านแล้ว ขั้น deploy จริงยังไม่เคยรันจาก Jenkins; `plugin-install` ทดสอบในเครื่องเท่านั้น
+- เจ้าของสั่งยังไม่ทับข้อมูล WP บน staging; staging ยังไม่มีปลั๊กอิน ADP และสินค้าของแถม และมี `easy-wp-smtp` ตั้งค่า SMTP จริงไว้ (ถ้าจะใช้ `install --replace` ต้องเก็บออกมาก่อน)
 - ล้างข้อมูลทดสอบใน WP dev และ Postgres บน Mac แล้ว (ออเดอร์, สินค้า MOCK/ทดสอบ, คูปองทดสอบ, user `customer@example.test`, แจ้งเตือน, ประกาศ) สำรองก่อนลบที่ `Headless/backup-local-2026-12-29/`
 - staging ยังไม่มีสินค้าของแถม 202074/202079/205141/205145 ต้องยกข้อมูล WP ขึ้นไปด้วย ไม่ใช่แค่โค้ด; ถ้าใช้ `install --replace` ต้องตั้ง `blog_public=0` (บน Mac เป็น 1 แต่ staging กัน search engine อยู่)
 - เจอ: `wp-cli` PHP memory 128MB โหลด Elementor Pro ไม่ได้ cron จึงพัง แก้ใน `ci/dev-stack/docker-compose.yml` (mount `uploads.ini`) หลังลงให้ตรวจ `wp cron event run --due-now`
